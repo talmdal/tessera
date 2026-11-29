@@ -8,7 +8,7 @@
     "dev:preload": "vite build --watch --config shell/preload/vite.config.ts",
     "dev:renderer": "vite dev --config shell/renderer/vite.config.ts",
     "dev:electron": "electron .",
-    "build:plugins": "ts-node-esm --transpile-only scripts/build-plugins.mts",
+    "build:branding": "ts-node-esm --transpile-only scripts/generate-icons.mts",
     "seed:book": "ts-node-esm --transpile-only scripts/seed-book.mts",
     "bench:backup": "ts-node-esm --transpile-only scripts/bench-backup.mts",
     "archive:book": "ts-node-esm --transpile-only scripts/archive-book.mts",
@@ -21,14 +21,17 @@
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
+    "@fiahfy/icns": "^0.0.7",
     "@module-federation/runtime": "^2.9.2",
     "@mui/icons-material": "^9.5.0",
     "@mui/material": "^9.5.0",
     "@paymoapp/electron-shutdown-handler": "^1.2.0",
     "electron": "^45.0.0",
     "lokijs": "^1.5.12",
+    "png-to-ico": "^3.0.2",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react-dom": "^18.2.0",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@module-federation/vite": "^1.14.2",

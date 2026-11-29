@@ -1,0 +1,167 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="512"
+    height="512"
+    viewBox="0 0 512 512">
+
+  <defs>
+
+    <!-- Emerald Glass -->
+
+    <linearGradient id="emeraldGlass"
+        x1="0%"
+        y1="0%"
+        x2="100%"
+        y2="100%">
+      <stop offset="0%" stop-color="#B8FFF5"/>
+      <stop offset="30%" stop-color="#7AF3DB"/>
+      <stop offset="70%" stop-color="#2ED0A2"/>
+      <stop offset="100%" stop-color="#11956F"/>
+    </linearGradient>
+
+    <!-- Gold Tessera -->
+
+    <linearGradient id="goldGlass"
+        x1="0%"
+        y1="0%"
+        x2="100%"
+        y2="100%">
+      <stop offset="0%" stop-color="#FFF8D7"/>
+      <stop offset="40%" stop-color="#FFD55C"/>
+      <stop offset="100%" stop-color="#E39A00"/>
+    </linearGradient>
+
+    <!-- Emerald Glow -->
+
+    <filter id="emeraldGlow">
+      <feGaussianBlur
+          stdDeviation="8"
+          result="blur"/>
+
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Gold Glow -->
+
+    <filter id="goldGlow">
+      <feGaussianBlur
+          stdDeviation="12"
+          result="blur"/>
+
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+  </defs>
+
+  <!-- Tile 1 -->
+
+  <g transform="translate(85 110) rotate(-8)">
+    <rect
+        width="96"
+        height="96"
+        rx="22"
+        fill="url(#emeraldGlass)"
+        filter="url(#emeraldGlow)"/>
+
+    <path
+        d="M15 22 C45 8 72 8 90 22"
+        stroke="white"
+        stroke-width="6"
+        opacity="0.65"
+        fill="none"/>
+
+    <path
+        d="M18 15 L72 15 L18 70 Z"
+        fill="white"
+        opacity="0.12"/>
+  </g>
+
+  <!-- Tile 2 -->
+
+  <g transform="translate(210 105) rotate(2)">
+    <rect
+        width="96"
+        height="96"
+        rx="22"
+        fill="url(#emeraldGlass)"
+        filter="url(#emeraldGlow)"/>
+
+    <path
+        d="M15 22 C45 8 72 8 90 22"
+        stroke="white"
+        stroke-width="6"
+        opacity="0.65"
+        fill="none"/>
+
+    <path
+        d="M18 15 L72 15 L18 70 Z"
+        fill="white"
+        opacity="0.12"/>
+  </g>
+
+  <!-- Gold Hero Tessera -->
+
+  <g transform="translate(340 75) rotate(10)">
+    <rect
+        width="108"
+        height="108"
+        rx="24"
+        fill="url(#goldGlass)"
+        filter="url(#goldGlow)"/>
+
+    <path
+        d="M18 25 C50 10 83 10 103 25"
+        stroke="white"
+        stroke-width="7"
+        opacity="0.85"
+        fill="none"/>
+
+    <path
+        d="M20 16 L82 16 L20 82 Z"
+        fill="white"
+        opacity="0.15"/>
+  </g>
+
+  <!-- Stem Tile -->
+
+  <g transform="translate(220 245) rotate(-3)">
+    <rect
+        width="96"
+        height="96"
+        rx="22"
+        fill="url(#emeraldGlass)"
+        filter="url(#emeraldGlow)"/>
+
+    <path
+        d="M15 22 C45 8 72 8 90 22"
+        stroke="white"
+        stroke-width="6"
+        opacity="0.65"
+        fill="none"/>
+  </g>
+
+  <!-- Bottom Tile -->
+
+  <g transform="translate(250 380) rotate(4)">
+    <rect
+        width="96"
+        height="96"
+        rx="22"
+        fill="url(#emeraldGlass)"
+        filter="url(#emeraldGlow)"/>
+
+    <path
+        d="M15 22 C45 8 72 8 90 22"
+        stroke="white"
+        stroke-width="6"
+        opacity="0.65"
+        fill="none"/>
+  </g>
+
+</svg>
