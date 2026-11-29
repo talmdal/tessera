@@ -26,7 +26,7 @@ export interface QifBlock {
 const BOM = '\ufeff'
 
 /** Bytes as text: UTF-8 when the bytes are valid UTF-8, else Windows-1252, which is what Money and Quicken wrote. */
-export function decodeQif(data: Uint8Array): { text: string, encoding: 'utf-8' | 'windows-1252' } {
+export function decodeQif(data: Uint8Array): { text: string; encoding: 'utf-8' | 'windows-1252' } {
   try {
     const text = new TextDecoder('utf-8', { fatal: true }).decode(data)
     return { text: text.startsWith(BOM) ? text.slice(1) : text, encoding: 'utf-8' }
@@ -52,7 +52,11 @@ export function splitQif(text: string, warnings: ExchangeWarning[]): QifBlock[] 
 
     if (body.startsWith('!')) {
       if (record !== undefined) {
-        warnings.push({ code: 'record.malformed', message: 'A record was not ended with ^ before the next section began; it was kept.', source: { line: record.line } })
+        warnings.push({
+          code: 'record.malformed',
+          message: 'A record was not ended with ^ before the next section began; it was kept.',
+          source: { line: record.line }
+        })
         block?.records.push(record)
         record = undefined
       }
@@ -73,7 +77,11 @@ export function splitQif(text: string, warnings: ExchangeWarning[]): QifBlock[] 
     record.fields.push({ code: body[0], value: body.slice(1), line })
   }
   if (record !== undefined) {
-    warnings.push({ code: 'record.malformed', message: 'The last record was not ended with ^; it was kept.', source: { line: record.line } })
+    warnings.push({
+      code: 'record.malformed',
+      message: 'The last record was not ended with ^; it was kept.',
+      source: { line: record.line }
+    })
     block?.records.push(record)
   }
   return blocks

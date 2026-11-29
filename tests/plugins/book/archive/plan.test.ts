@@ -16,14 +16,18 @@ const saying = (survey: Partial<ArchiveSurvey>): ArchiveParticipant => ({
 
 const registryOf = (entries: [string, ArchiveParticipant, string[]?][]) => {
   const registry = new ArchiveParticipants()
-  for (const [contributor, participant, before] of entries) registry.add(contributor, participant, before ? { before } : {})
+  for (const [contributor, participant, before] of entries)
+    registry.add(contributor, participant, before ? { before } : {})
   return registry.ordered()
 }
 
 const failure = async (work: Promise<unknown>) => {
-  const err = await work.then(() => undefined, e => e)
+  const err = await work.then(
+    () => undefined,
+    e => e
+  )
   expect(isBookError(err), String(err)).toBe(true)
-  return err as { code: string, message: string }
+  return err as { code: string; message: string }
 }
 
 describe('building the plan', () => {
@@ -45,10 +49,13 @@ describe('building the plan', () => {
 
   it('collects the warnings and the Details rows, saying which plugin each came from', async () => {
     const participants = registryOf([
-      ['accounts', saying({
-        warnings: [{ kind: 'unreconciled', message: 'Chequing: 14 transactions are not reconciled.' }],
-        rows: [{ id: 'chq', label: 'Chequing', removed: 120, detail: 'Opening balance $1,234.56 as of 1 Jan 2026' }]
-      })],
+      [
+        'accounts',
+        saying({
+          warnings: [{ kind: 'unreconciled', message: 'Chequing: 14 transactions are not reconciled.' }],
+          rows: [{ id: 'chq', label: 'Chequing', removed: 120, detail: 'Opening balance $1,234.56 as of 1 Jan 2026' }]
+        })
+      ],
       ['exchange', saying({ warnings: [{ kind: 'openImport', message: 'One import is still open.' }] }), ['accounts']]
     ])
 
@@ -56,7 +63,13 @@ describe('building the plan', () => {
 
     expect(plan.warnings.map(w => w.kind)).toEqual(['openImport', 'unreconciled'])
     expect(plan.rows).toEqual([
-      { contributor: 'accounts', id: 'chq', label: 'Chequing', removed: 120, detail: 'Opening balance $1,234.56 as of 1 Jan 2026' }
+      {
+        contributor: 'accounts',
+        id: 'chq',
+        label: 'Chequing',
+        removed: 120,
+        detail: 'Opening balance $1,234.56 as of 1 Jan 2026'
+      }
     ])
   })
 
@@ -88,7 +101,7 @@ describe('when a participant says no', () => {
 
     const plan = await buildArchivePlan(participants, REQUEST, log)
 
-    expect(plan.blocker).toBe('A series is mid-entry.')        // recurring runs first
+    expect(plan.blocker).toBe('A series is mid-entry.') // recurring runs first
     expect(log.info).toHaveBeenCalledWith(expect.stringContaining('also blocked by “accounts”'))
   })
 
@@ -102,7 +115,9 @@ describe('when a participant says no', () => {
 describe('when a participant can’t be trusted', () => {
   it('refuses a cut-off that is not a date before asking anyone', async () => {
     const participant = saying({})
-    const err = await failure(buildArchivePlan(registryOf([['accounts', participant]]), { ...REQUEST, before: 'last year' }))
+    const err = await failure(
+      buildArchivePlan(registryOf([['accounts', participant]]), { ...REQUEST, before: 'last year' })
+    )
 
     expect(err.message).toMatch(/is not a date/)
     expect(participant.survey).not.toHaveBeenCalled()
@@ -110,7 +125,15 @@ describe('when a participant can’t be trusted', () => {
 
   it('fails the whole plan when a survey throws, naming the plugin', async () => {
     const participants = registryOf([
-      ['accounts', { survey: vi.fn(async () => { throw new Error('the database is gone') }), prune: vi.fn() } as never]
+      [
+        'accounts',
+        {
+          survey: vi.fn(async () => {
+            throw new Error('the database is gone')
+          }),
+          prune: vi.fn()
+        } as never
+      ]
     ])
 
     const err = await failure(buildArchivePlan(participants, REQUEST))
@@ -119,7 +142,11 @@ describe('when a participant can’t be trusted', () => {
 
   it('fails the plan for a survey that answers nonsense, rather than showing it', async () => {
     const nonsense: Partial<ArchiveSurvey>[] = [
-      { documents: -1 }, { documents: 1.5 }, { describe: 7 as never }, { warnings: 'none' as never }, { rows: 3 as never }
+      { documents: -1 },
+      { documents: 1.5 },
+      { describe: 7 as never },
+      { warnings: 'none' as never },
+      { rows: 3 as never }
     ]
     for (const survey of nonsense) {
       const participants = registryOf([['accounts', saying(survey)]])

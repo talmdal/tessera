@@ -4,7 +4,9 @@
 import type { CommandRegistry, ExtensionRegistry, Logger } from '@tessera/types'
 import {
   REGISTER_FIGURES_POINT,
-  type AccountType, type RegisterFigureContribution, type ResolvedRegisterFigure
+  type AccountType,
+  type RegisterFigureContribution,
+  type ResolvedRegisterFigure
 } from '@tessera/accounts-api'
 import { checkCommonFields, collect, isText } from './points'
 
@@ -28,7 +30,13 @@ export class RegisterFigures {
   /** Valid contributions, by order then as contributed. Invalid ones are skipped with one warning each. */
   all(): RegisterFigureContribution[] {
     return collect<RegisterFigureContribution>(
-      this.extensions, REGISTER_FIGURES_POINT, problemWith, this.log, this.warned, 'register figure')
+      this.extensions,
+      REGISTER_FIGURES_POINT,
+      problemWith,
+      this.log,
+      this.warned,
+      'register figure'
+    )
   }
 
   /** The figures for an account of this type, each enabled exactly when its command is. */
@@ -36,7 +44,10 @@ export class RegisterFigures {
     return this.all()
       .filter(figure => figure.accountTypes === undefined || figure.accountTypes.includes(type))
       .map(({ id, label, command, refreshOn, description }) => ({
-        id, label, command, enabled: this.commands.has(command) && this.commands.isEnabled(command),
+        id,
+        label,
+        command,
+        enabled: this.commands.has(command) && this.commands.isEnabled(command),
         ...(refreshOn !== undefined && { refreshOn }),
         ...(description !== undefined && { description })
       }))

@@ -24,15 +24,26 @@ function setup() {
   const services = new ServiceRegistryImpl()
   const log = logger()
   const files = {
-    showOpenDialog: vi.fn(async () => undefined), showFolderDialog: vi.fn(async () => undefined), showSaveDialog: vi.fn(async () => undefined),
+    showOpenDialog: vi.fn(async () => undefined),
+    showFolderDialog: vi.fn(async () => undefined),
+    showSaveDialog: vi.fn(async () => undefined),
     exists: async (f: string) => fs.existsSync(f),
     // The OS trash, as a folder: the file is moved, never deleted
-    trash: vi.fn(async (f: string) => { fs.mkdirSync(trash, { recursive: true }); fs.renameSync(f, path.join(trash, path.basename(f))) }),
+    trash: vi.fn(async (f: string) => {
+      fs.mkdirSync(trash, { recursive: true })
+      fs.renameSync(f, path.join(trash, path.basename(f)))
+    }),
     documentsPath: () => dir
   }
   const session = new BookSessionImpl({
-    engine, files, prompts: fakePrompts().prompts, recent: new RecentBooks(memoryAppState(), () => new Date('2026-11-04T10:11:12Z')),
-    schema: new SchemaRegistry(extensions, services, log), disk: nodeDisk(), log, trashName: 'Trash',
+    engine,
+    files,
+    prompts: fakePrompts().prompts,
+    recent: new RecentBooks(memoryAppState(), () => new Date('2026-11-04T10:11:12Z')),
+    schema: new SchemaRegistry(extensions, services, log),
+    disk: nodeDisk(),
+    log,
+    trashName: 'Trash',
     now: () => new Date('2026-11-04T10:11:12Z')
   })
   return { dir, trash, engine, extensions, services, session, files, at: (name: string) => path.join(dir, name) }
@@ -63,7 +74,7 @@ describe('books on disk (SQLite)', () => {
   it('leaves a SQLite file that is not a book exactly as it was', async () => {
     const { session, at } = setup()
     const other = new DatabaseSync(at('photos.db'))
-    other.exec('CREATE TABLE photo (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO photo (name) VALUES (\'cat\')')
+    other.exec("CREATE TABLE photo (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO photo (name) VALUES ('cat')")
     other.close()
     const before = bytes(at('photos.db'))
 
@@ -78,7 +89,10 @@ describe('books on disk (SQLite)', () => {
     const { session, at } = setup()
     fs.writeFileSync(at('Loki.tessera'), '{"filename":"x","collections":[]}')
     const err = await session.open(at('Loki.tessera')).catch(e => e)
-    expect(err).toMatchObject({ code: 'UNSUPPORTED_FILE', message: expect.stringContaining('active storage engine (SQLite)') })
+    expect(err).toMatchObject({
+      code: 'UNSUPPORTED_FILE',
+      message: expect.stringContaining('active storage engine (SQLite)')
+    })
   })
 
   it('calls any other file not a book', async () => {
@@ -91,11 +105,21 @@ describe('books on disk (SQLite)', () => {
 
   it('backs up a book before upgrading it, next to it, without overwriting an earlier backup', async () => {
     const env = setup()
-    env.extensions.contribute('accounts', 'book.schema', 'accounts', { id: 'accounts', version: 1, migrator: 'accounts.migrator', collections: [] })
+    env.extensions.contribute('accounts', 'book.schema', 'accounts', {
+      id: 'accounts',
+      version: 1,
+      migrator: 'accounts.migrator',
+      collections: []
+    })
     env.services.provide('accounts', 'accounts.migrator', { migrate: async () => {} })
     await env.session.create(env.at('Home.tessera'))
     await env.session.close()
-    env.extensions.getContributions('book.schema')[0].impl = { id: 'accounts', version: 2, migrator: 'accounts.migrator', collections: [] }
+    env.extensions.getContributions('book.schema')[0].impl = {
+      id: 'accounts',
+      version: 2,
+      migrator: 'accounts.migrator',
+      collections: []
+    }
 
     await env.session.open(env.at('Home.tessera'))
     await env.session.close()
@@ -111,7 +135,7 @@ describe('books on disk (SQLite)', () => {
     const { session, at, trash } = setup()
     await session.create(at('Home.tessera'))
     await session.close()
-    fs.writeFileSync(at('Home.tessera-wal'), '')    // as left by a crash
+    fs.writeFileSync(at('Home.tessera-wal'), '') // as left by a crash
 
     expect(await session.delete(at('Home.tessera'))).toBe(true)
 

@@ -4,8 +4,13 @@
 // shape seen before is read without a dialog. Everything after that answer is a pure function of (bytes,
 // profile), which is what makes the mapping dialog's live preview and this reader agree by construction.
 import {
-  csvProfileQuestionId, validateCsvProfile,
-  type ExchangeDocument, type ExchangeQuestion, type ExchangeTransaction, type ExchangeWarning, type CsvProfile
+  csvProfileQuestionId,
+  validateCsvProfile,
+  type ExchangeDocument,
+  type ExchangeQuestion,
+  type ExchangeTransaction,
+  type ExchangeWarning,
+  type CsvProfile
 } from '@tessera/exchange-api'
 import type { Json } from '@tessera/types'
 import { cellAt, decodeCsv, parseDelimited } from './delimited'
@@ -63,14 +68,17 @@ export async function readCsv(data: Uint8Array, context: CsvReadContext): Promis
   return {
     formatId: context.formatId,
     dialect: profile.name,
-    statements: [{
-      account: {},
-      ...(period !== undefined && { period }),
-      ...(closingBalance !== undefined && period !== undefined && {
-        balances: { ledger: { amount: closingBalance, asOf: period.to } }
-      }),
-      transactions
-    }],
+    statements: [
+      {
+        account: {},
+        ...(period !== undefined && { period }),
+        ...(closingBalance !== undefined &&
+          period !== undefined && {
+            balances: { ledger: { amount: closingBalance, asOf: period.to } }
+          }),
+        transactions
+      }
+    ],
     unsupported: [],
     warnings
   }
@@ -106,7 +114,7 @@ export function readRows(
   // balance on the *latest* row — by date, not by position: a bank that lists newest first puts its closing
   // balance on the first line, and taking the last line's reported the opening one against the closing date.
   let stated: number | undefined
-  const running: { date: string, balance: number, index: number }[] = []
+  const running: { date: string; balance: number; index: number }[] = []
   const balanceIn = (row: string[]) => {
     const parsed = parseCsvAmount(cellAt(row, header, profile.columns.balance), profile.decimal)
     return parsed.ok ? parsed.minor : undefined
@@ -137,7 +145,7 @@ export function readRows(
  * The balance on the latest-dated row. Rows on the same day are told apart by the file's own direction: in an
  * oldest-first file the last of them is the latest, in a newest-first file the first is.
  */
-function latestBalance(rows: readonly { date: string, balance: number, index: number }[]): number | undefined {
+function latestBalance(rows: readonly { date: string; balance: number; index: number }[]): number | undefined {
   if (rows.length === 0) return undefined
   const newestFirst = rows[0].date > rows[rows.length - 1].date
   let best = rows[0]
@@ -185,7 +193,11 @@ function readRow(
     ...(text(columns.payee) !== undefined && { payee: text(columns.payee)! }),
     ...(text(columns.memo) !== undefined && { memo: text(columns.memo)! }),
     ...(text(columns.number) !== undefined && { number: text(columns.number)! }),
-    ...(text(columns.category) !== undefined && { category: text(columns.category)!.split(/\s*:\s*/).join(' : ') }),
+    ...(text(columns.category) !== undefined && {
+      category: text(columns.category)!
+        .split(/\s*:\s*/)
+        .join(' : ')
+    }),
     ...(at(columns.externalId) !== undefined && { externalId: at(columns.externalId)! }),
     source: { line }
   }
@@ -216,7 +228,7 @@ function amountOf(row: string[], header: string[], profile: CsvProfile): number 
 }
 
 /** The span the rows cover, which is the nearest thing a CSV has to a statement period. */
-function periodOf(transactions: ExchangeTransaction[]): { from: string, to: string } | undefined {
+function periodOf(transactions: ExchangeTransaction[]): { from: string; to: string } | undefined {
   if (transactions.length === 0) return undefined
   const dates = transactions.map(t => t.date).sort()
   return { from: dates[0], to: dates[dates.length - 1] }
@@ -224,7 +236,10 @@ function periodOf(transactions: ExchangeTransaction[]): { from: string, to: stri
 
 /** A readable default profile name from the file: `personal-savings-2026-10.csv` → `personal savings 2026 10`. */
 function nameFor(fileName: string): string {
-  const base = fileName.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim()
+  const base = fileName
+    .replace(/\.[^.]+$/, '')
+    .replace(/[_-]+/g, ' ')
+    .trim()
   return base === '' ? 'Imported CSV' : base
 }
 

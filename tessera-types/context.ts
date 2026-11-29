@@ -17,5 +17,5 @@ export interface ContextKeyService {
   set(key: string, value: ContextKeyValue | undefined): void
 
   /** Removes `namespace` and every `namespace.*` key. */
-  deleteNamespace(namespace: string) : void
+  deleteNamespace(namespace: string): void
 }

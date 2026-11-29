@@ -1,6 +1,17 @@
 import type {
-  ChangeEvent, Collection, CollectionSchema, Database, DatabaseMeta, DatabaseSnapshot, Disposable, Doc, IndexDefinition, Json,
-  JsonObject, OpenOptions, Transaction
+  ChangeEvent,
+  Collection,
+  CollectionSchema,
+  Database,
+  DatabaseMeta,
+  DatabaseSnapshot,
+  Disposable,
+  Doc,
+  IndexDefinition,
+  Json,
+  JsonObject,
+  OpenOptions,
+  Transaction
 } from '@tessera/types'
 import type { LoadedDatabase, StorageBackend, StorageChange } from './backend'
 import { Change, CollectionState, IndexSpec, toIndexSpec } from './state'
@@ -16,21 +27,28 @@ class Mutex {
     this.tail = result.catch(() => {})
     return result
   }
-  idle() { return this.tail.then(() => {}) }
+  idle() {
+    return this.tail.then(() => {})
+  }
 }
 
 const RESERVED = '__tessera'
 
 function checkName(name: unknown): string {
+  // eslint-disable-next-line no-control-regex -- collection names must reject control characters
   if (typeof name !== 'string' || name === '' || name.length > 200 || /[\u0000-\u001f]/.test(name)) {
-    throw new StorageError('INVALID_ARGUMENT', 'a collection name must be a non-empty string without control characters')
+    throw new StorageError(
+      'INVALID_ARGUMENT',
+      'a collection name must be a non-empty string without control characters'
+    )
   }
-  if (name.startsWith(RESERVED)) throw new StorageError('INVALID_ARGUMENT', `collection names starting with "${RESERVED}" are reserved`)
+  if (name.startsWith(RESERVED))
+    throw new StorageError('INVALID_ARGUMENT', `collection names starting with "${RESERVED}" are reserved`)
   return name
 }
 
 /** Plain code-unit order, the order `find()` returns documents in. */
-const inOrder = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0
+const inOrder = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -42,11 +60,19 @@ function snapshotDocs(name: string, docs: unknown[]): Doc[] {
   const seen = new Set<string>()
   return docs.map((raw, i) => {
     const doc = normalize(raw, `snapshot "${name}" document ${i}`)
-    if (!isRecord(doc)) throw new StorageError('INVALID_DOCUMENT', `snapshot "${name}" document ${i}: a document must be an object`)
+    if (!isRecord(doc))
+      throw new StorageError('INVALID_DOCUMENT', `snapshot "${name}" document ${i}: a document must be an object`)
     const { id, rev } = doc
-    if (typeof id !== 'string' || id === '') throw new StorageError('INVALID_DOCUMENT', `snapshot "${name}" document ${i}: a document id must be a non-empty string`)
+    if (typeof id !== 'string' || id === '')
+      throw new StorageError(
+        'INVALID_DOCUMENT',
+        `snapshot "${name}" document ${i}: a document id must be a non-empty string`
+      )
     if (typeof rev !== 'number' || !Number.isInteger(rev) || rev < 1) {
-      throw new StorageError('INVALID_DOCUMENT', `snapshot "${name}" document "${id}": rev must be a whole number of at least 1`)
+      throw new StorageError(
+        'INVALID_DOCUMENT',
+        `snapshot "${name}" document "${id}": rev must be a whole number of at least 1`
+      )
     }
     if (seen.has(id)) throw new StorageError('DUPLICATE_ID', `snapshot "${name}" has two documents with id "${id}"`)
     seen.add(id)
@@ -71,7 +97,11 @@ function snapshotIndexes(name: string, indexes: unknown[]): IndexSpec[] {
 /** A meta value, copied the way `meta.set` stores one, so whatever `meta.set` accepted loads back. */
 function snapshotMetaValue(key: string, value: unknown): Json {
   let text: string | undefined
-  try { text = JSON.stringify(value) } catch { text = undefined }
+  try {
+    text = JSON.stringify(value)
+  } catch {
+    text = undefined
+  }
   if (text === undefined) throw badSnapshot(`meta "${key}" is not JSON`)
   return JSON.parse(text) as Json
 }
@@ -85,10 +115,16 @@ class Batch {
     for (const { before, after } of changes) {
       if (after) this.storage.push({ type: 'put', collection, doc: after })
       else this.storage.push({ type: 'delete', collection, id: before!.id })
-      this.event.changes.push({ collection, id: (after ?? before)!.id, type: !before ? 'insert' : !after ? 'delete' : 'update' })
+      this.event.changes.push({
+        collection,
+        id: (after ?? before)!.id,
+        type: !before ? 'insert' : !after ? 'delete' : 'update'
+      })
     }
   }
-  get empty() { return this.storage.length === 0 }
+  get empty() {
+    return this.storage.length === 0
+  }
 }
 
 export interface KitDatabaseOptions extends OpenOptions {
@@ -115,7 +151,10 @@ export class KitDatabase implements Database {
   private readonly txLock = new Mutex()
   private closed = false
 
-  private constructor(private readonly backend: StorageBackend, private readonly options: KitDatabaseOptions) {
+  private constructor(
+    private readonly backend: StorageBackend,
+    private readonly options: KitDatabaseOptions
+  ) {
     this.name = options.name
     this.readOnly = Boolean(options.readOnly)
     this.strict = options.schema !== undefined
@@ -171,7 +210,8 @@ export class KitDatabase implements Database {
 
   private visible(name: string): CollectionState | undefined {
     this.assertOpen()
-    if (!this.known(name)) throw new StorageError('UNKNOWN_COLLECTION', `database "${this.name}" has no collection "${name}"`)
+    if (!this.known(name))
+      throw new StorageError('UNKNOWN_COLLECTION', `database "${this.name}" has no collection "${name}"`)
     return this.states.get(name)
   }
 
@@ -206,19 +246,26 @@ export class KitDatabase implements Database {
       if (!this.states.has(name)) return
       batch.storage.push({ type: 'drop', name })
       batch.event.structure.push({ collection: name, type: 'drop' })
-      return () => { this.states.delete(name) }
+      return () => {
+        this.states.delete(name)
+      }
     })
   }
 
   renameCollection(from: string, to: string) {
     return this.structural(async batch => {
-      checkName(from); checkName(to)
+      checkName(from)
+      checkName(to)
       const state = this.states.get(from)
       if (!state) throw new StorageError('UNKNOWN_COLLECTION', `database "${this.name}" has no collection "${from}"`)
       if (this.states.has(to)) throw new StorageError('INVALID_ARGUMENT', `collection "${to}" already exists`)
       batch.storage.push({ type: 'rename', from, to })
       batch.event.structure.push({ collection: from, type: 'rename', renamedTo: to })
-      return () => { this.states.delete(from); state.version++; this.states.set(to, state) }
+      return () => {
+        this.states.delete(from)
+        state.version++
+        this.states.set(to, state)
+      }
     })
   }
 
@@ -252,7 +299,11 @@ export class KitDatabase implements Database {
   private emit(event: ChangeEvent) {
     if (event.changes.length === 0 && event.structure.length === 0) return
     for (const listener of [...this.listeners]) {
-      try { listener(event) } catch (err) { console.error('[storage] a change listener threw', err) }
+      try {
+        listener(event)
+      } catch (err) {
+        console.error('[storage] a change listener threw', err)
+      }
     }
   }
 
@@ -262,37 +313,39 @@ export class KitDatabase implements Database {
     return {
       read: name => this.visible(name),
       newId: this.options.newId,
-      write: (name, compute) => this.commitLock.run(async () => {
-        this.writable()
-        const existing = this.visible(name)
-        const state = existing ?? new CollectionState()
-        const { result, changes } = compute(state)
-        if (changes.length === 0) return result
+      write: (name, compute) =>
+        this.commitLock.run(async () => {
+          this.writable()
+          const existing = this.visible(name)
+          const state = existing ?? new CollectionState()
+          const { result, changes } = compute(state)
+          if (changes.length === 0) return result
 
-        const batch = new Batch()
-        if (!existing) {
-          batch.storage.push({ type: 'collection', name, indexes: [] })
-          batch.event.structure.push({ collection: name, type: 'create' })
-        }
-        batch.documents(name, changes)
-        await this.persist(batch)
-        state.apply(changes)
-        state.version++
-        this.states.set(name, state)
-        this.emit(batch.event)
-        return result
-      }),
-      changeIndexes: (name, change) => this.commitLock.run(async () => {
-        this.writable()
-        const existing = this.visible(name)
-        const next = existing?.clone() ?? new CollectionState()
-        change(next)
-        next.version++
-        const batch = new Batch()
-        batch.storage.push({ type: 'collection', name, indexes: [...next.indexes.values()] })
-        await this.persist(batch)
-        this.states.set(name, next)
-      })
+          const batch = new Batch()
+          if (!existing) {
+            batch.storage.push({ type: 'collection', name, indexes: [] })
+            batch.event.structure.push({ collection: name, type: 'create' })
+          }
+          batch.documents(name, changes)
+          await this.persist(batch)
+          state.apply(changes)
+          state.version++
+          this.states.set(name, state)
+          this.emit(batch.event)
+          return result
+        }),
+      changeIndexes: (name, change) =>
+        this.commitLock.run(async () => {
+          this.writable()
+          const existing = this.visible(name)
+          const next = existing?.clone() ?? new CollectionState()
+          change(next)
+          next.version++
+          const batch = new Batch()
+          batch.storage.push({ type: 'collection', name, indexes: [...next.indexes.values()] })
+          await this.persist(batch)
+          this.states.set(name, next)
+        })
     }
   }
 
@@ -341,32 +394,47 @@ export class KitDatabase implements Database {
   }
 
   /** @internal */
-  baseState(name: string) { return this.visible(name) }
+  baseState(name: string) {
+    return this.visible(name)
+  }
   /** @internal */
-  get newId() { return this.options.newId }
+  get newId() {
+    return this.options.newId
+  }
   /** @internal */
-  checkWritable() { this.writable() }
+  checkWritable() {
+    this.writable()
+  }
 
   onDidChange(listener: (event: ChangeEvent) => void): Disposable {
     this.listeners.add(listener)
-    return { dispose: () => { this.listeners.delete(listener) } }
+    return {
+      dispose: () => {
+        this.listeners.delete(listener)
+      }
+    }
   }
 
   // ---- meta
 
   readonly meta: DatabaseMeta = {
-    get: async <T extends Json = Json>(key: string) => { this.assertOpen(); return this.metaValues.get(key) as T | undefined },
-    set: (key, value) => this.commitLock.run(async () => {
-      this.writable()
-      const stored = JSON.parse(JSON.stringify(value)) as Json
-      await this.persistMeta(key, stored)
-      this.metaValues.set(key, stored)
-    }),
-    delete: key => this.commitLock.run(async () => {
-      this.writable()
-      await this.persistMeta(key, undefined)
-      this.metaValues.delete(key)
-    })
+    get: async <T extends Json = Json>(key: string) => {
+      this.assertOpen()
+      return this.metaValues.get(key) as T | undefined
+    },
+    set: (key, value) =>
+      this.commitLock.run(async () => {
+        this.writable()
+        const stored = JSON.parse(JSON.stringify(value)) as Json
+        await this.persistMeta(key, stored)
+        this.metaValues.set(key, stored)
+      }),
+    delete: key =>
+      this.commitLock.run(async () => {
+        this.writable()
+        await this.persistMeta(key, undefined)
+        this.metaValues.delete(key)
+      })
   }
 
   // ---- snapshot and load
@@ -377,7 +445,11 @@ export class KitDatabase implements Database {
     const taken = await this.commitLock.run(async () => {
       this.assertOpen()
       return {
-        collections: [...this.states].map(([name, state]) => ({ name, indexes: [...state.indexes.values()], docs: [...state.docs.values()] })),
+        collections: [...this.states].map(([name, state]) => ({
+          name,
+          indexes: [...state.indexes.values()],
+          docs: [...state.docs.values()]
+        })),
         meta: [...this.metaValues]
       }
     })
@@ -397,7 +469,10 @@ export class KitDatabase implements Database {
     return this.commitLock.run(async () => {
       this.writable()
       if (this.states.size > 0 || this.metaValues.size > 0) {
-        throw new StorageError('INVALID_ARGUMENT', `database "${this.name}" is not empty: a snapshot loads only into an empty database`)
+        throw new StorageError(
+          'INVALID_ARGUMENT',
+          `database "${this.name}" is not empty: a snapshot loads only into an empty database`
+        )
       }
       const { states, meta } = this.readSnapshot(snapshot)
 
@@ -405,7 +480,10 @@ export class KitDatabase implements Database {
       for (const [name, state] of states) {
         batch.storage.push({ type: 'collection', name, indexes: [...state.indexes.values()] })
         batch.event.structure.push({ collection: name, type: 'create' })
-        batch.documents(name, [...state.docs.values()].map(after => ({ after })))
+        batch.documents(
+          name,
+          [...state.docs.values()].map(after => ({ after }))
+        )
       }
       for (const [key, value] of meta) batch.storage.push({ type: 'meta', key, value })
       if (batch.empty) return
@@ -421,7 +499,7 @@ export class KitDatabase implements Database {
   }
 
   /** Checks a whole snapshot and builds its collections, before anything is written. */
-  private readSnapshot(snapshot: unknown): { states: Map<string, CollectionState>, meta: Map<string, Json> } {
+  private readSnapshot(snapshot: unknown): { states: Map<string, CollectionState>; meta: Map<string, Json> } {
     if (!isRecord(snapshot) || !Array.isArray(snapshot.collections) || !isRecord(snapshot.meta)) {
       throw badSnapshot('expected { collections: [...], meta: {...} }')
     }
@@ -429,9 +507,11 @@ export class KitDatabase implements Database {
     snapshot.collections.forEach((entry: unknown, i: number) => {
       if (!isRecord(entry)) throw badSnapshot(`collection ${i} is not an object`)
       const name = checkName(entry.name)
-      if (!this.known(name)) throw new StorageError('UNKNOWN_COLLECTION', `database "${this.name}" has no collection "${name}"`)
+      if (!this.known(name))
+        throw new StorageError('UNKNOWN_COLLECTION', `database "${this.name}" has no collection "${name}"`)
       if (states.has(name)) throw badSnapshot(`collection "${name}" appears twice`)
-      if (!Array.isArray(entry.indexes) || !Array.isArray(entry.docs)) throw badSnapshot(`collection "${name}" needs indexes and docs lists`)
+      if (!Array.isArray(entry.indexes) || !Array.isArray(entry.docs))
+        throw badSnapshot(`collection "${name}" needs indexes and docs lists`)
       // Rebuilding the unique keys is what finds two documents sharing one: UNIQUE_VIOLATION
       states.set(name, CollectionState.from(snapshotIndexes(name, entry.indexes), snapshotDocs(name, entry.docs)))
     })
@@ -449,7 +529,11 @@ export class KitDatabase implements Database {
   async flush() {
     this.assertOpen()
     await this.commitLock.idle()
-    try { await this.backend.flush() } catch (err) { throw ioError(`could not flush database "${this.name}"`, err) }
+    try {
+      await this.backend.flush()
+    } catch (err) {
+      throw ioError(`could not flush database "${this.name}"`, err)
+    }
   }
 
   async close() {
@@ -492,14 +576,22 @@ class KitTransaction implements Transaction {
     }
     return {
       newId: this.db.newId,
-      read: name => { live(); return this.drafts.get(name)?.state ?? this.db.baseState(name) },
+      read: name => {
+        live()
+        return this.drafts.get(name)?.state ?? this.db.baseState(name)
+      },
       write: async (name, compute) => {
         live()
         this.db.checkWritable()
         let draft = this.drafts.get(name)
         if (!draft) {
           const base = this.db.baseState(name)
-          draft = { state: base?.clone() ?? new CollectionState(), baseVersion: base?.version ?? 0, created: !base, changes: [] }
+          draft = {
+            state: base?.clone() ?? new CollectionState(),
+            baseVersion: base?.version ?? 0,
+            created: !base,
+            changes: []
+          }
         }
         const { result, changes } = compute(draft.state)
         if (changes.length > 0) {
@@ -511,12 +603,15 @@ class KitTransaction implements Transaction {
         return result
       },
       changeIndexes: async () => {
-        throw new StorageError('INVALID_ARGUMENT', 'indexes can\'t be changed inside a transaction')
+        throw new StorageError('INVALID_ARGUMENT', "indexes can't be changed inside a transaction")
       }
     }
   }
 
-  commit() { return this.db.commitTransaction(this.drafts) }
-  finish() { this.finished = true }
+  commit() {
+    return this.db.commitTransaction(this.drafts)
+  }
+  finish() {
+    this.finished = true
+  }
 }
-

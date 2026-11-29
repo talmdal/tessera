@@ -1,11 +1,11 @@
 # Design note: settings
 
-| | |
-|---|---|
-| **Status** | Superseded by [options-framework-design.md](options-framework-design.md), which keeps the lifecycle and plugin-facing API but moves the store below the plugin layer (tier 0, one file) so options can be read before plugins are loaded |
-| **Date** | 2026-10-17 |
-| **Scope** | Application-wide settings: how plugins define, store, edit and read them |
-| **Related** | [plugin-creation.md](plugin-creation.md), [vault-design.md](vault-design.md), [todo.md](todo.md) |
+|             |                                                                                                                                                                                                                                          |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status**  | Superseded by [options-framework-design.md](options-framework-design.md), which keeps the lifecycle and plugin-facing API but moves the store below the plugin layer (tier 0, one file) so options can be read before plugins are loaded |
+| **Date**    | 2026-10-17                                                                                                                                                                                                                               |
+| **Scope**   | Application-wide settings: how plugins define, store, edit and read them                                                                                                                                                                 |
+| **Related** | [plugin-creation.md](plugin-creation.md), [vault-design.md](vault-design.md), [todo.md](todo.md)                                                                                                                                         |
 
 ## Summary
 
@@ -34,18 +34,18 @@ express the richer ones. Letting plugins bring their own pages can, and the
 view-loading, error isolation and lazy loading already exist.
 
 The cost is consistency: pages can look different, and "search all settings"
-is harder. This design recovers most of that by keeping the *lifecycle*
+is harder. This design recovers most of that by keeping the _lifecycle_
 (draft, validation, apply, reset, search metadata) in the framework, and
 leaves room for an optional declarative form later (see Phases).
 
 ### State versus settings
 
-| | Framework state | Settings |
-|---|---|---|
-| Written by | The plugin, silently | The user, through a settings page (defaults from the plugin) |
-| Shape | Opaque key/value | Plugin-defined JSON with registered defaults |
-| Examples | Recent files, window bounds, last vault opened | `vault.autoBackup`, default currency |
-| Shown in UI | No | Yes |
+|             | Framework state                                | Settings                                                     |
+| ----------- | ---------------------------------------------- | ------------------------------------------------------------ |
+| Written by  | The plugin, silently                           | The user, through a settings page (defaults from the plugin) |
+| Shape       | Opaque key/value                               | Plugin-defined JSON with registered defaults                 |
+| Examples    | Recent files, window bounds, last vault opened | `vault.autoBackup`, default currency                         |
+| Shown in UI | No                                             | Yes                                                          |
 
 Per-vault data (accounts, categories) belongs in the vault's own store, not
 in either of these.
@@ -94,21 +94,21 @@ in either of these.
  └───────────────────────────────────┘  userData/state/<pluginId>.json
 ```
 
-| Component | Lives in | Responsibility |
-|---|---|---|
-| `JsonPersistence` | port in `core/`, JSON-file adapter in `shell/main` | Atomic, debounced writes of small JSON documents; flush on quit |
-| `SettingsService` | `core/` | Registered defaults, merge, validate, migrate, commit, reset, change events |
-| `context.settings` | plugin context | Each plugin's scoped view of the service. Not in `PluginContext` today; it would be added to [tessera-types/plugins.ts](../tessera-types/plugins.ts) |
-| `shell:settings.*` IPC | `shell/main` | Lets the dialog read and commit values |
-| Settings dialog | `shell/renderer` | Navigation, search, page hosting, draft and button handling |
-| `shell.settings.pages` | extension point | Plugins contribute pages |
+| Component              | Lives in                                           | Responsibility                                                                                                                                       |
+| ---------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JsonPersistence`      | port in `core/`, JSON-file adapter in `shell/main` | Atomic, debounced writes of small JSON documents; flush on quit                                                                                      |
+| `SettingsService`      | `core/`                                            | Registered defaults, merge, validate, migrate, commit, reset, change events                                                                          |
+| `context.settings`     | plugin context                                     | Each plugin's scoped view of the service. Not in `PluginContext` today; it would be added to [tessera-types/plugins.ts](../tessera-types/plugins.ts) |
+| `shell:settings.*` IPC | `shell/main`                                       | Lets the dialog read and commit values                                                                                                               |
+| Settings dialog        | `shell/renderer`                                   | Navigation, search, page hosting, draft and button handling                                                                                          |
+| `shell.settings.pages` | extension point                                    | Plugins contribute pages                                                                                                                             |
 
 ## Plugin-facing API
 
 ### Registering settings (privileged side)
 
 ```js
-exports.activate = (context) => {
+exports.activate = context => {
   const settings = context.settings.register({
     version: 2,
     defaults: { autoBackup: true, backupCount: 5, backupFolder: null },
@@ -124,8 +124,10 @@ exports.activate = (context) => {
     }
   })
 
-  settings.get()                       // → merged value, never partial
-  settings.onDidChange((value, previous) => { /* react */ })
+  settings.get() // → merged value, never partial
+  settings.onDidChange((value, previous) => {
+    /* react */
+  })
 }
 ```
 
@@ -133,10 +135,10 @@ exports.activate = (context) => {
 interface SettingsApi {
   register<T extends Json>(options: {
     defaults: T
-    version?: number                        // default 1
+    version?: number // default 1
     migrate?(stored: Json, fromVersion: number): T
     validate?(value: T): string[]
-    scope?: 'application'                   // 'vault' reserved for later
+    scope?: 'application' // 'vault' reserved for later
   }): SettingsHandle<T>
 }
 
@@ -157,10 +159,10 @@ interface SettingsHandle<T> {
 
 ```js
 context.extensions.contribute('vault', 'shell.settings.pages', 'vault.settings', {
-  id: 'vault.settings',                  // plugin-prefixed, like every contribution
+  id: 'vault.settings', // plugin-prefixed, like every contribution
   title: 'Vault',
-  parent: 'shell.settings.general',      // a category, or another page
-  module: './VaultSettingsPage',         // exposed by the plugin's renderer remote
+  parent: 'shell.settings.general', // a category, or another page
+  module: './VaultSettingsPage', // exposed by the plugin's renderer remote
   keywords: ['backup', 'autosave'],
   order: 10
 })
@@ -170,8 +172,8 @@ context.extensions.contribute('vault', 'shell.settings.pages', 'vault.settings',
 interface SettingsPageDescriptor {
   id: string
   title: string
-  parent?: string        // page or category id; omitted = top level
-  module?: string        // omit for a category-only node
+  parent?: string // page or category id; omitted = top level
+  module?: string // omit for a category-only node
   keywords?: string[]
   order?: number
 }
@@ -190,11 +192,21 @@ The page is a default-exported React component, loaded from the plugin's
 remote like any view:
 
 ```tsx
-export default function VaultSettingsPage({ value, defaults, onChange, onValidityChange, disabled }: SettingsPageProps<VaultSettings>) {
+export default function VaultSettingsPage({
+  value,
+  defaults,
+  onChange,
+  onValidityChange,
+  disabled
+}: SettingsPageProps<VaultSettings>) {
   return (
     <label>
-      <input type="checkbox" disabled={disabled} checked={value.autoBackup}
-             onChange={e => onChange({ ...value, autoBackup: e.target.checked })} />
+      <input
+        type="checkbox"
+        disabled={disabled}
+        checked={value.autoBackup}
+        onChange={e => onChange({ ...value, autoBackup: e.target.checked })}
+      />
       Back up automatically
     </label>
   )
@@ -203,11 +215,11 @@ export default function VaultSettingsPage({ value, defaults, onChange, onValidit
 
 ```ts
 interface SettingsPageProps<T> {
-  value: T                              // the current draft
+  value: T // the current draft
   defaults: T
-  onChange(next: T): void               // replaces the draft
-  onValidityChange(valid: boolean): void  // gates OK and Apply; UX only, not authoritative
-  disabled: boolean                     // true while a commit is in progress
+  onChange(next: T): void // replaces the draft
+  onValidityChange(valid: boolean): void // gates OK and Apply; UX only, not authoritative
+  disabled: boolean // true while a commit is in progress
 }
 ```
 
@@ -218,14 +230,14 @@ props and context" item in the todo list.
 
 ## Persistence
 
-| | |
-|---|---|
-| Location | `<userData>/settings/<pluginId>.json` |
-| Format | `{ "version": 2, "values": { … } }` |
-| What's stored | Only the values that **differ from the defaults** |
-| Read | Deep-merge the stored overrides over the registered defaults. Objects merge; arrays and scalars replace wholesale |
-| Write | Atomic (temp file then rename), debounced, flushed on quit |
-| Restore defaults | Delete the stored overrides |
+|                  |                                                                                                                   |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Location         | `<userData>/settings/<pluginId>.json`                                                                             |
+| Format           | `{ "version": 2, "values": { … } }`                                                                               |
+| What's stored    | Only the values that **differ from the defaults**                                                                 |
+| Read             | Deep-merge the stored overrides over the registered defaults. Objects merge; arrays and scalars replace wholesale |
+| Write            | Atomic (temp file then rename), debounced, flushed on quit                                                        |
+| Restore defaults | Delete the stored overrides                                                                                       |
 
 Storing overrides means new defaults in a plugin update reach users who never
 changed that setting. The state store uses the same `JsonPersistence` under
@@ -233,15 +245,15 @@ changed that setting. The state store uses the same `JsonPersistence` under
 
 **Failure handling.** None of these prevents startup:
 
-- *Invalid JSON:* the file is renamed to `<name>.json.bad`, a warning is
+- _Invalid JSON:_ the file is renamed to `<name>.json.bad`, a warning is
   logged, and defaults are used.
-- *Older version:* `migrate` runs on load; the upgraded value is written at
+- _Older version:_ `migrate` runs on load; the upgraded value is written at
   the next save.
-- *Newer version than the plugin knows (a downgrade):* values are used
+- _Newer version than the plugin knows (a downgrade):_ values are used
   read-only and not rewritten, with a warning.
-- *Fails `validate`:* a warning is logged and defaults are used for the
+- _Fails `validate`:_ a warning is logged and defaults are used for the
   session. The file is left untouched until the user saves.
-- *Plugin no longer installed:* its file is kept and ignored.
+- _Plugin no longer installed:_ its file is kept and ignored.
 
 ## The settings dialog
 
@@ -252,7 +264,7 @@ Opened by the command `shell.settings.open` (Tools › Options…,
   `order`), with the selected page on the right and a search box above the
   tree. Search matches `title` and `keywords`.
 - **Draft:** the dialog holds one draft per plugin namespace, initialised
-  from the current value. A namespace is *dirty* when its draft differs from
+  from the current value. A namespace is _dirty_ when its draft differs from
   the stored value.
 - **Buttons:**
   - **Apply:** commit every dirty namespace, keep the dialog open.
@@ -276,12 +288,12 @@ context keys need it as well (see Open questions).
 
 ## Reading settings
 
-| Reader | How |
-|---|---|
-| The plugin's privileged code | `handle.get()`, `handle.onDidChange(...)` |
-| The plugin's own views | Ask their privileged code through plugin IPC |
-| Another plugin | Through a service the owner provides |
-| The shell | Its own settings use the same API under namespace `shell` |
+| Reader                       | How                                                       |
+| ---------------------------- | --------------------------------------------------------- |
+| The plugin's privileged code | `handle.get()`, `handle.onDidChange(...)`                 |
+| The plugin's own views       | Ask their privileged code through plugin IPC              |
+| Another plugin               | Through a service the owner provides                      |
+| The shell                    | Its own settings use the same API under namespace `shell` |
 
 The settings IPC is not exposed to views for reading, so views do not
 subscribe to settings changes directly in v1. A plugin that needs live
@@ -310,13 +322,13 @@ updates in a view pushes them itself once main → renderer events exist.
 
 ## Alternatives considered
 
-| Alternative | Why not (as the only mechanism) |
-|---|---|
+| Alternative                                  | Why not (as the only mechanism)                                                                                                   |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | **Declarative schema rendered by the shell** | Uniform and searchable, but can't express a category editor or a "test connection" action. Kept as an optional later convenience. |
-| **Pages edit settings directly through IPC** | Every plugin would re-implement apply/cancel, and a cancelled dialog could leave half-saved changes. |
-| **One shared `settings.json`** | A corrupt plugin entry could take down everyone's settings, and writes would contend. One file per plugin isolates failures. |
-| **Storing full values, not overrides** | New defaults in plugin updates would never reach existing users. |
-| **Settings in the vault** | Application settings must exist before any vault is open. Per-vault settings will live there later. |
+| **Pages edit settings directly through IPC** | Every plugin would re-implement apply/cancel, and a cancelled dialog could leave half-saved changes.                              |
+| **One shared `settings.json`**               | A corrupt plugin entry could take down everyone's settings, and writes would contend. One file per plugin isolates failures.      |
+| **Storing full values, not overrides**       | New defaults in plugin updates would never reach existing users.                                                                  |
+| **Settings in the vault**                    | Application settings must exist before any vault is open. Per-vault settings will live there later.                               |
 
 ## Framework prerequisites
 

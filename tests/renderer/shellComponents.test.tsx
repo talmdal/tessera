@@ -14,19 +14,37 @@ const barOf = (side: 'top' | 'bottom' | 'left' | 'right', extra: object = {}) =>
   layoutOf({ bars: { [side]: { views: ['accounts', 'categories'], activeView: 'accounts', ...extra } } })
 
 const button = (id: string, extra: Partial<BorderItemDescriptor> = {}): BorderItemDescriptor =>
-  ({ kind: 'button', id, slot: 'shell.top', label: `Label ${id}`, command: `p.${id}`, pluginId: 'p', enabled: true, ...extra }) as BorderItemDescriptor
+  ({
+    kind: 'button',
+    id,
+    slot: 'shell.top',
+    label: `Label ${id}`,
+    command: `p.${id}`,
+    pluginId: 'p',
+    enabled: true,
+    ...extra
+  }) as BorderItemDescriptor
 
 /** The frame inside the shell's theme, as the app renders it. */
-function renderThemed(snapshot = barOf('left'), views = leftViews, mode: 'light' | 'dark' = 'dark', items: BorderItemDescriptor[] = []) {
+function renderThemed(
+  snapshot = barOf('left'),
+  views = leftViews,
+  mode: 'light' | 'dark' = 'dark',
+  items: BorderItemDescriptor[] = []
+) {
   const bridge = fakeBridge(snapshot, items)
-  const theme = { state: { windowId: 1, global: { theme: DEFAULT_THEME.id, mode }, theme: DEFAULT_THEME.id, mode }, themes: [DEFAULT_THEME] }
+  const theme = {
+    state: { windowId: 1, global: { theme: DEFAULT_THEME.id, mode }, theme: DEFAULT_THEME.id, mode },
+    themes: [DEFAULT_THEME]
+  }
   const { bridge: themeBridge } = createFakeRemote({ [THEME_GET]: () => theme })
   return {
     bridge,
     ...render(
       <ShellThemeProvider bridge={themeBridge} initial={theme}>
         <Frame bridge={bridge} views={views} load={async v => () => <p>Content of {v.id}</p>} />
-      </ShellThemeProvider>)
+      </ShellThemeProvider>
+    )
   }
 }
 
@@ -36,13 +54,18 @@ describe('the bar tab strip', () => {
     await act(async () => {})
 
     const list = screen.getByRole('tablist', { name: 'Left bar views' })
-    expect(within(list).getAllByRole('tab').map(t => [t.textContent, t.getAttribute('aria-selected')])).toEqual([
-      ['Title accounts', 'true'], ['Title categories', 'false']
+    expect(
+      within(list)
+        .getAllByRole('tab')
+        .map(t => [t.textContent, t.getAttribute('aria-selected')])
+    ).toEqual([
+      ['Title accounts', 'true'],
+      ['Title categories', 'false']
     ])
     expect(list.closest('.MuiTabs-root')).toBeInTheDocument()
   })
 
-  it('draws each view\'s icon in its tab, hidden from assistive technology so the name stays the title', async () => {
+  it("draws each view's icon in its tab, hidden from assistive technology so the name stays the title", async () => {
     renderThemed()
     await act(async () => {})
 
@@ -74,7 +97,7 @@ describe('the bar tab strip', () => {
     expect(bridge.sent).toEqual([{ slot: 'shell.left', activeView: 'categories' }])
   })
 
-  it('shows the view\'s id while its catalogue entry has not arrived', async () => {
+  it("shows the view's id while its catalogue entry has not arrived", async () => {
     renderThemed(barOf('left'), [])
     await act(async () => {})
 
@@ -84,9 +107,15 @@ describe('the bar tab strip', () => {
 
 describe('collapsing and expanding', () => {
   it.each([
-    ['left', 'ChevronLeft'], ['right', 'ChevronRight'], ['top', 'ExpandLess'], ['bottom', 'ExpandMore']
-  ] as const)('points the %s bar\'s collapse button away from the main area (%s)', async (side, icon) => {
-    renderThemed(barOf(side), [view('accounts', `shell.${side}`, { icon: 'Home' }), view('categories', `shell.${side}`)])
+    ['left', 'ChevronLeft'],
+    ['right', 'ChevronRight'],
+    ['top', 'ExpandLess'],
+    ['bottom', 'ExpandMore']
+  ] as const)("points the %s bar's collapse button away from the main area (%s)", async (side, icon) => {
+    renderThemed(barOf(side), [
+      view('accounts', `shell.${side}`, { icon: 'Home' }),
+      view('categories', `shell.${side}`)
+    ])
     await act(async () => {})
 
     const collapse = screen.getByRole('button', { name: `Collapse ${side} bar` })
@@ -95,13 +124,20 @@ describe('collapsing and expanding', () => {
   })
 
   it.each([
-    ['left', 'ChevronRight'], ['right', 'ChevronLeft'], ['top', 'ExpandMore'], ['bottom', 'ExpandLess']
-  ] as const)('points the %s bar\'s expand button towards the main area (%s)', async (side, icon) => {
+    ['left', 'ChevronRight'],
+    ['right', 'ChevronLeft'],
+    ['top', 'ExpandMore'],
+    ['bottom', 'ExpandLess']
+  ] as const)("points the %s bar's expand button towards the main area (%s)", async (side, icon) => {
     // A bar with only items has no view to show on its rail, so it gets one expand button
-    renderThemed(layoutOf({ bars: { [side]: { items: ['i'], collapsed: true } } }), [], 'dark', [button('i', { slot: `shell.${side}` as never })])
+    renderThemed(layoutOf({ bars: { [side]: { items: ['i'], collapsed: true } } }), [], 'dark', [
+      button('i', { slot: `shell.${side}` as never })
+    ])
     await act(async () => {})
 
-    expect(screen.getByRole('button', { name: `Expand ${side} bar` }).querySelector(`svg[data-icon="${icon}"]`)).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: `Expand ${side} bar` }).querySelector(`svg[data-icon="${icon}"]`)
+    ).toBeInTheDocument()
   })
 
   it('marks the active view on a collapsed rail with the primary colour, and the others not', async () => {
@@ -133,7 +169,9 @@ describe('bar items', () => {
   })
 
   it('show their icon at the start, and a disabled command as a disabled button', async () => {
-    renderThemed(layoutOf({ bars: { top: { items: ['a'] } } }), [], 'dark', [button('a', { icon: 'Save', enabled: false })])
+    renderThemed(layoutOf({ bars: { top: { items: ['a'] } } }), [], 'dark', [
+      button('a', { icon: 'Save', enabled: false })
+    ])
     await act(async () => {})
 
     const item = screen.getByRole('button', { name: 'Label a' })
@@ -143,7 +181,14 @@ describe('bar items', () => {
 
   it('draw text that names no command as plain text, not a control', async () => {
     renderThemed(layoutOf({ bars: { bottom: { items: ['t'] } } }), [], 'dark', [
-      { kind: 'text', id: 't', slot: 'shell.bottom', text: 'Ready', pluginId: 'p', enabled: true } as BorderItemDescriptor
+      {
+        kind: 'text',
+        id: 't',
+        slot: 'shell.bottom',
+        text: 'Ready',
+        pluginId: 'p',
+        enabled: true
+      } as BorderItemDescriptor
     ])
     await act(async () => {})
 
@@ -163,14 +208,14 @@ describe('theming of the frame', () => {
   it.each([
     ['dark', 'rgb(30, 30, 30)'],
     ['light', 'rgb(255, 255, 255)']
-  ] as const)('paints a bar with the %s theme\'s paper colour, never a literal', async (mode, paper) => {
+  ] as const)("paints a bar with the %s theme's paper colour, never a literal", async (mode, paper) => {
     renderThemed(barOf('left'), leftViews, mode)
     await act(async () => {})
 
     expect(getComputedStyle(screen.getByRole('complementary', { name: 'Left bar' })).backgroundColor).toBe(paper)
   })
 
-  it('draws the divider between a bar and the main area on the bar\'s inner edge', async () => {
+  it("draws the divider between a bar and the main area on the bar's inner edge", async () => {
     renderThemed(barOf('left'), leftViews)
     await act(async () => {})
 
@@ -210,7 +255,9 @@ describe('loading placeholders', () => {
 describe('a view that fails', () => {
   it('shows its message as an alert in the error colour', async () => {
     const bridge = fakeBridge(layoutOf({ main: { views: ['home'], activeView: 'home' } }))
-    const Broken = () => { throw new Error('render failure') }
+    const Broken = () => {
+      throw new Error('render failure')
+    }
     const spy = (await import('vitest')).vi.spyOn(console, 'error').mockImplementation(() => {})
 
     render(<Frame bridge={bridge} views={[view('home', 'shell.main')]} load={async () => Broken} />)

@@ -17,13 +17,7 @@
     }
   },
   "services": {
-    "requires": [
-      "book.session",
-      "shell.prompts"
-    ],
-    "provides": [
-      "accounts.service",
-      "accounts.migrator"
-    ]
+    "requires": ["book.session", "shell.prompts"],
+    "provides": ["accounts.service", "accounts.migrator"]
   }
 }

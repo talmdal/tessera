@@ -3,8 +3,15 @@
 // docs/todo.md), skips the invalid ones, and warns once about each problem rather than on every read.
 import type { ExtensionRegistry, Logger, ServiceRegistry } from '@tessera/types'
 import {
-  ExchangeError, FORMATS_POINT, SNIFF_BYTES, extensionOf, toDescriptor, validateFormat,
-  type ExchangeFormat, type ExchangeFormatContribution, type ExchangeFormatDescriptor
+  ExchangeError,
+  FORMATS_POINT,
+  SNIFF_BYTES,
+  extensionOf,
+  toDescriptor,
+  validateFormat,
+  type ExchangeFormat,
+  type ExchangeFormatContribution,
+  type ExchangeFormatDescriptor
 } from '@tessera/exchange-api'
 
 export interface FormatsDeps {
@@ -30,16 +37,22 @@ export class FormatRegistry {
 
   /** Every valid descriptor, by `order` then as contributed, duplicate ids and extensions dropped. */
   all(): ExchangeFormatDescriptor[] {
-    const valid: { item: ExchangeFormatDescriptor, seq: number }[] = []
+    const valid: { item: ExchangeFormatDescriptor; seq: number }[] = []
     const seenId = new Set<string>()
     const seenExtension = new Map<string, string>()
 
     this.deps.extensions.getContributions(FORMATS_POINT).forEach(({ contributor, impl }, seq) => {
       const problem = validateFormat(impl, contributor)
-      if (problem) { this.warn(problem); return }
+      if (problem) {
+        this.warn(problem)
+        return
+      }
 
       const descriptor = toDescriptor(impl as ExchangeFormatContribution, contributor)
-      if (seenId.has(descriptor.id)) { this.warn(`Duplicate format “${descriptor.id}” ignored`); return }
+      if (seenId.has(descriptor.id)) {
+        this.warn(`Duplicate format “${descriptor.id}” ignored`)
+        return
+      }
       // A format whose service is missing would fail at read time with a confusing error; drop it now instead
       if (!this.deps.services.has(descriptor.service)) {
         this.warn(`Format “${descriptor.id}” names the service “${descriptor.service}”, which nothing provides`)
@@ -116,7 +129,10 @@ export class FormatRegistry {
       throw new ExchangeError('UNKNOWN_FORMAT', `Tessera could not tell what kind of file this is. It tried: ${tried}.`)
     }
     if (scored.length > 1 && scored[0].score === scored[1].score) {
-      const tied = scored.filter(s => s.score === scored[0].score).map(s => s.descriptor.label).join(' and ')
+      const tied = scored
+        .filter(s => s.score === scored[0].score)
+        .map(s => s.descriptor.label)
+        .join(' and ')
       throw new ExchangeError('UNKNOWN_FORMAT', `This file could be ${tied}. Choose the format and try again.`)
     }
     return scored[0].descriptor
@@ -127,7 +143,9 @@ export class FormatRegistry {
     let format: ExchangeFormat
     try {
       format = this.implementation(descriptor)
-    } catch { return 0 }
+    } catch {
+      return 0
+    }
     try {
       const score = format.sniff(head, fileName, descriptor.id)
       return typeof score === 'number' && Number.isFinite(score) && score > 0 ? Math.min(score, 1) : 0

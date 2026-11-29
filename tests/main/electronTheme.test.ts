@@ -10,13 +10,27 @@ function fakeNativeTheme(osDark = false) {
   const native = {
     os: osDark,
     source: 'system' as NativeThemeLike['themeSource'],
-    get themeSource() { return this.source },
-    set themeSource(value: NativeThemeLike['themeSource']) { this.source = value; listeners.forEach(l => l()) },
-    get shouldUseDarkColors() { return this.source === 'system' ? this.os : this.source === 'dark' },
-    on: vi.fn((_event: 'updated', l: () => void) => { listeners.add(l) }),
-    removeListener: vi.fn((_event: 'updated', l: () => void) => { listeners.delete(l) }),
+    get themeSource() {
+      return this.source
+    },
+    set themeSource(value: NativeThemeLike['themeSource']) {
+      this.source = value
+      listeners.forEach(l => l())
+    },
+    get shouldUseDarkColors() {
+      return this.source === 'system' ? this.os : this.source === 'dark'
+    },
+    on: vi.fn((_event: 'updated', l: () => void) => {
+      listeners.add(l)
+    }),
+    removeListener: vi.fn((_event: 'updated', l: () => void) => {
+      listeners.delete(l)
+    }),
     /** The user flips the OS setting. */
-    flipOs(dark: boolean) { this.os = dark; listeners.forEach(l => l()) }
+    flipOs(dark: boolean) {
+      this.os = dark
+      listeners.forEach(l => l())
+    }
   }
   return native
 }
@@ -51,7 +65,7 @@ describe('createElectronThemePort', () => {
     const native = fakeNativeTheme(false)
     const port = createElectronThemePort(native)
     port.setSource('light')
-    native.os = true   // unobservable while forced
+    native.os = true // unobservable while forced
 
     port.setSource('system')
 

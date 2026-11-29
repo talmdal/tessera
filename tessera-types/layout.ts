@@ -1,6 +1,6 @@
 /** The four bars around the main area. */
-export const BORDERS = [ 'top', 'bottom', 'left', 'right' ] as const
-export type Border = typeof BORDERS[number]
+export const BORDERS = ['top', 'bottom', 'left', 'right'] as const
+export type Border = (typeof BORDERS)[number]
 
 /** A slot's present content, decided by the layout controller in the main process. */
 export interface SlotState {
@@ -52,8 +52,8 @@ export interface LayoutRevealed {
 // -----------------------------
 
 /** The slots a bar item can target; items never go in the main area. */
-export const BORDER_ITEM_SLOT = [ 'shell.top', 'shell.bottom', 'shell.left', 'shell.right' ] as const
-export type BorderItemSlot = typeof BORDER_ITEM_SLOT[number]
+export const BORDER_ITEM_SLOT = ['shell.top', 'shell.bottom', 'shell.left', 'shell.right'] as const
+export type BorderItemSlot = (typeof BORDER_ITEM_SLOT)[number]
 
 interface BorderItemBase {
   id: string

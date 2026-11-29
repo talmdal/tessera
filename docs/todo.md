@@ -124,8 +124,8 @@ The storage engine it builds on is done ([storage-engine-redesign.md](storage-en
 - [ ] **Reconciliation, later:** undo last reconciliation, and a history of
       past statements.
 - [ ] **Later:** per-file storage formats, splits, `.mny` migration.
-      Statement import has its own design now; see *Finance: import and
-      export* below.
+      Statement import has its own design now; see _Finance: import and
+      export_ below.
 
 ## Finance: import and export (proposed design)
 
@@ -223,96 +223,82 @@ seeded book and matching bank files to test against. Four plugins — `exchange`
       (`writeFlavour`, `writeVersion`, `writeBom`, `delimiter`) are gone with
       it — a per-export choice belongs to the export, not the application, and
       keeping it in both places would be two sources of truth.
-- [x] **Phase 6, rules and history (built 2026-11-19):**
-      - **Per-row acceptance times, and the undo bug they fix.** A batch is
-        accreted as rows are accepted, so "has this row been edited since it
-        was imported?" is a question about the *row*: `CreatedRecord` holds
-        `{ id, at }` and `MergedRecord` carries an `at`. Before this,
-        `importedAt` was rewritten on every acceptance, so an edit made
-        between two acceptances was **silently discarded** by undo instead of
-        being asked about. `importedAt` is now when the batch began,
-        `lastAcceptedAt` when it last grew, and `closedAt` when its statement
-        was read through — a batch stays open until then, so undo takes back
-        the whole statement however many sittings it took. Schema 3 → 4.
-      - **Import history and undo, reachable at last.** `exchange.undo` was
-        declared but never registered, so there had been no way to undo from
-        the UI at all. Now **File ▸ Import History…** with per-import undo,
-        `exchange.undo` for the most recent, confirmation gathered before
-        anything is written, and `history.keep` trimming on batch close
-        (deleting, not emptying — a batch you cannot undo must not look as
-        though you could).
-      - **Payee rules apply before matching.** They did not: the matcher saw
-        the bank's raw text, so a rule-renamed row showed the tidy name,
-        stayed *New* beside the user's own identical transaction, and
-        accepting it made a duplicate. `resolveRename` now settles the name
-        once per row before `effectiveRows`, and it is carried on the row —
-        the name matched on is the name drawn and the name written.
-      - **Learning, rethought for phase 3.** There is no review grid to edit
-        any more, so a pending row offers **Rename…** beside Accept and
-        Change…, persisting as `PendingRow.userPayee`, with *Always rename
-        this payee* writing a `learned` rule. (Now **Edit…**, below.) The dialog shows the resulting
-        disposition live, because renaming can turn a row from new into a
-        merge and that must not happen unseen.
-      - **File ▸ Payee Rules…**: the list, reordered and renumbered from
-        position, enable/disable, per-account and per-category scoping.
-      - **A category on an unmatched row.** A row that matches nothing
-        arrived with none — OFX and most CSV exports carry no category — so
-        the only way to categorise it was to accept it uncategorised and find
-        it again in the register. The Rename action became **Edit…** (Edit
-        Statement Line) and now carries the category too, persisting as
-        `PendingRow.userCategoryId`. A row that *merges* still takes the
-        register transaction's own category, which is already the user's.
-      - **The bank's two identifiers kept on the account.** `BANKID` was read
-        from files, used for the account link, then discarded — so every
-        exported OFX wrote `<BANKID>Tessera</BANKID>`, which is not a routing
-        number and is what a receiving program keys the account on.
-        `Account.routingNumber` now holds it, captured when an account is
-        created from a statement, editable in the account dialog, and written
-        back on export — or **omitted** when the account has none.
-      - **The statement line, under the match it found.** A matched overlay
-        row draws the register transaction's fields; the bank's own used to be
-        flattened into a sentence — *the bank reported “Telus” for -CA$75.50
-        on Oct 8* — which asks the reader to hold three values in their head
-        and hunt for each. They now sit in the **same columns**, one row
-        below, with the cells that *differ* in full strength and the ones that
-        agree dimmed.
-      - **Putting rows aside.** **Skip** on a statement row, and
-        `exchange.skip` with `all` for the rest of a statement (confirmed).
-        Skipped rows are counted on the batch, so `counts.skipped` finally
-        means something, and a file taken nothing from still opens a batch.
-      - **What an import created** is carried on the pending statement and
-        taken by the batch when it opens, so Undo Import names the accounts
-        and categories it is leaving behind.
-      - **Re-import detection against the history**, not only against what is
-        still waiting: `ALREADY_IMPORTED` with *Import Anyway*, and an undone
-        batch does not count.
-      - **The options page** at Tools ▸ Options ▸ Import and export, the
-        first options page any plugin contributes. `OPTIONS_EXTENSION_POINT`
-        moved to `@tessera/types`, since a plugin reaches the framework
-        through `@tessera/*` alone and the architecture test says so.
-      - **The per-source matching window.** `AccountLink.dateWindow` was
-        declared and kept by `rememberLink` but never read. Matching now
-        takes it through `dateWindowFor`, using the same `linkForSource`
-        predicate as account resolution, and only for a statement filed in
-        the account its link points at. Set in **File ▸ Statement Sources…**,
-        which is also the first UI for forgetting a link. The 0–60 range is
-        one shared check, `isDateWindow`, for the option and the override.
-      - **Review follow-ups (2026-11-19):** undo journalled ahead of each
-        step and backed out on failure (and recovered on the next undo if
-        the app closed mid-way); CSV one account per file; Import History
-        disabled on a read-only book; every timestamp shown as the user's
-        local day by one helper (three places took the UTC day off the
-        string); a window opened maximized keeps its opening size; a row's
-        category can only be set to a real one ("None" is only how a row
-        arrives); and the CSV anonymiser finds the header past a bank's
-        preamble, keeps a preamble line as written unless it carries a name
-        or a number, and shifts its dates — month names included — with the
-        rest.
+- [x] **Phase 6, rules and history (built 2026-11-19):** - **Per-row acceptance times, and the undo bug they fix.** A batch is
+      accreted as rows are accepted, so "has this row been edited since it
+      was imported?" is a question about the _row_: `CreatedRecord` holds
+      `{ id, at }` and `MergedRecord` carries an `at`. Before this,
+      `importedAt` was rewritten on every acceptance, so an edit made
+      between two acceptances was **silently discarded** by undo instead of
+      being asked about. `importedAt` is now when the batch began,
+      `lastAcceptedAt` when it last grew, and `closedAt` when its statement
+      was read through — a batch stays open until then, so undo takes back
+      the whole statement however many sittings it took. Schema 3 → 4. - **Import history and undo, reachable at last.** `exchange.undo` was
+      declared but never registered, so there had been no way to undo from
+      the UI at all. Now **File ▸ Import History…** with per-import undo,
+      `exchange.undo` for the most recent, confirmation gathered before
+      anything is written, and `history.keep` trimming on batch close
+      (deleting, not emptying — a batch you cannot undo must not look as
+      though you could). - **Payee rules apply before matching.** They did not: the matcher saw
+      the bank's raw text, so a rule-renamed row showed the tidy name,
+      stayed _New_ beside the user's own identical transaction, and
+      accepting it made a duplicate. `resolveRename` now settles the name
+      once per row before `effectiveRows`, and it is carried on the row —
+      the name matched on is the name drawn and the name written. - **Learning, rethought for phase 3.** There is no review grid to edit
+      any more, so a pending row offers **Rename…** beside Accept and
+      Change…, persisting as `PendingRow.userPayee`, with _Always rename
+      this payee_ writing a `learned` rule. (Now **Edit…**, below.) The dialog shows the resulting
+      disposition live, because renaming can turn a row from new into a
+      merge and that must not happen unseen. - **File ▸ Payee Rules…**: the list, reordered and renumbered from
+      position, enable/disable, per-account and per-category scoping. - **A category on an unmatched row.** A row that matches nothing
+      arrived with none — OFX and most CSV exports carry no category — so
+      the only way to categorise it was to accept it uncategorised and find
+      it again in the register. The Rename action became **Edit…** (Edit
+      Statement Line) and now carries the category too, persisting as
+      `PendingRow.userCategoryId`. A row that _merges_ still takes the
+      register transaction's own category, which is already the user's. - **The bank's two identifiers kept on the account.** `BANKID` was read
+      from files, used for the account link, then discarded — so every
+      exported OFX wrote `<BANKID>Tessera</BANKID>`, which is not a routing
+      number and is what a receiving program keys the account on.
+      `Account.routingNumber` now holds it, captured when an account is
+      created from a statement, editable in the account dialog, and written
+      back on export — or **omitted** when the account has none. - **The statement line, under the match it found.** A matched overlay
+      row draws the register transaction's fields; the bank's own used to be
+      flattened into a sentence — _the bank reported “Telus” for -CA$75.50
+      on Oct 8_ — which asks the reader to hold three values in their head
+      and hunt for each. They now sit in the **same columns**, one row
+      below, with the cells that _differ_ in full strength and the ones that
+      agree dimmed. - **Putting rows aside.** **Skip** on a statement row, and
+      `exchange.skip` with `all` for the rest of a statement (confirmed).
+      Skipped rows are counted on the batch, so `counts.skipped` finally
+      means something, and a file taken nothing from still opens a batch. - **What an import created** is carried on the pending statement and
+      taken by the batch when it opens, so Undo Import names the accounts
+      and categories it is leaving behind. - **Re-import detection against the history**, not only against what is
+      still waiting: `ALREADY_IMPORTED` with _Import Anyway_, and an undone
+      batch does not count. - **The options page** at Tools ▸ Options ▸ Import and export, the
+      first options page any plugin contributes. `OPTIONS_EXTENSION_POINT`
+      moved to `@tessera/types`, since a plugin reaches the framework
+      through `@tessera/*` alone and the architecture test says so. - **The per-source matching window.** `AccountLink.dateWindow` was
+      declared and kept by `rememberLink` but never read. Matching now
+      takes it through `dateWindowFor`, using the same `linkForSource`
+      predicate as account resolution, and only for a statement filed in
+      the account its link points at. Set in **File ▸ Statement Sources…**,
+      which is also the first UI for forgetting a link. The 0–60 range is
+      one shared check, `isDateWindow`, for the option and the override. - **Review follow-ups (2026-11-19):** undo journalled ahead of each
+      step and backed out on failure (and recovered on the next undo if
+      the app closed mid-way); CSV one account per file; Import History
+      disabled on a read-only book; every timestamp shown as the user's
+      local day by one helper (three places took the UTC day off the
+      string); a window opened maximized keeps its opening size; a row's
+      category can only be set to a real one ("None" is only how a row
+      arrives); and the CSV anonymiser finds the header past a bank's
+      preamble, keeps a preamble line as written unless it carries a name
+      or a number, and shifts its dates — month names included — with the
+      rest.
       Not built from the original design: showing the window in force on the
       register's overlay row as a link to the setting (it was a review-view
       label, and the review view is gone).
       **Splits are deferred** to double-entry bookkeeping rather than being
-      done here, and ***Import rules from another book…* is dropped**: it
+      done here, and **_Import rules from another book…_ is dropped**: it
       would mean opening a second book's database alongside the open one, and
       books being independent is the point of decision 10.
 - [x] **Phase S, the seeded book:** `npm run seed:book` writes the
@@ -392,21 +378,21 @@ building on `accounts.service`.
       Decided in review: a dialog rather than an inline row editor, because a
       series carries the whole repeat rule as well as a transaction's fields;
       the list's detail strip answers the common question without opening it.
-- [x] **Phase 5:** *Make Recurring…* in the register's row menu, the first
+- [x] **Phase 5:** _Make Recurring…_ in the register's row menu, the first
       consumer of `accounts.transaction.actions`. It prefills the series dialog
-      from the transaction, previews dates from *after* it, and records it as
+      from the transaction, previews dates from _after_ it, and records it as
       the new series' last entry so the register gains no duplicate. The
       Accounts menu group and the bottom-bar overdue item came with phases 0-3.
 - [x] **Phase 5, rest:** the Recurring view is revealed when a book opens
       (not when one is created) with something overdue.
 - [x] **From the later list:** business-day adjustment — the weekend rule now
       steps over the book's holidays too, kept in `recurring.holidays` and
-      edited from *Holidays…*; every series' next date is placed again when
+      edited from _Holidays…_; every series' next date is placed again when
       the list changes. The **Upcoming** panel in the right bar (the forecast,
       grouped by day, over 7/30/90 days, net per currency). The register's
       **Projected (30 days)** figure, through a new `accounts.register.figures`
       point, transfers into the account included.
-- [ ] **Phase 6:** automatic entry, *Enter All Overdue*, history in the UI.
+- [ ] **Phase 6:** automatic entry, _Enter All Overdue_, history in the UI.
 - [ ] **Later:** splits in a template, loan amortisation, future occurrences
       in the register itself, pattern detection, a shared holiday calendar
       once there are settings.
@@ -421,7 +407,7 @@ restore over the open book or as a new book, all in the engine-neutral
 - [x] **Phases 0–5:** `Database.snapshot()`/`load()`, the stable book id and
       the folder picker; the backup file and its disk port; automatic backups
       on close with the shutdown budget and retention; the Backups options
-      page; *Back Up Now*, *Back Up To…* and the failed-backup warnings;
+      page; _Back Up Now_, _Back Up To…_ and the failed-backup warnings;
       restore and the Restore dialog. Along the way, shutdown was made the
       reverse of start-up: `onShuttingDown` and the book's `onWillClose`
       listeners both run last registered first.
@@ -447,7 +433,7 @@ restore over the open book or as a new book, all in the engine-neutral
       refused at restore time, since the list reads headers only. Verifying a
       backup when it is selected would say so sooner.
 - [ ] **Later** (from the design note): periodic backups during a long
-      session; a `book.backups` service (for example, *exchange* backing up
+      session; a `book.backups` service (for example, _exchange_ backing up
       before a large import); participants describing a backup ("312
       accounts"); per-book settings; encrypted backups; opening the backup
       folder in the file manager; backing up options and

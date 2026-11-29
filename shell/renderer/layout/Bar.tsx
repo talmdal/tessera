@@ -35,7 +35,12 @@ interface PresentView {
  * the controller's to decide; this only draws them and reports gestures.
  * `size` is the size to draw: the controller's, or where the bar is being dragged to.
  */
-export function Bar({ side, size, onDrag, onResize }: {
+export function Bar({
+  side,
+  size,
+  onDrag,
+  onResize
+}: {
   side: Border
   size: number
   onDrag(side: Border, size: number): void
@@ -57,30 +62,66 @@ export function Bar({ side, size, onDrag, onResize }: {
   const strip = expanded && items.length > 0 ? <ItemStrip side={side} items={items} /> : null
 
   return (
-    <Box component={Landmark} aria-label={label(side)} tabIndex={-1} data-bar={side} data-region={side} data-state={expanded ? 'expanded' : 'collapsed'}
+    <Box
+      component={Landmark}
+      aria-label={label(side)}
+      tabIndex={-1}
+      data-bar={side}
+      data-region={side}
+      data-state={expanded ? 'expanded' : 'collapsed'}
       sx={{
-        gridArea: side, position: 'relative', display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0, overflow: 'hidden',
-        bgcolor: 'background.paper', [INNER_EDGE[side]]: 1, borderColor: 'divider'
-      }}>
+        gridArea: side,
+        position: 'relative',
+        display: 'flex',
+        flexDirection: 'column',
+        minWidth: 0,
+        minHeight: 0,
+        overflow: 'hidden',
+        bgcolor: 'background.paper',
+        [INNER_EDGE[side]]: 1,
+        borderColor: 'divider'
+      }}
+    >
       {side !== 'bottom' && strip}
 
       {!expanded && (
-        <Rail side={side} activeView={bar.activeView} views={views}
+        <Rail
+          side={side}
+          activeView={bar.activeView}
+          views={views}
           onChoose={activeView => setSlot({ slot, activeView, collapsed: false })}
-          onExpand={() => setSlot({ slot, collapsed: false })} />
+          onExpand={() => setSlot({ slot, collapsed: false })}
+        />
       )}
 
       {expanded && views.length > 0 && (
         <Box sx={{ display: 'flex', flex: 'none', alignItems: 'center', borderBottom: 1, borderColor: 'divider' }}>
-          <Tabs value={bar.activeView ?? false} onChange={(_event, activeView: string) => setSlot({ slot, activeView })}
-            variant="scrollable" scrollButtons={false} aria-label={`${label(side)} views`} sx={{ flex: 1, minWidth: 0 }}>
+          <Tabs
+            value={bar.activeView ?? false}
+            onChange={(_event, activeView: string) => setSlot({ slot, activeView })}
+            variant="scrollable"
+            scrollButtons={false}
+            aria-label={`${label(side)} views`}
+            sx={{ flex: 1, minWidth: 0 }}
+          >
             {views.map(({ id, view }) => (
-              <Tab key={id} value={id} id={`tab-${id}`} aria-controls={`panel-${id}`}
-                icon={view ? <BarIcon icon={view.icon} title={view.title} /> : undefined} iconPosition="start" label={view?.title ?? id} />
+              <Tab
+                key={id}
+                value={id}
+                id={`tab-${id}`}
+                aria-controls={`panel-${id}`}
+                icon={view ? <BarIcon icon={view.icon} title={view.title} /> : undefined}
+                iconPosition="start"
+                label={view?.title ?? id}
+              />
             ))}
           </Tabs>
-          <IconButton aria-label={`Collapse ${label(side).toLowerCase()}`} title={`Collapse ${label(side).toLowerCase()}`}
-            onClick={() => setSlot({ slot, collapsed: true })} sx={{ mx: 0.5 }}>
+          <IconButton
+            aria-label={`Collapse ${label(side).toLowerCase()}`}
+            title={`Collapse ${label(side).toLowerCase()}`}
+            onClick={() => setSlot({ slot, collapsed: true })}
+            sx={{ mx: 0.5 }}
+          >
             <Icon name={COLLAPSE_ICON[side]} fontSize="small" />
           </IconButton>
         </Box>
@@ -88,24 +129,43 @@ export function Bar({ side, size, onDrag, onResize }: {
 
       {/* Views that have been shown stay mounted while the bar is collapsed or another tab is chosen. */}
       <Box sx={{ flex: 1, minWidth: 0, minHeight: 0, overflow: 'auto', display: expanded ? 'block' : 'none' }}>
-        {views.filter(({ id }) => shown.has(id)).map(({ id, view }) => (
-          <div key={id} role="tabpanel" id={`panel-${id}`} aria-labelledby={`tab-${id}`} hidden={id !== bar.activeView}>
-            {view ? <ViewPane view={view} /> : <Loading>Loading…</Loading>}
-          </div>
-        ))}
+        {views
+          .filter(({ id }) => shown.has(id))
+          .map(({ id, view }) => (
+            <div
+              key={id}
+              role="tabpanel"
+              id={`panel-${id}`}
+              aria-labelledby={`tab-${id}`}
+              hidden={id !== bar.activeView}
+            >
+              {view ? <ViewPane view={view} /> : <Loading>Loading…</Loading>}
+            </div>
+          ))}
       </Box>
 
       {side === 'bottom' && strip}
 
       {expanded && views.length > 0 && (
-        <Splitter side={side} size={size} onDrag={dragged => onDrag(side, dragged)} onCommit={committed => onResize(side, committed)} />
+        <Splitter
+          side={side}
+          size={size}
+          onDrag={dragged => onDrag(side, dragged)}
+          onCommit={committed => onResize(side, committed)}
+        />
       )}
     </Box>
   )
 }
 
 /** A collapsed bar: one icon per view (a single expand button when it holds none), to bring it back. */
-function Rail({ side, activeView, views, onChoose, onExpand }: {
+function Rail({
+  side,
+  activeView,
+  views,
+  onChoose,
+  onExpand
+}: {
   side: Border
   activeView?: BorderState['activeView']
   views: PresentView[]
@@ -113,20 +173,34 @@ function Rail({ side, activeView, views, onChoose, onExpand }: {
   onExpand(): void
 }) {
   return (
-    <Box role="toolbar" aria-label={`${label(side)} (collapsed)`} aria-orientation={vertical(side) ? 'vertical' : 'horizontal'}
-      sx={{ display: 'flex', flexDirection: vertical(side) ? 'column' : 'row', alignItems: 'center', gap: 0.5, p: 0.5 }}>
-      {views.length === 0
-        ? (
-          <IconButton aria-label={`Expand ${label(side).toLowerCase()}`} title={`Expand ${label(side).toLowerCase()}`} onClick={onExpand}>
-            <Icon name={EXPAND_ICON[side]} fontSize="small" />
-          </IconButton>
-        )
-        : views.map(({ id, view }) => (
-          <IconButton key={id} aria-label={view?.title ?? id} title={view?.title ?? id} color={id === activeView ? 'primary' : 'default'}
-            aria-current={id === activeView || undefined} onClick={() => onChoose(id)}>
+    <Box
+      role="toolbar"
+      aria-label={`${label(side)} (collapsed)`}
+      aria-orientation={vertical(side) ? 'vertical' : 'horizontal'}
+      sx={{ display: 'flex', flexDirection: vertical(side) ? 'column' : 'row', alignItems: 'center', gap: 0.5, p: 0.5 }}
+    >
+      {views.length === 0 ? (
+        <IconButton
+          aria-label={`Expand ${label(side).toLowerCase()}`}
+          title={`Expand ${label(side).toLowerCase()}`}
+          onClick={onExpand}
+        >
+          <Icon name={EXPAND_ICON[side]} fontSize="small" />
+        </IconButton>
+      ) : (
+        views.map(({ id, view }) => (
+          <IconButton
+            key={id}
+            aria-label={view?.title ?? id}
+            title={view?.title ?? id}
+            color={id === activeView ? 'primary' : 'default'}
+            aria-current={id === activeView || undefined}
+            onClick={() => onChoose(id)}
+          >
             {view ? <BarIcon icon={view.icon} title={view.title} /> : <Icon name="" fallback="…" fontSize="small" />}
           </IconButton>
-        ))}
+        ))
+      )}
     </Box>
   )
 }

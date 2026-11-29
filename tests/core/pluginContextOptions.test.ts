@@ -29,12 +29,14 @@ describe('context.options', () => {
     const { runtime } = setup({ book: { version: 1, values: { autoBackup: false } } })
     const scope = createPluginContext('book', runtime)
 
-    expect(scope.context.options.register({ defaults: DEFAULTS }).get())
-      .toEqual({ autoBackup: false, backup: { count: 5 } })
+    expect(scope.context.options.register({ defaults: DEFAULTS }).get()).toEqual({
+      autoBackup: false,
+      backup: { count: 5 }
+    })
   })
 
   it('gives two plugins separate namespaces', () => {
-    const { runtime, options } = setup({
+    const { runtime } = setup({
       book: { version: 1, values: { autoBackup: false } },
       ledger: { version: 1, values: { autoBackup: true } }
     })

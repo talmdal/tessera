@@ -2,21 +2,50 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-  ACCOUNTS_CHANNELS, ACCOUNTS_EVENTS, todayIso,
-  type Account, type Category, type ReconcileDialogInput, type ReconcileState, type RegisterSnapshot, type Transaction
+  ACCOUNTS_CHANNELS,
+  ACCOUNTS_EVENTS,
+  todayIso,
+  type Account,
+  type Category,
+  type ReconcileDialogInput,
+  type ReconcileState,
+  type RegisterSnapshot,
+  type Transaction
 } from '@tessera/accounts-api'
-import ReconcileDialog, { initialFigures, readFigures, type StatementForm } from '../../../../plugins/accounts/src/renderer/reconcile/ReconcileDialog'
+import ReconcileDialog, {
+  initialFigures,
+  readFigures,
+  type StatementForm
+} from '../../../../plugins/accounts/src/renderer/reconcile/ReconcileDialog'
 import ReconcilePanel from '../../../../plugins/accounts/src/renderer/reconcile/ReconcilePanel'
 import Register from '../../../../plugins/accounts/src/renderer/register/Register'
 import { correctedAmount } from '../../../../plugins/accounts/src/renderer/register/model'
 import { createFakeRemote } from '../../../helpers/fakeBridge'
 
 const account = (over: Partial<Account> = {}): Account => ({
-  id: 'c', rev: 1, name: 'Chequing', type: 'chequing', subBookId: null, currency: 'CAD', openingDate: '2026-01-01',
-  openingBalance: 100000, order: 0, closed: false, ...over
+  id: 'c',
+  rev: 1,
+  name: 'Chequing',
+  type: 'chequing',
+  subBookId: null,
+  currency: 'CAD',
+  openingDate: '2026-01-01',
+  openingBalance: 100000,
+  order: 0,
+  closed: false,
+  ...over
 })
 const tx = (over: Partial<Transaction>): Transaction => ({
-  id: 't', rev: 3, accountId: 'c', date: '2026-10-02', amount: -5000, status: 'uncleared', voided: false, createdAt: '', updatedAt: '', ...over
+  id: 't',
+  rev: 3,
+  accountId: 'c',
+  date: '2026-10-02',
+  amount: -5000,
+  status: 'uncleared',
+  voided: false,
+  createdAt: '',
+  updatedAt: '',
+  ...over
 })
 const metro = tx({ id: 'a', amount: -5025, status: 'cleared' })
 const hydro = tx({ id: 'h', amount: -8000, date: '2026-10-03' })
@@ -25,10 +54,26 @@ const pay = tx({ id: 'p', amount: 300000, date: '2026-11-04' })
 const state = (over: Partial<ReconcileState['summary']> & { paused?: boolean } = {}): ReconcileState => ({
   account: account(),
   reconciliation: {
-    id: 'r', rev: 1, accountId: 'c', reconcilerId: 'accounts.reconcile.statement', paused: over.paused ?? false, addedIds: [], startedAt: '',
-    statementDate: '2026-10-31', startingBalance: 100000, statementBalance: 86975
+    id: 'r',
+    rev: 1,
+    accountId: 'c',
+    reconcilerId: 'accounts.reconcile.statement',
+    paused: over.paused ?? false,
+    addedIds: [],
+    startedAt: '',
+    statementDate: '2026-10-31',
+    startingBalance: 100000,
+    statementBalance: 86975
   },
-  summary: { starting: 100000, marked: -5025, markedCount: 1, difference: -8000, lastReconciledBalance: 100000, adjustment: -8000, ...over },
+  summary: {
+    starting: 100000,
+    marked: -5025,
+    markedCount: 1,
+    difference: -8000,
+    lastReconciledBalance: 100000,
+    adjustment: -8000,
+    ...over
+  },
   candidates: [
     { transaction: metro, payeeName: 'Metro', marked: true, afterStatement: false },
     { transaction: hydro, payeeName: 'Hydro', marked: false, afterStatement: false },
@@ -44,11 +89,14 @@ function bridge(answers: Record<string, (data: any) => unknown>) {
     return answer(data)
   })
   ;(window as any).api = remote.bridge
-  const calls = (channel: string) => remote.bridge.invoke.mock.calls.filter((c: unknown[]) => c[0] === channel).map((c: unknown[]) => c[1]) as any[]
+  const calls = (channel: string) =>
+    remote.bridge.invoke.mock.calls.filter((c: unknown[]) => c[0] === channel).map((c: unknown[]) => c[1]) as any[]
   return { ...remote, calls }
 }
 
-afterEach(() => { delete (window as any).api })
+afterEach(() => {
+  delete (window as any).api
+})
 
 describe('the statement dialog', () => {
   const categories: Category[] = [
@@ -58,34 +106,55 @@ describe('the statement dialog', () => {
     { id: 'food', parentId: null, name: 'Food', kind: 'expense', rev: 1 }
   ]
   const input = (over: Partial<ReconcileDialogInput> = {}): ReconcileDialogInput => ({
-    account: account(), lastReconciled: { balance: 123456, date: '2026-09-30' },
-    categories, defaultCategories: { serviceCharge: 'fees', interest: 'int' }, ...over
+    account: account(),
+    lastReconciled: { balance: 123456, date: '2026-09-30' },
+    categories,
+    defaultCategories: { serviceCharge: 'fees', interest: 'int' },
+    ...over
   })
   const noCharge = (categoryId: string | null = null) => ({ amount: '', date: '', categoryId })
   const form = (over: Partial<StatementForm> = {}): StatementForm => ({
-    statementDate: '2026-10-31', startingBalance: '1234.56', statementBalance: '1500',
-    serviceCharge: noCharge(), interest: noCharge(), ...over
+    statementDate: '2026-10-31',
+    startingBalance: '1234.56',
+    statementBalance: '1500',
+    serviceCharge: noCharge(),
+    interest: noCharge(),
+    ...over
   })
 
   it('starts from today and the balance the last reconciliation left, with the usual categories for charges', () => {
     expect(initialFigures(input())).toEqual({
-      statementDate: todayIso(), startingBalance: '1234.56', statementBalance: '',
-      serviceCharge: noCharge('fees'), interest: noCharge('int')
+      statementDate: todayIso(),
+      startingBalance: '1234.56',
+      statementBalance: '',
+      serviceCharge: noCharge('fees'),
+      interest: noCharge('int')
     })
   })
 
-  it('shows a credit card\'s balances as amounts owed, and stores them negative', () => {
+  it("shows a credit card's balances as amounts owed, and stores them negative", () => {
     const card = input({ account: account({ type: 'creditCard' }), lastReconciled: { balance: -50000 } })
     expect(initialFigures(card).startingBalance).toBe('500.00')
-    expect(readFigures(form({ startingBalance: '500', statementBalance: '725.10' }), card).figures)
-      .toEqual({ statementDate: '2026-10-31', startingBalance: -50000, statementBalance: -72510 })
+    expect(readFigures(form({ startingBalance: '500', statementBalance: '725.10' }), card).figures).toEqual({
+      statementDate: '2026-10-31',
+      startingBalance: -50000,
+      statementBalance: -72510
+    })
   })
 
   it('says what is wrong with each figure', () => {
-    expect(readFigures(form({
-      statementDate: '', startingBalance: 'x', statementBalance: '',
-      serviceCharge: { amount: '-4', date: '', categoryId: null }, interest: { amount: 'abc', date: '', categoryId: null }
-    }), input()).problems).toEqual({
+    expect(
+      readFigures(
+        form({
+          statementDate: '',
+          startingBalance: 'x',
+          statementBalance: '',
+          serviceCharge: { amount: '-4', date: '', categoryId: null },
+          interest: { amount: 'abc', date: '', categoryId: null }
+        }),
+        input()
+      ).problems
+    ).toEqual({
       statementDate: 'Enter the statement date.',
       startingBalance: expect.stringMatching(/number/),
       statementBalance: 'Enter the balance the statement ends with.',
@@ -95,15 +164,24 @@ describe('the statement dialog', () => {
   })
 
   it('gives charges unsigned, dated the statement date unless another is chosen, and leaves out blank and zero ones', () => {
-    expect(readFigures(form({
-      serviceCharge: { amount: '4.95', date: '', categoryId: 'fees' },
-      interest: { amount: '0.12', date: '2026-10-30', categoryId: null }
-    }), input()).figures).toEqual({
-      statementDate: '2026-10-31', startingBalance: 123456, statementBalance: 150000,
+    expect(
+      readFigures(
+        form({
+          serviceCharge: { amount: '4.95', date: '', categoryId: 'fees' },
+          interest: { amount: '0.12', date: '2026-10-30', categoryId: null }
+        }),
+        input()
+      ).figures
+    ).toEqual({
+      statementDate: '2026-10-31',
+      startingBalance: 123456,
+      statementBalance: 150000,
       serviceCharge: { amount: 495, date: '2026-10-31', categoryId: 'fees' },
       interest: { amount: 12, date: '2026-10-30' }
     })
-    expect(readFigures(form({ serviceCharge: { amount: '0', date: '', categoryId: 'fees' } }), input()).figures).not.toHaveProperty('serviceCharge')
+    expect(
+      readFigures(form({ serviceCharge: { amount: '0', date: '', categoryId: 'fees' } }), input()).figures
+    ).not.toHaveProperty('serviceCharge')
   })
 
   it('returns the figures, and notes a starting balance other than the reconciled one', async () => {
@@ -138,15 +216,25 @@ describe('the statement dialog', () => {
     await userEvent.type(interestCategory, 'Foo')
     await userEvent.click(await screen.findByRole('option', { name: 'Food' }))
     await userEvent.click(screen.getByRole('button', { name: 'Next' }))
-    expect(close).toHaveBeenCalledWith(expect.objectContaining({
-      serviceCharge: { amount: 495, date: todayIso(), categoryId: 'fees' },
-      interest: { amount: 120, date: todayIso(), categoryId: 'food' }
-    }))
+    expect(close).toHaveBeenCalledWith(
+      expect.objectContaining({
+        serviceCharge: { amount: 495, date: todayIso(), categoryId: 'fees' },
+        interest: { amount: 120, date: todayIso(), categoryId: 'food' }
+      })
+    )
   })
 
   it('calls a liability\'s interest "Interest charged"', () => {
-    render(<ReconcileDialog close={() => undefined} setBusy={() => undefined}
-      input={input({ account: account({ type: 'creditCard' }), defaultCategories: { serviceCharge: 'fees', interest: 'paid' } })} />)
+    render(
+      <ReconcileDialog
+        close={() => undefined}
+        setBusy={() => undefined}
+        input={input({
+          account: account({ type: 'creditCard' }),
+          defaultCategories: { serviceCharge: 'fees', interest: 'paid' }
+        })}
+      />
+    )
     expect(screen.getByRole('textbox', { name: 'Interest charged' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Interest charged category' })).toHaveValue('Interest paid')
   })
@@ -160,9 +248,14 @@ describe('the statement dialog', () => {
     expect(screen.getByRole('textbox', { name: 'Service charge' })).toHaveAttribute('aria-invalid', 'true')
   })
 
-  it('carries on with a paused reconciliation\'s figures, its charges already added', () => {
-    render(<ReconcileDialog close={() => undefined} setBusy={() => undefined}
-      input={input({ current: { statementDate: '2026-10-31', startingBalance: 100000, statementBalance: 86975 } })} />)
+  it("carries on with a paused reconciliation's figures, its charges already added", () => {
+    render(
+      <ReconcileDialog
+        close={() => undefined}
+        setBusy={() => undefined}
+        input={input({ current: { statementDate: '2026-10-31', startingBalance: 100000, statementBalance: 86975 } })}
+      />
+    )
     expect(screen.getByRole('textbox', { name: 'Ending balance' })).toHaveValue('869.75')
     expect(screen.getByRole('textbox', { name: 'Service charge' })).toHaveValue('')
     expect(screen.getByText(/already in the register/)).toBeInTheDocument()
@@ -186,7 +279,7 @@ describe('the reconcile panel', () => {
   }
   const figure = (name: string) => document.querySelector(`[data-figure="${name}"]`) as HTMLElement
 
-  it('shows the statement\'s figures, the marked total and the difference', async () => {
+  it("shows the statement's figures, the marked total and the difference", async () => {
     setup()
     expect(await screen.findByText('Reconciling Chequing')).toBeInTheDocument()
     expect(figure('starting')).toHaveTextContent(/1,000\.00/)
@@ -200,7 +293,12 @@ describe('the reconcile panel', () => {
     const { emit } = setup()
     await screen.findByText('Reconciling Chequing')
     act(() => emit(ACCOUNTS_EVENTS.reconcile, { accountId: 'other', state: null }))
-    act(() => emit(ACCOUNTS_EVENTS.reconcile, { accountId: 'c', state: state({ marked: -13025, markedCount: 2, difference: 0, adjustment: 0 }) }))
+    act(() =>
+      emit(ACCOUNTS_EVENTS.reconcile, {
+        accountId: 'c',
+        state: state({ marked: -13025, markedCount: 2, difference: 0, adjustment: 0 })
+      })
+    )
     expect(figure('difference')).toHaveTextContent(/^\S*0\.00$/)
     expect(screen.getByText('Marked (2)')).toBeInTheDocument()
   })
@@ -211,21 +309,34 @@ describe('the reconcile panel', () => {
       [ACCOUNTS_CHANNELS.reconcileFinish]: () => {
         if (!first) return { ok: true, value: { reconciledCount: 1 } }
         first = false
-        return { ok: false, error: { code: 'CONFIRMATION_REQUIRED', message: 'Your records and the statement differ by -$80.00.', reasons: ['adjustBalance'] } }
+        return {
+          ok: false,
+          error: {
+            code: 'CONFIRMATION_REQUIRED',
+            message: 'Your records and the statement differ by -$80.00.',
+            reasons: ['adjustBalance']
+          }
+        }
       }
     })
     await userEvent.click(await screen.findByRole('button', { name: 'Complete' }))
     const dialog = await screen.findByRole('dialog', { name: 'Add a balance adjustment?' })
     expect(dialog).toHaveTextContent('differ by')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add Adjustment' }))
-    await waitFor(() => expect(calls(ACCOUNTS_CHANNELS.reconcileFinish)).toEqual([
-      { accountId: 'c', confirm: [] }, { accountId: 'c', confirm: ['adjustBalance'] }
-    ]))
+    await waitFor(() =>
+      expect(calls(ACCOUNTS_CHANNELS.reconcileFinish)).toEqual([
+        { accountId: 'c', confirm: [] },
+        { accountId: 'c', confirm: ['adjustBalance'] }
+      ])
+    )
   })
 
   it('goes back to marking when the user declines the adjustment', async () => {
     const { calls } = setup({
-      [ACCOUNTS_CHANNELS.reconcileFinish]: () => ({ ok: false, error: { code: 'CONFIRMATION_REQUIRED', message: 'Differ.', reasons: ['adjustBalance'] } })
+      [ACCOUNTS_CHANNELS.reconcileFinish]: () => ({
+        ok: false,
+        error: { code: 'CONFIRMATION_REQUIRED', message: 'Differ.', reasons: ['adjustBalance'] }
+      })
     })
     await userEvent.click(await screen.findByRole('button', { name: 'Complete' }))
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Go Back' }))
@@ -245,7 +356,9 @@ describe('the reconcile panel', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(calls(ACCOUNTS_CHANNELS.reconcileCancel)).toEqual([])
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel Reconciliation' }))
+    await userEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel Reconciliation' })
+    )
     await waitFor(() => expect(calls(ACCOUNTS_CHANNELS.reconcileCancel)).toEqual([{ accountId: 'c' }]))
   })
 
@@ -254,11 +367,18 @@ describe('the reconcile panel', () => {
     withCharges.reconciliation.addedIds = ['fee']
     setup({ [ACCOUNTS_CHANNELS.reconcileState]: () => withCharges })
     await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
-    expect(await screen.findByRole('dialog', { name: 'Cancel this reconciliation?' })).toHaveTextContent('service charge and interest added from the statement are deleted')
+    expect(await screen.findByRole('dialog', { name: 'Cancel this reconciliation?' })).toHaveTextContent(
+      'service charge and interest added from the statement are deleted'
+    )
   })
 
   it('shows why a request failed', async () => {
-    setup({ [ACCOUNTS_CHANNELS.reconcilePause]: () => ({ ok: false, error: { code: 'READ_ONLY', message: 'The book is read-only.' } }) })
+    setup({
+      [ACCOUNTS_CHANNELS.reconcilePause]: () => ({
+        ok: false,
+        error: { code: 'READ_ONLY', message: 'The book is read-only.' }
+      })
+    })
     await userEvent.click(await screen.findByRole('button', { name: 'Pause' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('The book is read-only.')
   })
@@ -274,7 +394,7 @@ describe('the reconcile panel', () => {
     expect(note).toHaveTextContent(/adds an adjustment of .*100\.00/)
   })
 
-  it('shows a credit card\'s figures as amounts owed', async () => {
+  it("shows a credit card's figures as amounts owed", async () => {
     const card = state()
     card.account = account({ type: 'creditCard' })
     card.summary = { ...card.summary, starting: -50000 }
@@ -314,13 +434,18 @@ describe('the register while reconciling', () => {
   it('lists what the statement can include, the later-dated apart, with their marks', async () => {
     setup()
     const table = await list()
-    const rows = within(table).getAllByRole('row').map(r => r.getAttribute('data-row') ?? r.getAttribute('data-group')).filter(Boolean)
+    const rows = within(table)
+      .getAllByRole('row')
+      .map(r => r.getAttribute('data-row') ?? r.getAttribute('data-group'))
+      .filter(Boolean)
     expect(rows).toEqual(['Up to the statement date', 'a', 'h', 'After the statement date', 'p'])
     expect(within(line('a')).getByRole('checkbox')).toBeChecked()
     expect(within(line('h')).getByRole('checkbox')).not.toBeChecked()
     // Only the statement's list: the normal register and its row actions step aside
     expect(screen.queryByRole('table', { name: 'Register of Chequing' })).toBeNull()
-    expect(within(screen.getByRole('toolbar', { name: 'Register actions' })).queryByRole('button', { name: 'Void' })).toBeNull()
+    expect(
+      within(screen.getByRole('toolbar', { name: 'Register actions' })).queryByRole('button', { name: 'Void' })
+    ).toBeNull()
   })
 
   it('marks and unmarks by ticking, one at a time or a group at once', async () => {
@@ -330,7 +455,9 @@ describe('the register while reconciling', () => {
     await userEvent.click(within(line('a')).getByRole('checkbox'))
     await userEvent.click(screen.getByRole('checkbox', { name: 'Mark every transaction up to the statement date' }))
     expect(calls(ACCOUNTS_CHANNELS.reconcileMark)).toEqual([
-      { accountId: 'c', ids: ['h'], marked: true }, { accountId: 'c', ids: ['a'], marked: false }, { accountId: 'c', ids: ['h'], marked: true }
+      { accountId: 'c', ids: ['h'], marked: true },
+      { accountId: 'c', ids: ['a'], marked: false },
+      { accountId: 'c', ids: ['h'], marked: true }
     ])
   })
 
@@ -378,7 +505,12 @@ describe('the register while reconciling', () => {
   })
 
   it('shows why a mark failed', async () => {
-    setup({ [ACCOUNTS_CHANNELS.reconcileMark]: () => ({ ok: false, error: { code: 'NOT_FOUND', message: 'That transaction no longer exists.' } }) })
+    setup({
+      [ACCOUNTS_CHANNELS.reconcileMark]: () => ({
+        ok: false,
+        error: { code: 'NOT_FOUND', message: 'That transaction no longer exists.' }
+      })
+    })
     await list()
     await userEvent.click(within(line('h')).getByRole('checkbox'))
     expect(await screen.findByText('That transaction no longer exists.')).toBeInTheDocument()
@@ -402,7 +534,7 @@ describe('the register while reconciling', () => {
 })
 
 describe('correcting an amount', () => {
-  it('keeps the transaction\'s direction whatever sign is typed', () => {
+  it("keeps the transaction's direction whatever sign is typed", () => {
     expect(correctedAmount(-8000, '82.15', 'CAD')).toEqual({ amount: -8215 })
     expect(correctedAmount(-8000, '-82.15', 'CAD')).toEqual({ amount: -8215 })
     expect(correctedAmount(5000, '(1)', 'CAD')).toEqual({ amount: 100 })

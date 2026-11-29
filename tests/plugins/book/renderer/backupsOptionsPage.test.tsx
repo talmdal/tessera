@@ -5,7 +5,12 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-  BOOK_CHANNELS, BOOK_EVENTS, BOOK_OPTIONS_DEFAULTS, type BackupStatus, type BookBackupOptions, type BookOptions
+  BOOK_CHANNELS,
+  BOOK_EVENTS,
+  BOOK_OPTIONS_DEFAULTS,
+  type BackupStatus,
+  type BookBackupOptions,
+  type BookOptions
 } from '@tessera/book-api'
 import BackupsOptionsPage, { whenText } from '../../../../plugins/book/src/renderer/BackupsOptionsPage'
 import { createFakeRemote } from '../../../helpers/fakeBridge'
@@ -17,9 +22,14 @@ const NEVER: BackupStatus = { book: { id: 'b1', name: 'Home Finances' }, default
  * The page is controlled: the dialog owns the draft and hands it back on every change, so the harness does the
  * same. `status` answers the status request; `choose` answers the folder picker.
  */
-function setup(over: Partial<BookBackupOptions> = {}, options: {
-  status?: BackupStatus, choose?: (data: any) => unknown, disabled?: boolean
-} = {}) {
+function setup(
+  over: Partial<BookBackupOptions> = {},
+  options: {
+    status?: BackupStatus
+    choose?: (data: any) => unknown
+    disabled?: boolean
+  } = {}
+) {
   const remote = createFakeRemote({})
   remote.bridge.invoke.mockImplementation(async (channel: string, data?: any) => {
     if (channel === BOOK_CHANNELS.backupsStatus) return options.status ?? NEVER
@@ -32,24 +42,34 @@ function setup(over: Partial<BookBackupOptions> = {}, options: {
 
   function Host() {
     const [value, setValue] = useState<BookOptions>({
-      ...BOOK_OPTIONS_DEFAULTS, backups: { ...BOOK_OPTIONS_DEFAULTS.backups, ...over }
+      ...BOOK_OPTIONS_DEFAULTS,
+      backups: { ...BOOK_OPTIONS_DEFAULTS.backups, ...over }
     })
     return (
       <BackupsOptionsPage
-        value={value} defaults={BOOK_OPTIONS_DEFAULTS} disabled={options.disabled ?? false}
-        onChange={next => { onChange(next); setValue(next) }}
-        onValidityChange={onValidityChange} />
+        value={value}
+        defaults={BOOK_OPTIONS_DEFAULTS}
+        disabled={options.disabled ?? false}
+        onChange={next => {
+          onChange(next)
+          setValue(next)
+        }}
+        onValidityChange={onValidityChange}
+      />
     )
   }
   render(<Host />)
-  const calls = (channel: string) => remote.bridge.invoke.mock.calls.filter((c: unknown[]) => c[0] === channel).map((c: unknown[]) => c[1])
+  const calls = (channel: string) =>
+    remote.bridge.invoke.mock.calls.filter((c: unknown[]) => c[0] === channel).map((c: unknown[]) => c[1])
   return { onChange, onValidityChange, remote, calls }
 }
 
 /** The last value the page proposed. */
 const proposed = (onChange: ReturnType<typeof vi.fn>): BookBackupOptions => onChange.mock.calls.at(-1)![0].backups
 
-afterEach(() => { delete (window as any).api })
+afterEach(() => {
+  delete (window as any).api
+})
 
 describe('what it shows', () => {
   it('opens on the stored values', async () => {
@@ -63,7 +83,9 @@ describe('what it shows', () => {
 
   it('shows the default folder by its real path, once the book has said where that is', async () => {
     setup({ folder: null })
-    await waitFor(() => expect(screen.getByTestId('backup-folder')).toHaveTextContent(`${DEFAULT_FOLDER} (the default)`))
+    await waitFor(() =>
+      expect(screen.getByTestId('backup-folder')).toHaveTextContent(`${DEFAULT_FOLDER} (the default)`)
+    )
     expect(screen.getByRole('button', { name: 'Use Default' })).toBeDisabled()
   })
 
@@ -71,7 +93,10 @@ describe('what it shows', () => {
     setup()
     await userEvent.click(screen.getByRole('combobox', { name: 'How often' }))
     expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual([
-      'Every time the book closes', 'Once a day', 'Once a week', 'Once a month'
+      'Every time the book closes',
+      'Once a day',
+      'Once a week',
+      'Once a month'
     ])
   })
 
@@ -98,7 +123,9 @@ describe('changing a setting', () => {
     expect(proposed(onChange)).toEqual({ automatic: false, frequency: 'daily', keep: 7, folder: '/x' })
     // Nothing but the status ever goes to the book here: the dialog commits options, not the page
     expect(calls(BOOK_CHANNELS.backupsStatus).length).toBeGreaterThan(0)
-    expect(new Set(remote.bridge.invoke.mock.calls.map((c: unknown[]) => c[0]))).toEqual(new Set([BOOK_CHANNELS.backupsStatus]))
+    expect(new Set(remote.bridge.invoke.mock.calls.map((c: unknown[]) => c[0]))).toEqual(
+      new Set([BOOK_CHANNELS.backupsStatus])
+    )
   })
 
   it('changes how often', async () => {
@@ -136,9 +163,13 @@ describe('choosing the folder', () => {
   it('asks the book to show the folder picker, starting in the current folder, and drafts the answer', async () => {
     const { onChange, calls } = setup({ folder: '/old/place' }, { choose: () => '/media/kim/USB/Backups' })
     await userEvent.click(screen.getByRole('button', { name: 'Browse…' }))
-    expect(calls(BOOK_CHANNELS.chooseFolder)).toEqual([{
-      current: '/old/place', defaultPath: DEFAULT_FOLDER, title: 'Choose Backup Folder'
-    }])
+    expect(calls(BOOK_CHANNELS.chooseFolder)).toEqual([
+      {
+        current: '/old/place',
+        defaultPath: DEFAULT_FOLDER,
+        title: 'Choose Backup Folder'
+      }
+    ])
     expect(proposed(onChange).folder).toBe('/media/kim/USB/Backups')
     expect(screen.getByTestId('backup-folder')).toHaveTextContent('/media/kim/USB/Backups')
   })
@@ -150,7 +181,14 @@ describe('choosing the folder', () => {
   })
 
   it('says so when the picker fails, and changes nothing', async () => {
-    const { onChange } = setup({}, { choose: () => { throw new Error('No window to show it in') } })
+    const { onChange } = setup(
+      {},
+      {
+        choose: () => {
+          throw new Error('No window to show it in')
+        }
+      }
+    )
     await userEvent.click(screen.getByRole('button', { name: 'Browse…' }))
     expect(await screen.findByText(/The folder could not be chosen: No window to show it in/)).toBeInTheDocument()
     expect(onChange).not.toHaveBeenCalled()
@@ -160,15 +198,29 @@ describe('choosing the folder', () => {
     const { onChange } = setup({ folder: '/media/kim/USB/Backups' })
     await userEvent.click(screen.getByRole('button', { name: 'Use Default' }))
     expect(proposed(onChange).folder).toBeNull()
-    await waitFor(() => expect(screen.getByTestId('backup-folder')).toHaveTextContent(`${DEFAULT_FOLDER} (the default)`))
+    await waitFor(() =>
+      expect(screen.getByTestId('backup-folder')).toHaveTextContent(`${DEFAULT_FOLDER} (the default)`)
+    )
   })
 })
 
 describe('the last backup', () => {
   it('names the book, when it was backed up and the file', async () => {
-    setup({}, { status: { ...NEVER, lastBackupAt: new Date().toISOString(), lastFile: `${DEFAULT_FOLDER}/Home Finances 2026-11-19 18.42.10.tessera-backup`, lastResult: 'ok' } })
+    setup(
+      {},
+      {
+        status: {
+          ...NEVER,
+          lastBackupAt: new Date().toISOString(),
+          lastFile: `${DEFAULT_FOLDER}/Home Finances 2026-11-19 18.42.10.tessera-backup`,
+          lastResult: 'ok'
+        }
+      }
+    )
     const line = await screen.findByTestId('last-backup')
-    expect(line).toHaveTextContent(/^“Home Finances”: today at .+ · Home Finances 2026-11-19 18\.42\.10\.tessera-backup$/)
+    expect(line).toHaveTextContent(
+      /^“Home Finances”: today at .+ · Home Finances 2026-11-19 18\.42\.10\.tessera-backup$/
+    )
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
@@ -183,15 +235,20 @@ describe('the last backup', () => {
   })
 
   it('warns when the last automatic backup failed, saying why', async () => {
-    setup({}, { status: { ...NEVER, lastResult: 'failed', lastError: 'The backup folder “/media/kim/USB” can’t be found.' } })
+    setup(
+      {},
+      { status: { ...NEVER, lastResult: 'failed', lastError: 'The backup folder “/media/kim/USB” can’t be found.' } }
+    )
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The last automatic backup failed: The backup folder “/media/kim/USB” can’t be found. It will be tried again the next time the book closes.')
+      'The last automatic backup failed: The backup folder “/media/kim/USB” can’t be found. It will be tried again the next time the book closes.'
+    )
   })
 
   it('reads as sentences even when the reason has no full stop of its own', async () => {
     setup({}, { status: { ...NEVER, lastResult: 'failed', lastError: 'ENOSPC: no space left on device' } })
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The last automatic backup failed: ENOSPC: no space left on device. It will be tried again the next time the book closes.')
+      'The last automatic backup failed: ENOSPC: no space left on device. It will be tried again the next time the book closes.'
+    )
   })
 
   it('warns when the last one was cut short at quit', async () => {
@@ -202,7 +259,14 @@ describe('the last backup', () => {
   it('follows the book: a backup made while the page is open shows at once', async () => {
     const { remote } = setup()
     await screen.findByText('“Home Finances” hasn’t been backed up yet.')
-    act(() => remote.emit(BOOK_EVENTS.backups, { ...NEVER, lastBackupAt: new Date().toISOString(), lastFile: '/b/Home.tessera-backup', lastResult: 'ok' }))
+    act(() =>
+      remote.emit(BOOK_EVENTS.backups, {
+        ...NEVER,
+        lastBackupAt: new Date().toISOString(),
+        lastFile: '/b/Home.tessera-backup',
+        lastResult: 'ok'
+      })
+    )
     expect(screen.getByTestId('last-backup')).toHaveTextContent(/today at .+ · Home\.tessera-backup/)
   })
 })

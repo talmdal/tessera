@@ -6,8 +6,8 @@ import { parentWindow, PromptsPlatform } from './electronPrompts'
 /** The parts of Electron this needs, so tests can pass fakes. */
 export interface FilesPlatform extends Pick<PromptsPlatform, 'BrowserWindow'> {
   dialog: {
-    showOpenDialog(...args: any[]): Promise<{ canceled: boolean, filePaths: string[] }>
-    showSaveDialog(...args: any[]): Promise<{ canceled: boolean, filePath?: string }>
+    showOpenDialog(...args: any[]): Promise<{ canceled: boolean; filePaths: string[] }>
+    showSaveDialog(...args: any[]): Promise<{ canceled: boolean; filePath?: string }>
   }
   shell: { trashItem(path: string): Promise<void> }
   app: { getPath(name: 'documents'): string }
@@ -30,8 +30,10 @@ export function createElectronFiles(platform: FilesPlatform): ShellFiles {
 
   return {
     async showOpenDialog(options = {}) {
-      const { canceled, filePaths } = await withParent(options, platform.dialog.showOpenDialog.bind(platform.dialog),
-        { ...dialogOptions(options), properties: ['openFile'] })
+      const { canceled, filePaths } = await withParent(options, platform.dialog.showOpenDialog.bind(platform.dialog), {
+        ...dialogOptions(options),
+        properties: ['openFile']
+      })
       return canceled || filePaths.length === 0 ? undefined : filePaths[0]
     },
 
@@ -39,14 +41,18 @@ export function createElectronFiles(platform: FilesPlatform): ShellFiles {
       // Filters mean nothing for a folder; dropped even if a caller passed some past the type
       const { filters: _ignored, ...folder } = options as FileDialogOptions
       // createDirectory: the user can make the folder they want from the dialog itself (macOS; the others always can)
-      const { canceled, filePaths } = await withParent(folder, platform.dialog.showOpenDialog.bind(platform.dialog),
-        { ...dialogOptions(folder), properties: ['openDirectory', 'createDirectory'] })
+      const { canceled, filePaths } = await withParent(folder, platform.dialog.showOpenDialog.bind(platform.dialog), {
+        ...dialogOptions(folder),
+        properties: ['openDirectory', 'createDirectory']
+      })
       return canceled || filePaths.length === 0 ? undefined : filePaths[0]
     },
 
     async showSaveDialog(options = {}) {
-      const { canceled, filePath } = await withParent(options, platform.dialog.showSaveDialog.bind(platform.dialog),
-        { ...dialogOptions(options), properties: ['showOverwriteConfirmation', 'createDirectory'] })
+      const { canceled, filePath } = await withParent(options, platform.dialog.showSaveDialog.bind(platform.dialog), {
+        ...dialogOptions(options),
+        properties: ['showOverwriteConfirmation', 'createDirectory']
+      })
       return canceled || !filePath ? undefined : filePath
     },
 

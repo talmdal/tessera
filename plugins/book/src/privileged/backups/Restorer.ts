@@ -7,8 +7,15 @@
 import path from 'node:path'
 import type { Database, DatabaseSnapshot, Logger, StorageEngine } from '@tessera/types'
 import {
-  BOOK_FILE_EXTENSION, BOOK_FORMAT_VERSION, BOOK_META, BookError, isArchiveMarker,
-  type ArchiveMarker, type BackupInfo, type BookInfo, type RestoreTarget
+  BOOK_FILE_EXTENSION,
+  BOOK_FORMAT_VERSION,
+  BOOK_META,
+  BookError,
+  isArchiveMarker,
+  type ArchiveMarker,
+  type BackupInfo,
+  type BookInfo,
+  type RestoreTarget
 } from '@tessera/book-api'
 import { bookName, defaultTrashName } from '../BookSessionImpl'
 import type { SessionInside } from '../BookSessionImpl'
@@ -28,7 +35,7 @@ export interface RestorerDeps {
   bookDisk: Pick<BookDisk, 'exists' | 'renameWithSideFiles' | 'removeWithSideFiles'>
   backups: Pick<Backups, 'backUpNow' | 'markChanged'>
   /** The installed `book.schema` contributors: a backup with newer data than one of them understands is refused. */
-  contributions: () => readonly { id: string, version: number }[]
+  contributions: () => readonly { id: string; version: number }[]
   log: Pick<Logger, 'info' | 'warn' | 'error'>
   /** The name of the OS trash in messages. */
   trashName?: string
@@ -42,7 +49,7 @@ export interface RestoreOutcome {
   safetyBackup?: string
 }
 
-const describe = (err: unknown) => err instanceof Error ? err.message : String(err)
+const describe = (err: unknown) => (err instanceof Error ? err.message : String(err))
 
 const samePath = (a: string, b: string) =>
   process.platform === 'win32' || process.platform === 'darwin' ? a.toLowerCase() === b.toLowerCase() : a === b
@@ -50,25 +57,37 @@ const samePath = (a: string, b: string) =>
 export class Restorer {
   constructor(private readonly deps: RestorerDeps) {}
 
-  private get trash() { return this.deps.trashName ?? defaultTrashName() }
+  private get trash() {
+    return this.deps.trashName ?? defaultTrashName()
+  }
 
   // ---- What the Restore dialog lists
 
   /** One file, from its header only: what it is, and why this Tessera can't restore it, if it can't. */
   async inspect(file: string): Promise<BackupInfo> {
-    const sizeBytes = await this.deps.backupDisk.stat(file).then(s => s.size, () => 0)
+    const sizeBytes = await this.deps.backupDisk.stat(file).then(
+      s => s.size,
+      () => 0
+    )
     try {
       const header = await readBackupHeader(this.deps.backupDisk.open(file))
       const problem = restoreProblem(header, this.deps.contributions())
       return {
-        file, sizeBytes,
+        file,
+        sizeBytes,
         header: {
-          bookId: header.book.id, bookName: header.book.name, bookPath: header.book.path, takenAt: header.takenAt,
-          trigger: header.trigger, app: header.app, engine: header.engine, documents: header.counts.documents
+          bookId: header.book.id,
+          bookName: header.book.name,
+          bookPath: header.book.path,
+          takenAt: header.takenAt,
+          trigger: header.trigger,
+          app: header.app,
+          engine: header.engine,
+          documents: header.counts.documents
         },
         ...(problem !== undefined && { problem })
       }
-    } catch (err) {
+    } catch {
       try {
         const db = await this.deps.engine.open({ path: file }, { readOnly: true })
         try {
@@ -91,11 +110,17 @@ export class Restorer {
             }
           }
           return {
-            file, sizeBytes,
+            file,
+            sizeBytes,
             header: {
-              bookId: marker.of, bookName: marker.ofName, bookPath: file,
-              takenAt: marker.takenAt, trigger: 'archive',
-              app: marker.app, engine: this.deps.engine.id ?? 'unknown', documents,
+              bookId: marker.of,
+              bookName: marker.ofName,
+              bookPath: file,
+              takenAt: marker.takenAt,
+              trigger: 'archive',
+              app: marker.app,
+              engine: this.deps.engine.id ?? 'unknown',
+              documents,
               archiveThrough: marker.through
             },
             ...(problem !== undefined && { problem })
@@ -114,12 +139,22 @@ export class Restorer {
   async list(folder: string, archiveFolder?: string): Promise<BackupInfo[]> {
     const found: BackupInfo[] = []
     if (await this.deps.backupDisk.folderExists(folder)) {
-      found.push(...await Promise.all((await this.deps.backupDisk.list(folder)).map(({ file }) => this.inspect(file))))
+      found.push(
+        ...(await Promise.all((await this.deps.backupDisk.list(folder)).map(({ file }) => this.inspect(file))))
+      )
     }
-    if (archiveFolder && await this.deps.backupDisk.folderExists(archiveFolder) && this.deps.backupDisk.listArchives) {
-      found.push(...await Promise.all((await this.deps.backupDisk.listArchives(archiveFolder)).map(({ file }) => this.inspect(file))))
+    if (
+      archiveFolder &&
+      (await this.deps.backupDisk.folderExists(archiveFolder)) &&
+      this.deps.backupDisk.listArchives
+    ) {
+      found.push(
+        ...(await Promise.all(
+          (await this.deps.backupDisk.listArchives(archiveFolder)).map(({ file }) => this.inspect(file))
+        ))
+      )
     }
-    const when = (info: BackupInfo) => info.header ? Date.parse(info.header.takenAt) : -Infinity
+    const when = (info: BackupInfo) => (info.header ? Date.parse(info.header.takenAt) : -Infinity)
     return found.sort((a, b) => when(b) - when(a))
   }
 
@@ -139,7 +174,8 @@ export class Restorer {
       // 1. A `.tessera-backup`: header first, then the complete digest-checked snapshot
       header = await readBackupHeader(this.deps.backupDisk.open(file))
       const problem = restoreProblem(header, this.deps.contributions())
-      if (problem !== undefined) throw new BookError('UNSUPPORTED_FILE', `This backup can’t be restored here. ${problem}`)
+      if (problem !== undefined)
+        throw new BookError('UNSUPPORTED_FILE', `This backup can’t be restored here. ${problem}`)
       snapshot = (await readBackup(this.deps.backupDisk.open(file))).snapshot
     } catch (err) {
       if (err instanceof BookError && err.code === 'DAMAGED') throw err
@@ -149,18 +185,24 @@ export class Restorer {
       try {
         const marker = await db.meta.get(BOOK_META.archive)
         if ((await db.meta.get(BOOK_META.readOnly)) !== true || !isArchiveMarker(marker)) {
-          throw new Error('This is not a Tessera archive.')
+          throw new Error('This is not a Tessera archive.', { cause: err })
         }
         archiveMarker = marker
         snapshot = await db.snapshot()
         const format = snapshot.meta[BOOK_META.format]
         if (typeof format === 'number' && format > BOOK_FORMAT_VERSION) {
-          throw new BookError('UNSUPPORTED_FILE', 'This archive was made by a newer version of Tessera. Update Tessera to restore it.')
+          throw new BookError(
+            'UNSUPPORTED_FILE',
+            'This archive was made by a newer version of Tessera. Update Tessera to restore it.'
+          )
         }
         for (const contribution of this.deps.contributions()) {
           const stored = snapshot.meta[BOOK_META.schemaVersion(contribution.id)]
           if (typeof stored === 'number' && stored > contribution.version) {
-            throw new BookError('UNSUPPORTED_FILE', `This archive needs a newer version of the “${contribution.id}” plugin (data version ${stored}; this one understands ${contribution.version}). Update Tessera to restore it.`)
+            throw new BookError(
+              'UNSUPPORTED_FILE',
+              `This archive needs a newer version of the “${contribution.id}” plugin (data version ${stored}; this one understands ${contribution.version}). Update Tessera to restore it.`
+            )
           }
         }
         header = {
@@ -189,7 +231,10 @@ export class Restorer {
       const destination = this.destination(target, current)
 
       // 3 and 4. Staged beside where it goes, so putting it in place is a rename on one drive, then probed as a book
-      const staging = path.join(path.dirname(destination), `.${bookName(destination)}.restoring-${this.deps.engine.newId()}${BOOK_FILE_EXTENSION}`)
+      const staging = path.join(
+        path.dirname(destination),
+        `.${bookName(destination)}.restoring-${this.deps.engine.newId()}${BOOK_FILE_EXTENSION}`
+      )
       try {
         const db = await this.deps.engine.open({ path: staging })
         try {
@@ -222,7 +267,10 @@ export class Restorer {
           safetyBackup = await this.safetyBackup(replaced)
         } catch (err) {
           await this.deps.bookDisk.removeWithSideFiles(staging).catch(() => {})
-          throw new BookError('INVALID', `A backup of “${replaced.name}” as it is now couldn’t be made first, so nothing was changed. ${describe(err)}`)
+          throw new BookError(
+            'INVALID',
+            `A backup of “${replaced.name}” as it is now couldn’t be made first, so nothing was changed. ${describe(err)}`
+          )
         }
         await inside.close()
         try {
@@ -230,7 +278,10 @@ export class Restorer {
         } catch (err) {
           await this.deps.bookDisk.removeWithSideFiles(staging).catch(() => {})
           await inside.open(destination).catch(() => undefined)
-          throw new BookError('INVALID', `“${replaced.name}” couldn’t be moved to the ${this.trash}, so nothing was restored. ${describe(err)}`)
+          throw new BookError(
+            'INVALID',
+            `“${replaced.name}” couldn’t be moved to the ${this.trash}, so nothing was restored. ${describe(err)}`
+          )
         }
       } else if (await this.deps.bookDisk.exists(destination)) {
         // The save dialog asked before replacing; the old file goes to the trash, where it can be restored from
@@ -238,7 +289,10 @@ export class Restorer {
           await inside.trash(destination)
         } catch (err) {
           await this.deps.bookDisk.removeWithSideFiles(staging).catch(() => {})
-          throw new BookError('INVALID', `“${path.basename(destination)}” couldn’t be moved to the ${this.trash}, so nothing was restored. ${describe(err)}`)
+          throw new BookError(
+            'INVALID',
+            `“${path.basename(destination)}” couldn’t be moved to the ${this.trash}, so nothing was restored. ${describe(err)}`
+          )
         }
       }
 
@@ -247,7 +301,10 @@ export class Restorer {
       try {
         await this.deps.bookDisk.renameWithSideFiles(staging, destination)
       } catch (err) {
-        throw new BookError('INVALID', `The restored book couldn’t be put in place: ${describe(err)} It was left as “${staging}”.${where}`)
+        throw new BookError(
+          'INVALID',
+          `The restored book couldn’t be put in place: ${describe(err)} It was left as “${staging}”.${where}`
+        )
       }
 
       // 6. Opened as File › Open opens any book: an older backup is migrated, and every plugin rebuilds
@@ -255,9 +312,16 @@ export class Restorer {
       try {
         book = await inside.open(destination)
       } catch (err) {
-        throw new BookError('INVALID', `The restored book was saved as “${path.basename(destination)}” but couldn’t be opened: ${describe(err)}${where}`)
+        throw new BookError(
+          'INVALID',
+          `The restored book was saved as “${path.basename(destination)}” but couldn’t be opened: ${describe(err)}${where}`
+        )
       }
-      if (!book) throw new BookError('INVALID', `The restored book was saved as “${path.basename(destination)}” but wasn’t opened.${where}`)
+      if (!book)
+        throw new BookError(
+          'INVALID',
+          `The restored book was saved as “${path.basename(destination)}” but wasn’t opened.${where}`
+        )
       // It holds what no backup of this book has, whatever the last one says: its next close backs it up
       this.deps.backups.markChanged(book)
       this.deps.log.info(`[book] Restored ${file} to ${destination}`)
@@ -273,7 +337,10 @@ export class Restorer {
     }
     const destination = path.resolve(target.path)
     if (current && samePath(destination, current.path)) {
-      throw new BookError('INVALID', `“${path.basename(destination)}” is the open book’s own file. To restore over it, choose Replace the open book.`)
+      throw new BookError(
+        'INVALID',
+        `“${path.basename(destination)}” is the open book’s own file. To restore over it, choose Replace the open book.`
+      )
     }
     return destination
   }
@@ -287,9 +354,15 @@ export class Restorer {
   }
 
   /** After the point of no return: where the user's copies are, so a failure never leaves them guessing. */
-  private whereThingsAre(target: RestoreTarget, replaced: BookInfo | undefined, safetyBackup: string | undefined): string {
+  private whereThingsAre(
+    target: RestoreTarget,
+    replaced: BookInfo | undefined,
+    safetyBackup: string | undefined
+  ): string {
     if (target.kind !== 'replace' || !replaced) return ''
-    const safety = safetyBackup ? `, and a backup of it was saved as “${path.basename(safetyBackup)}” in ${path.dirname(safetyBackup)}` : ''
+    const safety = safetyBackup
+      ? `, and a backup of it was saved as “${path.basename(safetyBackup)}” in ${path.dirname(safetyBackup)}`
+      : ''
     return ` Your previous “${replaced.name}” is in the ${this.trash}${safety}.`
   }
 }

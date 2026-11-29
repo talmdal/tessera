@@ -15,11 +15,13 @@ function setup(input: QuestionDialogInput) {
 describe('a choice', () => {
   const question: QuestionDialogInput = {
     question: {
-      kind: 'choice', id: 'exchange-qif.dateOrder', title: 'How are the dates in this file written?',
+      kind: 'choice',
+      id: 'exchange-qif.dateOrder',
+      title: 'How are the dates in this file written?',
       detail: 'Every date could be read either way.',
       options: [
-        { value: 'mdy', label: 'Month first (M/D/Y)', detail: '5/3\'26 → May 3, 2026' },
-        { value: 'dmy', label: 'Day first (D/M/Y)', detail: '5/3\'26 → March 5, 2026' }
+        { value: 'mdy', label: 'Month first (M/D/Y)', detail: "5/3'26 → May 3, 2026" },
+        { value: 'dmy', label: 'Day first (D/M/Y)', detail: "5/3'26 → March 5, 2026" }
       ],
       suggested: 'mdy'
     }
@@ -51,7 +53,9 @@ describe('a choice', () => {
 
 describe('a currency', () => {
   it('starts from the suggestion, accepts three letters upper-cased, and nothing else', async () => {
-    const { close } = setup({ question: { kind: 'currency', id: 'exchange.import.currency', title: 'Which currency?', suggested: 'CAD' } })
+    const { close } = setup({
+      question: { kind: 'currency', id: 'exchange.import.currency', title: 'Which currency?', suggested: 'CAD' }
+    })
     const field = screen.getByRole('textbox', { name: 'Currency' })
     expect(field).toHaveValue('CAD')
     await userEvent.clear(field)

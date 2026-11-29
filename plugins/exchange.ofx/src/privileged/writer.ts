@@ -53,10 +53,15 @@ export const ofxTimestamp = (iso: string) => `${ofxDate(iso.slice(0, 10))}120000
 /** Tessera's account types as OFX's `ACCTTYPE`. Only the bank ones; a card has no ACCTTYPE at all. */
 export function ofxAccountType(type: AccountType | undefined): string {
   switch (type) {
-    case 'savings': return 'SAVINGS'
-    case 'lineOfCredit': return 'CREDITLINE'
-    case 'cash': case 'chequing': return 'CHECKING'
-    default: return 'CHECKING'
+    case 'savings':
+      return 'SAVINGS'
+    case 'lineOfCredit':
+      return 'CREDITLINE'
+    case 'cash':
+    case 'chequing':
+      return 'CHECKING'
+    default:
+      return 'CHECKING'
   }
 }
 
@@ -178,7 +183,8 @@ export function writeOfx(document: ExchangeDocument): Uint8Array {
   lines.push('<?xml version="1.0" encoding="UTF-8"?>')
   lines.push(
     `<?OFX OFXHEADER="${OFX_HEADER_VERSION}" VERSION="${OFX_VERSION}" ` +
-    'SECURITY="NONE" OLDFILEUID="NONE" NEWFILEUID="NONE"?>')
+      'SECURITY="NONE" OLDFILEUID="NONE" NEWFILEUID="NONE"?>'
+  )
   lines.push('<OFX>')
 
   lines.push('  <SIGNONMSGSRSV1>')

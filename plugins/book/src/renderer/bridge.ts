@@ -15,20 +15,29 @@ export function useFollowed<T>(channel: string, event: string): T | undefined {
 
   useEffect(() => {
     let live = true
-    const stop = window.api.on<T>(event, value => { if (live) setState({ value }) })
+    const stop = window.api.on<T>(event, value => {
+      if (live) setState({ value })
+    })
     window.api.invoke<T>(channel).then(
-      value => { if (live) setState(current => current ?? { value }) },
-      err => console.error(`[book] Could not load ${channel}`, err))
-    return () => { live = false; stop() }
+      value => {
+        if (live) setState(current => current ?? { value })
+      },
+      err => console.error(`[book] Could not load ${channel}`, err)
+    )
+    return () => {
+      live = false
+      stop()
+    }
   }, [channel, event])
 
   return state?.value
 }
 
 /** Ends a reason with a full stop when it has no closing punctuation, so the sentence after it reads as one. */
-export const asSentence = (text: string) => /[.!?…]["”’)]?$/.test(text.trim()) ? text.trim() : `${text.trim()}.`
+export const asSentence = (text: string) => (/[.!?…]["”’)]?$/.test(text.trim()) ? text.trim() : `${text.trim()}.`)
 
-const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+const sameDay = (a: Date, b: Date) =>
+  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 
 /** "today at 18:42", "yesterday at 09:15", or "12 Nov 2026 at 20:03", in the user's locale. */
 export function whenText(iso: string, now = new Date()): string {

@@ -5,7 +5,17 @@ import { useEffect, useState } from 'react'
 import { ACCOUNTS_EVENTS, formatAmount } from '@tessera/accounts-api'
 import { EXCHANGE_CHANNELS, EXCHANGE_COMMANDS, EXCHANGE_EVENTS, type PendingSummary } from '@tessera/exchange-api'
 import {
-  Box, Button, Icon, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography
+  Box,
+  Button,
+  Icon,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Typography
 } from '@tessera/ui'
 import { openRegister, runCommand } from './bridge'
 import { showTimestamp } from './display'
@@ -22,15 +32,25 @@ function usePendingSummary(): PendingSummary[] | undefined {
       window.api.on(ACCOUNTS_EVENTS.transactions, bump),
       window.api.on(ACCOUNTS_EVENTS.chart, bump)
     ]
-    return () => { for (const stop of stops) stop() }
+    return () => {
+      for (const stop of stops) stop()
+    }
   }, [])
 
   useEffect(() => {
     let live = true
     window.api.invoke<PendingSummary[]>(EXCHANGE_CHANNELS.pendingSummary).then(
-      found => { if (live) setLines(found ?? []) },
-      err => { console.error('[exchange] Could not load the statements to read', err); if (live) setLines([]) })
-    return () => { live = false }
+      found => {
+        if (live) setLines(found ?? [])
+      },
+      err => {
+        console.error('[exchange] Could not load the statements to read', err)
+        if (live) setLines([])
+      }
+    )
+    return () => {
+      live = false
+    }
   }, [version])
 
   return lines
@@ -48,24 +68,27 @@ export default function StatementsView() {
           : `You have ${toRead.length} statement${toRead.length === 1 ? '' : 's'} to read`}
       </Typography>
       <Typography variant="body2" color="text.secondary">
-        Click an underlined account to review its downloaded transactions in the register: each one can be
-        accepted as Tessera matched it, or matched by hand with Change…
+        Click an underlined account to review its downloaded transactions in the register: each one can be accepted as
+        Tessera matched it, or matched by hand with Change…
       </Typography>
 
       {lines !== undefined && lines.length === 0 && (
         <Stack sx={{ alignItems: 'flex-start', gap: 1, mt: 2 }}>
-          <Typography color="text.secondary">
-            Import a statement from your bank to see it here.
-          </Typography>
-          <Button variant="outlined" startIcon={<Icon name="Download" />}
-            onClick={() => void runCommand(EXCHANGE_COMMANDS.import).catch(() => undefined)}>
+          <Typography color="text.secondary">Import a statement from your bank to see it here.</Typography>
+          <Button
+            variant="outlined"
+            startIcon={<Icon name="Download" />}
+            onClick={() => void runCommand(EXCHANGE_COMMANDS.import).catch(() => undefined)}
+          >
             Import Transactions…
           </Button>
         </Stack>
       )}
 
       {lines !== undefined && lines.length > 0 && (
-        <TableContainer sx={{ flex: 1, minHeight: 0, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}>
+        <TableContainer
+          sx={{ flex: 1, minHeight: 0, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}
+        >
           <Table size="small" stickyHeader>
             <TableHead>
               <TableRow>
@@ -81,18 +104,30 @@ export default function StatementsView() {
                   <TableCell>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                       {line.items > 0 && <Icon name="PlayArrow" fontSize="small" color="warning" />}
-                      {line.items > 0
-                        ? (
-                          <Box component="button" onClick={() => void openRegister(line.accountId)}
-                            sx={{
-                              background: 'none', border: 0, p: 0, font: 'inherit', cursor: 'pointer',
-                              color: 'primary.main', textDecoration: 'underline'
-                            }}>
-                            {line.accountName}
-                          </Box>
-                        )
-                        : <Typography variant="body2" component="span">{line.accountName}</Typography>}
-                      <Typography variant="body2" component="span" color="text.secondary">({line.items})</Typography>
+                      {line.items > 0 ? (
+                        <Box
+                          component="button"
+                          onClick={() => void openRegister(line.accountId)}
+                          sx={{
+                            background: 'none',
+                            border: 0,
+                            p: 0,
+                            font: 'inherit',
+                            cursor: 'pointer',
+                            color: 'primary.main',
+                            textDecoration: 'underline'
+                          }}
+                        >
+                          {line.accountName}
+                        </Box>
+                      ) : (
+                        <Typography variant="body2" component="span">
+                          {line.accountName}
+                        </Typography>
+                      )}
+                      <Typography variant="body2" component="span" color="text.secondary">
+                        ({line.items})
+                      </Typography>
                     </Stack>
                     {(line.archivedItems ?? 0) > 0 && (
                       <Typography variant="caption" color="warning.main" sx={{ display: 'block', mt: 0.5 }}>
@@ -102,9 +137,15 @@ export default function StatementsView() {
                   </TableCell>
                   <TableCell>{line.lastReadAt === undefined ? '' : showTimestamp(line.lastReadAt)}</TableCell>
                   <TableCell align="right">
-                    {line.bankBalance === undefined ? '' : <BalanceText minor={line.bankBalance} currency={line.currency} />}
+                    {line.bankBalance === undefined ? (
+                      ''
+                    ) : (
+                      <BalanceText minor={line.bankBalance} currency={line.currency} />
+                    )}
                   </TableCell>
-                  <TableCell align="right"><BalanceText minor={line.localBalance} currency={line.currency} /></TableCell>
+                  <TableCell align="right">
+                    <BalanceText minor={line.localBalance} currency={line.currency} />
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -115,7 +156,7 @@ export default function StatementsView() {
   )
 }
 
-function BalanceText({ minor, currency }: { minor: number, currency: string }) {
+function BalanceText({ minor, currency }: { minor: number; currency: string }) {
   return (
     <Box component="span" sx={{ fontVariantNumeric: 'tabular-nums', color: minor < 0 ? 'error.main' : 'text.primary' }}>
       {formatAmount(minor, currency)}

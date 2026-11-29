@@ -57,7 +57,9 @@ export function createRemoteState<S, E>(
   return {
     subscribe: listener => {
       listeners.add(listener)
-      return () => { listeners.delete(listener) }
+      return () => {
+        listeners.delete(listener)
+      }
     },
     getSnapshot: () => state
   }

@@ -22,10 +22,14 @@ export function checkCommonFields(raw: unknown, contributor: string, kind: strin
   }
   if (!isText(a.label)) return `${Kind} "${a.id}" needs a label`
   if (!isText(a.command)) return `${Kind} "${a.id}" needs a command`
-  if (a.accountTypes !== undefined && (!Array.isArray(a.accountTypes) || a.accountTypes.some(t => !(ACCOUNT_TYPES as readonly unknown[]).includes(t)))) {
+  if (
+    a.accountTypes !== undefined &&
+    (!Array.isArray(a.accountTypes) || a.accountTypes.some(t => !(ACCOUNT_TYPES as readonly unknown[]).includes(t)))
+  ) {
     return `${Kind} "${a.id}" names an unknown account type`
   }
-  if (a.order !== undefined && (typeof a.order !== 'number' || !Number.isFinite(a.order))) return `${Kind} "${a.id}" has an invalid order`
+  if (a.order !== undefined && (typeof a.order !== 'number' || !Number.isFinite(a.order)))
+    return `${Kind} "${a.id}" has an invalid order`
   if (a.icon !== undefined && !isText(a.icon)) return `${Kind} "${a.id}" has an invalid icon`
   return undefined
 }
@@ -34,7 +38,7 @@ export function checkCommonFields(raw: unknown, contributor: string, kind: strin
  * Valid contributions to `point`, by `order` then as contributed, duplicate ids dropped. Each distinct problem is
  * logged once, with the `[accounts]` prefix the shell's own diagnostics use.
  */
-export function collect<T extends { id: string, order?: number }>(
+export function collect<T extends { id: string; order?: number }>(
   extensions: Pick<ExtensionRegistry, 'getContributions'>,
   point: string,
   validate: Validator,
@@ -42,14 +46,18 @@ export function collect<T extends { id: string, order?: number }>(
   warned: Set<string>,
   describe: string
 ): T[] {
-  const valid: { item: T, seq: number }[] = []
+  const valid: { item: T; seq: number }[] = []
   const seen = new Set<string>()
   extensions.getContributions(point).forEach(({ contributor, impl }, seq) => {
     const id = (impl as { id?: unknown })?.id
-    const problem = validate(impl, contributor)
-      ?? (typeof id === 'string' && seen.has(id) ? `Duplicate ${describe} "${id}" ignored` : undefined)
+    const problem =
+      validate(impl, contributor) ??
+      (typeof id === 'string' && seen.has(id) ? `Duplicate ${describe} "${id}" ignored` : undefined)
     if (problem) {
-      if (!warned.has(problem)) { warned.add(problem); log.warn(`[accounts] ${problem}`) }
+      if (!warned.has(problem)) {
+        warned.add(problem)
+        log.warn(`[accounts] ${problem}`)
+      }
       return
     }
     const item = impl as T

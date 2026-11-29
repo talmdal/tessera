@@ -6,21 +6,41 @@ import { describe, expect, it } from 'vitest'
 import { KitStorageEngine, memoryDriver } from '@tessera/storage-kit'
 import { EXCHANGE_COLLECTIONS, type PendingStatement } from '@tessera/exchange-api'
 import {
-  EXCHANGE_SCHEMA, convertPerRowPending, exchangeMigrator, stampAcceptedRows
+  EXCHANGE_SCHEMA,
+  convertPerRowPending,
+  exchangeMigrator,
+  stampAcceptedRows
 } from '../../../plugins/exchange/src/privileged/schema'
 import { document, setupExchange } from './harness'
 
 const legacyStatement = {
-  batchId: 'batch-1', accountId: 'acct-1', formatId: 'exchange-ofx.ofx', dialect: 'OFX 102 (SGML)',
-  fileName: 'personal-chequing-2026-10.ofx', fileHash: 'abc123', institution: 'Maple Trust Bank',
-  importedAt: '2026-11-18T17:55:07.253Z', period: { from: '2026-10-01', to: '2026-10-31' },
-  balance: { amount: 800000, asOf: '2026-10-31' }, read: 3
+  batchId: 'batch-1',
+  accountId: 'acct-1',
+  formatId: 'exchange-ofx.ofx',
+  dialect: 'OFX 102 (SGML)',
+  fileName: 'personal-chequing-2026-10.ofx',
+  fileHash: 'abc123',
+  institution: 'Maple Trust Bank',
+  importedAt: '2026-11-18T17:55:07.253Z',
+  period: { from: '2026-10-01', to: '2026-10-31' },
+  balance: { amount: 800000, asOf: '2026-10-31' },
+  read: 3
 }
 const legacyRow = (statementId: string, index: number, over: Record<string, unknown> = {}) => ({
-  statementId, batchId: 'batch-1', accountId: 'acct-1', index,
-  incoming: { date: `2026-10-0${index + 1}`, amount: -1000 * (index + 1), externalId: `FIT-${index}`, payee: `Payee ${index}` },
+  statementId,
+  batchId: 'batch-1',
+  accountId: 'acct-1',
+  index,
+  incoming: {
+    date: `2026-10-0${index + 1}`,
+    amount: -1000 * (index + 1),
+    externalId: `FIT-${index}`,
+    payee: `Payee ${index}`
+  },
   draft: { date: `2026-10-0${index + 1}`, amount: -1000 * (index + 1), status: 'electronic' },
-  disposition: 'new', matchedBy: 'none', reason: 'Not in this account yet',
+  disposition: 'new',
+  matchedBy: 'none',
+  reason: 'Not in this account yet',
   ...over
 })
 
@@ -31,7 +51,9 @@ async function bookWithLegacyData() {
   const pending = db.collection<Record<string, unknown>>(EXCHANGE_COLLECTIONS.pending)
   const stored = await statements.insert(legacyStatement)
   // The user matched the third row by hand; the matcher's own proposal on the first is not kept
-  await pending.insert(legacyRow(stored.id, 2, { disposition: 'merge', matchedBy: 'user', existingId: 'txn-9', reason: 'Matched by you' }))
+  await pending.insert(
+    legacyRow(stored.id, 2, { disposition: 'merge', matchedBy: 'user', existingId: 'txn-9', reason: 'Matched by you' })
+  )
   await pending.insert(legacyRow(stored.id, 0, { disposition: 'merge', matchedBy: 'heuristic', existingId: 'txn-1' }))
   await pending.insert(legacyRow(stored.id, 1))
   // A row whose statement is gone cannot be read, and is dropped
@@ -48,9 +70,15 @@ describe('converting the per-row pending layout', () => {
     expect(docs).toHaveLength(1)
     const converted = docs[0] as unknown as PendingStatement
     expect(converted).toMatchObject({
-      accountId: 'acct-1', fileName: 'personal-chequing-2026-10.ofx', fileHash: 'abc123', formatId: 'exchange-ofx.ofx',
-      dialect: 'OFX 102 (SGML)', readAt: '2026-11-18T17:55:07.253Z', batchId: 'batch-1',
-      period: { from: '2026-10-01', to: '2026-10-31' }, ledger: { amount: 800000, asOf: '2026-10-31' }
+      accountId: 'acct-1',
+      fileName: 'personal-chequing-2026-10.ofx',
+      fileHash: 'abc123',
+      formatId: 'exchange-ofx.ofx',
+      dialect: 'OFX 102 (SGML)',
+      readAt: '2026-11-18T17:55:07.253Z',
+      batchId: 'batch-1',
+      period: { from: '2026-10-01', to: '2026-10-31' },
+      ledger: { amount: 800000, asOf: '2026-10-31' }
     })
     expect(converted.rows.map(r => r.key)).toEqual(['r0', 'r1', 'r2'])
     expect(converted.rows.map(r => r.transaction.externalId)).toEqual(['FIT-0', 'FIT-1', 'FIT-2'])
@@ -79,7 +107,9 @@ describe('a document the service does not recognise', () => {
   it('is ignored with one warning, rather than stopping the book from opening', async () => {
     const { service, session, log, fileOf, chq } = await setupExchange()
     await fileOf(document())
-    await session.database('exchange').collection<Record<string, unknown>>(EXCHANGE_COLLECTIONS.pending)
+    await session
+      .database('exchange')
+      .collection<Record<string, unknown>>(EXCHANGE_COLLECTIONS.pending)
       .insert(legacyRow('stmt-x', 0))
 
     expect(await service.pendingCount()).toBe(1)
@@ -122,13 +152,15 @@ describe('stamping the history’s rows with when they were accepted', () => {
     await stampAcceptedRows(db)
 
     const [batch] = await collection.find()
-    expect(batch.created).toEqual([{
-      accountId: 'acct-1',
-      rows: [
-        { id: 'txn-1', at: '2026-11-18T17:55:07.253Z' },
-        { id: 'txn-2', at: '2026-11-18T17:55:07.253Z' }
-      ]
-    }])
+    expect(batch.created).toEqual([
+      {
+        accountId: 'acct-1',
+        rows: [
+          { id: 'txn-1', at: '2026-11-18T17:55:07.253Z' },
+          { id: 'txn-2', at: '2026-11-18T17:55:07.253Z' }
+        ]
+      }
+    ])
     expect(batch.merged).toEqual([
       { accountId: 'acct-1', id: 'txn-9', at: '2026-11-18T17:55:07.253Z', before: { status: 'uncleared' } }
     ])
@@ -163,9 +195,7 @@ describe('stamping the history’s rows with when they were accepted', () => {
     expect(all[0].merged).toEqual([])
     expect(all[0].lastAcceptedAt).toEqual(expect.any(String))
     // Only the ids that are real text survive; the rest were never transaction ids.
-    expect((all[1].created as { rows: unknown[] }[])[0].rows).toEqual([
-      { id: 'ok', at: '2026-11-18T17:55:07.253Z' }
-    ])
+    expect((all[1].created as { rows: unknown[] }[])[0].rows).toEqual([{ id: 'ok', at: '2026-11-18T17:55:07.253Z' }])
   })
 
   it('does nothing to a book with no history at all', async () => {

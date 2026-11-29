@@ -71,8 +71,8 @@ vi.mock('electron', () => {
     },
 
     ipcRenderer: {
-      invoke: vi.fn((channel, payload) => {
-        const electron = require('electron')
+      invoke: vi.fn(async (channel, payload) => {
+        const electron = await import('electron')
         return electron.ipcMain.__invoke(channel, payload)
       })
     },
@@ -109,18 +109,23 @@ vi.mock('electron', () => {
       handle: vi.fn()
     },
 
-    BrowserWindow: Object.assign(vi.fn(function () { return {
-      id: 7,
-      loadURL: vi.fn(),
-      setBackgroundColor: vi.fn(),
-      show: vi.fn(),
-      maximize: vi.fn(),
-      once: vi.fn(),
-      isDestroyed: () => false,
-    getNativeWindowHandle: vi.fn(() => Buffer.alloc(8)),
-      on: vi.fn(),
-      webContents: { openDevTools: vi.fn() }
-    } }), { getAllWindows: () => [liveWindow], fromWebContents: () => ({ id: 7 }), getFocusedWindow: () => null }),
+    BrowserWindow: Object.assign(
+      vi.fn(function () {
+        return {
+          id: 7,
+          loadURL: vi.fn(),
+          setBackgroundColor: vi.fn(),
+          show: vi.fn(),
+          maximize: vi.fn(),
+          once: vi.fn(),
+          isDestroyed: () => false,
+          getNativeWindowHandle: vi.fn(() => Buffer.alloc(8)),
+          on: vi.fn(),
+          webContents: { openDevTools: vi.fn() }
+        }
+      }),
+      { getAllWindows: () => [liveWindow], fromWebContents: () => ({ id: 7 }), getFocusedWindow: () => null }
+    ),
 
     app: {
       commandLine: { appendSwitch: vi.fn() },
@@ -153,7 +158,10 @@ describe('main process (dynamic plugin system)', () => {
 
   it('routes requests to the plugin handler on its namespaced channel', async () => {
     await vi.waitFor(() => expect(electron.Menu.setApplicationMenu).toHaveBeenCalled())
-    const response = await (electron.ipcMain as any).__invoke('tessera:invoke', { channel: 'test-plugin:ping', data: {} })
+    const response = await (electron.ipcMain as any).__invoke('tessera:invoke', {
+      channel: 'test-plugin:ping',
+      data: {}
+    })
     expect(response).toEqual({ ok: true, data: 'pong' })
   })
 
@@ -171,14 +179,16 @@ describe('main process (dynamic plugin system)', () => {
     const response = await (electron.ipcMain as any).__invoke('tessera:invoke', { channel: 'shell:views.list' })
     expect(response).toEqual({
       ok: true,
-      data: [{
-        id: 'test-plugin.hello',
-        title: 'Hello',
-        slot: 'shell.main',
-        module: './HelloView',
-        pluginId: 'test-plugin',
-        remoteEntry: 'tessera-plugin://test-plugin/remoteEntry.js'
-      }]
+      data: [
+        {
+          id: 'test-plugin.hello',
+          title: 'Hello',
+          slot: 'shell.main',
+          module: './HelloView',
+          pluginId: 'test-plugin',
+          remoteEntry: 'tessera-plugin://test-plugin/remoteEntry.js'
+        }
+      ]
     })
   })
 
@@ -189,7 +199,11 @@ describe('main process (dynamic plugin system)', () => {
 
     expect(response).toMatchObject({
       ok: true,
-      data: { windowId: 7, main: { views: ['test-plugin.hello'], activeView: 'test-plugin.hello' }, bars: { left: { views: [], collapsed: false } } }
+      data: {
+        windowId: 7,
+        main: { views: ['test-plugin.hello'], activeView: 'test-plugin.hello' },
+        bars: { left: { views: [], collapsed: false } }
+      }
     })
   })
 
@@ -198,12 +212,20 @@ describe('main process (dynamic plugin system)', () => {
     const [window] = electron.BrowserWindow.getAllWindows() as any[]
     const before = window.webContents.send.mock.calls.length
 
-    const reset = await (electron.ipcMain as any).__invoke('tessera:invoke', { channel: 'shell:commands.execute', data: { id: 'shell.layout.reset' } })
-    const slot = await (electron.ipcMain as any).__invoke('tessera:invoke', { channel: 'shell:layout.slot.set', data: { slot: 'shell.top', collapsed: true } })
+    const reset = await (electron.ipcMain as any).__invoke('tessera:invoke', {
+      channel: 'shell:commands.execute',
+      data: { id: 'shell.layout.reset' }
+    })
+    const slot = await (electron.ipcMain as any).__invoke('tessera:invoke', {
+      channel: 'shell:layout.slot.set',
+      data: { slot: 'shell.top', collapsed: true }
+    })
 
     expect(reset).toMatchObject({ ok: true })
     expect(slot).toMatchObject({ ok: true, data: { bars: { top: { collapsed: true } } } })
-    expect(window.webContents.send.mock.calls.slice(before).map((call: any[]) => call[1].name)).toContain('shell:layout.changed')
+    expect(window.webContents.send.mock.calls.slice(before).map((call: any[]) => call[1].name)).toContain(
+      'shell:layout.changed'
+    )
   })
 
   it('answers a window with its theme, following the system by default', async () => {
@@ -213,7 +235,10 @@ describe('main process (dynamic plugin system)', () => {
 
     expect(response).toMatchObject({
       ok: true,
-      data: { state: { windowId: 7, theme: 'tessera.default', mode: 'light', global: { mode: 'system' } }, themes: [{ id: 'tessera.default' }] }
+      data: {
+        state: { windowId: 7, theme: 'tessera.default', mode: 'light', global: { mode: 'system' } },
+        themes: [{ id: 'tessera.default' }]
+      }
     })
   })
 
@@ -223,21 +248,33 @@ describe('main process (dynamic plugin system)', () => {
     const before = window.webContents.send.mock.calls.length
 
     // Tools ▸ Options… mints the session and sends it to the window; the dialog commits with it.
-    const opened = await (electron.ipcMain as any).__invoke('tessera:invoke', { channel: 'shell:commands.execute', data: { id: 'shell.options.open' } })
+    const opened = await (electron.ipcMain as any).__invoke('tessera:invoke', {
+      channel: 'shell:commands.execute',
+      data: { id: 'shell.options.open' }
+    })
     expect(opened).toMatchObject({ ok: true })
-    const openEvent = window.webContents.send.mock.calls.slice(before).map((call: any[]) => call[1]).find((event: any) => event.name === 'shell:options.open')
+    const openEvent = window.webContents.send.mock.calls
+      .slice(before)
+      .map((call: any[]) => call[1])
+      .find((event: any) => event.name === 'shell:options.open')
     expect(openEvent?.data?.session).toBeDefined()
 
     const committed = await (electron.ipcMain as any).__invoke('tessera:invoke', {
       channel: 'shell:options.commit',
-      data: { session: openEvent.data.session, changes: { shell: { appearance: { theme: 'tessera.default', mode: 'dark' } } } }
+      data: {
+        session: openEvent.data.session,
+        changes: { shell: { appearance: { theme: 'tessera.default', mode: 'dark' } } }
+      }
     })
 
     expect(committed).toMatchObject({ ok: true, data: { shell: [] } })
     expect(electron.nativeTheme.themeSource).toBe('dark')
-    expect(window.webContents.send.mock.calls.slice(before).map((call: any[]) => call[1].name)).toContain('shell:theme.changed')
-    await expect((electron.ipcMain as any).__invoke('tessera:invoke', { channel: 'shell:theme.get' }))
-      .resolves.toMatchObject({ data: { state: { mode: 'dark' } } })
+    expect(window.webContents.send.mock.calls.slice(before).map((call: any[]) => call[1].name)).toContain(
+      'shell:theme.changed'
+    )
+    await expect(
+      (electron.ipcMain as any).__invoke('tessera:invoke', { channel: 'shell:theme.get' })
+    ).resolves.toMatchObject({ data: { state: { mode: 'dark' } } })
   })
 
   it('answers the preload synchronously with the window theme, so the first render is themed', async () => {
@@ -245,7 +282,10 @@ describe('main process (dynamic plugin system)', () => {
 
     const snapshot = (electron.ipcMain as any).__sendSync('shell:theme.initial')
 
-    expect(snapshot).toMatchObject({ state: { windowId: 7, theme: 'tessera.default', mode: expect.stringMatching(/^(light|dark)$/) }, themes: [{ id: 'tessera.default' }] })
+    expect(snapshot).toMatchObject({
+      state: { windowId: 7, theme: 'tessera.default', mode: expect.stringMatching(/^(light|dark)$/) },
+      themes: [{ id: 'tessera.default' }]
+    })
   })
 
   it('creates the window hidden, painted in its theme colour, and shows it once page and renderer are ready', async () => {
@@ -253,11 +293,12 @@ describe('main process (dynamic plugin system)', () => {
     const options = vi.mocked(electron.BrowserWindow).mock.calls[0][0] as any
     const win = vi.mocked(electron.BrowserWindow).mock.results[0].value as any
 
-    const iconPath = process.platform === 'linux'
-      ? path.join('branding', 'linux', '256x256.png')
-      : process.platform === 'win32'
-        ? path.join('branding', 'windows', 'tessera.ico')
-        : undefined
+    const iconPath =
+      process.platform === 'linux'
+        ? path.join('branding', 'linux', '256x256.png')
+        : process.platform === 'win32'
+          ? path.join('branding', 'windows', 'tessera.ico')
+          : undefined
     if (iconPath) expect(options.icon.endsWith(iconPath)).toBe(true)
     else expect(options).not.toHaveProperty('icon')
 
@@ -300,11 +341,15 @@ describe('main process (dynamic plugin system)', () => {
 
     expect(options).toMatchObject({ width: 1200, height: 800 })
     expect(options).not.toHaveProperty('x')
-    expect(vi.mocked(window.on).mock.calls.map((call: any[]) => call[0])).toEqual(expect.arrayContaining(['resize', 'move', 'maximize', 'unmaximize', 'close']))
+    expect(vi.mocked(window.on).mock.calls.map((call: any[]) => call[0])).toEqual(
+      expect.arrayContaining(['resize', 'move', 'maximize', 'unmaximize', 'close'])
+    )
   })
 
   it('registers the plugin scheme as privileged and serves it', async () => {
-    await vi.waitFor(() => expect(electron.protocol.handle).toHaveBeenCalledWith('tessera-plugin', expect.any(Function)))
+    await vi.waitFor(() =>
+      expect(electron.protocol.handle).toHaveBeenCalledWith('tessera-plugin', expect.any(Function))
+    )
     expect(electron.protocol.registerSchemesAsPrivileged).toHaveBeenCalledWith([
       expect.objectContaining({ scheme: 'tessera-plugin' })
     ])
@@ -313,13 +358,18 @@ describe('main process (dynamic plugin system)', () => {
   it('pushes lifecycle changes to the open windows', async () => {
     const [window] = electron.BrowserWindow.getAllWindows() as any[]
 
-    await vi.waitFor(() => expect(window.webContents.send).toHaveBeenCalledWith(
-      'tessera:event', { name: 'shell:lifecycle.changed', data: { phase: 'started' } }))
+    await vi.waitFor(() =>
+      expect(window.webContents.send).toHaveBeenCalledWith('tessera:event', {
+        name: 'shell:lifecycle.changed',
+        data: { phase: 'started' }
+      })
+    )
   })
   // Last: it reports the window ready, which the window-reveal test needs not to have happened yet
-  it('shows a dialog a plugin asks for in the window, and hands the window\'s answer back to the plugin', async () => {
+  it("shows a dialog a plugin asks for in the window, and hands the window's answer back to the plugin", async () => {
     await vi.waitFor(() => expect(electron.Menu.setApplicationMenu).toHaveBeenCalled())
-    const invoke = (channel: string, data?: unknown) => (electron.ipcMain as any).__invoke('tessera:invoke', { channel, data })
+    const invoke = (channel: string, data?: unknown) =>
+      (electron.ipcMain as any).__invoke('tessera:invoke', { channel, data })
     const [window] = electron.BrowserWindow.getAllWindows() as any[]
     const before = window.webContents.send.mock.calls.length
 
@@ -328,15 +378,27 @@ describe('main process (dynamic plugin system)', () => {
 
     let open: any
     await vi.waitFor(() => {
-      open = window.webContents.send.mock.calls.slice(before).map((call: any[]) => call[1]).find((e: any) => e.name === 'shell:dialog.open')?.data
+      open = window.webContents.send.mock.calls
+        .slice(before)
+        .map((call: any[]) => call[1])
+        .find((e: any) => e.name === 'shell:dialog.open')?.data
       expect(open).toBeDefined()
     })
     expect(open).toMatchObject({
-      windowId: 7, title: 'Name', input: { name: 'Home' },
-      dialog: { id: 'test-plugin.name', module: './NameDialog', pluginId: 'test-plugin', remoteEntry: 'tessera-plugin://test-plugin/remoteEntry.js' }
+      windowId: 7,
+      title: 'Name',
+      input: { name: 'Home' },
+      dialog: {
+        id: 'test-plugin.name',
+        module: './NameDialog',
+        pluginId: 'test-plugin',
+        remoteEntry: 'tessera-plugin://test-plugin/remoteEntry.js'
+      }
     })
 
-    await expect(invoke('shell:dialog.close', { requestId: open.requestId, result: { name: 'Cottage' } })).resolves.toMatchObject({ ok: true })
+    await expect(
+      invoke('shell:dialog.close', { requestId: open.requestId, result: { name: 'Cottage' } })
+    ).resolves.toMatchObject({ ok: true })
     await expect(asked).resolves.toEqual({ ok: true, data: { name: 'Cottage' } })
   })
 })

@@ -16,20 +16,29 @@ export interface ContributedIcon {
 export function resolveIcons(
   contributions: readonly ContributedIcon[],
   iconUrlFor: (pluginId: string, relativePath: string) => string | undefined
-): { icons: RegisteredIcon[], diagnostics: string[] } {
+): { icons: RegisteredIcon[]; diagnostics: string[] } {
   const diagnostics: string[] = []
   const icons: RegisteredIcon[] = []
   const seen = new Set<string>()
 
   for (const { contributor, impl } of contributions) {
     const problem = validate(impl, contributor)
-    if (problem) { diagnostics.push(problem); continue }
+    if (problem) {
+      diagnostics.push(problem)
+      continue
+    }
 
-    const { id, file } = impl as { id: string, file: string }
-    if (seen.has(id)) { diagnostics.push(`Duplicate icon id "${id}" ignored`); continue }
+    const { id, file } = impl as { id: string; file: string }
+    if (seen.has(id)) {
+      diagnostics.push(`Duplicate icon id "${id}" ignored`)
+      continue
+    }
 
     const url = iconUrlFor(contributor, file.slice(2))
-    if (!url) { diagnostics.push(`Icon "${id}" ignored: "${contributor}" has no renderer entry to serve "${file}"`); continue }
+    if (!url) {
+      diagnostics.push(`Icon "${id}" ignored: "${contributor}" has no renderer entry to serve "${file}"`)
+      continue
+    }
 
     seen.add(id)
     icons.push({ id, url, pluginId: contributor })
@@ -43,7 +52,8 @@ function validate(raw: unknown, contributor: string): string | undefined {
 
   const { id, file, ...rest } = raw as Record<string, unknown>
   if (typeof id !== 'string' || id.length === 0) return 'Icon contribution is missing an id'
-  if (!id.startsWith(`${contributor}.`) || id.length === contributor.length + 1) return `Icon "${id}" must have an id prefixed by "${contributor}."`
+  if (!id.startsWith(`${contributor}.`) || id.length === contributor.length + 1)
+    return `Icon "${id}" must have an id prefixed by "${contributor}."`
   if (typeof file !== 'string' || !file.startsWith('./')) return `Icon "${id}" needs a file starting with "./"`
   const fileProblem = iconFileProblem(file)
   if (fileProblem) return `Icon "${id}": ${fileProblem}`

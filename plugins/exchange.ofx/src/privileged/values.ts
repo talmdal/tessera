@@ -1,9 +1,7 @@
 // OFX's money and dates, read the careful way.
 import type { AccountType } from '@tessera/accounts-api'
 
-export type AmountResult =
-  | { ok: true, minor: number, rounded?: boolean }
-  | { ok: false }
+export type AmountResult = { ok: true; minor: number; rounded?: boolean } | { ok: false }
 
 /**
  * An OFX amount as minor units. The specification allows a comma or a period as the decimal separator, and
@@ -18,9 +16,14 @@ export function parseAmount(raw: string | undefined, digits = 2): AmountResult {
   if (text === '') return { ok: false }
 
   let negative = false
-  if (text.startsWith('(') && text.endsWith(')')) { negative = true; text = text.slice(1, -1) }
-  if (text.startsWith('-')) { negative = true; text = text.slice(1) }
-  else if (text.startsWith('+')) text = text.slice(1)
+  if (text.startsWith('(') && text.endsWith(')')) {
+    negative = true
+    text = text.slice(1, -1)
+  }
+  if (text.startsWith('-')) {
+    negative = true
+    text = text.slice(1)
+  } else if (text.startsWith('+')) text = text.slice(1)
 
   if (!/^[\d.,]*$/.test(text) || !/\d/.test(text)) return { ok: false }
 
@@ -117,7 +120,16 @@ export const accountTypeOf = (raw: string | undefined): AccountType | undefined 
  * that write every amount positive and leave the type word as the only indication of direction.
  */
 const OUTGOING = new Set([
-  'DEBIT', 'FEE', 'SRVCHG', 'ATM', 'POS', 'CHECK', 'PAYMENT', 'DIRECTDEBIT', 'REPEATPMT', 'CASH'
+  'DEBIT',
+  'FEE',
+  'SRVCHG',
+  'ATM',
+  'POS',
+  'CHECK',
+  'PAYMENT',
+  'DIRECTDEBIT',
+  'REPEATPMT',
+  'CASH'
 ])
 
 /**

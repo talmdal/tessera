@@ -6,8 +6,6 @@
     "entry": "privileged/index.js"
   },
   "services": {
-    "provides": [
-      "exchange-ofx.format"
-    ]
+    "provides": ["exchange-ofx.format"]
   }
 }

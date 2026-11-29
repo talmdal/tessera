@@ -4,15 +4,15 @@ import type { IndexSpec } from './state'
 /** What a backend is asked to make durable. A batch is atomic: all of it or none. */
 export type StorageChange =
   /** Creates a collection or replaces its index definitions. */
-  | { type: 'collection', name: string, indexes: IndexSpec[] }
-  | { type: 'drop', name: string }
-  | { type: 'rename', from: string, to: string }
-  | { type: 'put', collection: string, doc: Doc }
-  | { type: 'delete', collection: string, id: string }
-  | { type: 'meta', key: string, value: Json | undefined }
+  | { type: 'collection'; name: string; indexes: IndexSpec[] }
+  | { type: 'drop'; name: string }
+  | { type: 'rename'; from: string; to: string }
+  | { type: 'put'; collection: string; doc: Doc }
+  | { type: 'delete'; collection: string; id: string }
+  | { type: 'meta'; key: string; value: Json | undefined }
 
 export interface LoadedDatabase {
-  collections: { name: string, indexes: IndexSpec[], docs: Doc[] }[]
+  collections: { name: string; indexes: IndexSpec[]; docs: Doc[] }[]
   meta: Record<string, Json>
 }
 

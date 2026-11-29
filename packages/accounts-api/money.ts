@@ -37,7 +37,7 @@ function separators(locale?: string) {
   }
 }
 
-export type ParsedAmount = { ok: true, value: number } | { ok: false, message: string }
+export type ParsedAmount = { ok: true; value: number } | { ok: false; message: string }
 
 /**
  * Reads what a person typed as an amount, in minor units: `1,234.56`, `1234.5`, `-12`, `(12.00)`, `$1,000`,
@@ -52,12 +52,20 @@ export function parseAmount(text: string, currency: string, locale?: string): Pa
   if (s === '') return { ok: false, message: 'Enter an amount.' }
 
   let negative = false
-  if (s.startsWith('(') && s.endsWith(')')) { negative = true; s = s.slice(1, -1) }
-  if (s.startsWith('-') || s.startsWith('−')) { negative = !negative; s = s.slice(1) }
-  else if (s.startsWith('+')) s = s.slice(1)
+  if (s.startsWith('(') && s.endsWith(')')) {
+    negative = true
+    s = s.slice(1, -1)
+  }
+  if (s.startsWith('-') || s.startsWith('−')) {
+    negative = !negative
+    s = s.slice(1)
+  } else if (s.startsWith('+')) s = s.slice(1)
   // A currency sign or code, before or after the number
   s = s.replace(/^[A-Za-z]{3}|[A-Za-z]{3}$/, '').replace(/^[$€£¥₹]|[$€£¥₹]$/, '')
-  if (s.startsWith('-') && !negative) { negative = true; s = s.slice(1) }
+  if (s.startsWith('-') && !negative) {
+    negative = true
+    s = s.slice(1)
+  }
 
   if (group !== ' ' && group !== '\u00a0' && group !== '\u202f') s = s.split(group).join('')
   const at = s.lastIndexOf(decimal)
@@ -68,7 +76,10 @@ export function parseAmount(text: string, currency: string, locale?: string): Pa
     return { ok: false, message: 'Enter a number, like 1234.56.' }
   }
   if (fraction.length > digits) {
-    return { ok: false, message: digits === 0 ? `${currency} amounts have no decimal places.` : `Use at most ${digits} decimal places.` }
+    return {
+      ok: false,
+      message: digits === 0 ? `${currency} amounts have no decimal places.` : `Use at most ${digits} decimal places.`
+    }
   }
 
   const minor = Number((whole.replace(/^0+(?=\d)/, '') || '0') + fraction.padEnd(digits, '0'))

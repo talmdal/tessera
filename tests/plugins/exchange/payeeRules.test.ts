@@ -23,11 +23,15 @@ const dailyGrindRule = {
 /** A register transaction the user typed, and a statement row for the same purchase under the bank's name. */
 async function sameCoffeeTwice(env: Awaited<ReturnType<typeof setupExchange>>) {
   const typed = await env.accounts.transactions(env.chq.id).create({
-    date: '2026-11-03', amount: -450, payee: CLEAN
+    date: '2026-11-03',
+    amount: -450,
+    payee: CLEAN
   })
-  await env.fileOf(document({
-    statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: NOISY })] })]
-  }))
+  await env.fileOf(
+    document({
+      statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: NOISY })] })]
+    })
+  )
   return typed
 }
 
@@ -69,9 +73,11 @@ describe('a rule applied before matching', () => {
   it('writes the renamed payee, not the bank’s text, when the row really is new', async () => {
     const env = await setupExchange()
     await env.service.payeeRules.add([dailyGrindRule])
-    await env.fileOf(document({
-      statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: NOISY })] })]
-    }))
+    await env.fileOf(
+      document({
+        statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: NOISY })] })]
+      })
+    )
 
     const [waiting] = await env.service.pendingFor(env.chq.id)
     await env.service.accept(env.chq.id, waiting.id, waiting.rows[0].key)
@@ -102,13 +108,19 @@ describe('a rule applied before matching', () => {
     const env = await setupExchange()
     await env.service.payeeRules.add([dailyGrindRule])
     const typed = await env.accounts.transactions(env.chq.id).create({
-      date: '2026-11-03', amount: -450, payee: CLEAN
+      date: '2026-11-03',
+      amount: -450,
+      payee: CLEAN
     })
-    await env.fileOf(document({
-      statements: [statement({
-        transactions: [{ date: '2026-11-03', amount: -450, memo: NOISY }]
-      })]
-    }))
+    await env.fileOf(
+      document({
+        statements: [
+          statement({
+            transactions: [{ date: '2026-11-03', amount: -450, memo: NOISY }]
+          })
+        ]
+      })
+    )
 
     const [overlay] = await env.service.overlayRows(env.chq.id)
     expect(overlay.payee).toBe(CLEAN)
@@ -135,9 +147,11 @@ describe('renaming one row by hand', () => {
   it('wins over the rules, and the row is written under the user’s name', async () => {
     const env = await setupExchange()
     await env.service.payeeRules.add([dailyGrindRule])
-    await env.fileOf(document({
-      statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: NOISY })] })]
-    }))
+    await env.fileOf(
+      document({
+        statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: NOISY })] })]
+      })
+    )
 
     const [waiting] = await env.service.pendingFor(env.chq.id)
     await env.service.editRow(env.chq.id, waiting.id, waiting.rows[0].key, { payee: 'Coffee Shop' })
@@ -152,11 +166,15 @@ describe('renaming one row by hand', () => {
   it('can change what the row matches, because renaming happens before matching', async () => {
     const env = await setupExchange()
     const typed = await env.accounts.transactions(env.chq.id).create({
-      date: '2026-11-03', amount: -450, payee: CLEAN
+      date: '2026-11-03',
+      amount: -450,
+      payee: CLEAN
     })
-    await env.fileOf(document({
-      statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: NOISY })] })]
-    }))
+    await env.fileOf(
+      document({
+        statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: NOISY })] })]
+      })
+    )
 
     const [waiting] = await env.service.pendingFor(env.chq.id)
     expect((await env.service.overlayRows(env.chq.id))[0].matchedId).toBeUndefined()
@@ -168,9 +186,11 @@ describe('renaming one row by hand', () => {
   it('is cleared by null, letting the rules decide again', async () => {
     const env = await setupExchange()
     await env.service.payeeRules.add([dailyGrindRule])
-    await env.fileOf(document({
-      statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: NOISY })] })]
-    }))
+    await env.fileOf(
+      document({
+        statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: NOISY })] })]
+      })
+    )
     const [waiting] = await env.service.pendingFor(env.chq.id)
 
     await env.service.editRow(env.chq.id, waiting.id, waiting.rows[0].key, { payee: 'Coffee Shop' })
@@ -182,9 +202,11 @@ describe('renaming one row by hand', () => {
 
   it('survives a re-plan, as the user’s own decisions must', async () => {
     const env = await setupExchange()
-    await env.fileOf(document({
-      statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: NOISY })] })]
-    }))
+    await env.fileOf(
+      document({
+        statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: NOISY })] })]
+      })
+    )
     const [waiting] = await env.service.pendingFor(env.chq.id)
     await env.service.editRow(env.chq.id, waiting.id, waiting.rows[0].key, { payee: 'Coffee Shop' })
 
@@ -206,11 +228,15 @@ describe('the rename preview', () => {
   it('shows the match a proposed name would produce, without saving it', async () => {
     const env = await setupExchange()
     const typed = await env.accounts.transactions(env.chq.id).create({
-      date: '2026-11-03', amount: -450, payee: CLEAN
+      date: '2026-11-03',
+      amount: -450,
+      payee: CLEAN
     })
-    await env.fileOf(document({
-      statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: NOISY })] })]
-    }))
+    await env.fileOf(
+      document({
+        statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: NOISY })] })]
+      })
+    )
     const [waiting] = await env.service.pendingFor(env.chq.id)
     const key = waiting.rows[0].key
 
@@ -229,9 +255,11 @@ describe('the rename preview', () => {
 
   it('shows a row staying new under a name that matches nothing', async () => {
     const env = await setupExchange()
-    await env.fileOf(document({
-      statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: NOISY })] })]
-    }))
+    await env.fileOf(
+      document({
+        statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: NOISY })] })]
+      })
+    )
     const [waiting] = await env.service.pendingFor(env.chq.id)
     const preview = await env.service.previewRename(env.chq.id, waiting.id, waiting.rows[0].key, 'Nobody At All')
     expect(preview).toMatchObject({ payee: 'Nobody At All', disposition: 'new', note: 'New' })
@@ -241,9 +269,11 @@ describe('the rename preview', () => {
   it('shows what clearing the rename would go back to', async () => {
     const env = await setupExchange()
     await env.service.payeeRules.add([dailyGrindRule])
-    await env.fileOf(document({
-      statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: NOISY })] })]
-    }))
+    await env.fileOf(
+      document({
+        statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: NOISY })] })]
+      })
+    )
     const [waiting] = await env.service.pendingFor(env.chq.id)
     await env.service.editRow(env.chq.id, waiting.id, waiting.rows[0].key, { payee: 'Coffee Shop' })
 
@@ -256,9 +286,11 @@ describe('what Rename Payee opens showing', () => {
   it('carries the bank’s own text as well as the tidy name', async () => {
     const env = await setupExchange()
     await env.service.payeeRules.add([dailyGrindRule])
-    await env.fileOf(document({
-      statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: NOISY })] })]
-    }))
+    await env.fileOf(
+      document({
+        statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: NOISY })] })]
+      })
+    )
     const [waiting] = await env.service.pendingFor(env.chq.id)
 
     const input = await env.service.renameInput(env.chq.id, waiting.id, waiting.rows[0].key)
@@ -289,9 +321,11 @@ describe('what Rename Payee opens showing', () => {
 describe('giving an unmatched row a category', () => {
   /** A statement row that matches nothing, as OFX and most CSV exports deliver it: no category at all. */
   const uncategorised = async (env: Awaited<ReturnType<typeof setupExchange>>) => {
-    await env.fileOf(document({
-      statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: 'Corner Shop' })] })]
-    }))
+    await env.fileOf(
+      document({
+        statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: 'Corner Shop' })] })]
+      })
+    )
     return (await env.service.pendingFor(env.chq.id))[0]
   }
 
@@ -326,10 +360,15 @@ describe('giving an unmatched row a category', () => {
     const env = await setupExchange()
     const byRule = await env.accounts.categories.create('Food : Dining out', 'expense')
     const byHand = await env.accounts.categories.create('Food : Groceries', 'expense')
-    await env.service.payeeRules.add([{
-      order: 0, match: { kind: 'contains', value: 'Corner Shop', ignoreCase: true },
-      payee: 'Corner Shop', categoryId: byRule.id, enabled: true
-    }])
+    await env.service.payeeRules.add([
+      {
+        order: 0,
+        match: { kind: 'contains', value: 'Corner Shop', ignoreCase: true },
+        payee: 'Corner Shop',
+        categoryId: byRule.id,
+        enabled: true
+      }
+    ])
     const waiting = await uncategorised(env)
     expect((await env.service.overlayRows(env.chq.id))[0].categoryLabel).toContain('Dining out')
 
@@ -341,10 +380,15 @@ describe('giving an unmatched row a category', () => {
     const env = await setupExchange()
     const byRule = await env.accounts.categories.create('Food : Dining out', 'expense')
     const byHand = await env.accounts.categories.create('Food : Groceries', 'expense')
-    await env.service.payeeRules.add([{
-      order: 0, match: { kind: 'contains', value: 'Corner Shop', ignoreCase: true },
-      payee: 'Corner Shop', categoryId: byRule.id, enabled: true
-    }])
+    await env.service.payeeRules.add([
+      {
+        order: 0,
+        match: { kind: 'contains', value: 'Corner Shop', ignoreCase: true },
+        payee: 'Corner Shop',
+        categoryId: byRule.id,
+        enabled: true
+      }
+    ])
     const waiting = await uncategorised(env)
 
     await env.service.editRow(env.chq.id, waiting.id, waiting.rows[0].key, { categoryId: byHand.id })
@@ -381,11 +425,16 @@ describe('giving an unmatched row a category', () => {
     const env = await setupExchange()
     const theirs = await env.accounts.categories.create('Food : Dining out', 'expense')
     const typed = await env.accounts.transactions(env.chq.id).create({
-      date: '2026-11-03', amount: -450, payee: 'Corner Shop', categoryId: theirs.id
+      date: '2026-11-03',
+      amount: -450,
+      payee: 'Corner Shop',
+      categoryId: theirs.id
     })
-    await env.fileOf(document({
-      statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: 'Corner Shop' })] })]
-    }))
+    await env.fileOf(
+      document({
+        statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee: 'Corner Shop' })] })]
+      })
+    )
     const [waiting] = await env.service.pendingFor(env.chq.id)
     await env.service.accept(env.chq.id, waiting.id, waiting.rows[0].key)
 
@@ -397,10 +446,14 @@ describe('giving an unmatched row a category', () => {
 
 describe('the bank’s own identifiers on an account', () => {
   it('keeps the routing number when an account is created from a statement', () => {
-    const prefill = accountFromStatement({
-      account: { name: 'Chequing', number: '1234567890', bankId: '001002003', currency: 'CAD', type: 'chequing' },
-      transactions: [row()]
-    }, '2026-11-19', 'Maple Trust Bank')
+    const prefill = accountFromStatement(
+      {
+        account: { name: 'Chequing', number: '1234567890', bankId: '001002003', currency: 'CAD', type: 'chequing' },
+        transactions: [row()]
+      },
+      '2026-11-19',
+      'Maple Trust Bank'
+    )
 
     expect(prefill).toMatchObject({
       accountNumber: '1234567890',
@@ -410,10 +463,13 @@ describe('the bank’s own identifiers on an account', () => {
   })
 
   it('leaves it out when the file carried none, rather than inventing one', () => {
-    const prefill = accountFromStatement({
-      account: { name: 'Savings', currency: 'CAD' },
-      transactions: [row()]
-    }, '2026-11-19')
+    const prefill = accountFromStatement(
+      {
+        account: { name: 'Savings', currency: 'CAD' },
+        transactions: [row()]
+      },
+      '2026-11-19'
+    )
     expect(prefill?.routingNumber).toBeUndefined()
     expect(prefill?.institution).toBeUndefined()
   })

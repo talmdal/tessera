@@ -1,13 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { resolveMenus } from '../../shared/menus/resolveMenus'
 import { normalizeMenuNodes } from '../../shared/menus/normalize'
-import {
-  FILE_MENU,
-  HELP_MENU,
-  MenuContribution,
-  MenuNode,
-  TOOLS_MENU
-} from '../../shared/menus/types'
+import { FILE_MENU, HELP_MENU, MenuContribution, MenuNode, TOOLS_MENU } from '../../shared/menus/types'
 
 const core: MenuContribution[] = [
   { kind: 'menu', id: FILE_MENU, label: 'File' },
@@ -20,10 +14,9 @@ const item = (id: string, parent: string, extra: Partial<MenuContribution> = {})
 
 /** Compact view of a node list: item ids, '-' for separators, nested arrays for submenus. */
 const shape = (nodes: MenuNode[]): unknown[] =>
-  nodes.map(n => n.type === 'separator' ? '-' : n.type === 'item' ? n.id : { [n.id]: shape(n.children) })
+  nodes.map(n => (n.type === 'separator' ? '-' : n.type === 'item' ? n.id : { [n.id]: shape(n.children) }))
 
-const resolveMenu = (contributions: unknown[], id: string) =>
-  resolveMenus(contributions).menus.find(m => m.id === id)!
+const resolveMenu = (contributions: unknown[], id: string) => resolveMenus(contributions).menus.find(m => m.id === id)!
 
 describe('resolveMenus: menu bar positions', () => {
   it('places File first and Tools, Help last regardless of contribution order', () => {
@@ -67,41 +60,45 @@ describe('resolveMenus: menu bar positions', () => {
 
 describe('resolveMenus: groups and hierarchy', () => {
   it('surrounds each group with separators, ordered by group order', () => {
-    const file = resolveMenu([
-      ...core,
-      { kind: 'group', id: 'exit', parent: FILE_MENU, order: 100 },
-      { kind: 'group', id: 'open', parent: FILE_MENU, order: 1 },
-      item('exit', FILE_MENU, { group: 'exit' }),
-      item('open', FILE_MENU, { group: 'open' }),
-      item('recent', FILE_MENU, { group: 'open' }),
-      item('loose', FILE_MENU)
-    ], FILE_MENU)
+    const file = resolveMenu(
+      [
+        ...core,
+        { kind: 'group', id: 'exit', parent: FILE_MENU, order: 100 },
+        { kind: 'group', id: 'open', parent: FILE_MENU, order: 1 },
+        item('exit', FILE_MENU, { group: 'exit' }),
+        item('open', FILE_MENU, { group: 'open' }),
+        item('recent', FILE_MENU, { group: 'open' }),
+        item('loose', FILE_MENU)
+      ],
+      FILE_MENU
+    )
 
     // 'additions' is implicit with order 0, so it sorts before 'open' (1)
     expect(shape(file.children)).toEqual(['-', 'loose', '-', '-', 'open', 'recent', '-', '-', 'exit', '-'])
   })
 
   it('orders entries within a group by order, then registration order', () => {
-    const file = resolveMenu([
-      ...core,
-      item('c', FILE_MENU, { order: 2 }),
-      item('a', FILE_MENU),
-      item('b', FILE_MENU)
-    ], FILE_MENU)
+    const file = resolveMenu(
+      [...core, item('c', FILE_MENU, { order: 2 }), item('a', FILE_MENU), item('b', FILE_MENU)],
+      FILE_MENU
+    )
 
     expect(shape(normalizeMenuNodes(file.children))).toEqual(['a', 'b', 'c'])
   })
 
   it('builds nested submenus, each with their own groups', () => {
-    const tools = resolveMenu([
-      ...core,
-      { kind: 'menu', id: 'reports', label: 'Reports', parent: TOOLS_MENU },
-      { kind: 'menu', id: 'tax', label: 'Tax', parent: 'reports' },
-      { kind: 'group', id: 'export', parent: 'tax', order: 1 },
-      item('summary', 'tax'),
-      item('csv', 'tax', { group: 'export' }),
-      item('monthly', 'reports')
-    ], TOOLS_MENU)
+    const tools = resolveMenu(
+      [
+        ...core,
+        { kind: 'menu', id: 'reports', label: 'Reports', parent: TOOLS_MENU },
+        { kind: 'menu', id: 'tax', label: 'Tax', parent: 'reports' },
+        { kind: 'group', id: 'export', parent: 'tax', order: 1 },
+        item('summary', 'tax'),
+        item('csv', 'tax', { group: 'export' }),
+        item('monthly', 'reports')
+      ],
+      TOOLS_MENU
+    )
 
     expect(shape(normalizeMenuNodes(tools.children))).toEqual([
       { reports: [{ tax: ['summary', '-', 'csv'] }, 'monthly'] }

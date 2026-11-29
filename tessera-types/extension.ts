@@ -1,4 +1,4 @@
-import { Disposable, Event } from "."
+import { Disposable, Event } from '.'
 
 export interface ExtensionContribution<T = unknown> {
   point: string

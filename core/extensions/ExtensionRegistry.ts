@@ -1,10 +1,6 @@
 // core/extensions/ExtensionRegistry.ts
 import { Emitter } from '../events'
-import {
-  Disposable, 
-  ExtensionContribution,
-  ExtensionRegistry
-} from '@tessera/types'
+import { Disposable, ExtensionContribution, ExtensionRegistry } from '@tessera/types'
 
 export class ExtensionRegistryImpl implements ExtensionRegistry {
   private contributions: ExtensionContribution[] = []

@@ -2,8 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { isIconName, resolveIcon } from '../../shared/layout/icons'
 import { isRegisteredIconIn, resolveIcons } from '../../shared/layout/resolveIcons'
 
-const iconUrlFor = (pluginId: string, relative: string) => pluginId === 'headless' ? undefined : `tessera-plugin://${pluginId}/${relative}`
-const resolve = (...impls: unknown[]) => resolveIcons(impls.map(impl => ({ contributor: 'p', impl })), iconUrlFor)
+const iconUrlFor = (pluginId: string, relative: string) =>
+  pluginId === 'headless' ? undefined : `tessera-plugin://${pluginId}/${relative}`
+const resolve = (...impls: unknown[]) =>
+  resolveIcons(
+    impls.map(impl => ({ contributor: 'p', impl })),
+    iconUrlFor
+  )
 
 describe('resolveIcons', () => {
   it('turns a valid contribution into an id and the URL of its file', () => {
@@ -23,9 +28,17 @@ describe('resolveIcons', () => {
     ['an id the plugin does not own', { id: 'other.a', file: './a.svg' }, 'must have an id prefixed by "p."'],
     ['a bare prefix as id', { id: 'p.', file: './a.svg' }, 'must have an id prefixed by "p."'],
     ['no file', { id: 'p.a' }, 'needs a file starting with "./"'],
-    ['a file that is not relative to the renderer folder', { id: 'p.a', file: 'a.svg' }, 'needs a file starting with "./"'],
-    ['a path that leaves the folder', { id: 'p.a', file: './../a.svg' }, 'must be a file inside the plugin\'s renderer folder'],
-    ['a backslash path', { id: 'p.a', file: './a\\b.svg' }, 'must be a file inside the plugin\'s renderer folder'],
+    [
+      'a file that is not relative to the renderer folder',
+      { id: 'p.a', file: 'a.svg' },
+      'needs a file starting with "./"'
+    ],
+    [
+      'a path that leaves the folder',
+      { id: 'p.a', file: './../a.svg' },
+      "must be a file inside the plugin's renderer folder"
+    ],
+    ['a backslash path', { id: 'p.a', file: './a\\b.svg' }, "must be a file inside the plugin's renderer folder"],
     ['a file that is not an svg', { id: 'p.a', file: './a.png' }, 'must be an .svg file'],
     ['an unknown field', { id: 'p.a', file: './a.svg', size: 20 }, 'unknown field "size"']
   ])('skips a contribution with %s', (_name, impl, message) => {
@@ -37,7 +50,10 @@ describe('resolveIcons', () => {
   })
 
   it('skips an icon from a plugin with no renderer, because nothing could serve the file', () => {
-    const { icons, diagnostics } = resolveIcons([{ contributor: 'headless', impl: { id: 'headless.a', file: './a.svg' } }], iconUrlFor)
+    const { icons, diagnostics } = resolveIcons(
+      [{ contributor: 'headless', impl: { id: 'headless.a', file: './a.svg' } }],
+      iconUrlFor
+    )
 
     expect(icons).toEqual([])
     expect(diagnostics[0]).toContain('"headless" has no renderer entry')
@@ -60,10 +76,13 @@ describe('resolveIcons', () => {
 
 describe('isRegisteredIconIn', () => {
   it('says which ids were registered, ignoring invalid contributions', () => {
-    const registered = isRegisteredIconIn([
-      { contributor: 'p', impl: { id: 'p.bank', file: './bank.svg' } },
-      { contributor: 'p', impl: { id: 'p.bad' } }
-    ], iconUrlFor)
+    const registered = isRegisteredIconIn(
+      [
+        { contributor: 'p', impl: { id: 'p.bank', file: './bank.svg' } },
+        { contributor: 'p', impl: { id: 'p.bad' } }
+      ],
+      iconUrlFor
+    )
 
     expect(registered('p.bank')).toBe(true)
     expect(registered('p.bad')).toBe(false)

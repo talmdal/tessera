@@ -26,8 +26,10 @@ export function equalValues(a: Json, b: Json): boolean {
   }
   if (isJsonObject(a) && isJsonObject(b)) {
     const keys = Object.keys(a)
-    return keys.length === Object.keys(b).length
-      && keys.every(key => Object.prototype.hasOwnProperty.call(b, key) && equalValues(a[key], b[key]))
+    return (
+      keys.length === Object.keys(b).length &&
+      keys.every(key => Object.prototype.hasOwnProperty.call(b, key) && equalValues(a[key], b[key]))
+    )
   }
   return false
 }

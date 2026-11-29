@@ -27,6 +27,9 @@ export function isIpcEvent(value: unknown): value is IpcEvent {
 export function isIpcRequest(value: unknown): value is IpcRequest {
   if (typeof value !== 'object' || value === null) return false
   const { channel, correlationId } = value as Record<string, unknown>
-  return typeof channel === 'string' && channel.length > 0 &&
+  return (
+    typeof channel === 'string' &&
+    channel.length > 0 &&
     (correlationId === undefined || typeof correlationId === 'string')
+  )
 }

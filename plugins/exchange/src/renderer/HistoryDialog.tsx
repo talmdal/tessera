@@ -6,9 +6,7 @@
 import { useState } from 'react'
 import type { DialogProps } from '@tessera/types'
 import type { HistoryDialogInput, HistoryDialogResult, HistoryEntry } from '@tessera/exchange-api'
-import {
-  Button, Chip, DialogActions, DialogContent, List, ListItemButton, Stack, Typography
-} from '@tessera/ui'
+import { Button, Chip, DialogActions, DialogContent, List, ListItemButton, Stack, Typography } from '@tessera/ui'
 import { showTimestamp } from './display'
 
 export default function HistoryDialog({ input, close }: DialogProps<HistoryDialogInput, HistoryDialogResult>) {
@@ -25,10 +23,15 @@ export default function HistoryDialog({ input, close }: DialogProps<HistoryDialo
               key={entry.batch.id}
               selected={entry.batch.id === chosen}
               onClick={() => setChosen(entry.batch.id)}
-              sx={{ display: 'block', borderBottom: 1, borderColor: 'divider' }}>
+              sx={{ display: 'block', borderBottom: 1, borderColor: 'divider' }}
+            >
               <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
-                <Typography variant="body2" sx={{ fontWeight: 500 }}>{entry.batch.fileName}</Typography>
-                <Typography variant="caption" color="text.secondary">{when(entry)}</Typography>
+                <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                  {entry.batch.fileName}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {when(entry)}
+                </Typography>
                 {entry.batch.undoneAt !== undefined && <Chip size="small" label="Undone" variant="outlined" />}
                 {entry.batch.closedAt === undefined && (
                   <Chip size="small" label="Still being read" color="info" variant="outlined" />
@@ -47,8 +50,15 @@ export default function HistoryDialog({ input, close }: DialogProps<HistoryDialo
         </Typography>
         <Stack direction="row" spacing={1}>
           <Button onClick={() => close()}>Close</Button>
-          <Button variant="contained" color="warning" disabled={!canUndo} data-undo-ok
-            onClick={() => selected && close({ undo: selected.batch.id })}>Undo Import</Button>
+          <Button
+            variant="contained"
+            color="warning"
+            disabled={!canUndo}
+            data-undo-ok
+            onClick={() => selected && close({ undo: selected.batch.id })}
+          >
+            Undo Import
+          </Button>
         </Stack>
       </DialogActions>
     </>

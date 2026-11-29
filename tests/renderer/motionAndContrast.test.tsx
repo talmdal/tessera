@@ -1,7 +1,7 @@
 // Reduced motion follows the system setting, live; forced colours (high contrast) keep controls visible.
 import { act, render, screen } from '@testing-library/react'
 import { useTheme } from '@mui/material'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { DEFAULT_THEME, THEME_GET } from '../../shared/theme/types'
 import { createShellTheme } from '../../shell/renderer/theme/createShellTheme'
 import { ShellThemeProvider } from '../../shell/renderer/theme/ShellThemeProvider'
@@ -9,7 +9,12 @@ import { Splitter } from '../../shell/renderer/layout/Splitter'
 import { createFakeRemote } from '../helpers/fakeBridge'
 
 const snapshot = () => ({
-  state: { windowId: 1, global: { theme: DEFAULT_THEME.id, mode: 'system' as const }, theme: DEFAULT_THEME.id, mode: 'light' as const },
+  state: {
+    windowId: 1,
+    global: { theme: DEFAULT_THEME.id, mode: 'system' as const },
+    theme: DEFAULT_THEME.id,
+    mode: 'light' as const
+  },
   themes: [DEFAULT_THEME]
 })
 
@@ -18,13 +23,28 @@ function fakeMatchMedia(initial: Record<string, boolean>) {
   const state = { ...initial }
   const listeners = new Map<string, Set<() => void>>()
   window.matchMedia = ((query: string) => ({
-    get matches() { return state[query] ?? false },
+    get matches() {
+      return state[query] ?? false
+    },
     media: query,
-    addEventListener: (_: string, l: () => void) => { (listeners.get(query) ?? listeners.set(query, new Set()).get(query)!).add(l) },
-    removeEventListener: (_: string, l: () => void) => { listeners.get(query)?.delete(l) },
-    addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false, onchange: null
+    addEventListener: (_: string, l: () => void) => {
+      ;(listeners.get(query) ?? listeners.set(query, new Set()).get(query)!).add(l)
+    },
+    removeEventListener: (_: string, l: () => void) => {
+      listeners.get(query)?.delete(l)
+    },
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+    onchange: null
   })) as never
-  return { set: (query: string, value: boolean) => act(() => { state[query] = value; listeners.get(query)?.forEach(l => l()) }) }
+  return {
+    set: (query: string, value: boolean) =>
+      act(() => {
+        state[query] = value
+        listeners.get(query)?.forEach(l => l())
+      })
+  }
 }
 
 const REDUCE = '(prefers-reduced-motion: reduce)'
@@ -56,15 +76,23 @@ describe('createShellTheme: reduced motion', () => {
 })
 
 describe('createShellTheme: forced colours', () => {
-  it('keeps the selected tab\'s underline in the system highlight colour, where the system replaces backgrounds', () => {
-    const indicator = createShellTheme(DEFAULT_THEME, 'light').components?.MuiTabs?.styleOverrides?.indicator as Record<string, any>
+  it("keeps the selected tab's underline in the system highlight colour, where the system replaces backgrounds", () => {
+    const indicator = createShellTheme(DEFAULT_THEME, 'light').components?.MuiTabs?.styleOverrides?.indicator as Record<
+      string,
+      any
+    >
 
-    expect(indicator['@media (forced-colors: active)']).toEqual({ forcedColorAdjust: 'none', backgroundColor: 'Highlight' })
+    expect(indicator['@media (forced-colors: active)']).toEqual({
+      forcedColorAdjust: 'none',
+      backgroundColor: 'Highlight'
+    })
   })
 })
 
 describe('ShellThemeProvider: reduced motion', () => {
-  afterEach(() => { delete (window as { matchMedia?: unknown }).matchMedia })
+  afterEach(() => {
+    delete (window as { matchMedia?: unknown }).matchMedia
+  })
 
   function Probe() {
     const theme = useTheme()
@@ -72,7 +100,11 @@ describe('ShellThemeProvider: reduced motion', () => {
   }
   const renderProvider = () => {
     const { bridge } = createFakeRemote({ [THEME_GET]: () => snapshot() })
-    return render(<ShellThemeProvider bridge={bridge} initial={snapshot()}><Probe /></ShellThemeProvider>)
+    return render(
+      <ShellThemeProvider bridge={bridge} initial={snapshot()}>
+        <Probe />
+      </ShellThemeProvider>
+    )
   }
 
   it('is not reduced where the system says nothing, such as a browser without matchMedia', () => {
@@ -112,7 +144,7 @@ describe('Splitter: forced colours and motion', () => {
     expect(cssText()).toMatch(/background-color:\s*Highlight/i)
   })
 
-  it('draws its hover colour from the theme, and eases it with the theme\'s transitions', () => {
+  it("draws its hover colour from the theme, and eases it with the theme's transitions", () => {
     render(<Splitter side="left" size={260} onDrag={() => {}} onCommit={() => {}} />)
 
     expect(screen.getByRole('separator')).toBeInTheDocument()

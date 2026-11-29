@@ -6,11 +6,20 @@ import { KitStorageEngine, memoryDriver } from '@tessera/storage-kit'
 import { SHELL_FILES_SERVICE, SHELL_PROMPTS_SERVICE } from '@tessera/types'
 import { BOOK_COMMANDS } from '@tessera/book-api'
 import {
-  ACCOUNTS_CHANNELS, ACCOUNTS_SERVICE, type AccountsService, type ResolvedTransactionAction
+  ACCOUNTS_CHANNELS,
+  ACCOUNTS_SERVICE,
+  type AccountsService,
+  type ResolvedTransactionAction
 } from '@tessera/accounts-api'
 import {
-  RECURRING_CHANNELS, RECURRING_COMMANDS as C, RECURRING_DIALOGS, RECURRING_SERVICE, RECURRING_VIEWS,
-  type RecurringService, type SeriesDialogInput, type SeriesInput
+  RECURRING_CHANNELS,
+  RECURRING_COMMANDS as C,
+  RECURRING_DIALOGS,
+  RECURRING_SERVICE,
+  RECURRING_VIEWS,
+  type RecurringService,
+  type SeriesDialogInput,
+  type SeriesInput
 } from '@tessera/recurring-api'
 import { createPluginContext, createPluginRuntime } from '../../../core/plugins/PluginContext'
 import { activate as activateAccounts } from '../../../plugins/accounts/src/privileged/index'
@@ -38,9 +47,14 @@ async function setup() {
   runtime.services.provide('shell', SHELL_PROMPTS_SERVICE, prompts)
   const shell = createPluginContext('shell', runtime).context
   const reveals: string[] = []
-  shell.commands.register('shell.layout.reveal', (id: unknown) => { reveals.push(String(id)) })
+  shell.commands.register('shell.layout.reveal', (id: unknown) => {
+    reveals.push(String(id))
+  })
 
-  await activateBook(createPluginContext('book', runtime).context, { disk: disk.disk, backupDisk: memoryBackupDisk().disk })
+  await activateBook(createPluginContext('book', runtime).context, {
+    disk: disk.disk,
+    backupDisk: memoryBackupDisk().disk
+  })
   await activateAccounts(createPluginContext('accounts', runtime).context)
   await activateRecurring(createPluginContext('recurring', runtime).context, { today: () => TODAY })
 
@@ -60,7 +74,8 @@ async function setup() {
 
   /** What the series dialog was opened with, if it was. */
   const dialogInput = (): SeriesDialogInput | undefined =>
-    prompts.show.mock.calls.filter(call => call[0] === RECURRING_DIALOGS.series).at(-1)?.[1] as SeriesDialogInput | undefined
+    prompts.show.mock.calls.filter(call => call[0] === RECURRING_DIALOGS.series).at(-1)?.[1] as
+      SeriesDialogInput | undefined
 
   return { runtime, log, prompts, answers, reveals, accounts, recurring, chq, savings, ask, run, dialogInput }
 }
@@ -68,11 +83,20 @@ async function setup() {
 describe('the action in a register row', () => {
   it('is offered for one row, through accounts.transaction.actions', async () => {
     const { ask, chq } = await setup()
-    const actions: ResolvedTransactionAction[] = await ask(ACCOUNTS_CHANNELS.transactionActions, { accountId: chq.id, count: 1 })
-    expect(actions).toEqual([{
-      id: 'recurring.fromTransaction', label: 'Make Recurring…', command: C.fromTransaction,
-      icon: 'Repeat', description: expect.any(String), enabled: true
-    }])
+    const actions: ResolvedTransactionAction[] = await ask(ACCOUNTS_CHANNELS.transactionActions, {
+      accountId: chq.id,
+      count: 1
+    })
+    expect(actions).toEqual([
+      {
+        id: 'recurring.fromTransaction',
+        label: 'Make Recurring…',
+        command: C.fromTransaction,
+        icon: 'Repeat',
+        description: expect.any(String),
+        enabled: true
+      }
+    ])
   })
 
   it('is not offered for several rows at once, nor while the account is closed', async () => {
@@ -89,7 +113,12 @@ describe('running it', () => {
     const { run, accounts, chq, dialogInput, prompts } = await setup()
     const rent = await accounts.categories.create('Housing : Rent', 'expense')
     const paid = await accounts.transactions(chq.id).create({
-      date: '2026-11-01', amount: -120000, payee: 'Landlord', categoryId: rent.id, memo: 'November', number: '0417'
+      date: '2026-11-01',
+      amount: -120000,
+      payee: 'Landlord',
+      categoryId: rent.id,
+      memo: 'November',
+      number: '0417'
     })
 
     await run(C.fromTransaction, { accountId: chq.id, transactionIds: [paid.id] })
@@ -97,15 +126,25 @@ describe('running it', () => {
     const input = dialogInput()!
     expect(input.mode).toBe('fromTransaction')
     expect(input).toMatchObject({ accountId: chq.id, transactionId: paid.id, sourceDate: '2026-11-01' })
-    expect(input.mode === 'fromTransaction' && input.template)
-      .toMatchObject({ amount: -120000, payee: 'Landlord', categoryId: rent.id, memo: 'November' })
+    expect(input.mode === 'fromTransaction' && input.template).toMatchObject({
+      amount: -120000,
+      payee: 'Landlord',
+      categoryId: rent.id,
+      memo: 'November'
+    })
     // A cheque number does not repeat
     expect(input.mode === 'fromTransaction' && input.template.number).toBeUndefined()
     // Anchored on the transaction's own date, the same day each month
-    expect(input.mode === 'fromTransaction' && input.schedule).toEqual({ frequency: 'monthly', interval: 1, startDate: '2026-11-01' })
+    expect(input.mode === 'fromTransaction' && input.schedule).toEqual({
+      frequency: 'monthly',
+      interval: 1,
+      startDate: '2026-11-01'
+    })
     // It is the same dialog New… opens, so it carries everything that dialog needs
     expect(input.chart.accounts).toHaveLength(2)
-    expect(prompts.show).toHaveBeenLastCalledWith(RECURRING_DIALOGS.series, expect.anything(), { title: 'Make Recurring' })
+    expect(prompts.show).toHaveBeenLastCalledWith(RECURRING_DIALOGS.series, expect.anything(), {
+      title: 'Make Recurring'
+    })
   })
 
   it('creates the series the dialog confirmed, and shows the list', async () => {
@@ -117,17 +156,22 @@ describe('running it', () => {
       const input = args[1] as SeriesDialogInput
       const series: SeriesInput = {
         accountId: chq.id,
-        template: input.mode === 'fromTransaction' ? input.template : { amount: 0, autoNumber: false, estimated: false },
-        schedule: input.mode === 'fromTransaction' ? input.schedule : { frequency: 'monthly', interval: 1, startDate: '2026-11-01' }
+        template:
+          input.mode === 'fromTransaction' ? input.template : { amount: 0, autoNumber: false, estimated: false },
+        schedule:
+          input.mode === 'fromTransaction'
+            ? input.schedule
+            : { frequency: 'monthly', interval: 1, startDate: '2026-11-01' }
       }
       const saved = await ask(RECURRING_CHANNELS.createFromTransaction, {
-        input: series, source: { accountId: chq.id, transactionId: paid.id }
+        input: series,
+        source: { accountId: chq.id, transactionId: paid.id }
       })
       expect(saved.ok).toBe(true)
       return { id: saved.value.id }
     })
 
-    const created = await run(C.fromTransaction, { accountId: chq.id, transactionIds: [paid.id] }) as { id: string }
+    const created = (await run(C.fromTransaction, { accountId: chq.id, transactionIds: [paid.id] })) as { id: string }
     expect(created).toMatchObject({ id: expect.any(String) })
     expect(reveals).toContain(RECURRING_VIEWS.list)
 
@@ -171,16 +215,20 @@ describe('what the plugin stores', () => {
       schedule: { frequency: 'monthly', interval: 1, startDate: '2026-11-01' }
     }
     const result = await ask(RECURRING_CHANNELS.createFromTransaction, {
-      input, source: { accountId: chq.id, transactionId: elsewhere.id }
+      input,
+      source: { accountId: chq.id, transactionId: elsewhere.id }
     })
     expect(result).toMatchObject({ ok: false, error: { code: 'NOT_FOUND' } })
   })
 
   it('reports a bad request to the view rather than throwing at it', async () => {
     const { ask, chq } = await setup()
-    expect(await ask(RECURRING_CHANNELS.createFromTransaction, { source: { accountId: chq.id, transactionId: 'x' } }))
-      .toMatchObject({ ok: false, error: { code: 'INVALID' } })
-    expect(await ask(RECURRING_CHANNELS.createFromTransaction, { input: { accountId: chq.id } }))
-      .toMatchObject({ ok: false, error: { code: 'NOT_FOUND' } })
+    expect(
+      await ask(RECURRING_CHANNELS.createFromTransaction, { source: { accountId: chq.id, transactionId: 'x' } })
+    ).toMatchObject({ ok: false, error: { code: 'INVALID' } })
+    expect(await ask(RECURRING_CHANNELS.createFromTransaction, { input: { accountId: chq.id } })).toMatchObject({
+      ok: false,
+      error: { code: 'NOT_FOUND' }
+    })
   })
 })

@@ -8,10 +8,12 @@ function setup(selection: ConstructorParameters<typeof PluginManager>[3]) {
   const plugin = (id: string, extra: Record<string, unknown> = {}) => ({
     location: `/${id}`,
     manifest: manifest(id, extra),
-    module: { activate: (context: any) => {
-      activated.push(id)
-      for (const service of (extra.services as any)?.provides ?? []) context.services.provide(id, service, {})
-    } }
+    module: {
+      activate: (context: any) => {
+        activated.push(id)
+        for (const service of (extra.services as any)?.provides ?? []) context.services.provide(id, service, {})
+      }
+    }
   })
   const log = createLogger()
   const source = new MemoryPluginSource([
@@ -81,7 +83,7 @@ describe('plugin selection from the bootstrap configuration', () => {
     expect(activated).toEqual(['loki', 'state', 'other'])
   })
 
-  it('does not warn about a default preference that is not installed: it is not the user\'s setting', async () => {
+  it("does not warn about a default preference that is not installed: it is not the user's setting", async () => {
     const { activated, log, manager } = setup({ defaultPreferred: ['ghost'] })
     await manager.activateAll()
     expect(activated).toEqual(['loki', 'state', 'other'])

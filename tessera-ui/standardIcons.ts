@@ -38,10 +38,39 @@ import SkipNext from '@mui/icons-material/SkipNext'
 import Warning from '@mui/icons-material/Warning'
 
 export const STANDARD_ICONS: Record<IconName, typeof SvgIcon> = {
-  Add, AccountBalance, Block, CalendarToday, Check, ChevronLeft, ChevronRight, Circle, Close, CreditCard, Delete,
-  Download, Edit,
+  Add,
+  AccountBalance,
+  Block,
+  CalendarToday,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Circle,
+  Close,
+  CreditCard,
+  Delete,
+  Download,
+  Edit,
   // `Error` would shadow the global Error constructor in this module
   Error: ErrorIcon,
-  ExpandLess, ExpandMore, Folder, Home, Info, LibraryAdd, Link, List, Lock, MoreVert, Pause, PlayArrow, Repeat, Restore, Save, Savings,
-  Search, ShowChart, SkipNext, Warning
+  ExpandLess,
+  ExpandMore,
+  Folder,
+  Home,
+  Info,
+  LibraryAdd,
+  Link,
+  List,
+  Lock,
+  MoreVert,
+  Pause,
+  PlayArrow,
+  Repeat,
+  Restore,
+  Save,
+  Savings,
+  Search,
+  ShowChart,
+  SkipNext,
+  Warning
 }

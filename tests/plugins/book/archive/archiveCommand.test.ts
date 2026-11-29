@@ -9,27 +9,43 @@ import { fakePrompts, logger } from '../harness'
 const BOOK: BookInfo = { id: '01JD', path: '/books/Home.tessera', name: 'Home', readOnly: false }
 
 const PLAN: ArchivePlan = {
-  before: '2026-01-01', documents: 3, removedIds: ['t1', 't2'],
+  before: '2026-01-01',
+  documents: 3,
+  removedIds: ['t1', 't2'],
   parts: [
     { contributor: 'accounts', describe: '2 transactions in 1 account', documents: 2 },
     { contributor: 'recurring', describe: '1 recurring posting', documents: 1 },
     { contributor: 'exchange', describe: '0 import batches', documents: 0 }
   ],
-  rows: [], warnings: [{ kind: 'unreconciled', message: 'Chequing: 1 transaction is not reconciled.' }]
+  rows: [],
+  warnings: [{ kind: 'unreconciled', message: 'Chequing: 1 transaction is not reconciled.' }]
 }
 
 function setup(plan: ArchivePlan = PLAN) {
   const commands = new Map<string, (args?: unknown) => Promise<unknown>>()
   const context = {
-    commands: { register: (id: string, handler: (args?: unknown) => Promise<unknown>) => { commands.set(id, handler); return { dispose: () => {} } } },
+    commands: {
+      register: (id: string, handler: (args?: unknown) => Promise<unknown>) => {
+        commands.set(id, handler)
+        return { dispose: () => {} }
+      }
+    },
     logger: logger()
   }
-  const outcome: ArchiveOutcome = { file: '/archives/Home Archive through 2026-01-01.tessera', before: '2026-01-01', documents: 3 }
+  const outcome: ArchiveOutcome = {
+    file: '/archives/Home Archive through 2026-01-01.tessera',
+    before: '2026-01-01',
+    documents: 3
+  }
   const archiver = { plan: vi.fn(async () => plan), archive: vi.fn(async () => outcome) }
   const { prompts, answers } = fakePrompts()
   registerArchiveCommands(context as never, {
-    session: { current: BOOK, unscopedDatabase: () => ({ meta: { get: async () => undefined } } as unknown as Database) },
-    archiver, prompts,
+    session: {
+      current: BOOK,
+      unscopedDatabase: () => ({ meta: { get: async () => undefined } }) as unknown as Database
+    },
+    archiver,
+    prompts,
     backups: { stale: vi.fn(async () => false) },
     folder: () => '/archives',
     defaultFolder: () => '/home/kim/Documents/Tessera Archives',
@@ -45,19 +61,26 @@ describe('the book.archive command', () => {
 
     const result = await env.run({ before: '2026-01-01' })
 
-    expect(env.prompts.confirm).toHaveBeenCalledWith(expect.objectContaining({
-      message: expect.stringMatching(/Archive “Home” through .*2026\?/),
-      destructive: true
-    }))
+    expect(env.prompts.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: expect.stringMatching(/Archive “Home” through .*2026\?/),
+        destructive: true
+      })
+    )
     const detail = env.prompts.confirm.mock.calls[0][0].detail as string
     expect(detail).toContain('Removes 2 transactions in 1 account.')
     expect(detail).toContain('⚠ Chequing: 1 transaction is not reconciled.')
     expect(detail).not.toContain('0 import batches')
-    expect(env.archiver.archive).toHaveBeenCalledWith({ before: '2026-01-01', removeReconciled: true, removeVoided: true }, {})
+    expect(env.archiver.archive).toHaveBeenCalledWith(
+      { before: '2026-01-01', removeReconciled: true, removeVoided: true },
+      {}
+    )
     expect(result).toEqual(env.outcome)
-    expect(env.prompts.message).toHaveBeenCalledWith(expect.objectContaining({
-      detail: expect.stringMatching(/3 records were removed .* No account’s balance changed\./)
-    }))
+    expect(env.prompts.message).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: expect.stringMatching(/3 records were removed .* No account’s balance changed\./)
+      })
+    )
   })
 
   it('does nothing when the user cancels', async () => {
@@ -81,12 +104,18 @@ describe('the book.archive command', () => {
 
     const result = await env.run()
 
-    expect(env.prompts.show).toHaveBeenCalledWith('book.dialog.archive', expect.objectContaining({
-      book: { name: 'Home' }, folder: '/archives', backupStale: false,
-      suggested: expect.stringMatching(/^\d{4}-01-01$/), today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)
-    }))
+    expect(env.prompts.show).toHaveBeenCalledWith(
+      'book.dialog.archive',
+      expect.objectContaining({
+        book: { name: 'Home' },
+        folder: '/archives',
+        backupStale: false,
+        suggested: expect.stringMatching(/^\d{4}-01-01$/),
+        today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)
+      })
+    )
     expect(result).toEqual(env.outcome)
-    expect(env.archiver.archive).not.toHaveBeenCalled()      // the dialog runs it through its own channel
+    expect(env.archiver.archive).not.toHaveBeenCalled() // the dialog runs it through its own channel
   })
 
   it('shows a blocker as the failure, without archiving', async () => {
@@ -95,9 +124,12 @@ describe('the book.archive command', () => {
     await env.run({ before: '2026-01-01' })
 
     expect(env.archiver.archive).not.toHaveBeenCalled()
-    expect(env.prompts.message).toHaveBeenCalledWith(expect.objectContaining({
-      kind: 'error', detail: 'A reconciliation of “Chequing” is in progress.'
-    }))
+    expect(env.prompts.message).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'error',
+        detail: 'A reconciliation of “Chequing” is in progress.'
+      })
+    )
   })
 
   it('says plainly when there is nothing to archive', async () => {
@@ -107,9 +139,12 @@ describe('the book.archive command', () => {
 
     expect(env.archiver.archive).not.toHaveBeenCalled()
     expect(env.prompts.confirm).not.toHaveBeenCalled()
-    expect(env.prompts.message).toHaveBeenCalledWith(expect.objectContaining({
-      kind: 'info', message: expect.stringMatching(/nothing to archive before/)
-    }))
+    expect(env.prompts.message).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'info',
+        message: expect.stringMatching(/nothing to archive before/)
+      })
+    )
   })
 })
 

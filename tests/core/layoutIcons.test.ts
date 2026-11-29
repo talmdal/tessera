@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { ICONS_EXTENSION_POINT } from '../../shared/layout/types'
 import { setupLayout } from '../helpers/layout'
 
-const register = (extensions: ReturnType<typeof setupLayout>['extensions'], id: string, file = './bank.svg', contributor = 'p') =>
-  extensions.contribute(contributor, ICONS_EXTENSION_POINT, id, { id, file })
+const register = (
+  extensions: ReturnType<typeof setupLayout>['extensions'],
+  id: string,
+  file = './bank.svg',
+  contributor = 'p'
+) => extensions.contribute(contributor, ICONS_EXTENSION_POINT, id, { id, file })
 
 describe('LayoutService: icons plugins registered', () => {
   it('leaves out a view that names an icon nobody registered', () => {
@@ -30,7 +34,10 @@ describe('LayoutService: icons plugins registered', () => {
   })
 
   it('accepts an icon registered by a different plugin', () => {
-    const { layout, extensions, contribute } = setupLayout({ p: 'tessera-plugin://p/remoteEntry.js', q: 'tessera-plugin://q/remoteEntry.js' })
+    const { layout, extensions, contribute } = setupLayout({
+      p: 'tessera-plugin://p/remoteEntry.js',
+      q: 'tessera-plugin://q/remoteEntry.js'
+    })
     layout.attach(1)
     register(extensions, 'q.bank', './bank.svg', 'q')
 

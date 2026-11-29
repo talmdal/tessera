@@ -2,12 +2,18 @@
 import type { ThemeDescriptor, ThemeMode } from '@tessera/types'
 import { tokensFor } from './tokens'
 
-interface Rgba { r: number, g: number, b: number, a: number }
+interface Rgba {
+  r: number
+  g: number
+  b: number
+  a: number
+}
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 
 /** A number or a percentage of `scale`: `50%` of 255 is 127.5. */
-const component = (value: string, scale: number) => value.endsWith('%') ? parseFloat(value) / 100 * scale : parseFloat(value)
+const component = (value: string, scale: number) =>
+  value.endsWith('%') ? (parseFloat(value) / 100) * scale : parseFloat(value)
 
 function hslToRgb(h: number, s: number, l: number): [number, number, number] {
   const f = (n: number) => {
@@ -41,7 +47,11 @@ export function parseColor(input: string): Rgba | undefined {
     const [r, g, b] = parts.slice(0, 3).map(p => clamp(component(p, 255), 0, 255))
     return { r, g, b, a: alpha }
   }
-  const [r, g, b] = hslToRgb(((parseFloat(parts[0]) % 360) + 360) % 360, clamp(component(parts[1], 1), 0, 1), clamp(component(parts[2], 1), 0, 1))
+  const [r, g, b] = hslToRgb(
+    ((parseFloat(parts[0]) % 360) + 360) % 360,
+    clamp(component(parts[1], 1), 0, 1),
+    clamp(component(parts[2], 1), 0, 1)
+  )
   return { r, g, b, a: alpha }
 }
 

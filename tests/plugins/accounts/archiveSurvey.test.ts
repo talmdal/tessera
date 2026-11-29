@@ -13,7 +13,8 @@ const REQUEST: ArchiveRequest = { before: BEFORE, removeReconciled: true, remove
 async function setup() {
   const env = await setupAccounts()
   const c = () => collectionsOf(env.session.database('accounts'))
-  const survey = (request: Partial<ArchiveRequest> = {}) => env.service.archiveParticipant.survey({ ...REQUEST, ...request })
+  const survey = (request: Partial<ArchiveRequest> = {}) =>
+    env.service.archiveParticipant.survey({ ...REQUEST, ...request })
   const plan = (request: Partial<ArchiveRequest> = {}) => planAccountsArchive(c(), { ...REQUEST, ...request })
   return { ...env, c, survey, plan }
 }
@@ -25,10 +26,17 @@ async function accountWith(
   rows: [string, number, 'uncleared' | 'cleared' | 'reconciled', boolean?][],
   over: Parameters<typeof chequing>[0] = {}
 ) {
-  const account = await env.service.createAccount(chequing({ name, openingDate: '2024-01-01', openingBalance: 100000, ...over }))
+  const account = await env.service.createAccount(
+    chequing({ name, openingDate: '2024-01-01', openingBalance: 100000, ...over })
+  )
   const transactions = env.service.transactions(account.id)
   for (const [date, amount, status, voided] of rows) {
-    const made = await transactions.create({ date, amount, payee: 'Shop', ...(status === 'reconciled' ? {} : { status }) })
+    const made = await transactions.create({
+      date,
+      amount,
+      payee: 'Shop',
+      ...(status === 'reconciled' ? {} : { status })
+    })
     if (status === 'reconciled') await transactions.setStatus([made.id], 'reconciled', { confirm: ['reconciled'] })
     if (voided) await transactions.setVoided([made.id], true, { confirm: ['reconciled'] })
   }
@@ -39,11 +47,11 @@ describe('what is removable', () => {
   it('removes reconciled and voided transactions from before the cut-off, and nothing else', async () => {
     const env = await setup()
     await accountWith(env, 'Chequing', [
-      ['2025-03-01', -1000, 'reconciled'],          // removable
-      ['2025-04-01', -2000, 'cleared', true],       // removable: voided
-      ['2025-05-01', -3000, 'cleared'],             // kept: not reconciled
-      ['2025-06-01', -4000, 'uncleared'],           // kept: not reconciled
-      ['2026-02-01', -5000, 'reconciled']           // kept: after the cut-off
+      ['2025-03-01', -1000, 'reconciled'], // removable
+      ['2025-04-01', -2000, 'cleared', true], // removable: voided
+      ['2025-05-01', -3000, 'cleared'], // kept: not reconciled
+      ['2025-06-01', -4000, 'uncleared'], // kept: not reconciled
+      ['2026-02-01', -5000, 'reconciled'] // kept: after the cut-off
     ])
 
     const plan = await env.plan()
@@ -54,7 +62,10 @@ describe('what is removable', () => {
 
   it('keeps everything dated on the cut-off itself: “before” is exclusive', async () => {
     const env = await setup()
-    await accountWith(env, 'Chequing', [[BEFORE, -1000, 'reconciled'], ['2025-12-31', -1000, 'reconciled']])
+    await accountWith(env, 'Chequing', [
+      [BEFORE, -1000, 'reconciled'],
+      ['2025-12-31', -1000, 'reconciled']
+    ])
 
     const plan = await env.plan()
     expect(plan.accounts[0].removed.map(t => t.date)).toEqual(['2025-12-31'])
@@ -62,7 +73,10 @@ describe('what is removable', () => {
 
   it('honours the two options separately', async () => {
     const env = await setup()
-    await accountWith(env, 'Chequing', [['2025-03-01', -1000, 'reconciled'], ['2025-04-01', -2000, 'cleared', true]])
+    await accountWith(env, 'Chequing', [
+      ['2025-03-01', -1000, 'reconciled'],
+      ['2025-04-01', -2000, 'cleared', true]
+    ])
 
     expect((await env.plan({ removeVoided: false })).transactionIds).toHaveLength(1)
     expect((await env.plan({ removeReconciled: false })).transactionIds).toHaveLength(1)
@@ -83,7 +97,9 @@ describe('transfers go in pairs', () => {
     const env = await setup()
     const from = await accountWith(env, 'Chequing', [])
     const to = await accountWith(env, 'Savings', [])
-    const transfer = await env.service.transactions(from.id).create({ date: '2025-03-01', amount: -5000, transferAccountId: to.id })
+    const transfer = await env.service
+      .transactions(from.id)
+      .create({ date: '2025-03-01', amount: -5000, transferAccountId: to.id })
     const other = (await env.service.transactions(to.id).list())[0]
     await env.service.transactions(from.id).setStatus([transfer.id], 'reconciled', { confirm: ['reconciled'] })
     await env.service.transactions(to.id).setStatus([other.id], 'reconciled', { confirm: ['reconciled'] })
@@ -98,7 +114,9 @@ describe('transfers go in pairs', () => {
     const env = await setup()
     const from = await accountWith(env, 'Chequing', [])
     const to = await accountWith(env, 'Savings', [])
-    const transfer = await env.service.transactions(from.id).create({ date: '2025-03-01', amount: -5000, transferAccountId: to.id })
+    const transfer = await env.service
+      .transactions(from.id)
+      .create({ date: '2025-03-01', amount: -5000, transferAccountId: to.id })
     // Only this side is reconciled; the other is still uncleared, so neither may go
     await env.service.transactions(from.id).setStatus([transfer.id], 'reconciled', { confirm: ['reconciled'] })
 
@@ -112,7 +130,10 @@ describe('transfers go in pairs', () => {
 describe('moving the opening balance', () => {
   it('adds what was removed to the opening balance and moves the date to the cut-off', async () => {
     const env = await setup()
-    await accountWith(env, 'Chequing', [['2025-03-01', -1000, 'reconciled'], ['2025-04-01', 2500, 'reconciled']])
+    await accountWith(env, 'Chequing', [
+      ['2025-03-01', -1000, 'reconciled'],
+      ['2025-04-01', 2500, 'reconciled']
+    ])
 
     const [removal] = (await env.plan()).accounts
 
@@ -132,7 +153,10 @@ describe('moving the opening balance', () => {
 
   it('leaves the opening row above a transaction that stays behind', async () => {
     const env = await setup()
-    await accountWith(env, 'Chequing', [['2025-03-01', -1000, 'reconciled'], ['2025-02-01', -500, 'uncleared']])
+    await accountWith(env, 'Chequing', [
+      ['2025-03-01', -1000, 'reconciled'],
+      ['2025-02-01', -500, 'uncleared']
+    ])
 
     const [removal] = (await env.plan()).accounts
     expect(removal.openingDate).toBe('2025-02-01')
@@ -166,10 +190,14 @@ describe('what the user is warned about', () => {
 
     const survey = await env.survey()
 
-    expect(survey.warnings).toEqual([{
-      kind: 'unreconciled',
-      message: expect.stringMatching(/^Chequing: 2 transactions before .* are not reconciled \(oldest .*2019\)\. They stay in the book\.$/)
-    }])
+    expect(survey.warnings).toEqual([
+      {
+        kind: 'unreconciled',
+        message: expect.stringMatching(
+          /^Chequing: 2 transactions before .* are not reconciled \(oldest .*2019\)\. They stay in the book\.$/
+        )
+      }
+    ])
   })
 
   it('says it in the singular for one', async () => {
@@ -182,7 +210,10 @@ describe('what the user is warned about', () => {
 
   it('warns about nothing when everything before the cut-off is settled', async () => {
     const env = await setup()
-    await accountWith(env, 'Chequing', [['2025-11-01', -1000, 'reconciled'], ['2026-05-01', -1000, 'uncleared']])
+    await accountWith(env, 'Chequing', [
+      ['2025-11-01', -1000, 'reconciled'],
+      ['2026-05-01', -1000, 'uncleared']
+    ])
 
     expect((await env.survey()).warnings).toEqual([])
   })
@@ -200,7 +231,12 @@ describe('the survey as the plan sees it', () => {
     expect(survey.documents).toBe(2)
     expect(survey.removesIds).toHaveLength(2)
     expect(survey.rows).toEqual([
-      { id: expect.any(String), label: 'Chequing', removed: 1, detail: expect.stringMatching(/^Opening balance .* as of .*2026$/) },
+      {
+        id: expect.any(String),
+        label: 'Chequing',
+        removed: 1,
+        detail: expect.stringMatching(/^Opening balance .* as of .*2026$/)
+      },
       { id: expect.any(String), label: 'Savings', removed: 1, detail: expect.any(String) }
     ])
   })
@@ -227,10 +263,16 @@ describe('the survey as the plan sees it', () => {
 describe('a reconciliation in progress', () => {
   it('blocks archiving, naming the account', async () => {
     const env = await setup()
-    const account = await accountWith(env, 'Chequing', [['2025-03-01', -1000, 'reconciled'], ['2025-07-01', -500, 'uncleared']])
+    const account = await accountWith(env, 'Chequing', [
+      ['2025-03-01', -1000, 'reconciled'],
+      ['2025-07-01', -500, 'uncleared']
+    ])
     const marked = (await env.service.transactions(account.id).list()).find(t => t.status === 'uncleared')!
     await env.service.reconciliation.begin(account.id, {
-      reconcilerId: 'accounts.statement', statementDate: '2025-06-30', startingBalance: 100000, statementBalance: 99000
+      reconcilerId: 'accounts.statement',
+      statementDate: '2025-06-30',
+      startingBalance: 100000,
+      statementBalance: 99000
     })
     await env.service.reconciliation.mark(account.id, [marked.id], true)
 
@@ -246,9 +288,16 @@ describe('a reconciliation in progress', () => {
     const account = await accountWith(env, 'Chequing', [['2025-03-01', -1000, 'reconciled']])
     const settled = (await env.service.transactions(account.id).list())[0]
     await env.c().reconciliations.insert({
-      accountId: account.id, reconcilerId: 'accounts.statement', paused: false, startedAt: '2026-11-20T10:00:00.000Z',
-      statementDate: '2025-06-30', startingBalance: 100000, statementBalance: 99000,
-      status: 'inProgress', activeFor: account.id, original: { [settled.id]: 'reconciled' }
+      accountId: account.id,
+      reconcilerId: 'accounts.statement',
+      paused: false,
+      startedAt: '2026-11-20T10:00:00.000Z',
+      statementDate: '2025-06-30',
+      startingBalance: 100000,
+      statementBalance: 99000,
+      status: 'inProgress',
+      activeFor: account.id,
+      original: { [settled.id]: 'reconciled' }
     })
 
     const survey = await env.survey()
@@ -261,7 +310,10 @@ describe('a reconciliation in progress', () => {
     const env = await setup()
     const account = await accountWith(env, 'Chequing', [['2025-03-01', -1000, 'reconciled']])
     await env.service.reconciliation.begin(account.id, {
-      reconcilerId: 'accounts.statement', statementDate: '2025-06-30', startingBalance: 100000, statementBalance: 99000
+      reconcilerId: 'accounts.statement',
+      statementDate: '2025-06-30',
+      startingBalance: 100000,
+      statementBalance: 99000
     })
     await env.service.reconciliation.cancel(account.id)
 
@@ -277,11 +329,18 @@ describe('reconciliations', () => {
     const account = await accountWith(env, 'Chequing', [])
     const transactions = env.service.transactions(account.id)
     const statements: string[] = []
-    for (const [date, amount] of [['2025-03-31', -1000], ['2025-06-30', -2000], ['2025-09-30', -3000]] as [string, number][]) {
+    for (const [date, amount] of [
+      ['2025-03-31', -1000],
+      ['2025-06-30', -2000],
+      ['2025-09-30', -3000]
+    ] as [string, number][]) {
       const made = await transactions.create({ date, amount, payee: 'Shop' })
       const balance = 100000 + statements.length * 0 - [1000, 3000, 6000][statements.length]
       await env.service.reconciliation.begin(account.id, {
-        reconcilerId: 'accounts.statement', statementDate: date, startingBalance: 0, statementBalance: balance
+        reconcilerId: 'accounts.statement',
+        statementDate: date,
+        startingBalance: 0,
+        statementBalance: balance
       })
       await env.service.reconciliation.mark(account.id, [made.id], true)
       await env.service.reconciliation.finish(account.id, { confirm: ['adjustBalance'] })

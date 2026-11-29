@@ -16,9 +16,20 @@ const REQUEST: ArchiveRequest = { before: BEFORE, removeReconciled: true, remove
 async function setup() {
   const env = await setupAccounts()
   /** Runs the participant's prune the way the archiver does: scoped, inside one storage transaction. */
-  const prune = (context: Partial<ArchiveContext> = {}, shape: (tx: StorageTransaction) => StorageTransaction = tx => tx) =>
-    env.session.unscopedDatabase().transaction(tx =>
-      env.service.archiveParticipant.prune(shape(scopedTransaction(tx, 'accounts')), { request: REQUEST, removedIds: new Set(), ...context }))
+  const prune = (
+    context: Partial<ArchiveContext> = {},
+    shape: (tx: StorageTransaction) => StorageTransaction = tx => tx
+  ) =>
+    // prettier-ignore
+    env.session
+      .unscopedDatabase()
+      .transaction(tx =>
+        env.service.archiveParticipant.prune(shape(scopedTransaction(tx, 'accounts')), {
+          request: REQUEST,
+          removedIds: new Set(),
+          ...context
+        })
+      )
   const c = () => collectionsOf(env.session.database('accounts'))
   return { ...env, prune, c }
 }
@@ -30,8 +41,8 @@ async function seeded(env: Awaited<ReturnType<typeof setup>>) {
   await transactions.setStatus([removable.id], 'reconciled', { confirm: ['reconciled'] })
   const second = await transactions.create({ date: '2025-06-01', amount: 2500, payee: 'Employer' })
   await transactions.setStatus([second.id], 'reconciled', { confirm: ['reconciled'] })
-  const kept = await transactions.create({ date: '2025-09-01', amount: -700, payee: 'Shop' })        // unreconciled
-  const recent = await transactions.create({ date: '2026-03-01', amount: -400, payee: 'Shop' })      // after the cut-off
+  const kept = await transactions.create({ date: '2025-09-01', amount: -700, payee: 'Shop' }) // unreconciled
+  const recent = await transactions.create({ date: '2026-03-01', amount: -400, payee: 'Shop' }) // after the cut-off
   return { account, transactions, removable, second, kept, recent }
 }
 
@@ -95,7 +106,10 @@ describe('pruning the accounts', () => {
     for (const date of ['2025-03-31', '2025-06-30']) {
       const made = await transactions.create({ date, amount: -1000, payee: 'Shop' })
       await env.service.reconciliation.begin(account.id, {
-        reconcilerId: 'accounts.statement', statementDate: date, startingBalance: 0, statementBalance: 0
+        reconcilerId: 'accounts.statement',
+        statementDate: date,
+        startingBalance: 0,
+        statementBalance: 0
       })
       await env.service.reconciliation.mark(account.id, [made.id], true)
       await env.service.reconciliation.finish(account.id, { confirm: ['adjustBalance'] })
@@ -123,13 +137,19 @@ describe('pruning the accounts', () => {
           get: (target, property, receiver) => {
             if (property !== 'updateOne') return Reflect.get(target, property, receiver)
             return (filter: object, update: { $set: Record<string, unknown> }) =>
-              real.updateOne(filter as never, { $set: { ...update.$set, openingBalance: (update.$set.openingBalance as number) + 1 } } as never)
+              real.updateOne(
+                filter as never,
+                { $set: { ...update.$set, openingBalance: (update.$set.openingBalance as number) + 1 } } as never
+              )
           }
         })
       }
     })
 
-    const err = await env.prune({}, sabotaged).then(() => undefined, e => e)
+    const err = await env.prune({}, sabotaged).then(
+      () => undefined,
+      e => e
+    )
 
     expect(isBookError(err), String(err)).toBe(true)
     expect((err as { code: string }).code).toBe('ARCHIVE_BALANCE_MISMATCH')

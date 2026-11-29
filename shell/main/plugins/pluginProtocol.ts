@@ -27,10 +27,12 @@ export function pluginUrl(pluginId: string, relativePath: string) {
 
 /** Must run before the app is ready. */
 export function registerPluginSchemePrivileges() {
-  protocol.registerSchemesAsPrivileged([{
-    scheme: PLUGIN_SCHEME,
-    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true }
-  }])
+  protocol.registerSchemesAsPrivileged([
+    {
+      scheme: PLUGIN_SCHEME,
+      privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true }
+    }
+  ])
 }
 
 /** `rendererRootFor` returns the directory to serve for a plugin, or undefined if it has none. */

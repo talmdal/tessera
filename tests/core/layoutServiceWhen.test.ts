@@ -56,7 +56,7 @@ describe('LayoutService: when expressions', () => {
     expect(layout.get(1).bars.left).toMatchObject({ views: ['accounts'], collapsed: true })
   })
 
-  it('falls back to the first main view when the active one\'s expression turns false', () => {
+  it("falls back to the first main view when the active one's expression turns false", () => {
     const { layout, contribute, contextKeys } = setup()
     contribute('home', 'shell.main')
     contribute('register', 'shell.main', { when: 'vault.isOpen' })
@@ -106,7 +106,12 @@ describe('LayoutService: bar items', () => {
 
   it('shows an item only while its expression holds', () => {
     const { layout, contributeItem, contextKeys } = setup()
-    contributeItem('dirty', 'shell.bottom', { kind: 'text', text: 'Unsaved changes', command: undefined, when: 'vault.isDirty' })
+    contributeItem('dirty', 'shell.bottom', {
+      kind: 'text',
+      text: 'Unsaved changes',
+      command: undefined,
+      when: 'vault.isDirty'
+    })
     layout.attach(1)
     expect(layout.get(1).bars.bottom.items).toEqual([])
 

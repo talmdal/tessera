@@ -5,7 +5,11 @@ import { describe, expect, it } from 'vitest'
 import type { ExchangeDocument } from '@tessera/exchange-api'
 import { OFX_FORMATS, readOfx, writeOfx } from '../../../plugins/exchange.ofx/src/privileged/index'
 import {
-  OFX_VERSION, escapeXml, ofxAccountType, ofxAmount, ofxDate
+  OFX_VERSION,
+  escapeXml,
+  ofxAccountType,
+  ofxAmount,
+  ofxDate
 } from '../../../plugins/exchange.ofx/src/privileged/writer'
 
 const text = (bytes: Uint8Array) => new TextDecoder('utf-8').decode(bytes)
@@ -13,26 +17,39 @@ const text = (bytes: Uint8Array) => new TextDecoder('utf-8').decode(bytes)
 const document = (over: Partial<ExchangeDocument> = {}): ExchangeDocument => ({
   formatId: OFX_FORMATS.ofx,
   generatedAt: '2026-11-18T09:00:00.000Z',
-  statements: [{
-    account: { name: 'Chequing', number: '1234567890', bankId: '001002003', type: 'chequing', currency: 'CAD' },
-    period: { from: '2026-10-01', to: '2026-10-31' },
-    balances: { ledger: { amount: 500000, asOf: '2026-10-31' } },
-    transactions: [
-      { date: '2026-10-15', amount: -14200, payee: 'Hydro Ottawa', memo: 'November', number: '1042', externalId: 'T1', cleared: 'cleared' },
-      { date: '2026-10-25', amount: 214000, payee: 'Acme Widgets', category: 'Salary', externalId: 'T2' }
-    ]
-  }],
+  statements: [
+    {
+      account: { name: 'Chequing', number: '1234567890', bankId: '001002003', type: 'chequing', currency: 'CAD' },
+      period: { from: '2026-10-01', to: '2026-10-31' },
+      balances: { ledger: { amount: 500000, asOf: '2026-10-31' } },
+      transactions: [
+        {
+          date: '2026-10-15',
+          amount: -14200,
+          payee: 'Hydro Ottawa',
+          memo: 'November',
+          number: '1042',
+          externalId: 'T1',
+          cleared: 'cleared'
+        },
+        { date: '2026-10-25', amount: 214000, payee: 'Acme Widgets', category: 'Salary', externalId: 'T2' }
+      ]
+    }
+  ],
   unsupported: [],
   warnings: [],
   ...over
 })
 
-const card = (): ExchangeDocument => document({
-  statements: [{
-    account: { name: 'Visa', number: '4512', type: 'creditCard', currency: 'CAD' },
-    transactions: [{ date: '2026-10-05', amount: -4500, payee: 'The Daily Grind', externalId: 'C1' }]
-  }]
-})
+const card = (): ExchangeDocument =>
+  document({
+    statements: [
+      {
+        account: { name: 'Visa', number: '4512', type: 'creditCard', currency: 'CAD' },
+        transactions: [{ date: '2026-10-05', amount: -4500, payee: 'The Daily Grind', externalId: 'C1' }]
+      }
+    ]
+  })
 
 describe('the header', () => {
   it('declares OFX 2.x as XML, and nothing about 1.x', () => {
@@ -153,10 +170,12 @@ describe('amounts and dates', () => {
 describe('what the file must still have when the model is thin', () => {
   it('writes the required LEDGERBAL and period even with no balance and no period recorded', () => {
     const bare = document({
-      statements: [{
-        account: { name: 'Chequing' },
-        transactions: [{ date: '2026-10-15', amount: -14200, payee: 'A', externalId: 'T1' }]
-      }]
+      statements: [
+        {
+          account: { name: 'Chequing' },
+          transactions: [{ date: '2026-10-15', amount: -14200, payee: 'A', externalId: 'T1' }]
+        }
+      ]
     })
     const written = text(writeOfx(bare))
     // The sum of what is here is the honest balance when none was recorded.
@@ -258,13 +277,16 @@ describe('the bank’s own identifiers', () => {
 describe('a currency that does not have two decimals', () => {
   // The writer used to write two decimals for every currency while the reader scaled by the currency's own, so
   // ¥1500 came back as ¥15 and 1.234 BHD as 12.340.
-  const inCurrency = (currency: string, amount: number): ExchangeDocument => document({
-    statements: [{
-      account: { name: 'Account', number: '1', currency, type: 'chequing' },
-      balances: { ledger: { amount, asOf: '2026-10-31' } },
-      transactions: [{ date: '2026-10-15', amount, payee: 'A', externalId: 'T1' }]
-    }]
-  })
+  const inCurrency = (currency: string, amount: number): ExchangeDocument =>
+    document({
+      statements: [
+        {
+          account: { name: 'Account', number: '1', currency, type: 'chequing' },
+          balances: { ledger: { amount, asOf: '2026-10-31' } },
+          transactions: [{ date: '2026-10-15', amount, payee: 'A', externalId: 'T1' }]
+        }
+      ]
+    })
 
   it('writes and reads back a yen amount, which has no minor unit', async () => {
     const written = text(writeOfx(inCurrency('JPY', -1500)))

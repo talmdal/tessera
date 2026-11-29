@@ -1,22 +1,14 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { Icns, IcnsImage }
-  from '@fiahfy/icns'
+import { Icns, IcnsImage } from '@fiahfy/icns'
 
-import { OUTPUT, SOURCE }
-  from './asset-paths.ts'
+import { OUTPUT, SOURCE } from './asset-paths.ts'
 
-import {
-  resizePng,
-  resizeSvg
-} from './image-utils.ts'
+import { resizePng, resizeSvg } from './image-utils.ts'
 
 export async function generateMacOS(): Promise<void> {
-  await fs.mkdir(
-    OUTPUT.macos,
-    { recursive: true }
-  )
+  await fs.mkdir(OUTPUT.macos, { recursive: true })
 
   const icns = new Icns()
 
@@ -31,19 +23,8 @@ export async function generateMacOS(): Promise<void> {
   ] as const
 
   for (const asset of assets) {
-    icns.append(
-      IcnsImage.fromPNG(
-        asset.buffer,
-        asset.osType
-      )
-    )
+    icns.append(IcnsImage.fromPNG(asset.buffer, asset.osType))
   }
 
-  await fs.writeFile(
-    path.join(
-      OUTPUT.macos,
-      'tessera.icns'
-    ),
-    icns.data
-  )
+  await fs.writeFile(path.join(OUTPUT.macos, 'tessera.icns'), icns.data)
 }

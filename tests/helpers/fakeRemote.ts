@@ -12,7 +12,9 @@ export function writeFakeRemote(dir: string, fileName = 'remoteEntry.js') {
   fs.mkdirSync(dir, { recursive: true })
   const file = path.join(dir, fileName)
 
-  fs.writeFileSync(file, `
+  fs.writeFileSync(
+    file,
+    `
     let shareScope
 
     export function init(scope) {
@@ -37,7 +39,8 @@ export function writeFakeRemote(dir: string, fileName = 'remoteEntry.js') {
       }
       throw new Error('Module ' + module + ' is not exposed')
     }
-  `)
+  `
+  )
 
   return pathToFileURL(file).href
 }

@@ -3,13 +3,43 @@
 // tessera-ui/standardIcons.ts, and a test keeps the two in step and checks each name exists in the package.
 
 export const ICON_NAMES = [
-  'Add', 'AccountBalance', 'Block', 'CalendarToday', 'Check', 'ChevronLeft', 'ChevronRight', 'Circle', 'Close',
-  'CreditCard', 'Delete', 'Download', 'Edit', 'Error', 'ExpandLess', 'ExpandMore', 'Folder', 'Home', 'Info', 'Link',
-  'List', 'Lock', 'MoreVert', 'LibraryAdd', 'Pause', 'PlayArrow', 'Repeat', 'Restore', 'Save', 'Savings', 'Search', 'ShowChart', 'SkipNext',
+  'Add',
+  'AccountBalance',
+  'Block',
+  'CalendarToday',
+  'Check',
+  'ChevronLeft',
+  'ChevronRight',
+  'Circle',
+  'Close',
+  'CreditCard',
+  'Delete',
+  'Download',
+  'Edit',
+  'Error',
+  'ExpandLess',
+  'ExpandMore',
+  'Folder',
+  'Home',
+  'Info',
+  'Link',
+  'List',
+  'Lock',
+  'MoreVert',
+  'LibraryAdd',
+  'Pause',
+  'PlayArrow',
+  'Repeat',
+  'Restore',
+  'Save',
+  'Savings',
+  'Search',
+  'ShowChart',
+  'SkipNext',
   'Warning'
 ] as const
 
-export type IconName = typeof ICON_NAMES[number]
+export type IconName = (typeof ICON_NAMES)[number]
 
 export function isIconName(value: string): value is IconName {
   return (ICON_NAMES as readonly string[]).includes(value)

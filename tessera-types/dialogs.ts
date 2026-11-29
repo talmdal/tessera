@@ -117,7 +117,11 @@ export interface ShellPrompts {
    * its window closed, or it failed to load. Rejects only for a dialog id nobody contributed, or when there is no
    * window. `input` and the result must be structured-cloneable.
    */
-  show<TResult = unknown, TInput = unknown>(dialogId: string, input?: TInput, options?: ShowDialogOptions): Promise<TResult | undefined>
+  show<TResult = unknown, TInput = unknown>(
+    dialogId: string,
+    input?: TInput,
+    options?: ShowDialogOptions
+  ): Promise<TResult | undefined>
 }
 
 export interface FileFilter {

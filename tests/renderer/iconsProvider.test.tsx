@@ -30,7 +30,11 @@ describe('IconsProvider', () => {
   it('lets the icons below draw what plugins registered, fetching only what is drawn', async () => {
     const { bridge } = createFakeRemote({ [ICONS_LIST_CHANNEL]: () => [bank, card] })
 
-    render(<IconsProvider bridge={bridge}><Icon name="p.bank" /></IconsProvider>)
+    render(
+      <IconsProvider bridge={bridge}>
+        <Icon name="p.bank" />
+      </IconsProvider>
+    )
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(bank.url))
     expect(fetchMock).not.toHaveBeenCalledWith(card.url)
@@ -38,10 +42,16 @@ describe('IconsProvider', () => {
 
   it('shows the fallback until the list arrives', async () => {
     const { bridge, resolve } = createFakeRemote({ [ICONS_LIST_CHANNEL]: 'deferred' })
-    render(<IconsProvider bridge={bridge}><Icon name="p.bank" fallback="bank" /></IconsProvider>)
+    render(
+      <IconsProvider bridge={bridge}>
+        <Icon name="p.bank" fallback="bank" />
+      </IconsProvider>
+    )
     expect(fetchMock).not.toHaveBeenCalled()
 
-    await act(async () => { resolve(ICONS_LIST_CHANNEL, [bank]) })
+    await act(async () => {
+      resolve(ICONS_LIST_CHANNEL, [bank])
+    })
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
   })
@@ -49,7 +59,11 @@ describe('IconsProvider', () => {
   it('asks again when the main process says the icons changed', async () => {
     let list: RegisteredIcon[] = []
     const { bridge, emit } = createFakeRemote({ [ICONS_LIST_CHANNEL]: () => list })
-    render(<IconsProvider bridge={bridge}><Icon name="p.bank" /></IconsProvider>)
+    render(
+      <IconsProvider bridge={bridge}>
+        <Icon name="p.bank" />
+      </IconsProvider>
+    )
     await waitFor(() => expect(bridge.invoke).toHaveBeenCalledTimes(1))
     expect(fetchMock).not.toHaveBeenCalled()
 
@@ -62,15 +76,32 @@ describe('IconsProvider', () => {
   it('keeps the newest list when an older answer arrives late', async () => {
     const answers: ((list: RegisteredIcon[]) => void)[] = []
     const bridge = {
-      invoke: vi.fn(() => new Promise(resolve => { answers.push(resolve as never) })),
-      on: vi.fn((_name: string, listener: () => void) => { reload = listener; return () => {} })
+      invoke: vi.fn(
+        () =>
+          new Promise(resolve => {
+            answers.push(resolve as never)
+          })
+      ),
+      on: vi.fn((_name: string, listener: () => void) => {
+        reload = listener
+        return () => {}
+      })
     } as any
     let reload!: () => void
-    render(<IconsProvider bridge={bridge}><Icon name="p.bank" /><Icon name="p.card" /></IconsProvider>)
+    render(
+      <IconsProvider bridge={bridge}>
+        <Icon name="p.bank" />
+        <Icon name="p.card" />
+      </IconsProvider>
+    )
     act(() => reload())
 
-    await act(async () => { answers[1]([bank, card]) })
-    await act(async () => { answers[0]([]) })
+    await act(async () => {
+      answers[1]([bank, card])
+    })
+    await act(async () => {
+      answers[0]([])
+    })
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(card.url))
   })
@@ -79,9 +110,15 @@ describe('IconsProvider', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     const { bridge } = createFakeRemote({})
 
-    const { container } = render(<IconsProvider bridge={bridge}><Icon name="Save" /></IconsProvider>)
+    const { container } = render(
+      <IconsProvider bridge={bridge}>
+        <Icon name="Save" />
+      </IconsProvider>
+    )
 
-    await waitFor(() => expect(error).toHaveBeenCalledWith('[icons] Failed to list the registered icons', expect.any(Error)))
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledWith('[icons] Failed to list the registered icons', expect.any(Error))
+    )
     expect(container.querySelector('svg[data-icon="Save"]')).toBeInTheDocument()
   })
 
@@ -89,7 +126,11 @@ describe('IconsProvider', () => {
     const stop = vi.fn()
     const bridge = { invoke: vi.fn(async () => []), on: vi.fn(() => stop) } as any
 
-    render(<IconsProvider bridge={bridge}><span>x</span></IconsProvider>).unmount()
+    render(
+      <IconsProvider bridge={bridge}>
+        <span>x</span>
+      </IconsProvider>
+    ).unmount()
 
     expect(stop).toHaveBeenCalledTimes(1)
     expect(screen.queryByText('x')).toBeNull()

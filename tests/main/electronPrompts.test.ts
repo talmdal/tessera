@@ -19,15 +19,34 @@ describe('shell.prompts: confirm', () => {
     await expect(prompts.confirm({ message: 'Close “Home”?', detail: 'It is saved.' })).resolves.toBe(true)
     expect(platform.dialog.showMessageBox).toHaveBeenCalledWith({ id: 1 }, expect.any(Object))
     expect(boxOptions()).toEqual({
-      type: 'question', buttons: ['OK', 'Cancel'], defaultId: 0, cancelId: 1, noLink: true, message: 'Close “Home”?', detail: 'It is saved.'
+      type: 'question',
+      buttons: ['OK', 'Cancel'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+      message: 'Close “Home”?',
+      detail: 'It is saved.'
     })
     await expect(setup(1).prompts.confirm({ message: 'x' })).resolves.toBe(false)
   })
 
   it('makes Cancel the default for a destructive action, so Enter does not carry it out', async () => {
     const { prompts, boxOptions } = setup(1)
-    await expect(prompts.confirm({ message: 'Move “Home” to the Recycle Bin?', confirmLabel: 'Delete', destructive: true, title: 'Delete' })).resolves.toBe(false)
-    expect(boxOptions()).toMatchObject({ type: 'warning', buttons: ['Delete', 'Cancel'], defaultId: 1, cancelId: 1, title: 'Delete' })
+    await expect(
+      prompts.confirm({
+        message: 'Move “Home” to the Recycle Bin?',
+        confirmLabel: 'Delete',
+        destructive: true,
+        title: 'Delete'
+      })
+    ).resolves.toBe(false)
+    expect(boxOptions()).toMatchObject({
+      type: 'warning',
+      buttons: ['Delete', 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+      title: 'Delete'
+    })
   })
 
   it('uses the window asked for, and shows an unparented box when there is no window', async () => {
@@ -46,7 +65,14 @@ describe('shell.prompts: message', () => {
   it('shows one button, as info by default', async () => {
     const { prompts, boxOptions } = setup()
     await prompts.message({ message: 'Saved.' })
-    expect(boxOptions()).toEqual({ type: 'info', buttons: ['OK'], defaultId: 0, cancelId: 0, noLink: true, message: 'Saved.' })
+    expect(boxOptions()).toEqual({
+      type: 'info',
+      buttons: ['OK'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+      message: 'Saved.'
+    })
   })
 
   it('shows errors and warnings with their own button label', async () => {
@@ -61,23 +87,36 @@ describe('shell.prompts: prompt and show', () => {
     const { prompts, dialogs } = setup()
     dialogs.show.mockResolvedValueOnce('  Business  ')
 
-    await expect(prompts.prompt({ message: 'Name of the sub-book', label: 'Name', maxLength: 40 })).resolves.toBe('Business')
-    expect(dialogs.show).toHaveBeenCalledWith(PROMPT_DIALOG,
+    await expect(prompts.prompt({ message: 'Name of the sub-book', label: 'Name', maxLength: 40 })).resolves.toBe(
+      'Business'
+    )
+    expect(dialogs.show).toHaveBeenCalledWith(
+      PROMPT_DIALOG,
       { message: 'Name of the sub-book', confirmLabel: 'OK', required: true, label: 'Name', maxLength: 40 },
-      { title: 'Tessera' })
+      { title: 'Tessera' }
+    )
   })
 
   it('resolves undefined when the prompt is cancelled, and passes the window and title on', async () => {
     const { prompts, dialogs } = setup()
     dialogs.show.mockResolvedValueOnce(undefined)
-    await expect(prompts.prompt({ message: 'm', title: 'Rename', windowId: 3, required: false, defaultValue: 'a' })).resolves.toBeUndefined()
-    expect(dialogs.show).toHaveBeenCalledWith(PROMPT_DIALOG, expect.objectContaining({ required: false, defaultValue: 'a' }), { title: 'Rename', windowId: 3 })
+    await expect(
+      prompts.prompt({ message: 'm', title: 'Rename', windowId: 3, required: false, defaultValue: 'a' })
+    ).resolves.toBeUndefined()
+    expect(dialogs.show).toHaveBeenCalledWith(
+      PROMPT_DIALOG,
+      expect.objectContaining({ required: false, defaultValue: 'a' }),
+      { title: 'Rename', windowId: 3 }
+    )
   })
 
   it('shows contributed dialogs through the dialog service', async () => {
     const { prompts, dialogs } = setup()
     dialogs.show.mockResolvedValueOnce({ kind: 'subBook', id: 's1' })
-    await expect(prompts.show('book.dialog.new', { parentId: null }, { title: 'New Sub-Book' })).resolves.toEqual({ kind: 'subBook', id: 's1' })
+    await expect(prompts.show('book.dialog.new', { parentId: null }, { title: 'New Sub-Book' })).resolves.toEqual({
+      kind: 'subBook',
+      id: 's1'
+    })
     expect(dialogs.show).toHaveBeenCalledWith('book.dialog.new', { parentId: null }, { title: 'New Sub-Book' })
   })
 })

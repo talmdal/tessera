@@ -1,4 +1,4 @@
-import { Disposable, Event } from "."
+import { Disposable, Event } from '.'
 
 export type CommandHandler = (...args: unknown[]) => unknown
 

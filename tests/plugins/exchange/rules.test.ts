@@ -9,10 +9,12 @@ let n = 0
 const rule = (over: Partial<PayeeRule> = {}): PayeeRule => {
   n += 1
   return {
-    id: `r${n}`, order: n,
+    id: `r${n}`,
+    order: n,
     match: { kind: 'contains', value: 'daily grind' },
     payee: 'The Daily Grind',
-    enabled: true, rev: 1,
+    enabled: true,
+    rev: 1,
     ...over
   }
 }
@@ -37,9 +39,19 @@ describe('applying rules', () => {
   })
 
   it('honours each kind of match', () => {
-    expect(applyPayeeRules([rule({ match: { kind: 'equals', value: 'hydro' } })], { payee: ' Hydro ', accountId: 'a' }).payee).toBeDefined()
-    expect(applyPayeeRules([rule({ match: { kind: 'equals', value: 'hydro' } })], { payee: 'Hydro Ottawa', accountId: 'a' }).payee).toBeUndefined()
-    expect(applyPayeeRules([rule({ match: { kind: 'startsWith', value: 'sq *' } })], { payee: 'SQ *Anything', accountId: 'a' }).payee).toBeDefined()
+    expect(
+      applyPayeeRules([rule({ match: { kind: 'equals', value: 'hydro' } })], { payee: ' Hydro ', accountId: 'a' }).payee
+    ).toBeDefined()
+    expect(
+      applyPayeeRules([rule({ match: { kind: 'equals', value: 'hydro' } })], { payee: 'Hydro Ottawa', accountId: 'a' })
+        .payee
+    ).toBeUndefined()
+    expect(
+      applyPayeeRules([rule({ match: { kind: 'startsWith', value: 'sq *' } })], {
+        payee: 'SQ *Anything',
+        accountId: 'a'
+      }).payee
+    ).toBeDefined()
   })
 
   it('respects a case-sensitive rule', () => {
@@ -66,7 +78,9 @@ describe('applying rules', () => {
   })
 
   it('carries a category when the rule names one', () => {
-    expect(applyPayeeRules([rule({ categoryId: 'cat-1' })], { payee: 'daily grind', accountId: 'a' }).categoryId).toBe('cat-1')
+    expect(applyPayeeRules([rule({ categoryId: 'cat-1' })], { payee: 'daily grind', accountId: 'a' }).categoryId).toBe(
+      'cat-1'
+    )
   })
 })
 
@@ -76,9 +90,12 @@ describe('learning a rule from an edit', () => {
     expect(learned).toMatchObject({ match: { kind: 'startsWith', value: 'SQ *THE DAILY GRIND' }, learned: true })
 
     // So next month's different store number fires the same rule
-    expect(applyPayeeRules([rule({ ...learned!, id: 'x', rev: 1 })], {
-      payee: 'SQ *THE DAILY GRIND 4472 OTTAWA ON', accountId: 'a'
-    }).payee).toBe('The Daily Grind')
+    expect(
+      applyPayeeRules([rule({ ...learned!, id: 'x', rev: 1 })], {
+        payee: 'SQ *THE DAILY GRIND 4472 OTTAWA ON',
+        accountId: 'a'
+      }).payee
+    ).toBe('The Daily Grind')
   })
 
   it('matches the whole string when there is no usable stem', () => {
@@ -95,13 +112,20 @@ describe('learning a rule from an edit', () => {
 describe('rules in the pipeline', () => {
   it('renames a payee before matching, so this month and last month land on one payee', async () => {
     const { service, fileOf, acceptAll, accounts, chq } = await setupExchange()
-    await service.payeeRules.replace([{
-      order: 0, match: { kind: 'startsWith', value: 'SQ *THE DAILY GRIND' }, payee: 'The Daily Grind', enabled: true
-    }])
+    await service.payeeRules.replace([
+      {
+        order: 0,
+        match: { kind: 'startsWith', value: 'SQ *THE DAILY GRIND' },
+        payee: 'The Daily Grind',
+        enabled: true
+      }
+    ])
 
-    await fileOf(document({
-      statements: [statement({ transactions: [row({ payee: 'SQ *THE DAILY GRIND 4471 OTTAWA ON', amount: -450 })] })]
-    }))
+    await fileOf(
+      document({
+        statements: [statement({ transactions: [row({ payee: 'SQ *THE DAILY GRIND 4471 OTTAWA ON', amount: -450 })] })]
+      })
+    )
     // The register's provisional row already shows the renamed payee…
     expect((await service.overlayRows(chq.id))[0].payee).toBe('The Daily Grind')
 
@@ -112,9 +136,14 @@ describe('rules in the pipeline', () => {
 
   it('leaves the payee alone when the rules option is switched off', async () => {
     const { service, fileOf, chq } = await setupExchange({ options: { applyRules: false } })
-    await service.payeeRules.replace([{
-      order: 0, match: { kind: 'contains', value: 'hydro' }, payee: 'Renamed', enabled: true
-    }])
+    await service.payeeRules.replace([
+      {
+        order: 0,
+        match: { kind: 'contains', value: 'hydro' },
+        payee: 'Renamed',
+        enabled: true
+      }
+    ])
 
     await fileOf(document())
     expect((await service.overlayRows(chq.id))[0].payee).toBe('Hydro Ottawa')
@@ -137,13 +166,13 @@ describe('rules in the pipeline', () => {
 
   it('refuses a rule that says nothing useful', async () => {
     const { service } = await setupExchange()
-    await expect(service.payeeRules.replace([
-      { order: 0, match: { kind: 'contains', value: '  ' }, payee: 'X', enabled: true }
-    ])).rejects.toMatchObject({ code: 'INVALID', field: 'match' })
+    await expect(
+      service.payeeRules.replace([{ order: 0, match: { kind: 'contains', value: '  ' }, payee: 'X', enabled: true }])
+    ).rejects.toMatchObject({ code: 'INVALID', field: 'match' })
 
-    await expect(service.payeeRules.replace([
-      { order: 0, match: { kind: 'regex', value: '([bad' }, payee: 'X', enabled: true }
-    ])).rejects.toMatchObject({ code: 'INVALID' })
+    await expect(
+      service.payeeRules.replace([{ order: 0, match: { kind: 'regex', value: '([bad' }, payee: 'X', enabled: true }])
+    ).rejects.toMatchObject({ code: 'INVALID' })
   })
 
   it('keeps rules in the book, so another book starts with none', async () => {

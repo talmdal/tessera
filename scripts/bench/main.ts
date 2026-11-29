@@ -32,7 +32,10 @@ Prints a Markdown table (times in milliseconds) and exits with 1 if a quit path 
 
 const list = (value: string | undefined, what: string) => {
   if (!value) throw new Error(`${what} needs a value`)
-  return value.split(',').map(v => v.trim()).filter(Boolean)
+  return value
+    .split(',')
+    .map(v => v.trim())
+    .filter(Boolean)
 }
 
 const whole = (value: string, what: string) => {
@@ -50,15 +53,17 @@ export function parseArgs(argv: string[]): Options | undefined {
       const book = value()
       if (!book) throw new Error('--book needs a path')
       options.book = path.resolve(book)
-    }
-    else if (arg === '--factors') options.factors = list(value(), '--factors').map(f => whole(f, '--factors'))
+    } else if (arg === '--factors') options.factors = list(value(), '--factors').map(f => whole(f, '--factors'))
     else if (arg === '--engines') options.engines = list(value(), '--engines')
     else if (arg === '--runs') options.runs = whole(value() ?? '', '--runs')
     else if (arg === '--seed') options.seed = whole(value() ?? '', '--seed')
-    else if (arg === '--help' || arg === '-h') { usage(); return undefined }
-    else throw new Error(`Unknown option "${arg}". Try --help.`)
+    else if (arg === '--help' || arg === '-h') {
+      usage()
+      return undefined
+    } else throw new Error(`Unknown option "${arg}". Try --help.`)
   }
-  for (const engine of options.engines) if (!ENGINES[engine]) throw new Error(`Unknown engine "${engine}": use ${Object.keys(ENGINES).join(' or ')}`)
+  for (const engine of options.engines)
+    if (!ENGINES[engine]) throw new Error(`Unknown engine "${engine}": use ${Object.keys(ENGINES).join(' or ')}`)
   return options
 }
 
@@ -77,9 +82,11 @@ export async function main(argv: string[]) {
     await reader.closeAll()
 
     const cpu = os.cpus()[0]?.model.trim() ?? 'an unknown processor'
-    console.log(`Book: ${path.basename(book)}, ${documentCount(base).toLocaleString('en-US')} documents. ` +
-      `Machine: ${cpu}, ${os.cpus().length} threads, ${os.platform()} ${os.release()}, Node ${process.version}. ` +
-      `Median of ${options.runs} run${options.runs === 1 ? '' : 's'}; times in ms.\n`)
+    console.log(
+      `Book: ${path.basename(book)}, ${documentCount(base).toLocaleString('en-US')} documents. ` +
+        `Machine: ${cpu}, ${os.cpus().length} threads, ${os.platform()} ${os.release()}, Node ${process.version}. ` +
+        `Median of ${options.runs} run${options.runs === 1 ? '' : 's'}; times in ms.\n`
+    )
 
     const rows: Row[] = []
     for (const factor of options.factors) {

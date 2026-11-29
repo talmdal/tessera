@@ -54,13 +54,7 @@ export {
   useTheme
 } from '@mui/material'
 
-export type {
-  AutocompleteProps,
-  MenuProps,
-  TextFieldProps,
-  Theme,
-  TooltipProps
-} from '@mui/material'
+export type { AutocompleteProps, MenuProps, TextFieldProps, Theme, TooltipProps } from '@mui/material'
 
 // Build a component from path data, for an icon a plugin ships inside its view code.
 export { createSvgIcon } from '@mui/material/utils'

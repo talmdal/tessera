@@ -1,13 +1,44 @@
 // shell/renderer/options/OptionsDialog.tsx
-import { Component, ErrorInfo, KeyboardEvent, ReactNode, Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Component,
+  ErrorInfo,
+  KeyboardEvent,
+  ReactNode,
+  Suspense,
+  lazy,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
 import type { Json, OptionsPageProps, TesseraBridge } from '@tessera/types'
 import {
-  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, List, ListItemButton, ListItemText,
-  Stack, TextField, Typography
+  Alert,
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  List,
+  ListItemButton,
+  ListItemText,
+  Stack,
+  TextField,
+  Typography
 } from '@tessera/ui'
 import {
-  OPTIONS_CLOSED, OPTIONS_COMMIT, OPTIONS_GET, OPTIONS_OPEN, OPTIONS_PAGES, OptionsClosed, OptionsCommit,
-  OptionsGet, OptionsOpen, OptionsPageNode, OptionsValues
+  OPTIONS_CLOSED,
+  OPTIONS_COMMIT,
+  OPTIONS_GET,
+  OPTIONS_OPEN,
+  OPTIONS_PAGES,
+  OptionsClosed,
+  OptionsCommit,
+  OptionsGet,
+  OptionsOpen,
+  OptionsPageNode,
+  OptionsValues
 } from '../../../shared/options/types'
 import { cloneValue, equalValues } from '../../../shared/options/values'
 import { Loading } from '../Loading'
@@ -23,47 +54,67 @@ type Bridge = Pick<TesseraBridge, 'invoke' | 'on'>
  * same draft, and nothing reaches the application until the user applies it (decisions 2 and 4).
  */
 type Draft =
-  | { state: 'loading' }
-  | { state: 'unregistered' }
-  | { state: 'ready', baseline: Json, draft: Json, defaults: Json }
+  { state: 'loading' } | { state: 'unregistered' } | { state: 'ready'; baseline: Json; draft: Json; defaults: Json }
 
 /**
  * Opens the options dialog in this window when the main process says so (Tools ▸ Options…). The page tree is
  * fetched as it opens; the event's session is what the edit channels demand, and dies when the dialog closes.
  */
-export function OptionsDialog({ bridge, loader, builtIns = BUILT_IN_OPTION_PAGES }: {
+export function OptionsDialog({
+  bridge,
+  loader,
+  builtIns = BUILT_IN_OPTION_PAGES
+}: {
   bridge: Bridge
   loader: ViewLoader
   builtIns?: Readonly<Record<string, OptionsPageComponent>>
 }) {
   const { windowId } = useWindowTheme()
-  const [open, setOpen] = useState<{ session: string, pages: OptionsPageNode[], page?: string }>()
+  const [open, setOpen] = useState<{ session: string; pages: OptionsPageNode[]; page?: string }>()
 
-  useEffect(() => bridge.on<OptionsOpen>(OPTIONS_OPEN, request => {
-    if (request.windowId !== windowId) return
-    // Asking again for the dialog that is already up leaves it exactly as it is, drafts and all.
-    setOpen(current => {
-      if (current?.session === request.session) return current
-      bridge.invoke<OptionsPageNode[]>(OPTIONS_PAGES).then(
-        pages => setOpen({ session: request.session, pages, ...(request.page !== undefined && { page: request.page }) }),
-        err => console.error('[options] Could not open the options dialog', err))
-      return current
-    })
-  }), [bridge, windowId])
+  useEffect(
+    () =>
+      bridge.on<OptionsOpen>(OPTIONS_OPEN, request => {
+        if (request.windowId !== windowId) return
+        // Asking again for the dialog that is already up leaves it exactly as it is, drafts and all.
+        setOpen(current => {
+          if (current?.session === request.session) return current
+          bridge.invoke<OptionsPageNode[]>(OPTIONS_PAGES).then(
+            pages =>
+              setOpen({ session: request.session, pages, ...(request.page !== undefined && { page: request.page }) }),
+            err => console.error('[options] Could not open the options dialog', err)
+          )
+          return current
+        })
+      }),
+    [bridge, windowId]
+  )
 
   if (!open) return null
 
   const close = () => {
     setOpen(undefined)
-    bridge.invoke(OPTIONS_CLOSED, { session: open.session } satisfies OptionsClosed)
+    bridge
+      .invoke(OPTIONS_CLOSED, { session: open.session } satisfies OptionsClosed)
       .catch(err => console.error('[options] Could not report that the dialog closed', err))
   }
 
-  return <OptionsFrame key={open.session} session={open.session} pages={open.pages} initialPage={open.page} bridge={bridge} loader={loader} builtIns={builtIns} onClose={close} />
+  return (
+    <OptionsFrame
+      key={open.session}
+      session={open.session}
+      pages={open.pages}
+      initialPage={open.page}
+      bridge={bridge}
+      loader={loader}
+      builtIns={builtIns}
+      onClose={close}
+    />
+  )
 }
 
 /** Every node of the tree, depth first, each with how deep it sits. */
-function flatten(pages: readonly OptionsPageNode[], depth = 0): { node: OptionsPageNode, depth: number }[] {
+function flatten(pages: readonly OptionsPageNode[], depth = 0): { node: OptionsPageNode; depth: number }[] {
   return pages.flatMap(node => [{ node, depth }, ...flatten(node.children, depth + 1)])
 }
 
@@ -80,7 +131,15 @@ function firstPage(node: OptionsPageNode): OptionsPageNode | undefined {
   return undefined
 }
 
-export function OptionsFrame({ session, pages, initialPage, bridge, loader, builtIns = BUILT_IN_OPTION_PAGES, onClose }: {
+export function OptionsFrame({
+  session,
+  pages,
+  initialPage,
+  bridge,
+  loader,
+  builtIns = BUILT_IN_OPTION_PAGES,
+  onClose
+}: {
   session: string
   pages: readonly OptionsPageNode[]
   /** The page to start on; when absent or unknown, the first page. A category starts on its first page. */
@@ -102,7 +161,10 @@ export function OptionsFrame({ session, pages, initialPage, bridge, loader, buil
   const parents = useMemo(() => {
     const map = new Map<string, string | undefined>()
     const walk = (nodes: readonly OptionsPageNode[], parent?: string) => {
-      for (const node of nodes) { map.set(node.id, parent); walk(node.children, node.id) }
+      for (const node of nodes) {
+        map.set(node.id, parent)
+        walk(node.children, node.id)
+      }
     }
     walk(pages)
     return map
@@ -111,16 +173,29 @@ export function OptionsFrame({ session, pages, initialPage, bridge, loader, buil
   const visibleRows = useMemo(() => {
     const wanted = query.trim().toLowerCase()
     if (!wanted) return rows
-    const matched = new Set(rows
-      .filter(({ node }) => node.title.toLowerCase().includes(wanted) || node.keywords.some(k => k.toLowerCase().includes(wanted)))
-      .map(row => row.node.id))
+    const matched = new Set(
+      rows
+        .filter(
+          ({ node }) =>
+            node.title.toLowerCase().includes(wanted) || node.keywords.some(k => k.toLowerCase().includes(wanted))
+        )
+        .map(row => row.node.id)
+    )
 
     const shown = new Set<string>()
     for (const id of matched) {
-      for (let current: string | undefined = id; current !== undefined && !shown.has(current); current = parents.get(current)) shown.add(current)
+      for (
+        let current: string | undefined = id;
+        current !== undefined && !shown.has(current);
+        current = parents.get(current)
+      )
+        shown.add(current)
     }
-    const underMatch = (id: string | undefined): boolean => id !== undefined && (matched.has(id) || underMatch(parents.get(id)))
-    for (const { node } of rows) { if (underMatch(node.id)) shown.add(node.id) }
+    const underMatch = (id: string | undefined): boolean =>
+      id !== undefined && (matched.has(id) || underMatch(parents.get(id)))
+    for (const { node } of rows) {
+      if (underMatch(node.id)) shown.add(node.id)
+    }
 
     return rows.filter(row => shown.has(row.node.id))
   }, [rows, parents, query])
@@ -146,11 +221,16 @@ export function OptionsFrame({ session, pages, initialPage, bridge, loader, buil
     if (last < 0) return
     const current = visibleRows.findIndex(row => row.node.id === selectedId)
     const from = current < 0 ? 0 : current
-    const target = event.key === 'ArrowDown' ? Math.min(from + 1, last)
-      : event.key === 'ArrowUp' ? Math.max(from - 1, 0)
-      : event.key === 'Home' ? 0
-      : event.key === 'End' ? last
-      : undefined
+    const target =
+      event.key === 'ArrowDown'
+        ? Math.min(from + 1, last)
+        : event.key === 'ArrowUp'
+          ? Math.max(from - 1, 0)
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? last
+              : undefined
     if (target === undefined) return
 
     event.preventDefault()
@@ -168,7 +248,7 @@ export function OptionsFrame({ session, pages, initialPage, bridge, loader, buil
   const [confirming, setConfirming] = useState(false)
   const [confirmingRestore, setConfirmingRestore] = useState(false)
   /** How the last Apply went, when it partly failed: which namespaces were saved and which were not. */
-  const [outcome, setOutcome] = useState<{ saved: string[], failed: string[] }>()
+  const [outcome, setOutcome] = useState<{ saved: string[]; failed: string[] }>()
   const [failure, setFailure] = useState<string>()
 
   const selected = rows.find(row => row.node.id === selectedId)?.node ?? initial
@@ -180,16 +260,24 @@ export function OptionsFrame({ session, pages, initialPage, bridge, loader, buil
     if (!namespace || drafts[namespace]) return
     setDrafts(current => ({ ...current, [namespace]: { state: 'loading' } }))
     bridge.invoke<OptionsValues | null>(OPTIONS_GET, { session, namespace } satisfies OptionsGet).then(
-      values => setDrafts(current => ({
-        ...current,
-        [namespace]: values === null
-          ? { state: 'unregistered' }
-          : { state: 'ready', baseline: values.value as Json, draft: cloneValue(values.value as Json), defaults: values.defaults as Json }
-      })),
+      values =>
+        setDrafts(current => ({
+          ...current,
+          [namespace]:
+            values === null
+              ? { state: 'unregistered' }
+              : {
+                  state: 'ready',
+                  baseline: values.value as Json,
+                  draft: cloneValue(values.value as Json),
+                  defaults: values.defaults as Json
+                }
+        })),
       err => {
         console.error('[options] Could not read the options', err)
         setFailure(err instanceof Error ? err.message : String(err))
-      })
+      }
+    )
   }, [bridge, session, namespace, drafts])
 
   const ready = (entry: Draft | undefined): entry is Draft & { state: 'ready' } => entry?.state === 'ready'
@@ -222,15 +310,18 @@ export function OptionsFrame({ session, pages, initialPage, bridge, loader, buil
     setBusy(true)
     try {
       const changes = Object.fromEntries(dirty.map(([ns, entry]) => [ns, (entry as Draft & { state: 'ready' }).draft]))
-      const results = await bridge.invoke<Record<string, string[]>>(
-        OPTIONS_COMMIT, { session, changes } satisfies OptionsCommit)
+      const results = await bridge.invoke<Record<string, string[]>>(OPTIONS_COMMIT, {
+        session,
+        changes
+      } satisfies OptionsCommit)
 
       // What saved is the new baseline; what failed keeps its draft and shows why.
       setDrafts(current => {
         const next = { ...current }
         for (const ns of Object.keys(changes)) {
           const entry = next[ns]
-          if (ready(entry) && (results[ns] ?? []).length === 0) next[ns] = { ...entry, baseline: cloneValue(entry.draft) }
+          if (ready(entry) && (results[ns] ?? []).length === 0)
+            next[ns] = { ...entry, baseline: cloneValue(entry.draft) }
         }
         return next
       })
@@ -260,7 +351,9 @@ export function OptionsFrame({ session, pages, initialPage, bridge, loader, buil
     }
   }
 
-  const ok = async () => { if (await apply()) onClose() }
+  const ok = async () => {
+    if (await apply()) onClose()
+  }
 
   const cancel = () => {
     if (busy) return
@@ -310,78 +403,109 @@ export function OptionsFrame({ session, pages, initialPage, bridge, loader, buil
 
       <DialogContent dividers sx={{ p: 0 }}>
         <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(180px, 1fr) minmax(0, 3fr)', minHeight: 360 }}>
-          <Box onKeyDown={onNavKeyDown}
-            sx={{ borderRight: 1, borderColor: 'divider', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
-            {rows.length === 0
-              ? <Typography sx={{ p: 2 }} color="text.secondary">Nothing has any options yet.</Typography>
-              : (
-                <>
-                  <Box sx={{ p: 1 }}>
-                    <TextField autoFocus fullWidth size="small" placeholder="Search"
-                      value={query} onChange={event => setQuery(event.target.value)}
-                      inputRef={searchRef}
-                      slotProps={{ htmlInput: { 'aria-label': 'Search options' } }} />
-                  </Box>
-                  {visibleRows.length === 0
-                    ? <Typography sx={{ p: 2 }} color="text.secondary">Nothing matches “{query.trim()}”.</Typography>
-                    : (
-                      <List dense disablePadding aria-label="Option pages" sx={{ overflowY: 'auto' }}>
-                        {visibleRows.map(({ node, depth }, index) => {
-                          const failing = node.module !== undefined && (problems[node.pluginId] ?? []).length > 0
-                          const dirty = node.module !== undefined && dirtyNamespaces.has(node.pluginId)
-                          return (
-                            <ListItemButton key={node.id} selected={node.id === selected?.id}
-                              ref={element => { itemRefs.current[index] = element }}
-                              aria-current={node.id === selected?.id ? 'page' : undefined}
-                              onClick={() => select(node)}
-                              // Only the selected row is a tab stop: Tab reaches the tree, then leaves it, and
-                              // the arrow keys move within — the usual bargain for a list of this length.
-                              tabIndex={node.id === selected?.id ? 0 : -1}
-                              sx={{ pl: 2 + depth * 2 }}>
-                              <ListItemText
-                                primary={`${node.title}${failing ? ' ⚠' : ''}${dirty ? ' •' : ''}`}
-                                primaryTypographyProps={{
-                                  variant: node.module ? 'body2' : 'subtitle2',
-                                  ...(failing && { color: 'error' })
-                                }} />
-                            </ListItemButton>
-                          )
-                        })}
-                      </List>
-                    )}
-                </>
-              )}
+          <Box
+            onKeyDown={onNavKeyDown}
+            sx={{ borderRight: 1, borderColor: 'divider', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}
+          >
+            {rows.length === 0 ? (
+              <Typography sx={{ p: 2 }} color="text.secondary">
+                Nothing has any options yet.
+              </Typography>
+            ) : (
+              <>
+                <Box sx={{ p: 1 }}>
+                  <TextField
+                    autoFocus
+                    fullWidth
+                    size="small"
+                    placeholder="Search"
+                    value={query}
+                    onChange={event => setQuery(event.target.value)}
+                    inputRef={searchRef}
+                    slotProps={{ htmlInput: { 'aria-label': 'Search options' } }}
+                  />
+                </Box>
+                {visibleRows.length === 0 ? (
+                  <Typography sx={{ p: 2 }} color="text.secondary">
+                    Nothing matches “{query.trim()}”.
+                  </Typography>
+                ) : (
+                  <List dense disablePadding aria-label="Option pages" sx={{ overflowY: 'auto' }}>
+                    {visibleRows.map(({ node, depth }, index) => {
+                      const failing = node.module !== undefined && (problems[node.pluginId] ?? []).length > 0
+                      const dirty = node.module !== undefined && dirtyNamespaces.has(node.pluginId)
+                      return (
+                        <ListItemButton
+                          key={node.id}
+                          selected={node.id === selected?.id}
+                          ref={element => {
+                            itemRefs.current[index] = element
+                          }}
+                          aria-current={node.id === selected?.id ? 'page' : undefined}
+                          onClick={() => select(node)}
+                          // Only the selected row is a tab stop: Tab reaches the tree, then leaves it, and
+                          // the arrow keys move within — the usual bargain for a list of this length.
+                          tabIndex={node.id === selected?.id ? 0 : -1}
+                          sx={{ pl: 2 + depth * 2 }}
+                        >
+                          <ListItemText
+                            primary={`${node.title}${failing ? ' ⚠' : ''}${dirty ? ' •' : ''}`}
+                            primaryTypographyProps={{
+                              variant: node.module ? 'body2' : 'subtitle2',
+                              ...(failing && { color: 'error' })
+                            }}
+                          />
+                        </ListItemButton>
+                      )
+                    })}
+                  </List>
+                )}
+              </>
+            )}
           </Box>
 
           <Box sx={{ p: 3, overflowY: 'auto' }}>
-            {failure !== undefined
-              ? <Alert severity="error">Something went wrong: {failure}</Alert>
-              : selected
-                ? (
-                  <Stack spacing={2}>
-                    {outcome && outcome.failed.length > 0 && (
-                      <Alert severity="warning">
-                        {outcome.saved.length > 0 && <>Your changes to {titlesOf(outcome.saved).join(', ')} were saved. </>}
-                        Your changes to {titlesOf(outcome.failed).join(', ')} could not be: the problems are shown on
-                        each page, and nothing of theirs was saved.
-                      </Alert>
-                    )}
-                    <Typography variant="h6" component="h3">{selected.title}</Typography>
-                    {(problems[selected.pluginId] ?? []).map((message, index) => (
-                      <Alert key={index} severity="error">{message}</Alert>
-                    ))}
-                    <PageArea key={selected.id} page={selected} entry={entry} loader={loader} builtIns={builtIns} disabled={busy}
-                      onChange={value => namespace && setDraft(namespace, value)}
-                      onValidityChange={valid => setInvalidPages(current => ({ ...current, [selected.id]: !valid }))} />
-                  </Stack>
-                )
-                : <Typography color="text.secondary">Select a page.</Typography>}
+            {failure !== undefined ? (
+              <Alert severity="error">Something went wrong: {failure}</Alert>
+            ) : selected ? (
+              <Stack spacing={2}>
+                {outcome && outcome.failed.length > 0 && (
+                  <Alert severity="warning">
+                    {outcome.saved.length > 0 && <>Your changes to {titlesOf(outcome.saved).join(', ')} were saved. </>}
+                    Your changes to {titlesOf(outcome.failed).join(', ')} could not be: the problems are shown on each
+                    page, and nothing of theirs was saved.
+                  </Alert>
+                )}
+                <Typography variant="h6" component="h3">
+                  {selected.title}
+                </Typography>
+                {(problems[selected.pluginId] ?? []).map((message, index) => (
+                  <Alert key={index} severity="error">
+                    {message}
+                  </Alert>
+                ))}
+                <PageArea
+                  key={selected.id}
+                  page={selected}
+                  entry={entry}
+                  loader={loader}
+                  builtIns={builtIns}
+                  disabled={busy}
+                  onChange={value => namespace && setDraft(namespace, value)}
+                  onValidityChange={valid => setInvalidPages(current => ({ ...current, [selected.id]: !valid }))}
+                />
+              </Stack>
+            ) : (
+              <Typography color="text.secondary">Select a page.</Typography>
+            )}
           </Box>
         </Box>
       </DialogContent>
 
       <DialogActions>
-        <Button onClick={() => setConfirmingRestore(true)} disabled={!canRestore}>Restore Defaults</Button>
+        <Button onClick={() => setConfirmingRestore(true)} disabled={!canRestore}>
+          Restore Defaults
+        </Button>
         <Box sx={{ mr: 'auto', pl: 1 }}>
           {needingAttention.length > 0 && (
             <Typography variant="caption" color="error">
@@ -389,9 +513,26 @@ export function OptionsFrame({ session, pages, initialPage, bridge, loader, buil
             </Typography>
           )}
         </Box>
-        <Button onClick={cancel} disabled={busy}>Cancel</Button>
-        <Button onClick={() => { void apply() }} disabled={busy || dirty.length === 0 || someInvalid}>Apply</Button>
-        <Button variant="contained" onClick={() => { void ok() }} disabled={busy || someInvalid}>OK</Button>
+        <Button onClick={cancel} disabled={busy}>
+          Cancel
+        </Button>
+        <Button
+          onClick={() => {
+            void apply()
+          }}
+          disabled={busy || dirty.length === 0 || someInvalid}
+        >
+          Apply
+        </Button>
+        <Button
+          variant="contained"
+          onClick={() => {
+            void ok()
+          }}
+          disabled={busy || someInvalid}
+        >
+          OK
+        </Button>
       </DialogActions>
 
       {confirmingRestore && selected && (
@@ -403,8 +544,12 @@ export function OptionsFrame({ session, pages, initialPage, bridge, loader, buil
             </Typography>
           </DialogContent>
           <DialogActions>
-            <Button autoFocus onClick={() => setConfirmingRestore(false)}>Keep My Settings</Button>
-            <Button color="error" onClick={restoreDefaults}>Restore</Button>
+            <Button autoFocus onClick={() => setConfirmingRestore(false)}>
+              Keep My Settings
+            </Button>
+            <Button color="error" onClick={restoreDefaults}>
+              Restore
+            </Button>
           </DialogActions>
         </Dialog>
       )}
@@ -416,8 +561,12 @@ export function OptionsFrame({ session, pages, initialPage, bridge, loader, buil
             <Typography>What you changed has not been saved.</Typography>
           </DialogContent>
           <DialogActions>
-            <Button autoFocus onClick={() => setConfirming(false)}>Keep Editing</Button>
-            <Button color="error" onClick={onClose}>Discard</Button>
+            <Button autoFocus onClick={() => setConfirming(false)}>
+              Keep Editing
+            </Button>
+            <Button color="error" onClick={onClose}>
+              Discard
+            </Button>
           </DialogActions>
         </Dialog>
       )}
@@ -426,7 +575,15 @@ export function OptionsFrame({ session, pages, initialPage, bridge, loader, buil
 }
 
 /** The selected page: its component when it has one and its namespace is real, otherwise what is wrong. */
-function PageArea({ page, entry, loader, builtIns, disabled, onChange, onValidityChange }: {
+function PageArea({
+  page,
+  entry,
+  loader,
+  builtIns,
+  disabled,
+  onChange,
+  onValidityChange
+}: {
   page: OptionsPageNode
   entry: Draft | undefined
   loader: ViewLoader
@@ -444,15 +601,38 @@ function PageArea({ page, entry, loader, builtIns, disabled, onChange, onValidit
   }
   if (!entry || entry.state === 'loading') return <Loading>Loading…</Loading>
   if (entry.state === 'unregistered') {
-    return <Alert severity="warning">The plugin “{page.pluginId}” contributed this page but registered no options.</Alert>
+    return (
+      <Alert severity="warning">The plugin “{page.pluginId}” contributed this page but registered no options.</Alert>
+    )
   }
-  return <HostedPage page={page} entry={entry} loader={loader} builtIns={builtIns} disabled={disabled}
-    onChange={onChange} onValidityChange={onValidityChange} />
+  return (
+    <HostedPage
+      page={page}
+      entry={entry}
+      loader={loader}
+      builtIns={builtIns}
+      disabled={disabled}
+      onChange={onChange}
+      onValidityChange={onValidityChange}
+    />
+  )
 }
 
-const missing = (message: string): OptionsPageComponent => () => { throw new Error(message) }
+const missing =
+  (message: string): OptionsPageComponent =>
+  () => {
+    throw new Error(message)
+  }
 
-function HostedPage({ page, entry, loader, builtIns, disabled, onChange, onValidityChange }: {
+function HostedPage({
+  page,
+  entry,
+  loader,
+  builtIns,
+  disabled,
+  onChange,
+  onValidityChange
+}: {
   page: OptionsPageNode
   entry: Draft & { state: 'ready' }
   loader: ViewLoader
@@ -469,7 +649,12 @@ function HostedPage({ page, entry, loader, builtIns, disabled, onChange, onValid
       return builtIns[page.module!] ?? missing(`The shell has no built-in options page ${page.module}`)
     }
     return lazy(async () => ({
-      default: await loader.load({ id: page.id, pluginId: page.pluginId, module: page.module!, remoteEntry: page.remoteEntry! })
+      default: await loader.load({
+        id: page.id,
+        pluginId: page.pluginId,
+        module: page.module!,
+        remoteEntry: page.remoteEntry!
+      })
     }))
   }, [loader, page, builtIns])
 
@@ -492,7 +677,7 @@ function HostedPage({ page, entry, loader, builtIns, disabled, onChange, onValid
 }
 
 /** One page crashing costs that page, never the dialog: the tree and the other pages still work. */
-class PageBoundary extends Component<{ pageId: string, onError(): void, children: ReactNode }, { failed: boolean }> {
+class PageBoundary extends Component<{ pageId: string; onError(): void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
 
   static getDerivedStateFromError() {

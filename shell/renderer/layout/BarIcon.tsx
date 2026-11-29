@@ -5,6 +5,6 @@ import { Icon } from '@tessera/ui'
  * Anything else, such as a view whose icon has not arrived yet, or an icon still loading, shows the initial
  * of `title` at the same size, so nothing shifts when it arrives.
  */
-export function BarIcon({ icon, title }: { icon?: string, title: string }) {
+export function BarIcon({ icon, title }: { icon?: string; title: string }) {
   return <Icon name={icon ?? ''} fallback={title} fontSize="small" />
 }

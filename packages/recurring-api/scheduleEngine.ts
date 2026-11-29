@@ -12,15 +12,27 @@
 //   - `afterCount` counts occurrences from the first one, whether they were entered or skipped.
 import { isIsoDate } from '@tessera/accounts-api'
 import {
-  FREQUENCY_CHOICES, MAX_INTERVAL, MAX_OCCURRENCES, isFrequency,
-  type BusinessCalendar, type MonthDay, type MonthlyRule, type Occurrence, type Schedule, type WeekendRule
+  FREQUENCY_CHOICES,
+  MAX_INTERVAL,
+  MAX_OCCURRENCES,
+  isFrequency,
+  type BusinessCalendar,
+  type MonthDay,
+  type MonthlyRule,
+  type Occurrence,
+  type Schedule,
+  type WeekendRule
 } from './schedule'
 
 // ---- Dates, as plain strings
 
 const DAY_MS = 86_400_000
 
-interface Ymd { y: number, m: number, d: number }
+interface Ymd {
+  y: number
+  m: number
+  d: number
+}
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -51,7 +63,7 @@ export const weekdayOf = (iso: string) => new Date(utcOf(parseIso(iso))).getUTCD
 const monthsBetween = (from: Ymd, to: Ymd) => (to.y - from.y) * 12 + (to.m - from.m)
 
 /** A month number that may have run past December, carried into its year. */
-function normaliseMonth(y: number, m: number): { y: number, m: number } {
+function normaliseMonth(y: number, m: number): { y: number; m: number } {
   const total = y * 12 + (m - 1)
   const year = Math.floor(total / 12)
   return { y: year, m: total - year * 12 + 1 }
@@ -85,7 +97,11 @@ export function isBusinessDay(iso: string, calendar?: BusinessCalendar | Readonl
  * Where a business-day rule puts a date: on the nearest business day before it or after it. A business day is
  * never moved; the rule is applied to the anchor, not compounded. Without a calendar, only weekends count.
  */
-export function applyWeekendRule(iso: string, rule: WeekendRule | undefined, calendar?: BusinessCalendar | ReadonlySet<string>): string {
+export function applyWeekendRule(
+  iso: string,
+  rule: WeekendRule | undefined,
+  calendar?: BusinessCalendar | ReadonlySet<string>
+): string {
   if (rule === undefined || rule === 'none') return iso
   const holidays = calendar instanceof Set ? calendar : holidaySet(calendar as BusinessCalendar | undefined)
   const step = rule === 'before' ? -1 : 1
@@ -105,10 +121,10 @@ function dayFromRule(rule: MonthlyRule, y: number, m: number): number {
   if (week === -1) {
     const last = daysInMonth(y, m)
     const lastWeekday = weekdayOf(isoOf({ y, m, d: last }))
-    return last - (lastWeekday - weekday + 7) % 7
+    return last - ((lastWeekday - weekday + 7) % 7)
   }
   const firstWeekday = weekdayOf(isoOf({ y, m, d: 1 }))
-  return 1 + (weekday - firstWeekday + 7) % 7 + (week - 1) * 7
+  return 1 + ((weekday - firstWeekday + 7) % 7) + (week - 1) * 7
 }
 
 const DEFAULT_SEMI_MONTHLY: [MonthDay, MonthDay] = [1, 'last']
@@ -134,7 +150,13 @@ interface Compiled {
 function usable(schedule: Schedule | undefined | null): schedule is Schedule {
   if (typeof schedule !== 'object' || schedule === null) return false
   const { frequency, interval, startDate } = schedule
-  return isFrequency(frequency) && Number.isInteger(interval) && interval >= 1 && interval <= MAX_INTERVAL && isIsoDate(startDate)
+  return (
+    isFrequency(frequency) &&
+    Number.isInteger(interval) &&
+    interval >= 1 &&
+    interval <= MAX_INTERVAL &&
+    isIsoDate(startDate)
+  )
 }
 
 function compile(schedule: Schedule, calendar?: BusinessCalendar): Compiled | undefined {
@@ -212,7 +234,7 @@ export function occurrenceAt(schedule: Schedule, index: number, calendar?: Busin
  */
 export function occurrencesFrom(
   schedule: Schedule,
-  options: { fromIndex?: number, until?: string, limit?: number, calendar?: BusinessCalendar } = {}
+  options: { fromIndex?: number; until?: string; limit?: number; calendar?: BusinessCalendar } = {}
 ): Occurrence[] {
   const c = compile(schedule, options.calendar)
   if (!c) return []
@@ -237,11 +259,16 @@ const SEARCH_LIMIT = 512
 function estimateIndex(c: Compiled, target: Ymd): number {
   const { frequency, interval } = c.schedule
   const months = monthsBetween(c.start, target)
-  const raw = frequency === 'daily' ? Math.floor(daysBetween(c.start, target) / interval)
-    : frequency === 'weekly' ? Math.floor(daysBetween(c.start, target) / (7 * interval))
-      : frequency === 'semiMonthly' ? months * 2
-        : frequency === 'monthly' ? Math.floor(months / interval)
-          : Math.floor(months / (12 * interval))
+  const raw =
+    frequency === 'daily'
+      ? Math.floor(daysBetween(c.start, target) / interval)
+      : frequency === 'weekly'
+        ? Math.floor(daysBetween(c.start, target) / (7 * interval))
+        : frequency === 'semiMonthly'
+          ? months * 2
+          : frequency === 'monthly'
+            ? Math.floor(months / interval)
+            : Math.floor(months / (12 * interval))
   return raw - c.offset
 }
 
@@ -282,11 +309,27 @@ export function countThrough(schedule: Schedule, fromIndex: number, date: string
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December'
 ]
 
-const WEEK_NAMES: Readonly<Record<string, string>> = { '1': 'first', '2': 'second', '3': 'third', '4': 'fourth', '-1': 'last' }
+const WEEK_NAMES: Readonly<Record<string, string>> = {
+  '1': 'first',
+  '2': 'second',
+  '3': 'third',
+  '4': 'fourth',
+  '-1': 'last'
+}
 
 /** '1st', '2nd', '3rd', '11th', '21st'. */
 export function ordinal(n: number): string {
@@ -299,7 +342,8 @@ export function ordinal(n: number): string {
 function everyLabel(frequency: Schedule['frequency'], interval: number): string {
   const choice = FREQUENCY_CHOICES.find(c => c.frequency === frequency && c.interval === interval)
   if (choice) return choice.label
-  const unit = frequency === 'daily' ? 'day' : frequency === 'weekly' ? 'week' : frequency === 'monthly' ? 'month' : 'year'
+  const unit =
+    frequency === 'daily' ? 'day' : frequency === 'weekly' ? 'week' : frequency === 'monthly' ? 'month' : 'year'
   return `Every ${interval} ${unit}s`
 }
 
@@ -352,7 +396,7 @@ const isMonthDay = (value: unknown): value is MonthDay =>
   value === 'last' || (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 31)
 
 /** Sorts a day of the month, with 'last' after every number, so a pair can be checked for order. */
-const dayRank = (day: MonthDay) => day === 'last' ? 32 : day
+const dayRank = (day: MonthDay) => (day === 'last' ? 32 : day)
 
 function problemWithRule(rule: MonthlyRule): string | undefined {
   if (typeof rule !== 'object' || rule === null) return 'Choose which day of the month it falls on.'
@@ -360,7 +404,8 @@ function problemWithRule(rule: MonthlyRule): string | undefined {
     return isMonthDay(rule.day) ? undefined : 'Choose a day from 1 to 31, or the last day of the month.'
   }
   if (rule.kind === 'nthWeekday') {
-    if (![1, 2, 3, 4, -1].includes(rule.week)) return 'Choose the first, second, third, fourth or last week of the month.'
+    if (![1, 2, 3, 4, -1].includes(rule.week))
+      return 'Choose the first, second, third, fourth or last week of the month.'
     if (!Number.isInteger(rule.weekday) || rule.weekday < 0 || rule.weekday > 6) return 'Choose a day of the week.'
     return undefined
   }
@@ -381,7 +426,8 @@ export function validateSchedule(schedule: Schedule): string | undefined {
   if (!isIsoDate(startDate)) return 'Enter the date it starts.'
 
   if (monthlyRule !== undefined) {
-    if (frequency !== 'monthly' && frequency !== 'yearly') return 'A day of the month applies to monthly and yearly schedules only.'
+    if (frequency !== 'monthly' && frequency !== 'yearly')
+      return 'A day of the month applies to monthly and yearly schedules only.'
     const problem = problemWithRule(monthlyRule)
     if (problem) return problem
   }
@@ -391,7 +437,8 @@ export function validateSchedule(schedule: Schedule): string | undefined {
     if (!Array.isArray(semiMonthlyDays) || semiMonthlyDays.length !== 2 || !semiMonthlyDays.every(isMonthDay)) {
       return 'Choose two days from 1 to 31, or the last day of the month.'
     }
-    if (dayRank(semiMonthlyDays[0]) >= dayRank(semiMonthlyDays[1])) return 'Choose two different days, the earlier one first.'
+    if (dayRank(semiMonthlyDays[0]) >= dayRank(semiMonthlyDays[1]))
+      return 'Choose two different days, the earlier one first.'
   }
 
   if (month !== undefined) {
@@ -399,7 +446,8 @@ export function validateSchedule(schedule: Schedule): string | undefined {
     if (!Number.isInteger(month) || month < 1 || month > 12) return 'Choose a month from 1 to 12.'
   }
 
-  if (weekendRule !== undefined && !WEEKEND_RULES.includes(weekendRule)) return 'Choose what happens when it falls at a weekend.'
+  if (weekendRule !== undefined && !WEEKEND_RULES.includes(weekendRule))
+    return 'Choose what happens when it falls at a weekend.'
 
   if (end !== undefined) {
     if (typeof end !== 'object' || end === null || !END_KINDS.includes(end.kind)) return 'Choose when it ends.'

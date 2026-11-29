@@ -1,5 +1,17 @@
 // shell/renderer/dialogs/DialogHost.tsx
-import { Component, ErrorInfo, ReactNode, Suspense, lazy, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import {
+  Component,
+  ErrorInfo,
+  ReactNode,
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
 import type { DialogProps, TesseraBridge } from '@tessera/types'
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@tessera/ui'
 import { DIALOG_CLOSE, DIALOG_OPEN, DialogClose, DialogOpen } from '../../../shared/dialogs/types'
@@ -16,7 +28,11 @@ type Outcome = { result?: unknown } | { error: string }
  * were asked for. The shell draws the frame and the title; the dialog's component, loaded from its plugin's remote
  * (or built in, for the shell's own), draws the content and buttons. Each answer goes back as `shell:dialog.close`.
  */
-export function DialogHost({ bridge, loader, builtIns = BUILT_IN_DIALOGS }: {
+export function DialogHost({
+  bridge,
+  loader,
+  builtIns = BUILT_IN_DIALOGS
+}: {
   bridge: Bridge
   loader: ViewLoader
   builtIns?: Readonly<Record<string, DialogComponent>>
@@ -24,24 +40,46 @@ export function DialogHost({ bridge, loader, builtIns = BUILT_IN_DIALOGS }: {
   const { windowId } = useWindowTheme()
   const [queue, setQueue] = useState<DialogOpen[]>([])
 
-  useEffect(() => bridge.on<DialogOpen>(DIALOG_OPEN, request => {
-    if (request.windowId !== windowId) return
-    // The main process sends a request again when the page may have missed it; one already queued is kept as is.
-    setQueue(current => current.some(r => r.requestId === request.requestId) ? current : [...current, request])
-  }), [bridge, windowId])
+  useEffect(
+    () =>
+      bridge.on<DialogOpen>(DIALOG_OPEN, request => {
+        if (request.windowId !== windowId) return
+        // The main process sends a request again when the page may have missed it; one already queued is kept as is.
+        setQueue(current => (current.some(r => r.requestId === request.requestId) ? current : [...current, request]))
+      }),
+    [bridge, windowId]
+  )
 
-  const finish = useCallback((request: DialogOpen, outcome: Outcome) => {
-    setQueue(current => current.filter(r => r.requestId !== request.requestId))
-    const message: DialogClose = { requestId: request.requestId, ...outcome }
-    bridge.invoke(DIALOG_CLOSE, message).catch(err => console.error(`[dialogs] Could not report how "${request.dialog.id}" closed`, err))
-  }, [bridge])
+  const finish = useCallback(
+    (request: DialogOpen, outcome: Outcome) => {
+      setQueue(current => current.filter(r => r.requestId !== request.requestId))
+      const message: DialogClose = { requestId: request.requestId, ...outcome }
+      bridge
+        .invoke(DIALOG_CLOSE, message)
+        .catch(err => console.error(`[dialogs] Could not report how "${request.dialog.id}" closed`, err))
+    },
+    [bridge]
+  )
 
   const current = queue[0]
   if (!current) return null
-  return <HostedDialog key={current.requestId} request={current} loader={loader} builtIns={builtIns} onFinish={outcome => finish(current, outcome)} />
+  return (
+    <HostedDialog
+      key={current.requestId}
+      request={current}
+      loader={loader}
+      builtIns={builtIns}
+      onFinish={outcome => finish(current, outcome)}
+    />
+  )
 }
 
-function HostedDialog({ request, loader, builtIns, onFinish }: {
+function HostedDialog({
+  request,
+  loader,
+  builtIns,
+  onFinish
+}: {
   request: DialogOpen
   loader: ViewLoader
   builtIns: Readonly<Record<string, DialogComponent>>
@@ -70,11 +108,14 @@ function HostedDialog({ request, loader, builtIns, onFinish }: {
     return lazy(async () => ({ default: await loader.load(remote) }))
   }, [request, loader, builtIns])
 
-  const props = useMemo<DialogProps>(() => ({
-    input: request.input,
-    close: (result?: unknown) => finish(result === undefined ? {} : { result }),
-    setBusy: (value: boolean) => setBusy(Boolean(value))
-  }), [request, finish])
+  const props = useMemo<DialogProps>(
+    () => ({
+      input: request.input,
+      close: (result?: unknown) => finish(result === undefined ? {} : { result }),
+      setBusy: (value: boolean) => setBusy(Boolean(value))
+    }),
+    [request, finish]
+  )
 
   // Escape and clicking outside: cancel, unless the dialog is busy. A dialog that failed reports why.
   const dismiss = () => {
@@ -83,25 +124,51 @@ function HostedDialog({ request, loader, builtIns, onFinish }: {
   }
 
   return (
-    <Dialog open onClose={dismiss} maxWidth={request.dialog.size} fullWidth aria-labelledby={titleId} data-dialog-id={request.dialog.id}>
+    <Dialog
+      open
+      onClose={dismiss}
+      maxWidth={request.dialog.size}
+      fullWidth
+      aria-labelledby={titleId}
+      data-dialog-id={request.dialog.id}
+    >
       <DialogTitle id={titleId}>{request.title}</DialogTitle>
-      {failure !== undefined
-        ? <>
-            <DialogContent><Alert severity="error">This dialog could not be displayed.</Alert></DialogContent>
-            <DialogActions><Button onClick={dismiss}>Close</Button></DialogActions>
-          </>
-        : <DialogBoundary dialogId={request.dialog.id} onError={setFailure}>
-            <Suspense fallback={<DialogContent><Loading>Loading…</Loading></DialogContent>}>
-              <Content {...props} />
-            </Suspense>
-          </DialogBoundary>}
+      {failure !== undefined ? (
+        <>
+          <DialogContent>
+            <Alert severity="error">This dialog could not be displayed.</Alert>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={dismiss}>Close</Button>
+          </DialogActions>
+        </>
+      ) : (
+        <DialogBoundary dialogId={request.dialog.id} onError={setFailure}>
+          <Suspense
+            fallback={
+              <DialogContent>
+                <Loading>Loading…</Loading>
+              </DialogContent>
+            }
+          >
+            <Content {...props} />
+          </Suspense>
+        </DialogBoundary>
+      )}
     </Dialog>
   )
 }
 
-const missing = (message: string): DialogComponent => () => { throw new Error(message) }
+const missing =
+  (message: string): DialogComponent =>
+  () => {
+    throw new Error(message)
+  }
 
-class DialogBoundary extends Component<{ dialogId: string, onError(message: string): void, children: ReactNode }, { failed: boolean }> {
+class DialogBoundary extends Component<
+  { dialogId: string; onError(message: string): void; children: ReactNode },
+  { failed: boolean }
+> {
   state = { failed: false }
 
   static getDerivedStateFromError() {

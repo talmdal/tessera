@@ -45,7 +45,9 @@ export function createWindowReveal(log: Pick<Logger, 'warn'>, timeoutMs = 5_000)
       const entry: Pending = {
         pageReady: false,
         rendererReady: false,
-        reveal: () => { if (entry.pageReady && entry.rendererReady) finish(window.id) },
+        reveal: () => {
+          if (entry.pageReady && entry.rendererReady) finish(window.id)
+        },
         timer: setTimeout(() => {
           if (!pending.has(window.id)) return
           log.warn(`[window] Window ${window.id} was not ready after ${timeoutMs} ms; showing it anyway`)
@@ -55,8 +57,14 @@ export function createWindowReveal(log: Pick<Logger, 'warn'>, timeoutMs = 5_000)
       entry.timer.unref?.()
       pending.set(window.id, entry)
 
-      window.once('ready-to-show', () => { entry.pageReady = true; entry.reveal() })
-      window.once('closed', () => { clearTimeout(entry.timer); pending.delete(window.id) })
+      window.once('ready-to-show', () => {
+        entry.pageReady = true
+        entry.reveal()
+      })
+      window.once('closed', () => {
+        clearTimeout(entry.timer)
+        pending.delete(window.id)
+      })
     },
 
     rendererReady(windowId) {
@@ -72,7 +80,10 @@ export function createWindowReveal(log: Pick<Logger, 'warn'>, timeoutMs = 5_000)
  * Handles the renderer's `shell:window.ready` request for the window it came from, telling each listener. A page
  * sends it each time it loads, so listeners also hear when a window's page has reloaded.
  */
-export function registerWindowReady(shell: PluginContext, ...listeners: (WindowReveal | Pick<WindowReveal, 'rendererReady'>)[]) {
+export function registerWindowReady(
+  shell: PluginContext,
+  ...listeners: (WindowReveal | Pick<WindowReveal, 'rendererReady'>)[]
+) {
   shell.ipc.register(WINDOW_READY, msg => {
     const windowId = msg.sender?.windowId
     if (windowId === undefined) throw new Error(`Unknown window: ${windowId}`)

@@ -3,8 +3,13 @@ import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import {
-  BOOTSTRAP_FILE, DEFAULT_PREFERRED_PLUGINS, bootstrapConfigPath, defaultBootstrapConfig, loadBootstrapConfig,
-  saveBootstrapConfig, toPluginSelection
+  BOOTSTRAP_FILE,
+  DEFAULT_PREFERRED_PLUGINS,
+  bootstrapConfigPath,
+  defaultBootstrapConfig,
+  loadBootstrapConfig,
+  saveBootstrapConfig,
+  toPluginSelection
 } from '../../shell/main/bootstrap/bootstrapConfig'
 import { createLogger } from '../helpers/runtime'
 import { createTempModulesDir } from '../helpers/tempModules'
@@ -26,7 +31,10 @@ describe('bootstrap configuration (tier 0)', () => {
   it('reads the disabled and preferred plugin lists', () => {
     const dir = createTempModulesDir()
     write(dir, JSON.stringify({ disabledPlugins: ['a', 'b'], preferredPlugins: ['storage-sqlite'], other: 1 }))
-    expect(loadBootstrapConfig(dir, createLogger())).toEqual({ disabledPlugins: ['a', 'b'], preferredPlugins: ['storage-sqlite'] })
+    expect(loadBootstrapConfig(dir, createLogger())).toEqual({
+      disabledPlugins: ['a', 'b'],
+      preferredPlugins: ['storage-sqlite']
+    })
   })
 
   it('drops duplicate ids', () => {
@@ -58,7 +66,7 @@ describe('bootstrap configuration (tier 0)', () => {
 
   it('warns when the file cannot be read for a reason other than being absent', () => {
     const dir = createTempModulesDir()
-    fs.mkdirSync(bootstrapConfigPath(dir))   // a folder where the file should be
+    fs.mkdirSync(bootstrapConfigPath(dir)) // a folder where the file should be
     const log = createLogger()
     expect(loadBootstrapConfig(dir, log)).toEqual({ disabledPlugins: [], preferredPlugins: [] })
     expect(log.warn).toHaveBeenCalledOnce()
@@ -68,12 +76,18 @@ describe('bootstrap configuration (tier 0)', () => {
     const dir = path.join(createTempModulesDir(), 'new-user-data')
     saveBootstrapConfig(dir, { disabledPlugins: ['x'], preferredPlugins: ['storage-sqlite'] })
     expect(fs.readdirSync(dir)).toEqual([BOOTSTRAP_FILE])
-    expect(loadBootstrapConfig(dir, createLogger())).toEqual({ disabledPlugins: ['x'], preferredPlugins: ['storage-sqlite'] })
+    expect(loadBootstrapConfig(dir, createLogger())).toEqual({
+      disabledPlugins: ['x'],
+      preferredPlugins: ['storage-sqlite']
+    })
   })
 
-  it('hands the plugin manager its selection, with SQLite as the default storage engine after the user\'s choices', () => {
-    expect(toPluginSelection({ disabledPlugins: ['x'], preferredPlugins: ['y'] }))
-      .toEqual({ disabled: ['x'], preferred: ['y'], defaultPreferred: ['storage-sqlite'] })
+  it("hands the plugin manager its selection, with SQLite as the default storage engine after the user's choices", () => {
+    expect(toPluginSelection({ disabledPlugins: ['x'], preferredPlugins: ['y'] })).toEqual({
+      disabled: ['x'],
+      preferred: ['y'],
+      defaultPreferred: ['storage-sqlite']
+    })
     expect(toPluginSelection(defaultBootstrapConfig()).defaultPreferred).toEqual(DEFAULT_PREFERRED_PLUGINS)
     expect(DEFAULT_PREFERRED_PLUGINS).toEqual(['storage-sqlite'])
   })

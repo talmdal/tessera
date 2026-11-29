@@ -22,7 +22,14 @@ export const themeMenus: MenuContribution[] = [
 
   { kind: 'group', id: WINDOW_PICKER_GROUP, parent: THEME_MENU, order: 0 },
   { kind: 'group', id: `${WINDOW_PICKER_GROUP}.clear`, parent: THEME_MENU, order: 1 },
-  { kind: 'item', id: 'shell.view.theme.clearWindow', label: 'Use the &Application Theme', parent: THEME_MENU, group: `${WINDOW_PICKER_GROUP}.clear`, command: THEME_COMMANDS.clearWindowOverride }
+  {
+    kind: 'item',
+    id: 'shell.view.theme.clearWindow',
+    label: 'Use the &Application Theme',
+    parent: THEME_MENU,
+    group: `${WINDOW_PICKER_GROUP}.clear`,
+    command: THEME_COMMANDS.clearWindowOverride
+  }
 ]
 
 /** A theme's name as a menu label: a plugin's `&` is a literal ampersand, not a mnemonic. */
@@ -31,6 +38,13 @@ const labelOf = (theme: ThemeDescriptor) => theme.label.replace(/&/g, '&&')
 /** The menu item for a registered theme: give it to this window. */
 export function themePickerItems(theme: ThemeDescriptor): MenuItemDefinition[] {
   return [
-    { kind: 'item', id: `shell.view.theme.window.use.${theme.id}`, label: labelOf(theme), parent: THEME_MENU, group: WINDOW_PICKER_GROUP, command: themeWindowUseCommand(theme.id) }
+    {
+      kind: 'item',
+      id: `shell.view.theme.window.use.${theme.id}`,
+      label: labelOf(theme),
+      parent: THEME_MENU,
+      group: WINDOW_PICKER_GROUP,
+      command: themeWindowUseCommand(theme.id)
+    }
   ]
 }

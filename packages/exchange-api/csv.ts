@@ -6,10 +6,19 @@
 
 /** The fields a column can be mapped to. `ignore` is the absence of a mapping, which the dialog needs a word for. */
 export const CSV_FIELDS = [
-  'date', 'amount', 'debit', 'credit', 'payee', 'memo', 'number', 'category', 'balance', 'externalId'
+  'date',
+  'amount',
+  'debit',
+  'credit',
+  'payee',
+  'memo',
+  'number',
+  'category',
+  'balance',
+  'externalId'
 ] as const
 
-export type CsvField = typeof CSV_FIELDS[number]
+export type CsvField = (typeof CSV_FIELDS)[number]
 
 /** A column, named when the file has a header and numbered when it does not. */
 export type CsvColumn = string | number
@@ -78,7 +87,15 @@ export function csvFingerprintOf(questionId: string): string | undefined {
  * read by a spreadsheet or another finance program, neither of which has an opinion the user needs to express.
  */
 export const CSV_WRITE_COLUMNS = [
-  'Date', 'Number', 'Payee', 'Category', 'Memo', 'Amount', 'Balance', 'Status', 'Account'
+  'Date',
+  'Number',
+  'Payee',
+  'Category',
+  'Memo',
+  'Amount',
+  'Balance',
+  'Status',
+  'Account'
 ] as const
 
 /** Why a value is not a usable profile, or undefined. Exported so the dialog and the reader agree on the rules. */
@@ -110,7 +127,7 @@ const NAMED = /^(\d{1,2})[-/. ]([A-Za-z]{3,})[-/. ](\d{2,4})$/
 const NAMED_FIRST = /^([A-Za-z]{3,})[-/. ](\d{1,2}),?[-/. ](\d{2,4})$/
 
 /** 00–49 is this century, 50–99 the last: the rule every finance program uses for a two-digit year. */
-export const expandYear = (value: number) => value >= 100 ? value : value < 50 ? 2000 + value : 1900 + value
+export const expandYear = (value: number) => (value >= 100 ? value : value < 50 ? 2000 + value : 1900 + value)
 
 /**
  * A date cell as `YYYY-MM-DD`, read the way the profile says. `ISO` and `YMD` both accept a year-first date;
@@ -136,9 +153,12 @@ export function parseCsvDate(raw: string | undefined, format: CsvDateFormat): st
   if (three === null) return undefined
   const [a, b, c] = [Number(three[1]), Number(three[2]), Number(three[3])]
   switch (normaliseFormat(format)) {
-    case 'YMD': return build(expandYear(a), b, c)
-    case 'DMY': return build(expandYear(c), b, a)
-    default: return build(expandYear(c), a, b)
+    case 'YMD':
+      return build(expandYear(a), b, c)
+    case 'DMY':
+      return build(expandYear(c), b, a)
+    default:
+      return build(expandYear(c), a, b)
   }
 }
 
@@ -168,7 +188,7 @@ function build(y: number, m: number, d: number): string | undefined {
   return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
 }
 
-export type AmountResult = { ok: true, minor: number } | { ok: false }
+export type AmountResult = { ok: true; minor: number } | { ok: false }
 
 /**
  * An amount cell as minor units, read as text rather than through `parseFloat` so that a grouped European
@@ -194,7 +214,10 @@ export function parseCsvAmount(raw: string | undefined, decimal: '.' | ',' = '.'
     if ((marker[1] ?? marker[2]).toUpperCase() === 'DR') negative = true
     text = (text.slice(0, marker.index) + text.slice(marker.index + marker[0].length)).trim()
   }
-  if (text.startsWith('(') && text.endsWith(')')) { negative = !negative; text = text.slice(1, -1).trim() }
+  if (text.startsWith('(') && text.endsWith(')')) {
+    negative = !negative
+    text = text.slice(1, -1).trim()
+  }
 
   // What may decorate a figure: spacing (including the no-break and thin spaces used for grouping), currency
   // symbols, and an upper-case currency code at either end. Anything else left over means this is not an
@@ -203,9 +226,14 @@ export function parseCsvAmount(raw: string | undefined, decimal: '.' | ',' = '.'
     .replace(/^[A-Z]{3}(?=[\s\d\p{Sc}(.,+-])|(?<=[\d\s)])[A-Z]{3}$/u, '')
     .replace(/[\s\u00A0\u202F\p{Sc}]/gu, '')
   if (/[^\d.,+-]/.test(text)) return { ok: false }
-  if (text.startsWith('-')) { negative = !negative; text = text.slice(1) }
-  else if (text.startsWith('+')) text = text.slice(1)
-  if (text.endsWith('-')) { negative = !negative; text = text.slice(0, -1) }
+  if (text.startsWith('-')) {
+    negative = !negative
+    text = text.slice(1)
+  } else if (text.startsWith('+')) text = text.slice(1)
+  if (text.endsWith('-')) {
+    negative = !negative
+    text = text.slice(0, -1)
+  }
   if (!/^[\d.,]*$/.test(text) || !/\d/.test(text)) return { ok: false }
 
   // The profile says which separator is the point, so there is nothing left to guess: the other one is

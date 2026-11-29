@@ -6,7 +6,16 @@
 // account really holds what was put aside. A book whose numbers do not add up is a poor place to test an
 // importer, because every mismatch looks like the importer's fault.
 import {
-  addDays, dayIn, dayOfMonth, datesBetween, endOfMonth, monthsBetween, onBusinessDay, random, weekday, yearOf,
+  addDays,
+  dayIn,
+  dayOfMonth,
+  datesBetween,
+  endOfMonth,
+  monthsBetween,
+  onBusinessDay,
+  random,
+  weekday,
+  yearOf,
   type Random
 } from './random'
 
@@ -17,8 +26,7 @@ export const PERIOD = { from: '2023-01-01', to: '2026-10-31' }
 export const RECONCILED_THROUGH = '2026-09-30'
 
 export type AccountKey =
-  | 'personal.chequing' | 'personal.savings' | 'personal.visa'
-  | 'business.chequing' | 'business.tax'
+  'personal.chequing' | 'personal.savings' | 'personal.visa' | 'business.chequing' | 'business.tax'
 
 export interface SeedAccount {
   key: AccountKey
@@ -39,34 +47,61 @@ export const ACCOUNTS: readonly SeedAccount[] = [
   {
     // Enough to carry the first month: the rent, the daycare and the card are all paid before the owner's
     // first draw arrives on the 28th, and a book that opens overdrawn is not one anybody would recognise
-    key: 'personal.chequing', subBook: 'Personal', name: 'Chequing', type: 'chequing',
-    openingBalance: 900_000, accountNumber: '00412-1234567', institution: 'Maple Trust Bank',
-    bankId: '021000021', minimumBalance: 50_000
+    key: 'personal.chequing',
+    subBook: 'Personal',
+    name: 'Chequing',
+    type: 'chequing',
+    openingBalance: 900_000,
+    accountNumber: '00412-1234567',
+    institution: 'Maple Trust Bank',
+    bankId: '021000021',
+    minimumBalance: 50_000
   },
   {
-    key: 'personal.savings', subBook: 'Personal', name: 'Savings', type: 'savings',
-    openingBalance: 1_200_000, accountNumber: '00412-7654321', institution: 'Maple Trust Bank',
+    key: 'personal.savings',
+    subBook: 'Personal',
+    name: 'Savings',
+    type: 'savings',
+    openingBalance: 1_200_000,
+    accountNumber: '00412-7654321',
+    institution: 'Maple Trust Bank',
     bankId: '021000021'
   },
   {
-    key: 'personal.visa', subBook: 'Personal', name: 'Visa', type: 'creditCard',
-    openingBalance: -84_217, accountNumber: '4510 2200 1188 9043', institution: 'Maple Trust Bank',
-    bankId: '021000021', creditLimit: 800_000
+    key: 'personal.visa',
+    subBook: 'Personal',
+    name: 'Visa',
+    type: 'creditCard',
+    openingBalance: -84_217,
+    accountNumber: '4510 2200 1188 9043',
+    institution: 'Maple Trust Bank',
+    bankId: '021000021',
+    creditLimit: 800_000
   },
   {
-    key: 'business.chequing', subBook: 'Business', name: 'Business Chequing', type: 'chequing',
-    openingBalance: 950_000, accountNumber: '00819-2003344', institution: 'Riverstone Credit Union',
+    key: 'business.chequing',
+    subBook: 'Business',
+    name: 'Business Chequing',
+    type: 'chequing',
+    openingBalance: 950_000,
+    accountNumber: '00819-2003344',
+    institution: 'Riverstone Credit Union',
     bankId: '026009593'
   },
   {
-    key: 'business.tax', subBook: 'Business', name: 'Tax Set-Aside', type: 'savings',
-    openingBalance: 0, accountNumber: '00819-2003351', institution: 'Riverstone Credit Union',
+    key: 'business.tax',
+    subBook: 'Business',
+    name: 'Tax Set-Aside',
+    type: 'savings',
+    openingBalance: 0,
+    accountNumber: '00819-2003351',
+    institution: 'Riverstone Credit Union',
     bankId: '026009593'
   }
 ]
 
 /** Categories the starter chart does not have. Created before anything is written. */
-export const EXTRA_CATEGORIES: { path: string, kind: 'income' | 'expense' }[] = [
+export const EXTRA_CATEGORIES: { path: string; kind: 'income' | 'expense' }[] = [
   { path: 'Business income : Consulting', kind: 'income' },
   { path: 'Business : Software', kind: 'expense' },
   { path: 'Business : Accounting', kind: 'expense' },
@@ -105,8 +140,12 @@ const RESTAURANTS = ['Café Martin', 'The Works', 'Pho Mignon', 'Stella Osteria'
 const FUEL = ['Petro-Canada', 'Shell', 'Esso'] as const
 const PHARMACIES = ['Shoppers Drug Mart', 'Rexall'] as const
 const CLIENTS = [
-  'Northwind Logistics', 'Birchbank Dental', 'Kestrel Analytics', 'Harbourview Legal',
-  'Quarry Lane Bakery', 'Ironwood Property Group'
+  'Northwind Logistics',
+  'Birchbank Dental',
+  'Kestrel Analytics',
+  'Harbourview Legal',
+  'Quarry Lane Bakery',
+  'Ironwood Property Group'
 ] as const
 
 /** Rent, which goes up each year. */
@@ -130,8 +169,18 @@ const TAX_RATE = 0.32
 
 /** Entries the household enters as a matter of routine, so they are in the book even in the open month. */
 const ROUTINE = new Set([
-  'rent', 'draw', 'toSavings', 'visaPayment', 'internet', 'phone', 'hydro', 'toTax', 'interest',
-  'daycare', 'carInsurance', 'homeInsurance'
+  'rent',
+  'draw',
+  'toSavings',
+  'visaPayment',
+  'internet',
+  'phone',
+  'hydro',
+  'toTax',
+  'interest',
+  'daycare',
+  'carInsurance',
+  'homeInsurance'
 ])
 
 interface Balances {
@@ -157,8 +206,11 @@ export function generate(seed = 20_260_101, openMonth = '2026-10'): Ledger {
   const rng = random(seed)
   const entries: Entry[] = []
   const balances: Balances = {
-    'personal.chequing': 0, 'personal.savings': 0, 'personal.visa': 0,
-    'business.chequing': 0, 'business.tax': 0
+    'personal.chequing': 0,
+    'personal.savings': 0,
+    'personal.visa': 0,
+    'business.chequing': 0,
+    'business.tax': 0
   }
   for (const account of ACCOUNTS) balances[account.key] = account.openingBalance
 
@@ -190,7 +242,6 @@ export function generate(seed = 20_260_101, openMonth = '2026-10'): Ledger {
     for (const entry of oneOffs.get(date) ?? []) add(entry.kind, entry.entry)
 
     const day = dayOfMonth(date)
-    const month = date.slice(0, 7)
     const year = yearOf(date)
     const monthIndex = Number(date.slice(5, 7)) - 1
     const lastDay = date === endOfMonth(date)
@@ -200,48 +251,76 @@ export function generate(seed = 20_260_101, openMonth = '2026-10'): Ledger {
       revenueThisMonth = 0
 
       add('rent', {
-        date, account: 'personal.chequing', amount: -RENT_BY_YEAR[year],
-        payee: 'Maple Ridge Properties', category: 'Housing : Rent', number: 'EFT'
+        date,
+        account: 'personal.chequing',
+        amount: -RENT_BY_YEAR[year],
+        payee: 'Maple Ridge Properties',
+        category: 'Housing : Rent',
+        number: 'EFT'
       })
     }
 
     if (day === 2) {
       add('daycare', {
-        date, account: 'personal.chequing', amount: -90_000,
-        payee: 'Brightpath Early Learning', category: 'Childcare', number: 'PAP'
+        date,
+        account: 'personal.chequing',
+        amount: -90_000,
+        payee: 'Brightpath Early Learning',
+        category: 'Childcare',
+        number: 'PAP'
       })
     }
 
     if (day === 4) {
       add('carInsurance', {
-        date, account: 'personal.chequing', amount: -18_500,
-        payee: 'Co-operators Insurance', category: 'Transportation : Car insurance', number: 'PAP'
+        date,
+        account: 'personal.chequing',
+        amount: -18_500,
+        payee: 'Co-operators Insurance',
+        category: 'Transportation : Car insurance',
+        number: 'PAP'
       })
       add('homeInsurance', {
-        date, account: 'personal.chequing', amount: -9_500,
-        payee: 'Co-operators Insurance', category: 'Housing : Home insurance', number: 'PAP'
+        date,
+        account: 'personal.chequing',
+        amount: -9_500,
+        payee: 'Co-operators Insurance',
+        category: 'Housing : Home insurance',
+        number: 'PAP'
       })
     }
 
     if (day === 5) {
       add('internet', {
-        date, account: 'personal.chequing', amount: -8_999,
-        payee: 'Rogers', category: 'Utilities : Internet', number: 'PAP'
+        date,
+        account: 'personal.chequing',
+        amount: -8_999,
+        payee: 'Rogers',
+        category: 'Utilities : Internet',
+        number: 'PAP'
       })
     }
 
     if (day === 8) {
       add('phone', {
-        date, account: 'personal.chequing', amount: -7_550,
-        payee: 'Telus', category: 'Utilities : Phone', number: 'PAP'
+        date,
+        account: 'personal.chequing',
+        amount: -7_550,
+        payee: 'Telus',
+        category: 'Utilities : Phone',
+        number: 'PAP'
       })
     }
 
     if (day === 15) {
       const base = rng.money(95, 135)
       add('hydro', {
-        date, account: 'personal.chequing', amount: -Math.round(base * HYDRO_SEASON[monthIndex]),
-        payee: 'Hydro Ottawa', category: 'Utilities : Electricity', number: 'PAP'
+        date,
+        account: 'personal.chequing',
+        amount: -Math.round(base * HYDRO_SEASON[monthIndex]),
+        payee: 'Hydro Ottawa',
+        category: 'Utilities : Electricity',
+        number: 'PAP'
       })
     }
 
@@ -263,8 +342,11 @@ export function generate(seed = 20_260_101, openMonth = '2026-10'): Ledger {
     // The card's own habits
     if (day === 3) {
       add('subscription', {
-        date, account: 'personal.visa', amount: -1_899,
-        payee: 'Netflix', category: 'Entertainment'
+        date,
+        account: 'personal.visa',
+        amount: -1_899,
+        payee: 'Netflix',
+        category: 'Entertainment'
       })
       visaThisMonth += 1_899
     }
@@ -272,8 +354,11 @@ export function generate(seed = 20_260_101, openMonth = '2026-10'): Ledger {
       if (day === fuelDay) {
         const amount = rng.money(62, 104)
         add('fuel', {
-          date, account: 'personal.visa', amount: -amount,
-          payee: rng.pick(FUEL), category: 'Transportation : Fuel'
+          date,
+          account: 'personal.visa',
+          amount: -amount,
+          payee: rng.pick(FUEL),
+          category: 'Transportation : Fuel'
         })
         visaThisMonth += amount
       }
@@ -283,8 +368,11 @@ export function generate(seed = 20_260_101, openMonth = '2026-10'): Ledger {
     if (day === 7) {
       const amount = rng.money(16, 38)
       add('bakery', {
-        date, account: 'personal.visa', amount: -amount,
-        payee: 'Boulangerie Côté', category: 'Food : Groceries'
+        date,
+        account: 'personal.visa',
+        amount: -amount,
+        payee: 'Boulangerie Côté',
+        category: 'Food : Groceries'
       })
       visaThisMonth += amount
     }
@@ -292,16 +380,22 @@ export function generate(seed = 20_260_101, openMonth = '2026-10'): Ledger {
     if (day === 18) {
       const amount = rng.money(38, 126)
       add('dining', {
-        date, account: 'personal.visa', amount: -amount,
-        payee: rng.pick(RESTAURANTS), category: 'Food : Dining out'
+        date,
+        account: 'personal.visa',
+        amount: -amount,
+        payee: rng.pick(RESTAURANTS),
+        category: 'Food : Dining out'
       })
       visaThisMonth += amount
     }
     if (day === 22 && rng.chance(0.7)) {
       const amount = rng.money(14, 78)
       add('pharmacy', {
-        date, account: 'personal.visa', amount: -amount,
-        payee: rng.pick(PHARMACIES), category: 'Health : Pharmacy'
+        date,
+        account: 'personal.visa',
+        amount: -amount,
+        payee: rng.pick(PHARMACIES),
+        category: 'Health : Pharmacy'
       })
       visaThisMonth += amount
     }
@@ -309,8 +403,12 @@ export function generate(seed = 20_260_101, openMonth = '2026-10'): Ledger {
     // The card is paid off on the 20th, clearing what the last statement showed
     if (day === 20 && visaStatementBalance > 0) {
       add('visaPayment', {
-        date, account: 'personal.chequing', amount: -visaStatementBalance,
-        transferTo: 'personal.visa', memo: 'Visa payment', number: 'TFR'
+        date,
+        account: 'personal.chequing',
+        amount: -visaStatementBalance,
+        transferTo: 'personal.visa',
+        memo: 'Visa payment',
+        number: 'TFR'
       })
       visaStatementBalance = 0
     }
@@ -320,8 +418,12 @@ export function generate(seed = 20_260_101, openMonth = '2026-10'): Ledger {
       const invoiced = day === 23 && rng.chance(0.35) ? 0 : rng.money(2_900, 5_400)
       if (invoiced > 0) {
         add('invoice', {
-          date: onBusinessDay(date), account: 'business.chequing', amount: invoiced,
-          payee: rng.pick(CLIENTS), category: 'Business income : Consulting', number: 'DEP'
+          date: onBusinessDay(date),
+          account: 'business.chequing',
+          amount: invoiced,
+          payee: rng.pick(CLIENTS),
+          category: 'Business income : Consulting',
+          number: 'DEP'
         })
         revenueThisMonth += invoiced
       }
@@ -329,19 +431,31 @@ export function generate(seed = 20_260_101, openMonth = '2026-10'): Ledger {
 
     if (day === 10) {
       add('software', {
-        date, account: 'business.chequing', amount: -8_900,
-        payee: 'Atlassian', category: 'Business : Software', number: 'PAP'
+        date,
+        account: 'business.chequing',
+        amount: -8_900,
+        payee: 'Atlassian',
+        category: 'Business : Software',
+        number: 'PAP'
       })
       add('businessPhone', {
-        date, account: 'business.chequing', amount: -6_200,
-        payee: 'Telus Business', category: 'Business : Phone', number: 'PAP'
+        date,
+        account: 'business.chequing',
+        amount: -6_200,
+        payee: 'Telus Business',
+        category: 'Business : Phone',
+        number: 'PAP'
       })
     }
 
     if (day === 17 && rng.chance(0.4)) {
       add('supplies', {
-        date, account: 'business.chequing', amount: -rng.money(45, 310),
-        payee: 'Staples', category: 'Business : Supplies', number: 'POS'
+        date,
+        account: 'business.chequing',
+        amount: -rng.money(45, 310),
+        payee: 'Staples',
+        category: 'Business : Supplies',
+        number: 'POS'
       })
     }
 
@@ -350,16 +464,24 @@ export function generate(seed = 20_260_101, openMonth = '2026-10'): Ledger {
       const aside = Math.round(revenueThisMonth * TAX_RATE)
       if (aside > 0) {
         add('toTax', {
-          date, account: 'business.chequing', amount: -aside,
-          transferTo: 'business.tax', memo: 'Tax set-aside', number: 'TFR'
+          date,
+          account: 'business.chequing',
+          amount: -aside,
+          transferTo: 'business.tax',
+          memo: 'Tax set-aside',
+          number: 'TFR'
         })
         taxOwing += aside
       }
       const drawable = balances['business.chequing'] - BUSINESS_FLOAT
       if (drawable > 0) {
         add('draw', {
-          date, account: 'business.chequing', amount: -drawable,
-          transferTo: 'personal.chequing', memo: 'Owner’s draw', number: 'TFR'
+          date,
+          account: 'business.chequing',
+          amount: -drawable,
+          transferTo: 'personal.chequing',
+          memo: 'Owner’s draw',
+          number: 'TFR'
         })
       }
     }
@@ -367,19 +489,31 @@ export function generate(seed = 20_260_101, openMonth = '2026-10'): Ledger {
     // Quarterly: the accountant, then the taxman — the money comes back out of the set-aside to pay him
     if (day === 15 && [0, 3, 6, 9].includes(monthIndex)) {
       add('accounting', {
-        date, account: 'business.chequing', amount: -45_000,
-        payee: 'Pelletier & Co. CPA', category: 'Business : Accounting', number: 'EFT'
+        date,
+        account: 'business.chequing',
+        amount: -45_000,
+        payee: 'Pelletier & Co. CPA',
+        category: 'Business : Accounting',
+        number: 'EFT'
       })
       if (taxOwing > 0) {
         // Keep a little back: a remittance is never exactly what was set aside
         const remit = Math.round(taxOwing * 0.92)
         add('fromTax', {
-          date, account: 'business.tax', amount: -remit,
-          transferTo: 'business.chequing', memo: 'For the quarterly remittance', number: 'TFR'
+          date,
+          account: 'business.tax',
+          amount: -remit,
+          transferTo: 'business.chequing',
+          memo: 'For the quarterly remittance',
+          number: 'TFR'
         })
         add('taxPayment', {
-          date, account: 'business.chequing', amount: -remit,
-          payee: 'Canada Revenue Agency', category: 'Taxes', number: 'EFT',
+          date,
+          account: 'business.chequing',
+          amount: -remit,
+          payee: 'Canada Revenue Agency',
+          category: 'Taxes',
+          number: 'EFT',
           memo: `Quarterly remittance`
         })
         taxOwing -= remit
@@ -390,8 +524,12 @@ export function generate(seed = 20_260_101, openMonth = '2026-10'): Ledger {
       const surplus = balances['personal.chequing'] - HOUSEHOLD_FLOAT
       if (surplus > 0) {
         add('toSavings', {
-          date, account: 'personal.chequing', amount: -surplus,
-          transferTo: 'personal.savings', memo: 'Month-end saving', number: 'TFR'
+          date,
+          account: 'personal.chequing',
+          amount: -surplus,
+          transferTo: 'personal.savings',
+          memo: 'Month-end saving',
+          number: 'TFR'
         })
       }
     }
@@ -399,19 +537,25 @@ export function generate(seed = 20_260_101, openMonth = '2026-10'): Ledger {
     // Interest, at the end of the month, on what is actually in the account
     if (lastDay) {
       const savings = Math.max(0, balances['personal.savings'])
-      const earned = Math.round(savings * 0.028 / 12)
+      const earned = Math.round((savings * 0.028) / 12)
       if (earned > 0) {
         add('interest', {
-          date, account: 'personal.savings', amount: earned,
-          payee: 'Maple Trust Bank', category: 'Interest'
+          date,
+          account: 'personal.savings',
+          amount: earned,
+          payee: 'Maple Trust Bank',
+          category: 'Interest'
         })
       }
       const setAside = Math.max(0, balances['business.tax'])
-      const taxInterest = Math.round(setAside * 0.031 / 12)
+      const taxInterest = Math.round((setAside * 0.031) / 12)
       if (taxInterest > 0) {
         add('interest', {
-          date, account: 'business.tax', amount: taxInterest,
-          payee: 'Riverstone Credit Union', category: 'Interest'
+          date,
+          account: 'business.tax',
+          amount: taxInterest,
+          payee: 'Riverstone Credit Union',
+          category: 'Interest'
         })
       }
       // What the card's next statement will ask for
@@ -429,62 +573,91 @@ export function generate(seed = 20_260_101, openMonth = '2026-10'): Ledger {
 }
 
 /** The things that happen once: a holiday, a car repair, a laptop, a cheque left in a drawer. */
-function oneOffsByDate(): Map<string, { kind: string, entry: Omit<Entry, 'inBook' | 'inStatement'> }[]> {
-  const once: { kind: string, entry: Omit<Entry, 'inBook' | 'inStatement'> }[] = [
+function oneOffsByDate(): Map<string, { kind: string; entry: Omit<Entry, 'inBook' | 'inStatement'> }[]> {
+  const once: { kind: string; entry: Omit<Entry, 'inBook' | 'inStatement'> }[] = [
     {
       kind: 'holiday',
       entry: {
-        date: '2024-07-08', account: 'personal.savings', amount: -320_000,
-        transferTo: 'personal.chequing', memo: 'Nova Scotia holiday', number: 'TFR'
+        date: '2024-07-08',
+        account: 'personal.savings',
+        amount: -320_000,
+        transferTo: 'personal.chequing',
+        memo: 'Nova Scotia holiday',
+        number: 'TFR'
       }
     },
     {
       kind: 'holiday',
       entry: {
-        date: '2024-07-12', account: 'personal.visa', amount: -186_400,
-        payee: 'Air Canada', category: 'Travel', memo: 'Flights'
+        date: '2024-07-12',
+        account: 'personal.visa',
+        amount: -186_400,
+        payee: 'Air Canada',
+        category: 'Travel',
+        memo: 'Flights'
       }
     },
     {
       kind: 'carRepair',
       entry: {
-        date: '2025-03-04', account: 'personal.savings', amount: -180_000,
-        transferTo: 'personal.chequing', memo: 'Car repair', number: 'TFR'
+        date: '2025-03-04',
+        account: 'personal.savings',
+        amount: -180_000,
+        transferTo: 'personal.chequing',
+        memo: 'Car repair',
+        number: 'TFR'
       }
     },
     {
       kind: 'carRepair',
       entry: {
-        date: '2025-03-06', account: 'personal.chequing', amount: -176_500,
-        payee: 'Bytown Auto Service', category: 'Transportation : Car maintenance', number: '0142'
+        date: '2025-03-06',
+        account: 'personal.chequing',
+        amount: -176_500,
+        payee: 'Bytown Auto Service',
+        category: 'Transportation : Car maintenance',
+        number: '0142'
       }
     },
     {
       kind: 'laptop',
       entry: {
-        date: '2025-09-19', account: 'business.chequing', amount: -248_900,
-        payee: 'Apple Canada', category: 'Business : Supplies', memo: 'Replacement laptop', number: 'POS'
+        date: '2025-09-19',
+        account: 'business.chequing',
+        amount: -248_900,
+        payee: 'Apple Canada',
+        category: 'Business : Supplies',
+        memo: 'Replacement laptop',
+        number: 'POS'
       }
     },
     {
       kind: 'dentist',
       entry: {
-        date: '2026-05-21', account: 'personal.chequing', amount: -94_000,
-        payee: 'Ottawa Dental Centre', category: 'Health : Dental', number: '0143'
+        date: '2026-05-21',
+        account: 'personal.chequing',
+        amount: -94_000,
+        payee: 'Ottawa Dental Centre',
+        category: 'Health : Dental',
+        number: '0143'
       }
     },
     {
       // A cheque that sat in a drawer for a fortnight before it was cashed: the register and the bank disagree
       kind: 'landscaping',
       entry: {
-        date: '2026-06-02', account: 'personal.chequing', amount: -37_500,
-        payee: 'Ridgeview Landscaping', category: 'Housing : Maintenance', number: '0144',
+        date: '2026-06-02',
+        account: 'personal.chequing',
+        amount: -37_500,
+        payee: 'Ridgeview Landscaping',
+        category: 'Housing : Maintenance',
+        number: '0144',
         postedDate: '2026-06-16'
       }
     }
   ]
 
-  const byDate = new Map<string, { kind: string, entry: Omit<Entry, 'inBook' | 'inStatement'> }[]>()
+  const byDate = new Map<string, { kind: string; entry: Omit<Entry, 'inBook' | 'inStatement'> }[]>()
   for (const item of once) {
     const list = byDate.get(item.entry.date) ?? []
     list.push(item)
@@ -503,8 +676,9 @@ function oneOffsByDate(): Map<string, { kind: string, entry: Omit<Entry, 'inBook
  * The drift never crosses the month end, or the row would vanish from the statement it belongs to.
  */
 function stagger(entries: Entry[], openMonth: string, rng: Random) {
-  const eligible = entries.filter(entry =>
-    entry.date.startsWith(openMonth) && entry.inBook && entry.inStatement && entry.transferTo === undefined)
+  const eligible = entries.filter(
+    entry => entry.date.startsWith(openMonth) && entry.inBook && entry.inStatement && entry.transferTo === undefined
+  )
 
   for (const [at, entry] of eligible.entries()) {
     if (at % 2 !== 0) continue
@@ -519,8 +693,11 @@ function stagger(entries: Entry[], openMonth: string, rng: Random) {
 export function monthlyBalances(ledger: Ledger): Map<string, Record<AccountKey, number>> {
   const byMonth = new Map<string, Record<AccountKey, number>>()
   const running: Record<AccountKey, number> = {
-    'personal.chequing': 0, 'personal.savings': 0, 'personal.visa': 0,
-    'business.chequing': 0, 'business.tax': 0
+    'personal.chequing': 0,
+    'personal.savings': 0,
+    'personal.visa': 0,
+    'business.chequing': 0,
+    'business.tax': 0
   }
   for (const account of ACCOUNTS) running[account.key] = account.openingBalance
 

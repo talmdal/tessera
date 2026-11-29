@@ -20,9 +20,11 @@ function activated() {
 
 describe('the test-layout sample: themes', () => {
   let runtime: ReturnType<typeof activated>['runtime']
-  beforeEach(() => { runtime = activated().runtime })
+  beforeEach(() => {
+    runtime = activated().runtime
+  })
 
-  it('contributes themes that pass the shell\'s validation', () => {
+  it("contributes themes that pass the shell's validation", () => {
     const { themes, diagnostics } = resolveThemes(runtime.extensions.getContributions(THEMES_EXTENSION_POINT))
 
     expect(diagnostics).toEqual([])
@@ -48,21 +50,28 @@ describe('the test-layout sample: themes', () => {
 })
 
 describe('the test-layout sample: icons', () => {
-  it('registers an icon that passes the shell\'s validation', () => {
+  it("registers an icon that passes the shell's validation", () => {
     const { runtime } = activated()
 
-    const { icons, diagnostics } = resolveIcons(runtime.extensions.getContributions(ICONS_EXTENSION_POINT),
-      (pluginId, relative) => `tessera-plugin://${pluginId}/${relative}`)
+    const { icons, diagnostics } = resolveIcons(
+      runtime.extensions.getContributions(ICONS_EXTENSION_POINT),
+      (pluginId, relative) => `tessera-plugin://${pluginId}/${relative}`
+    )
 
     expect(diagnostics).toEqual([])
-    expect(icons).toEqual([{ id: 'test-layout.ping', url: 'tessera-plugin://test-layout/icons/ping.svg', pluginId: 'test-layout' }])
+    expect(icons).toEqual([
+      { id: 'test-layout.ping', url: 'tessera-plugin://test-layout/icons/ping.svg', pluginId: 'test-layout' }
+    ])
   })
 })
 
 describe('the test-layout sample: bar items', () => {
   it('shows its ping count from the context key the plugin actually publishes', () => {
     const { runtime } = activated()
-    const status = runtime.extensions.getContributions('shell.bar.items').map(c => c.impl as { text?: string }).find(i => i.text?.startsWith('Sample pings'))!
+    const status = runtime.extensions
+      .getContributions('shell.bar.items')
+      .map(c => c.impl as { text?: string })
+      .find(i => i.text?.startsWith('Sample pings'))!
 
     const keys = [...status.text!.matchAll(/\{([^{}]+)\}/g)].map(m => m[1].trim())
 

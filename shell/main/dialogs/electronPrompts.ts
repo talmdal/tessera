@@ -1,6 +1,11 @@
 // shell/main/dialogs/electronPrompts.ts — `shell.prompts` over Electron's native message boxes and the dialog host.
 import type {
-  ConfirmOptions, DialogTarget, MessageOptions, PromptOptions, ShellPrompts, ShowDialogOptions
+  ConfirmOptions,
+  DialogTarget,
+  MessageOptions,
+  PromptOptions,
+  ShellPrompts,
+  ShowDialogOptions
 } from '@tessera/types'
 import { PROMPT_DIALOG, PromptInput } from '../../../shared/dialogs/types'
 
@@ -21,7 +26,10 @@ export interface DialogShower {
 
 /** The window a native box is modal to: the one asked for, else the focused one. None: an unparented box. */
 export function parentWindow(platform: Pick<PromptsPlatform, 'BrowserWindow'>, { windowId }: DialogTarget) {
-  return (windowId !== undefined ? platform.BrowserWindow.fromId(windowId) : platform.BrowserWindow.getFocusedWindow()) ?? undefined
+  return (
+    (windowId !== undefined ? platform.BrowserWindow.fromId(windowId) : platform.BrowserWindow.getFocusedWindow()) ??
+    undefined
+  )
 }
 
 async function messageBox(platform: PromptsPlatform, target: DialogTarget, options: Record<string, unknown>) {

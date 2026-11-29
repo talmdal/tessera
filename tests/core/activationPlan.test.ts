@@ -2,8 +2,9 @@ import { describe, it, expect } from 'vitest'
 import { planActivation } from '../../core/plugins/activationPlan'
 import type { PluginManifest } from '../../shared/plugins/manifest'
 
-const plugin = (id: string, services: PluginManifest['services'] = {}) =>
-  ({ manifest: { id, name: id, version: '1', privileged: { entry: 'i.js' }, services } })
+const plugin = (id: string, services: PluginManifest['services'] = {}) => ({
+  manifest: { id, name: id, version: '1', privileged: { entry: 'i.js' }, services }
+})
 
 const plan = (candidates: ReturnType<typeof plugin>[], shellServices: string[] = []) => {
   const result = planActivation(candidates, id => shellServices.includes(id))
@@ -39,11 +40,14 @@ describe('planActivation', () => {
   })
 
   it('skips the second provider of a service, and providers of shell services', () => {
-    const result = plan([
-      plugin('sqlite', { provides: ['vault.store'] }),
-      plugin('files', { provides: ['vault.store'] }),
-      plugin('rogue', { provides: ['shell.dialogs'] })
-    ], ['shell.dialogs'])
+    const result = plan(
+      [
+        plugin('sqlite', { provides: ['vault.store'] }),
+        plugin('files', { provides: ['vault.store'] }),
+        plugin('rogue', { provides: ['shell.dialogs'] })
+      ],
+      ['shell.dialogs']
+    )
 
     expect(result.order).toEqual(['sqlite'])
     expect(result.skipped).toEqual({

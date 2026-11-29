@@ -16,7 +16,8 @@ import { registerShellEvents } from '../../shell/main/events/shellEvents'
 import { registerViewsIpc } from '../../shell/main/views/viewsIpc'
 import { createLogger } from '../helpers/runtime'
 
-const iconUrlFor = (pluginId: string, relative: string) => pluginId === 'headless' ? undefined : `tessera-plugin://${pluginId}/${relative}`
+const iconUrlFor = (pluginId: string, relative: string) =>
+  pluginId === 'headless' ? undefined : `tessera-plugin://${pluginId}/${relative}`
 const remoteEntryFor = (pluginId: string) => `tessera-plugin://${pluginId}/remoteEntry.js`
 
 function setup() {
@@ -24,7 +25,9 @@ function setup() {
   const runtime = createPluginRuntime(undefined, log)
   const shell = createPluginContext(SHELL_CONTRIBUTOR_ID, runtime).context
   const events: string[] = []
-  const publish = (event: string) => { events.push(event) }
+  const publish = (event: string) => {
+    events.push(event)
+  }
 
   registerIconsIpc(shell, iconUrlFor, publish, log)
   registerViewsIpc(shell, remoteEntryFor, iconUrlFor, log)
@@ -91,15 +94,32 @@ describe('registerIconsIpc', () => {
 describe('views and bar items that name a registered icon', () => {
   it('are listed once the icon is registered, and not before', async () => {
     const { runtime, ask, register } = setup()
-    runtime.extensions.contribute('p', VIEWS_EXTENSION_POINT, 'p.v', { id: 'p.v', title: 'V', slot: 'shell.left', module: './V', icon: 'p.bank' })
-    runtime.extensions.contribute('p', BAR_ITEMS_EXTENSION_POINT, 'p.i', { kind: 'button', id: 'p.i', slot: 'shell.top', label: 'I', command: 'p.c', icon: 'p.bank' })
-    expect((await ask(VIEWS_LIST_CHANNEL) as any).data).toEqual([])
-    expect((await ask(BAR_ITEMS_LIST_CHANNEL) as any).data).toEqual([])
+    runtime.extensions.contribute('p', VIEWS_EXTENSION_POINT, 'p.v', {
+      id: 'p.v',
+      title: 'V',
+      slot: 'shell.left',
+      module: './V',
+      icon: 'p.bank'
+    })
+    runtime.extensions.contribute('p', BAR_ITEMS_EXTENSION_POINT, 'p.i', {
+      kind: 'button',
+      id: 'p.i',
+      slot: 'shell.top',
+      label: 'I',
+      command: 'p.c',
+      icon: 'p.bank'
+    })
+    expect(((await ask(VIEWS_LIST_CHANNEL)) as any).data).toEqual([])
+    expect(((await ask(BAR_ITEMS_LIST_CHANNEL)) as any).data).toEqual([])
 
     register('p.bank')
 
-    expect((await ask(VIEWS_LIST_CHANNEL) as any).data.map((v: { id: string, icon: string }) => [v.id, v.icon])).toEqual([['p.v', 'p.bank']])
-    expect(((await ask(BAR_ITEMS_LIST_CHANNEL) as any).data as BorderItemDescriptor[]).map(i => [i.id, i.icon])).toEqual([['p.i', 'p.bank']])
+    expect(
+      ((await ask(VIEWS_LIST_CHANNEL)) as any).data.map((v: { id: string; icon: string }) => [v.id, v.icon])
+    ).toEqual([['p.v', 'p.bank']])
+    expect(
+      (((await ask(BAR_ITEMS_LIST_CHANNEL)) as any).data as BorderItemDescriptor[]).map(i => [i.id, i.icon])
+    ).toEqual([['p.i', 'p.bank']])
   })
 
   it('are announced again when an icon arrives later, so the renderer re-lists them', () => {
@@ -115,9 +135,16 @@ describe('views and bar items that name a registered icon', () => {
     expect(names).toContain(VIEWS_CHANGED)
   })
 
-  it('refresh bar items too: a button\'s icon may be what makes it valid', () => {
+  it("refresh bar items too: a button's icon may be what makes it valid", () => {
     const { runtime, register, events } = setup()
-    runtime.extensions.contribute('p', BAR_ITEMS_EXTENSION_POINT, 'p.i', { kind: 'button', id: 'p.i', slot: 'shell.top', label: 'I', command: 'p.c', icon: 'p.bank' })
+    runtime.extensions.contribute('p', BAR_ITEMS_EXTENSION_POINT, 'p.i', {
+      kind: 'button',
+      id: 'p.i',
+      slot: 'shell.top',
+      label: 'I',
+      command: 'p.c',
+      icon: 'p.bank'
+    })
     events.length = 0
 
     register('p.bank')

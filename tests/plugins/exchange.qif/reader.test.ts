@@ -9,7 +9,12 @@ import { QIF_FORMAT, readQif, sniffQif } from '../../../plugins/exchange.qif/src
 import { categoryPath, dialectOf, truncatedAt } from '../../../plugins/exchange.qif/src/privileged/reader'
 import { decodeQif, splitQif } from '../../../plugins/exchange.qif/src/privileged/lines'
 import {
-  accountTypeOf, clearedOf, expandYear, inferDateOrder, parseQifAmount, parseQifDate
+  accountTypeOf,
+  clearedOf,
+  expandYear,
+  inferDateOrder,
+  parseQifAmount,
+  parseQifDate
 } from '../../../plugins/exchange.qif/src/privileged/values'
 
 const FIXTURES = path.resolve(__dirname, '../../fixtures/exchange')
@@ -103,7 +108,10 @@ describe('values', () => {
 
   it('splits lines into blocks and records, keeping a record that forgot its caret', () => {
     const warnings: { code: string }[] = []
-    const blocks = splitQif('!Type:Bank\r\nD1/1/26\r\nT1.00\r\n^\r\nD1/2/26\r\nT2.00\r\n!Type:Cat\r\nNFood\r\n^\r\n', warnings as never)
+    const blocks = splitQif(
+      '!Type:Bank\r\nD1/1/26\r\nT1.00\r\n^\r\nD1/2/26\r\nT2.00\r\n!Type:Cat\r\nNFood\r\n^\r\n',
+      warnings as never
+    )
     expect(blocks.map(b => b.control)).toEqual(['!Type:Bank', '!Type:Cat'])
     expect(blocks[0].records).toHaveLength(2)
     expect(warnings[0].code).toBe('record.malformed')
@@ -119,8 +127,13 @@ describe('a bare statement', () => {
     expect(statement.account).toMatchObject({ type: 'chequing', rawType: 'Bank' })
     expect(statement.transactions).toHaveLength(5)
     expect(statement.transactions[0]).toMatchObject({
-      date: '2026-10-03', amount: -14200, payee: 'Hydro Ottawa', memo: 'November', number: '1042',
-      category: 'Utilities : Electricity', cleared: 'cleared'
+      date: '2026-10-03',
+      amount: -14200,
+      payee: 'Hydro Ottawa',
+      memo: 'November',
+      number: '1042',
+      category: 'Utilities : Electricity',
+      cleared: 'cleared'
     })
     // A class after the slash has no home and is dropped from the path
     expect(statement.transactions[1].category).toBe('Food : Dining out')
@@ -137,7 +150,9 @@ describe('a bare statement', () => {
   })
 
   it('turns the opening-balance record into the closing balance, not a transaction', async () => {
-    const document = await read(`!Account\nNChequing\nTBank\n^\n!Type:Bank\nD9/30'26\nT4000.00\nPOpening Balance\nL[Chequing]\n^\nD10/3'26\nT-142.00\nPHydro\n^\n`)
+    const document = await read(
+      `!Account\nNChequing\nTBank\n^\n!Type:Bank\nD9/30'26\nT4000.00\nPOpening Balance\nL[Chequing]\n^\nD10/3'26\nT-142.00\nPHydro\n^\n`
+    )
     const [statement] = document.statements
     expect(statement.transactions).toHaveLength(1)
     expect(statement.balances?.ledger).toEqual({ amount: 400000 - 14200, asOf: '2026-10-03' })
@@ -172,13 +187,16 @@ describe('the date order', () => {
   it('asks, showing real dates from the file both ways, when nothing settles it', async () => {
     const request = vi.fn(async () => 'dmy' as const)
     const document = await read(`!Type:Bank\nD5/3'26\nT1.00\n^\nD6/4'26\nT1.00\n^\n`, { request })
-    expect(request).toHaveBeenCalledWith(expect.objectContaining({
-      kind: 'choice', id: 'exchange-qif.dateOrder',
-      options: [
-        expect.objectContaining({ value: 'mdy', detail: expect.stringContaining('May 3, 2026') }),
-        expect.objectContaining({ value: 'dmy', detail: expect.stringContaining('March 5, 2026') })
-      ]
-    }))
+    expect(request).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'choice',
+        id: 'exchange-qif.dateOrder',
+        options: [
+          expect.objectContaining({ value: 'mdy', detail: expect.stringContaining('May 3, 2026') }),
+          expect.objectContaining({ value: 'dmy', detail: expect.stringContaining('March 5, 2026') })
+        ]
+      })
+    )
     expect(document.statements[0].transactions[0].date).toBe('2026-03-05')
   })
 
@@ -267,21 +285,43 @@ YShares
   })
 
   it('leaves out an account the list named that has no transactions', async () => {
-    const document = await read(`!Account\nNEmpty\nTBank\n^\n!Account\nNUsed\nTBank\n^\n!Type:Bank\nD10/3'26\nT1.00\n^\n`)
+    const document = await read(
+      `!Account\nNEmpty\nTBank\n^\n!Account\nNUsed\nTBank\n^\n!Type:Bank\nD10/3'26\nT1.00\n^\n`
+    )
     expect(document.statements.map(s => s.account.name)).toEqual(['Used'])
   })
 })
 
 describe('the dialect', () => {
   it('reports truncated payees, and only then tells the matcher to compare by prefix', () => {
-    const cut = [{ account: {}, transactions: [{ date: '2026-10-03', amount: -1, payee: 'Canadian Tire S' }, { date: '2026-10-04', amount: -1, payee: 'Hydro' }] }]
+    const cut = [
+      {
+        account: {},
+        transactions: [
+          { date: '2026-10-03', amount: -1, payee: 'Canadian Tire S' },
+          { date: '2026-10-04', amount: -1, payee: 'Hydro' }
+        ]
+      }
+    ]
     expect(truncatedAt(cut)).toBe(15)
     expect(dialectOf(cut)).toMatch(/standard dialect/)
     const whole = [{ account: {}, transactions: [{ date: '2026-10-03', amount: -1, payee: 'Canadian Tire Store' }] }]
     expect(truncatedAt(whole)).toBeUndefined()
     expect(dialectOf(whole)).toBe('QIF (Microsoft dialect)')
     // Money's strict export: categories cut, payees whole
-    const moneyStrict = [{ account: {}, transactions: [{ date: '2026-10-03', amount: -1, payee: 'Canadian Tire Store', category: 'Utilities & Ser : Electricity Bil' }] }]
+    const moneyStrict = [
+      {
+        account: {},
+        transactions: [
+          {
+            date: '2026-10-03',
+            amount: -1,
+            payee: 'Canadian Tire Store',
+            category: 'Utilities & Ser : Electricity Bil'
+          }
+        ]
+      }
+    ]
     expect(truncatedAt(moneyStrict)).toBeUndefined()
     expect(dialectOf(moneyStrict)).toMatch(/categories cut/)
   })
@@ -303,7 +343,13 @@ describe('sniffing', () => {
 
 describe('the seeded fixtures', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'manifest.json'), 'utf8')) as {
-    statements: { file: string, format: string, account: { name: string, type: string }, rows: number, closingBalance: number }[]
+    statements: {
+      file: string
+      format: string
+      account: { name: string; type: string }
+      rows: number
+      closingBalance: number
+    }[]
   }
   const fixture = (file: string) => new Uint8Array(fs.readFileSync(path.join(FIXTURES, file)))
 
@@ -357,7 +403,9 @@ describe('the anonymised Money exports', () => {
     const loose = await readQif(file('money-chequing-loose.qif'), { formatId: QIF_FORMAT })
     const strict = await readQif(file('money-chequing-strict.qif'), { formatId: QIF_FORMAT })
     expect(strict.statements[0].transactions).toHaveLength(loose.statements[0].transactions.length)
-    expect(strict.statements[0].transactions.map(t => t.amount)).toEqual(loose.statements[0].transactions.map(t => t.amount))
+    expect(strict.statements[0].transactions.map(t => t.amount)).toEqual(
+      loose.statements[0].transactions.map(t => t.amount)
+    )
     // Payees are whole in both, so neither tells the matcher to compare by prefix. (The anonymiser's category
     // names never land on exactly fifteen characters, so the cut is not visible in this copy.)
     expect(strict.truncatedAt).toBeUndefined()

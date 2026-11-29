@@ -4,9 +4,7 @@
 // bank export needs a glance and a click rather than ten drop-downs. The fingerprint is what makes the second
 // import of the same shape silent — it identifies the file's layout, not its contents, so next month's
 // statement from the same bank matches last month's saved profile.
-import {
-  CSV_FIELDS, type CsvColumns, type CsvDateFormat, type CsvField, type CsvProfile
-} from '@tessera/exchange-api'
+import { CSV_FIELDS, type CsvColumns, type CsvDateFormat, type CsvField, type CsvProfile } from '@tessera/exchange-api'
 import { inferDelimiter, inferSkip, normaliseHeader, parseDelimited, type CsvEncoding } from './delimited'
 import { parseCsvAmount, parseCsvDate } from './values'
 
@@ -23,7 +21,10 @@ const HEADER_WORDS: [CsvField, RegExp][] = [
   ['amount', /^(amount|value|betrag|transactionamount|amountcad|amountusd|net)$/],
   ['balance', /^(balance|runningbalance|closingbalance|balanceafter|totalbalance)$/],
   ['number', /^(number|cheque|chequenumber|checknumber|reference|ref|refno|serial|chequeno)$/],
-  ['payee', /^(payee|description|merchant|name|narrative|details|particulars|transactiondescription|descriptionpayee)$/],
+  [
+    'payee',
+    /^(payee|description|merchant|name|narrative|details|particulars|transactiondescription|descriptionpayee)$/
+  ],
   ['memo', /^(memo|note|notes|comment|comments|description2|extradetails|additionalinfo)$/],
   ['category', /^(category|categories|type|classification|tag)$/]
 ]
@@ -34,8 +35,9 @@ export function columnsFromHeader(header: string[]): Partial<CsvColumns> {
   const normalised = header.map(normaliseHeader)
   for (const [field, pattern] of HEADER_WORDS) {
     if (columns[field] !== undefined) continue
-    const at = normalised.findIndex((name, index) =>
-      pattern.test(name) && !Object.values(columns).includes(header[index]))
+    const at = normalised.findIndex(
+      (name, index) => pattern.test(name) && !Object.values(columns).includes(header[index])
+    )
     if (at >= 0) columns[field] = header[at]
   }
   return columns
@@ -68,7 +70,7 @@ export function inferDateFormat(values: readonly string[]): CsvDateFormat | unde
 export function inferDebitsArePositive(amounts: readonly string[], decimal: '.' | ','): boolean | undefined {
   const values = amounts
     .map(raw => parseCsvAmount(raw, decimal))
-    .filter((r): r is { ok: true, minor: number } => r.ok)
+    .filter((r): r is { ok: true; minor: number } => r.ok)
     .map(r => r.minor)
   if (values.length < 3) return undefined
   return values.every(value => value >= 0) ? undefined : false
@@ -101,17 +103,16 @@ export function guessProfile(text: string, encoding: CsvEncoding, name = 'Import
   const header = looksLikeHeader(first, body[1]) ? first : []
   const rows = header.length > 0 ? body.slice(1) : body
 
-  const columns = header.length > 0
-    ? columnsFromHeader(header)
-    : columnsByPosition(rows)
+  const columns = header.length > 0 ? columnsFromHeader(header) : columnsByPosition(rows)
 
   const dateValues = rows.map(row => valueAt(row, header, columns.date)).filter((v): v is string => v !== undefined)
   const dateFormat = inferDateFormat(dateValues) ?? 'ISO'
   const decimal = inferDecimal(rows, header, columns)
 
-  const amountValues = columns.amount === undefined
-    ? []
-    : rows.map(row => valueAt(row, header, columns.amount)).filter((v): v is string => v !== undefined)
+  const amountValues =
+    columns.amount === undefined
+      ? []
+      : rows.map(row => valueAt(row, header, columns.amount)).filter((v): v is string => v !== undefined)
   const debitsArePositive = inferDebitsArePositive(amountValues, decimal)
 
   const profile: CsvProfile = {
@@ -121,7 +122,7 @@ export function guessProfile(text: string, encoding: CsvEncoding, name = 'Import
     skip,
     header: header.length > 0,
     encoding,
-    columns: { date: columns.date ?? (header[0] ?? 0), ...columns } as CsvColumns,
+    columns: { date: columns.date ?? header[0] ?? 0, ...columns } as CsvColumns,
     dateFormat,
     decimal,
     ...(debitsArePositive !== undefined && { debitsArePositive }),
@@ -151,7 +152,8 @@ function valueAt(row: string[], header: string[], column: string | number | unde
  */
 export function looksLikeHeader(first: string[] | undefined, second: string[] | undefined): boolean {
   if (first === undefined || first.length < 2) return false
-  const datelike = (cells: string[]) => cells.some(c => parseCsvDate(c, 'ISO') !== undefined || parseCsvDate(c, 'DMY') !== undefined)
+  const datelike = (cells: string[]) =>
+    cells.some(c => parseCsvDate(c, 'ISO') !== undefined || parseCsvDate(c, 'DMY') !== undefined)
   const numberlike = (cells: string[]) => cells.filter(c => parseCsvAmount(c).ok).length
   if (datelike(first)) return false
   if (numberlike(first) > 0) return false
@@ -175,11 +177,17 @@ export function columnsByPosition(rows: string[][]): Partial<CsvColumns> {
   for (let at = 0; at < width; at += 1) {
     const cells = sample.map(row => (row[at] ?? '').trim()).filter(c => c !== '')
     if (cells.length === 0) continue
-    if (columns.date === undefined && cells.every(c => parseCsvDate(c, 'ISO') !== undefined || parseCsvDate(c, 'DMY') !== undefined)) {
+    if (
+      columns.date === undefined &&
+      cells.every(c => parseCsvDate(c, 'ISO') !== undefined || parseCsvDate(c, 'DMY') !== undefined)
+    ) {
       columns.date = at
       continue
     }
-    if (cells.every(c => parseCsvAmount(c).ok)) { numeric.push(at); continue }
+    if (cells.every(c => parseCsvAmount(c).ok)) {
+      numeric.push(at)
+      continue
+    }
     if (columns.payee === undefined) columns.payee = at
     else if (columns.memo === undefined) columns.memo = at
   }
@@ -195,7 +203,9 @@ export function columnsByPosition(rows: string[][]): Partial<CsvColumns> {
  */
 function inferDecimal(rows: string[][], header: string[], columns: Partial<CsvColumns>): '.' | ',' {
   const money = [columns.amount, columns.debit, columns.credit, columns.balance]
-  const values = rows.flatMap(row => money.map(c => valueAt(row, header, c))).filter((v): v is string => v !== undefined)
+  const values = rows
+    .flatMap(row => money.map(c => valueAt(row, header, c)))
+    .filter((v): v is string => v !== undefined)
   const commaDecimal = values.filter(v => /,\d{2}$/.test(v) && !/\.\d/.test(v)).length
   const pointDecimal = values.filter(v => /\.\d{1,2}$/.test(v)).length
   return commaDecimal > pointDecimal ? ',' : '.'
@@ -219,9 +229,7 @@ export function trailingTotalOf(rows: string[][]): string | undefined {
  * the same bank has the same ones — and the delimiter and column count when there is not.
  */
 export function fingerprintOf(header: string[], delimiter: string, columns: number): string {
-  const body = header.length > 0
-    ? header.map(normaliseHeader).join('\u0001')
-    : `\u0002${delimiter}\u0001${columns}`
+  const body = header.length > 0 ? header.map(normaliseHeader).join('\u0001') : `\u0002${delimiter}\u0001${columns}`
   return hash(body)
 }
 

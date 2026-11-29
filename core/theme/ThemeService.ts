@@ -35,7 +35,7 @@ export interface ThemeOptions {
   log?: Logger
 }
 
-const describe = (err: unknown) => err instanceof Error ? err.message : String(err)
+const describe = (err: unknown) => (err instanceof Error ? err.message : String(err))
 
 /**
  * The theme manager: one application-wide selection, an optional override per
@@ -81,7 +81,9 @@ export class ThemeService {
     this.port.setSource(this.platformSource())
 
     this.subscriptions.push(
-      extensions.onDidChange(({ point }) => { if (point === THEMES_EXTENSION_POINT) this.update() }),
+      extensions.onDidChange(({ point }) => {
+        if (point === THEMES_EXTENSION_POINT) this.update()
+      }),
       { dispose: port.onSystemChange(() => this.update()) }
     )
   }
@@ -229,22 +231,33 @@ export class ThemeService {
   private platformSource() {
     const { theme, mode } = this.resolveGlobal()
     const descriptor = this.catalogue.find(t => t.id === theme)!
-    return this.global.mode === 'system' && followsSystem(descriptor) ? 'system' as const : mode
+    return this.global.mode === 'system' && followsSystem(descriptor) ? ('system' as const) : mode
   }
 
   private stateOf(windowId: number, entry: WindowEntry): ThemeState {
     const selection = entry.override ?? this.global
     const { theme, mode, fellBack } = resolveSelection(selection, this.catalogue, this.port.systemPrefersDark)
     this.noteMissing(selection.theme, fellBack)
-    return { windowId, global: { ...this.global }, ...(entry.override && { override: { ...entry.override } }), theme, mode }
+    return {
+      windowId,
+      global: { ...this.global },
+      ...(entry.override && { override: { ...entry.override } }),
+      theme,
+      mode
+    }
   }
 
   /** Warns once that a saved theme is not available (its plugin may be gone), and again if it goes missing anew. */
   private noteMissing(theme: string, fellBack: boolean) {
-    if (!fellBack) { this.missing.delete(theme); return }
+    if (!fellBack) {
+      this.missing.delete(theme)
+      return
+    }
     if (this.missing.has(theme)) return
     this.missing.add(theme)
-    this.log?.warn(`[theme] Theme "${theme}" is not available; showing the default. The choice is kept in case it returns.`)
+    this.log?.warn(
+      `[theme] Theme "${theme}" is not available; showing the default. The choice is kept in case it returns.`
+    )
   }
 
   private refreshThemes() {
@@ -262,7 +275,9 @@ export class ThemeService {
       if (this.warnedContrast.has(key)) continue
       this.warnedContrast.add(key)
       for (const { mode, pair, ratio, minimum } of contrastFindings(theme)) {
-        this.log?.warn(`[theme] Theme "${theme.id}" may be hard to read: ${pair} is ${ratio.toFixed(1)}:1 in ${mode} mode (WCAG AA asks for ${minimum}:1)`)
+        this.log?.warn(
+          `[theme] Theme "${theme.id}" may be hard to read: ${pair} is ${ratio.toFixed(1)}:1 in ${mode} mode (WCAG AA asks for ${minimum}:1)`
+        )
       }
     }
 

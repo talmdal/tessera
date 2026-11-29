@@ -6,31 +6,76 @@ import type { BookSession } from '@tessera/book-api'
 import type { AccountsService, Category, OverlayRow, Transaction } from '@tessera/accounts-api'
 import { accountNumberKey, categoryLabel, formatAmount, todayIso } from '@tessera/accounts-api'
 import {
-  CANDIDATE_LIMIT, CANDIDATE_WINDOW_DAYS, EXCHANGE_DIALOGS, EXCHANGE_OPTIONS_DEFAULTS, ExchangeError,
-  MAX_DATE_WINDOW, QIF_DATE_ORDER_QUESTION, csvFingerprintOf, isDateWindow, payeeRuleProblem, type LinkPatch,
-  type AcceptOptions, type AccountLink, type ExchangeChange, type ExchangeDocument, type ExchangeFormatDescriptor,
-  type ExchangeOptions, type ExchangeQuestion, type ExchangeService, type ExchangeStatement, type ExportRequest,
-  type ExportResult, type ExchangeConfirmation, type FileOptions, type FileResult, type HistoryEntry, type HistoryFilter, type ImportBatch, type MatchingCandidate,
-  type MatchingDialogInput, type NewPayeeRule, type PayeeRule, type PayeeRuleDirectory, type PendingRow, type PendingStatement,
-  type PendingSummary, type QuestionDialogInput, type RenameDialogInput, type RenamePreview, type RowEdit, type ReadOptions, type ReadResult, type UndoOptions, type UndoResult
+  CANDIDATE_LIMIT,
+  CANDIDATE_WINDOW_DAYS,
+  EXCHANGE_DIALOGS,
+  EXCHANGE_OPTIONS_DEFAULTS,
+  ExchangeError,
+  MAX_DATE_WINDOW,
+  QIF_DATE_ORDER_QUESTION,
+  csvFingerprintOf,
+  isDateWindow,
+  payeeRuleProblem,
+  type LinkPatch,
+  type AcceptOptions,
+  type AccountLink,
+  type ExchangeChange,
+  type ExchangeDocument,
+  type ExchangeFormatDescriptor,
+  type ExchangeOptions,
+  type ExchangeQuestion,
+  type ExchangeService,
+  type ExchangeStatement,
+  type ExportRequest,
+  type ExportResult,
+  type ExchangeConfirmation,
+  type FileOptions,
+  type FileResult,
+  type HistoryEntry,
+  type HistoryFilter,
+  type ImportBatch,
+  type MatchingCandidate,
+  type MatchingDialogInput,
+  type NewPayeeRule,
+  type PayeeRule,
+  type PayeeRuleDirectory,
+  type PendingRow,
+  type PendingStatement,
+  type PendingSummary,
+  type QuestionDialogInput,
+  type RenameDialogInput,
+  type RenamePreview,
+  type RowEdit,
+  type ReadOptions,
+  type ReadResult,
+  type UndoOptions,
+  type UndoResult
 } from '@tessera/exchange-api'
 import { acceptNew, backOut, describeObstacles, mergeInto, reverse, undoObstacles } from './applying'
 import { baseNameOf, hashOf, type ExchangeDisk } from './disk'
 import { FormatRegistry } from './formats'
 import type { ExportOptionsRegistry } from './exportOptions'
-import { rankCandidates, type ExistingRow, type MatchOptions } from './matcher'
+import { rankCandidates, type MatchOptions } from './matcher'
 import { payeeOf, resolveRename, type RuleOutcome } from './rules'
-import {
-  dedupeRows, effectiveRows, noteFor, toOverlayRow, type EffectiveRow
-} from './pending'
-import {
-  buildDraft, categoryIndex, checkCurrency, linkForSource, normalisePath, toExistingRow
-} from './planning'
+import { dedupeRows, effectiveRows, noteFor, toOverlayRow, type EffectiveRow } from './pending'
+import { buildDraft, categoryIndex, checkCurrency, linkForSource, normalisePath, toExistingRow } from './planning'
 import type { ArchiveParticipant } from '@tessera/book-api'
 import { exchangeArchiveParticipant } from './archiveParticipant'
 import {
-  Emitter, change, collectionsOf, invalid, notFound, toBatch, toLink, toPending, toRule, translate,
-  type Collections, type StoredBatch, type StoredPending, type StoredRule
+  Emitter,
+  change,
+  collectionsOf,
+  invalid,
+  notFound,
+  toBatch,
+  toLink,
+  toPending,
+  toRule,
+  translate,
+  type Collections,
+  type StoredBatch,
+  type StoredPending,
+  type StoredRule
 } from './store'
 
 export interface ExchangeServiceDeps {
@@ -61,23 +106,33 @@ export class ExchangeServiceImpl implements ExchangeService {
   constructor(private readonly deps: ExchangeServiceDeps) {
     this.changes = new Emitter(deps.log)
     this.onDidChange = this.changes.event
-    this.subscriptions.push(deps.session.onDidChange(() => {
-      this.changes.fire(change({}))
-    }))
+    this.subscriptions.push(
+      deps.session.onDidChange(() => {
+        this.changes.fire(change({}))
+      })
+    )
   }
 
   dispose() {
     for (const subscription of this.subscriptions.splice(0)) subscription.dispose()
   }
 
-  private get today() { return this.deps.today ?? (() => todayIso()) }
-  private get now() { return this.deps.now ?? (() => new Date().toISOString()) }
-  private get settings() { return this.deps.options?.() ?? EXCHANGE_OPTIONS_DEFAULTS }
+  private get today() {
+    return this.deps.today ?? (() => todayIso())
+  }
+  private get now() {
+    return this.deps.now ?? (() => new Date().toISOString())
+  }
+  private get settings() {
+    return this.deps.options?.() ?? EXCHANGE_OPTIONS_DEFAULTS
+  }
 
   private db(): Database {
     try {
       return this.deps.session.database('exchange')
-    } catch (err) { throw translate(err) }
+    } catch (err) {
+      throw translate(err)
+    }
   }
 
   /** What archiving asks of the exchange data: import batches whose undo window went with their transactions. */
@@ -88,14 +143,23 @@ export class ExchangeServiceImpl implements ExchangeService {
   }
 
   private async read_<T>(work: (c: Collections) => Promise<T>): Promise<T> {
-    try { return await work(this.c()) } catch (err) { throw translate(err) }
+    try {
+      return await work(this.c())
+    } catch (err) {
+      throw translate(err)
+    }
   }
 
-  private async write<T>(work: (c: Collections) => Promise<T>, announce: (result: T) => Partial<ExchangeChange>): Promise<T> {
+  private async write<T>(
+    work: (c: Collections) => Promise<T>,
+    announce: (result: T) => Partial<ExchangeChange>
+  ): Promise<T> {
     let result: T
     try {
       result = await this.db().transaction(tx => work(collectionsOf(tx)))
-    } catch (err) { throw translate(err) }
+    } catch (err) {
+      throw translate(err)
+    }
     this.changes.fire(change(announce(result)))
     return result
   }
@@ -121,7 +185,8 @@ export class ExchangeServiceImpl implements ExchangeService {
 
     // What the options settle is answered before any reader can ask; the caller's answers win over them
     const answers: Record<string, Json> = {
-      ...(this.settings.qif?.dateOrder !== undefined && this.settings.qif.dateOrder !== 'auto' && { [QIF_DATE_ORDER_QUESTION]: this.settings.qif.dateOrder }),
+      ...(this.settings.qif?.dateOrder !== undefined &&
+        this.settings.qif.dateOrder !== 'auto' && { [QIF_DATE_ORDER_QUESTION]: this.settings.qif.dateOrder }),
       ...options.answers
     }
     let document: ExchangeDocument
@@ -135,13 +200,19 @@ export class ExchangeServiceImpl implements ExchangeService {
       })
     } catch (err) {
       if (err instanceof ExchangeError || (err as { name?: string })?.name === 'ExchangeError') throw err
-      throw new ExchangeError('UNREADABLE', `This ${descriptor.label} file could not be read: ${(err as Error)?.message ?? 'it is malformed'}.`)
+      throw new ExchangeError(
+        'UNREADABLE',
+        `This ${descriptor.label} file could not be read: ${(err as Error)?.message ?? 'it is malformed'}.`
+      )
     }
 
     const rows = document.statements.reduce((n, s) => n + s.transactions.length, 0)
     const { maxRows } = this.settings.import
     if (rows > maxRows) {
-      throw new ExchangeError('TOO_LARGE', `This file holds ${rows.toLocaleString()} transactions, more than the limit of ${maxRows.toLocaleString()}.`)
+      throw new ExchangeError(
+        'TOO_LARGE',
+        `This file holds ${rows.toLocaleString()} transactions, more than the limit of ${maxRows.toLocaleString()}.`
+      )
     }
     if (rows === 0) throw new ExchangeError('EMPTY', 'This file holds no transactions.')
 
@@ -200,12 +271,13 @@ export class ExchangeServiceImpl implements ExchangeService {
     if (fingerprint !== undefined) {
       // Saved after the fact rather than before, so a cancelled or failed read leaves nothing behind.
       await this.write(
-        c => c.profiles.insert({
-          formatId,
-          fingerprint,
-          name: nameOfProfile(given, question),
-          answers: [{ questionId: question.id, value: given }]
-        }),
+        c =>
+          c.profiles.insert({
+            formatId,
+            fingerprint,
+            name: nameOfProfile(given, question),
+            answers: [{ questionId: question.id, value: given }]
+          }),
         () => ({ profiles: true })
       ).catch(err => {
         // The read itself has already succeeded, so this is not worth failing: the cost is being asked again.
@@ -218,7 +290,11 @@ export class ExchangeServiceImpl implements ExchangeService {
   /** The dialog for a question: the CSV mapping grid for a column mapping, the plain one for anything else. */
   private async askFor(question: ExchangeQuestion): Promise<Json> {
     const dialog = question.kind === 'csvProfile' ? EXCHANGE_DIALOGS.csvProfile : EXCHANGE_DIALOGS.question
-    const given = await this.deps.prompts.show<Json, QuestionDialogInput>(dialog, { question }, { title: question.title })
+    const given = await this.deps.prompts.show<Json, QuestionDialogInput>(
+      dialog,
+      { question },
+      { title: question.title }
+    )
     if (given === undefined) throw new ExchangeError('INVALID', `${question.title} was not answered.`, question.id)
     return given
   }
@@ -230,22 +306,34 @@ export class ExchangeServiceImpl implements ExchangeService {
     if (account === undefined) throw notFound('That account no longer exists.')
     checkCurrency(statement, account)
     const archivedRows = statement.transactions.filter(row => row.date < account.openingDate)
-    const whollyArchived = statement.period?.to !== undefined
-      ? statement.period.to < account.openingDate
-      : archivedRows.length === statement.transactions.length && archivedRows.length > 0
+    const whollyArchived =
+      statement.period?.to !== undefined
+        ? statement.period.to < account.openingDate
+        : archivedRows.length === statement.transactions.length && archivedRows.length > 0
     if (whollyArchived && options.archivedOverride !== true) {
-      const firstDate = statement.transactions.reduce((first, row) => row.date < first ? row.date : first, statement.transactions[0].date)
-      const lastDate = statement.transactions.reduce((last, row) => row.date > last ? row.date : last, statement.transactions[0].date)
+      const firstDate = statement.transactions.reduce(
+        (first, row) => (row.date < first ? row.date : first),
+        statement.transactions[0].date
+      )
+      const lastDate = statement.transactions.reduce(
+        (last, row) => (row.date > last ? row.date : last),
+        statement.transactions[0].date
+      )
       const from = statement.period?.from ?? firstDate
       const to = statement.period?.to ?? lastDate
-      throw new ExchangeError('ARCHIVED_PERIOD',
-        `“${options.source.fileName}” covers ${from}–${to}, before “${account.name}”’s opening date of ${account.openingDate}. Its transactions may already be included in the opening balance.`)
+      throw new ExchangeError(
+        'ARCHIVED_PERIOD',
+        `“${options.source.fileName}” covers ${from}–${to}, before “${account.name}”’s opening date of ${account.openingDate}. Its transactions may already be included in the opening balance.`
+      )
     }
 
     // Re-reading a file still waiting is caught whole, before any row-level checks
     const waiting = await this.pendingFor(accountId)
     if (waiting.some(p => p.fileHash === options.source.fileHash)) {
-      throw new ExchangeError('INVALID', `“${options.source.fileName}” is already waiting to be read in “${account.name}”.`)
+      throw new ExchangeError(
+        'INVALID',
+        `“${options.source.fileName}” is already waiting to be read in “${account.name}”.`
+      )
     }
     // And a file already read *through* — nothing of it waiting, but its batch in the history — unless the
     // caller has said to go ahead anyway. A bank re-issuing an identical file after a correction is a real
@@ -253,9 +341,11 @@ export class ExchangeServiceImpl implements ExchangeService {
     if (options.force !== true) {
       const earlier = await this.importedBefore(options.source.fileHash, accountId)
       if (earlier !== undefined) {
-        throw new ExchangeError('ALREADY_IMPORTED',
-          `“${options.source.fileName}” was imported into “${account.name}” on ${earlier.importedAt.slice(0, 10)}`
-          + `${earlier.counts.imported > 0 ? `, adding ${earlier.counts.imported} transaction${earlier.counts.imported === 1 ? '' : 's'}` : ''}.`)
+        throw new ExchangeError(
+          'ALREADY_IMPORTED',
+          `“${options.source.fileName}” was imported into “${account.name}” on ${earlier.importedAt.slice(0, 10)}` +
+            `${earlier.counts.imported > 0 ? `, adding ${earlier.counts.imported} transaction${earlier.counts.imported === 1 ? '' : 's'}` : ''}.`
+        )
       }
     }
 
@@ -276,31 +366,36 @@ export class ExchangeServiceImpl implements ExchangeService {
     if (kept.length === 0) return { filed: 0, duplicates }
 
     const rows: PendingRow[] = kept.map((transaction, at) => ({
-      key: `r${at}`, transaction,
+      key: `r${at}`,
+      transaction,
       ...(transaction.date < account.openingDate && { archivedPeriod: true })
     }))
-    const stored = await this.write(async c => {
-      const doc = await c.pending.insert({
-        accountId,
-        readAt: this.now(),
-        formatId: options.source.formatId,
-        ...(options.source.dialect !== undefined && { dialect: options.source.dialect }),
-        fileName: options.source.fileName,
-        fileHash: options.source.fileHash,
-        source: {
-          ...(statement.account.number !== undefined && { number: statement.account.number }),
-          ...(statement.account.bankId !== undefined && { bankId: statement.account.bankId }),
-          ...(statement.account.name !== undefined && { name: statement.account.name })
-        },
-        ...(statement.period !== undefined && { period: statement.period }),
-        ...(statement.balances?.ledger !== undefined && { ledger: statement.balances.ledger }),
-        ...(options.truncatedAt !== undefined && { truncatedAt: options.truncatedAt }),
-        ...(options.accountMap !== undefined && Object.keys(options.accountMap).length > 0 && { accountMap: options.accountMap }),
-        ...(createdBy(options) !== undefined && { created: createdBy(options)! }),
-        rows
-      })
-      return toPending(doc)
-    }, () => ({ pending: [accountId] }))
+    const stored = await this.write(
+      async c => {
+        const doc = await c.pending.insert({
+          accountId,
+          readAt: this.now(),
+          formatId: options.source.formatId,
+          ...(options.source.dialect !== undefined && { dialect: options.source.dialect }),
+          fileName: options.source.fileName,
+          fileHash: options.source.fileHash,
+          source: {
+            ...(statement.account.number !== undefined && { number: statement.account.number }),
+            ...(statement.account.bankId !== undefined && { bankId: statement.account.bankId }),
+            ...(statement.account.name !== undefined && { name: statement.account.name })
+          },
+          ...(statement.period !== undefined && { period: statement.period }),
+          ...(statement.balances?.ledger !== undefined && { ledger: statement.balances.ledger }),
+          ...(options.truncatedAt !== undefined && { truncatedAt: options.truncatedAt }),
+          ...(options.accountMap !== undefined &&
+            Object.keys(options.accountMap).length > 0 && { accountMap: options.accountMap }),
+          ...(createdBy(options) !== undefined && { created: createdBy(options)! }),
+          rows
+        })
+        return toPending(doc)
+      },
+      () => ({ pending: [accountId] })
+    )
 
     return { statement: stored, filed: rows.length, duplicates }
   }
@@ -322,11 +417,14 @@ export class ExchangeServiceImpl implements ExchangeService {
       ...(bankId !== undefined && { bankId })
     }
     try {
-      await this.write(async c => {
-        const existing = await c.links.findOne({ formatId, numberKey, ...(bankId !== undefined && { bankId }) })
-        if (existing === undefined) await c.links.insert(fields)
-        else await c.links.replace({ ...existing, ...fields })
-      }, () => ({ links: true }))
+      await this.write(
+        async c => {
+          const existing = await c.links.findOne({ formatId, numberKey, ...(bankId !== undefined && { bankId }) })
+          if (existing === undefined) await c.links.insert(fields)
+          else await c.links.replace({ ...existing, ...fields })
+        },
+        () => ({ links: true })
+      )
     } catch (err) {
       this.deps.log.warn(`[exchange] Could not remember the account for “${fields.label}”: ${String(err)}`)
     }
@@ -348,7 +446,9 @@ export class ExchangeServiceImpl implements ExchangeService {
         created.push(category.id)
         known.set(normalisePath(path), category.id)
       } catch (err) {
-        this.deps.log.warn(`[exchange] Could not create the category “${path}”: ${err instanceof Error ? err.message : String(err)}`)
+        this.deps.log.warn(
+          `[exchange] Could not create the category “${path}”: ${err instanceof Error ? err.message : String(err)}`
+        )
       }
     }
     return created
@@ -357,8 +457,7 @@ export class ExchangeServiceImpl implements ExchangeService {
   // ---- Statements to read
 
   async pendingFor(accountId: string): Promise<PendingStatement[]> {
-    return this.read_(async c =>
-      this.wellFormed(await c.pending.find({ accountId }, { sort: { readAt: 1 } })))
+    return this.read_(async c => this.wellFormed(await c.pending.find({ accountId }, { sort: { readAt: 1 } })))
   }
 
   private async allPending(): Promise<PendingStatement[]> {
@@ -378,7 +477,9 @@ export class ExchangeServiceImpl implements ExchangeService {
     }
     if (skipped > 0 && !this.warnedForeign) {
       this.warnedForeign = true
-      this.deps.log.warn(`[exchange] ${skipped} document${skipped === 1 ? '' : 's'} in exchange.pending ${skipped === 1 ? 'is' : 'are'} not in a shape this version understands and ${skipped === 1 ? 'was' : 'were'} ignored.`)
+      this.deps.log.warn(
+        `[exchange] ${skipped} document${skipped === 1 ? '' : 's'} in exchange.pending ${skipped === 1 ? 'is' : 'are'} not in a shape this version understands and ${skipped === 1 ? 'was' : 'were'} ignored.`
+      )
     }
     return kept
   }
@@ -386,7 +487,9 @@ export class ExchangeServiceImpl implements ExchangeService {
   /** Every account with rows waiting, plus every account a source is linked to — the Statements to Read lines. */
   async pendingSummary(): Promise<PendingSummary[]> {
     const [pending, links, accounts] = await Promise.all([
-      this.allPending(), this.links(), this.deps.accounts.list({ includeClosed: true })
+      this.allPending(),
+      this.links(),
+      this.deps.accounts.list({ includeClosed: true })
     ])
     const byAccount = new Map<string, PendingStatement[]>()
     for (const statement of pending) {
@@ -410,7 +513,10 @@ export class ExchangeServiceImpl implements ExchangeService {
         currency: account.currency,
         items: statements.reduce((n, s) => n + s.rows.length, 0),
         ...(statements.some(s => s.rows.some(row => row.transaction.date < account.openingDate)) && {
-          archivedItems: statements.reduce((n, s) => n + s.rows.filter(row => row.transaction.date < account.openingDate).length, 0)
+          archivedItems: statements.reduce(
+            (n, s) => n + s.rows.filter(row => row.transaction.date < account.openingDate).length,
+            0
+          )
         }),
         ...(newest !== undefined && { lastReadAt: newest.readAt }),
         ...(withLedger?.ledger !== undefined && { bankBalance: withLedger.ledger.amount }),
@@ -471,7 +577,8 @@ export class ExchangeServiceImpl implements ExchangeService {
     const existingById = new Map(existing.map(row => [row.id, row]))
     const categories = await this.deps.accounts.categories.list()
     const accountsByName = new Map(
-      (await this.deps.accounts.list({ includeClosed: true })).map(a => [a.name.trim().toLowerCase(), a.id]))
+      (await this.deps.accounts.list({ includeClosed: true })).map(a => [a.name.trim().toLowerCase(), a.id])
+    )
     // The payee rules are resolved here, before `effectiveRows` matches anything, so a renamed payee is what
     // the matcher compares — which is the point of having rules at all.
     const renameOf = await this.renamer(accountId)
@@ -494,16 +601,20 @@ export class ExchangeServiceImpl implements ExchangeService {
   private async renamer(accountId: string): Promise<(row: PendingRow) => RuleOutcome> {
     const rules = await this.payeeRules.list()
     const applyRules = this.settings.import.applyRules
-    return row => resolveRename(row.transaction, accountId, {
-      rules,
-      applyRules,
-      ...(row.userPayee !== undefined && { userPayee: row.userPayee }),
-      ...(row.userCategoryId !== undefined && { userCategoryId: row.userCategoryId })
-    })
+    return row =>
+      resolveRename(row.transaction, accountId, {
+        rules,
+        applyRules,
+        ...(row.userPayee !== undefined && { userPayee: row.userPayee }),
+        ...(row.userCategoryId !== undefined && { userCategoryId: row.userCategoryId })
+      })
   }
 
   /** The book's accounts by name, plus the file's own names as the user mapped them, for a statement's transfers. */
-  private accountsFor(statement: Pick<PendingStatement, 'accountMap'> | undefined, accountsByName: Map<string, string>): Map<string, string> {
+  private accountsFor(
+    statement: Pick<PendingStatement, 'accountMap'> | undefined,
+    accountsByName: Map<string, string>
+  ): Map<string, string> {
     if (statement?.accountMap === undefined) return accountsByName
     const merged = new Map(accountsByName)
     for (const [name, id] of Object.entries(statement.accountMap)) merged.set(name.trim().toLowerCase(), id)
@@ -516,14 +627,17 @@ export class ExchangeServiceImpl implements ExchangeService {
     if (statements.length === 0) return []
     const { account, existingById, categories, accountsByName, entries } = await this.matchingState(accountId)
     const byId = new Map(statements.map(s => [s.id, s]))
-    return entries.map(entry => {
-      const draft = buildDraft(entry.row.transaction, account, {
-        renamed: entry.rename,
-        categories: categoryIndex(categories), accountsByName: this.accountsFor(byId.get(entry.statementId), accountsByName)
+    return entries
+      .map(entry => {
+        const draft = buildDraft(entry.row.transaction, account, {
+          renamed: entry.rename,
+          categories: categoryIndex(categories),
+          accountsByName: this.accountsFor(byId.get(entry.statementId), accountsByName)
+        })
+        const label = draft.categoryId === undefined ? undefined : categoryLabel(categories, draft.categoryId)
+        return toOverlayRow(entry, draft.payee, label, existingById)
       })
-      const label = draft.categoryId === undefined ? undefined : categoryLabel(categories, draft.categoryId)
-      return toOverlayRow(entry, draft.payee, label, existingById)
-    }).sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key))
+      .sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key))
   }
 
   private entryFor(entries: EffectiveRow[], statementId: string, rowKey: string): EffectiveRow {
@@ -548,9 +662,14 @@ export class ExchangeServiceImpl implements ExchangeService {
   private serial<T>(accountId: string, work: () => Promise<T>): Promise<T> {
     const previous = this.rowQueues.get(accountId) ?? Promise.resolve()
     const run = previous.then(work, work)
-    const settled = run.then(() => undefined, () => undefined)
+    const settled = run.then(
+      () => undefined,
+      () => undefined
+    )
     this.rowQueues.set(accountId, settled)
-    void settled.then(() => { if (this.rowQueues.get(accountId) === settled) this.rowQueues.delete(accountId) })
+    void settled.then(() => {
+      if (this.rowQueues.get(accountId) === settled) this.rowQueues.delete(accountId)
+    })
     return run
   }
 
@@ -558,15 +677,22 @@ export class ExchangeServiceImpl implements ExchangeService {
     return this.serial(accountId, () => this.acceptNow(accountId, statementId, rowKey, options))
   }
 
-  private async acceptNow(accountId: string, statementId: string, rowKey: string, options: AcceptOptions): Promise<void> {
-    const { account, statements, categories, accountsByName, entries, existingById } = await this.matchingState(accountId)
+  private async acceptNow(
+    accountId: string,
+    statementId: string,
+    rowKey: string,
+    options: AcceptOptions
+  ): Promise<void> {
+    const { account, statements, categories, accountsByName, entries, existingById } =
+      await this.matchingState(accountId)
     const statement = statements.find(s => s.id === statementId)
     if (statement === undefined) throw notFound('That statement is no longer waiting to be read.')
     const entry = this.entryFor(entries, statementId, rowKey)
 
     const draft = buildDraft(entry.row.transaction, account, {
       renamed: entry.rename,
-      categories: categoryIndex(categories), accountsByName: this.accountsFor(statement, accountsByName)
+      categories: categoryIndex(categories),
+      accountsByName: this.accountsFor(statement, accountsByName)
     })
 
     if (entry.disposition !== 'duplicate') {
@@ -574,12 +700,19 @@ export class ExchangeServiceImpl implements ExchangeService {
       const details: string[] = []
       if (entry.row.transaction.date < account.openingDate && !(options.confirm ?? []).includes('archivedPeriod')) {
         reasons.push('archivedPeriod')
-        details.push(`Import ${formatAmount(entry.row.transaction.amount, account.currency)} dated ${entry.row.transaction.date} into “${account.name}”? It is before the account’s opening date of ${account.openingDate}; accepting it changes the balance, and Tessera can’t tell whether it is already in the archive.`)
+        details.push(
+          `Import ${formatAmount(entry.row.transaction.amount, account.currency)} dated ${entry.row.transaction.date} into “${account.name}”? It is before the account’s opening date of ${account.openingDate}; accepting it changes the balance, and Tessera can’t tell whether it is already in the archive.`
+        )
       }
-      if (entry.matchedId !== undefined && existingById.get(entry.matchedId)?.status === 'reconciled' &&
-        !(options.confirm ?? []).includes('reconciled')) {
+      if (
+        entry.matchedId !== undefined &&
+        existingById.get(entry.matchedId)?.status === 'reconciled' &&
+        !(options.confirm ?? []).includes('reconciled')
+      ) {
         reasons.push('reconciled')
-        details.push('This line matches a transaction that is already reconciled. Accepting it will change that transaction.')
+        details.push(
+          'This line matches a transaction that is already reconciled. Accepting it will change that transaction.'
+        )
       }
       if (reasons.length > 0) {
         throw new ExchangeError('CONFIRMATION_REQUIRED', details.join('\n\n'), undefined, reasons)
@@ -597,11 +730,15 @@ export class ExchangeServiceImpl implements ExchangeService {
           adoptBankDetail: this.settings.import.adoptBankDetail,
           payeeOf: id => existingById.get(id)?.payeeName
         })
-      } catch (err) { throw translate(err) }
+      } catch (err) {
+        throw translate(err)
+      }
     } else {
       try {
         createdId = await acceptNew(draft, accountId, this.deps.accounts)
-      } catch (err) { throw translate(err) }
+      } catch (err) {
+        throw translate(err)
+      }
     }
 
     let closed: boolean
@@ -612,11 +749,14 @@ export class ExchangeServiceImpl implements ExchangeService {
       // about — Undo Import cannot reach it, and the row is still waiting, so accepting again writes it twice.
       // Take it back out, then report the failure.
       const at = this.now()
-      await reverse({
-        id: 'unrecorded',
-        created: createdId === undefined ? [] : [{ accountId, rows: [{ id: createdId, at }] }],
-        merged: merged === undefined ? [] : [{ ...merged, at }]
-      }, { accounts: this.deps.accounts }).catch(undoErr => {
+      await reverse(
+        {
+          id: 'unrecorded',
+          created: createdId === undefined ? [] : [{ accountId, rows: [{ id: createdId, at }] }],
+          merged: merged === undefined ? [] : [{ ...merged, at }]
+        },
+        { accounts: this.deps.accounts }
+      ).catch(undoErr => {
         this.deps.log.error('[exchange] An accepted row could not be recorded, nor taken back out', undoErr)
       })
       throw err
@@ -633,8 +773,7 @@ export class ExchangeServiceImpl implements ExchangeService {
   private async importedBefore(fileHash: string, accountId: string): Promise<ImportBatch | undefined> {
     return this.read_(async c => {
       const found = await c.batches.find({ fileHash }, { sort: { importedAt: -1 } })
-      return found.map(toBatch).find(batch =>
-        batch.undoneAt === undefined && batch.accountIds.includes(accountId))
+      return found.map(toBatch).find(batch => batch.undoneAt === undefined && batch.accountIds.includes(accountId))
     })
   }
 
@@ -655,8 +794,11 @@ export class ExchangeServiceImpl implements ExchangeService {
    * Returns the batch to write and whether it must be inserted rather than replaced.
    */
   private async batchFor(
-    c: Collections, statement: Doc<StoredPending>, accountId: string, at: string
-  ): Promise<{ batch: StoredBatch & { id?: string, rev?: number }, isNew: boolean }> {
+    c: Collections,
+    statement: Doc<StoredPending>,
+    accountId: string,
+    at: string
+  ): Promise<{ batch: StoredBatch & { id?: string; rev?: number }; isNew: boolean }> {
     const found = statement.batchId === undefined ? undefined : await c.batches.get(statement.batchId)
     // An undone batch takes no more rows: they would be hidden in a batch the history no longer lists, and could
     // never be undone again.
@@ -682,7 +824,11 @@ export class ExchangeServiceImpl implements ExchangeService {
   }
 
   /** Writes a batch `batchFor` produced, inserting a new one or replacing the one it found. Resolves its id. */
-  private async saveBatch(c: Collections, batch: StoredBatch & { id?: string, rev?: number }, isNew: boolean): Promise<string> {
+  private async saveBatch(
+    c: Collections,
+    batch: StoredBatch & { id?: string; rev?: number },
+    isNew: boolean
+  ): Promise<string> {
     if (isNew) return (await c.batches.insert(batch)).id
     await c.batches.replace(batch as Doc<StoredBatch>)
     return batch.id!
@@ -694,33 +840,41 @@ export class ExchangeServiceImpl implements ExchangeService {
 
   private async dismissNow(accountId: string, statementId: string, rowKey?: string): Promise<number> {
     let dismissed = 0
-    await this.write(async c => {
-      const current = await c.pending.get(statementId)
-      if (current === undefined || current.accountId !== accountId) {
-        throw notFound('That statement is no longer waiting to be read.')
-      }
-      if (rowKey !== undefined && !current.rows.some(row => row.key === rowKey)) {
-        throw notFound('That statement line is no longer waiting to be read.')
-      }
+    await this.write(
+      async c => {
+        const current = await c.pending.get(statementId)
+        if (current === undefined || current.accountId !== accountId) {
+          throw notFound('That statement is no longer waiting to be read.')
+        }
+        if (rowKey !== undefined && !current.rows.some(row => row.key === rowKey)) {
+          throw notFound('That statement line is no longer waiting to be read.')
+        }
 
-      const kept = rowKey === undefined ? [] : current.rows.filter(row => row.key !== rowKey)
-      dismissed = current.rows.length - kept.length
-      if (dismissed === 0) return []
+        const kept = rowKey === undefined ? [] : current.rows.filter(row => row.key !== rowKey)
+        dismissed = current.rows.length - kept.length
+        if (dismissed === 0) return []
 
-      const at = this.now()
-      const { batch, isNew } = await this.batchFor(c, current, accountId, at)
-      const batchId = await this.saveBatch(c, {
-        ...batch, counts: { ...batch.counts, skipped: batch.counts.skipped + dismissed }
-      }, isNew)
+        const at = this.now()
+        const { batch, isNew } = await this.batchFor(c, current, accountId, at)
+        const batchId = await this.saveBatch(
+          c,
+          {
+            ...batch,
+            counts: { ...batch.counts, skipped: batch.counts.skipped + dismissed }
+          },
+          isNew
+        )
 
-      if (kept.length === 0) {
-        await c.pending.deleteOne({ id: statementId })
-        await c.batches.updateOne({ id: batchId }, { $set: { closedAt: at } })
-      } else {
-        await c.pending.replace({ ...current, rows: kept, batchId })
-      }
-      return [batchId]
-    }, batches => ({ pending: [accountId], batches }))
+        if (kept.length === 0) {
+          await c.pending.deleteOne({ id: statementId })
+          await c.batches.updateOne({ id: batchId }, { $set: { closedAt: at } })
+        } else {
+          await c.pending.replace({ ...current, rows: kept, batchId })
+        }
+        return [batchId]
+      },
+      batches => ({ pending: [accountId], batches })
+    )
 
     if (dismissed > 0) await this.trimHistory()
     return dismissed
@@ -738,59 +892,66 @@ export class ExchangeServiceImpl implements ExchangeService {
     merged: Awaited<ReturnType<typeof mergeInto>> | undefined
   ): Promise<boolean> {
     let closed = false
-    await this.write(async c => {
-      const current = await c.pending.get(statement.id)
-      // The row has to still be waiting: if it is not, something else accepted or skipped it since this accept
-      // read it, and what was just written would be recorded nowhere. `accept` rolls that write back.
-      if (current === undefined || !current.rows.some(row => row.key === entry.row.key)) {
-        throw notFound('That statement line was dealt with while it was being accepted.')
-      }
+    await this.write(
+      async c => {
+        const current = await c.pending.get(statement.id)
+        // The row has to still be waiting: if it is not, something else accepted or skipped it since this accept
+        // read it, and what was just written would be recorded nowhere. `accept` rolls that write back.
+        if (current === undefined || !current.rows.some(row => row.key === entry.row.key)) {
+          throw notFound('That statement line was dealt with while it was being accepted.')
+        }
 
-      // The batch, created with the first accepted row and grown with each one after. It stays open until the
-      // statement has no rows left, so undoing it takes back the whole statement however many sittings it took.
-      // A batch that has gone — trimmed, or the statement's pointer stale — is opened afresh rather than the
-      // acceptance being dropped, which would leave a written row no undo can reach.
-      const manual = entry.matchedBy === 'user' ? 1 : 0
-      const at = this.now()
-      const { batch, isNew } = await this.batchFor(c, current, accountId, at)
+        // The batch, created with the first accepted row and grown with each one after. It stays open until the
+        // statement has no rows left, so undoing it takes back the whole statement however many sittings it took.
+        // A batch that has gone — trimmed, or the statement's pointer stale — is opened afresh rather than the
+        // acceptance being dropped, which would leave a written row no undo can reach.
+        const manual = entry.matchedBy === 'user' ? 1 : 0
+        const at = this.now()
+        const { batch, isNew } = await this.batchFor(c, current, accountId, at)
 
-      const created = batch.created.map(group => ({ ...group, rows: [...group.rows] }))
-      if (createdId !== undefined) {
-        const group = created.find(g => g.accountId === accountId)
-        if (group === undefined) created.push({ accountId, rows: [{ id: createdId, at }] })
-        else group.rows.push({ id: createdId, at })
-      }
-      const batchId = await this.saveBatch(c, {
-        ...batch,
-        // `importedAt` is when the batch began and is never rewritten. Each row carries its own time, so
-        // "edited since the import" is asked of the row rather than of the batch.
-        lastAcceptedAt: at,
-        created,
-        merged: merged === undefined ? batch.merged : [...batch.merged, { ...merged, at }],
-        counts: {
-          ...batch.counts,
-          imported: batch.counts.imported + (createdId === undefined ? 0 : 1),
-          merged: batch.counts.merged + (merged === undefined ? 0 : 1),
-          duplicates: batch.counts.duplicates + (createdId === undefined && merged === undefined ? 1 : 0)
-        },
-        manualMatches: batch.manualMatches + manual
-      }, isNew)
+        const created = batch.created.map(group => ({ ...group, rows: [...group.rows] }))
+        if (createdId !== undefined) {
+          const group = created.find(g => g.accountId === accountId)
+          if (group === undefined) created.push({ accountId, rows: [{ id: createdId, at }] })
+          else group.rows.push({ id: createdId, at })
+        }
+        const batchId = await this.saveBatch(
+          c,
+          {
+            ...batch,
+            // `importedAt` is when the batch began and is never rewritten. Each row carries its own time, so
+            // "edited since the import" is asked of the row rather than of the batch.
+            lastAcceptedAt: at,
+            created,
+            merged: merged === undefined ? batch.merged : [...batch.merged, { ...merged, at }],
+            counts: {
+              ...batch.counts,
+              imported: batch.counts.imported + (createdId === undefined ? 0 : 1),
+              merged: batch.counts.merged + (merged === undefined ? 0 : 1),
+              duplicates: batch.counts.duplicates + (createdId === undefined && merged === undefined ? 1 : 0)
+            },
+            manualMatches: batch.manualMatches + manual
+          },
+          isNew
+        )
 
-      const rows = current.rows.filter(row => row.key !== entry.row.key)
-      if (rows.length === 0) {
-        // The statement is read through: nothing more can join this batch, so it is closed.
-        await c.pending.deleteOne({ id: statement.id })
-        await c.batches.updateOne({ id: batchId }, { $set: { closedAt: at } })
-        closed = true
-      } else {
-        await c.pending.replace({ ...current, rows, batchId })
-      }
-      return batchId
-    }, batchId => ({
-      pending: [accountId],
-      accounts: createdId !== undefined || merged !== undefined ? [accountId] : [],
-      batches: batchId === undefined ? [] : [batchId]
-    }))
+        const rows = current.rows.filter(row => row.key !== entry.row.key)
+        if (rows.length === 0) {
+          // The statement is read through: nothing more can join this batch, so it is closed.
+          await c.pending.deleteOne({ id: statement.id })
+          await c.batches.updateOne({ id: batchId }, { $set: { closedAt: at } })
+          closed = true
+        } else {
+          await c.pending.replace({ ...current, rows, batchId })
+        }
+        return batchId
+      },
+      batchId => ({
+        pending: [accountId],
+        accounts: createdId !== undefined || merged !== undefined ? [accountId] : [],
+        batches: batchId === undefined ? [] : [batchId]
+      })
+    )
     return closed
   }
 
@@ -802,17 +963,20 @@ export class ExchangeServiceImpl implements ExchangeService {
       const target = await this.deps.accounts.transactions(accountId).get(matchTo)
       if (target === undefined) throw notFound('That transaction is no longer in the register.')
     }
-    await this.write(async c => {
-      const current = await c.pending.get(statementId)
-      if (current === undefined || current.accountId !== accountId) {
-        throw notFound('That statement is no longer waiting to be read.')
-      }
-      const rows = current.rows.map(row => row.key === rowKey ? { ...row, userMatch: matchTo } : row)
-      if (!current.rows.some(row => row.key === rowKey)) {
-        throw notFound('That statement line is no longer waiting to be read.')
-      }
-      await c.pending.replace({ ...current, rows })
-    }, () => ({ pending: [accountId] }))
+    await this.write(
+      async c => {
+        const current = await c.pending.get(statementId)
+        if (current === undefined || current.accountId !== accountId) {
+          throw notFound('That statement is no longer waiting to be read.')
+        }
+        const rows = current.rows.map(row => (row.key === rowKey ? { ...row, userMatch: matchTo } : row))
+        if (!current.rows.some(row => row.key === rowKey)) {
+          throw notFound('That statement line is no longer waiting to be read.')
+        }
+        await c.pending.replace({ ...current, rows })
+      },
+      () => ({ pending: [accountId] })
+    )
   }
 
   /**
@@ -827,27 +991,32 @@ export class ExchangeServiceImpl implements ExchangeService {
     const payee = edit.payee === undefined || edit.payee === null ? edit.payee : edit.payee.trim()
     if (payee === '') throw invalid('payee', 'Give the payee a name, or clear the rename.')
 
-    await this.write(async c => {
-      const current = await c.pending.get(statementId)
-      if (current === undefined || current.accountId !== accountId) {
-        throw notFound('That statement is no longer waiting to be read.')
-      }
-      if (!current.rows.some(row => row.key === rowKey)) {
-        throw notFound('That statement line is no longer waiting to be read.')
-      }
-      const rows = current.rows.map(row => {
-        if (row.key !== rowKey) return row
-        const { userPayee, userCategoryId, ...rest } = row
-        return {
-          ...rest,
-          ...(payee === undefined ? (userPayee !== undefined && { userPayee }) : payee !== null && { userPayee: payee }),
-          ...(edit.categoryId === undefined
-            ? (userCategoryId !== undefined && { userCategoryId })
-            : edit.categoryId !== null && { userCategoryId: edit.categoryId })
+    await this.write(
+      async c => {
+        const current = await c.pending.get(statementId)
+        if (current === undefined || current.accountId !== accountId) {
+          throw notFound('That statement is no longer waiting to be read.')
         }
-      })
-      await c.pending.replace({ ...current, rows })
-    }, () => ({ pending: [accountId] }))
+        if (!current.rows.some(row => row.key === rowKey)) {
+          throw notFound('That statement line is no longer waiting to be read.')
+        }
+        const rows = current.rows.map(row => {
+          if (row.key !== rowKey) return row
+          const { userPayee, userCategoryId, ...rest } = row
+          return {
+            ...rest,
+            ...(payee === undefined
+              ? userPayee !== undefined && { userPayee }
+              : payee !== null && { userPayee: payee }),
+            ...(edit.categoryId === undefined
+              ? userCategoryId !== undefined && { userCategoryId }
+              : edit.categoryId !== null && { userCategoryId: edit.categoryId })
+          }
+        })
+        await c.pending.replace({ ...current, rows })
+      },
+      () => ({ pending: [accountId] })
+    )
   }
 
   /**
@@ -856,7 +1025,10 @@ export class ExchangeServiceImpl implements ExchangeService {
    * something the user reads before agreeing to, not something they discover afterwards.
    */
   async previewRename(
-    accountId: string, statementId: string, rowKey: string, payee: string | null
+    accountId: string,
+    statementId: string,
+    rowKey: string,
+    payee: string | null
   ): Promise<RenamePreview> {
     const { statements, existing, existingById, links, renameOf } = await this.matchingState(accountId)
     const statement = statements.find(s => s.id === statementId)
@@ -868,14 +1040,18 @@ export class ExchangeServiceImpl implements ExchangeService {
     const wanted = payee === null ? null : payee.trim()
     // The whole account is re-matched, not just this row: renaming a row can take a transaction another row
     // was going to claim, and the user should be shown the match they will actually get.
-    const proposed = statements.map(s => s.id !== statementId ? s : {
-      ...s,
-      rows: s.rows.map(row => {
-        if (row.key !== rowKey) return row
-        const { userPayee: _removed, ...rest } = row
-        return wanted === null ? rest : { ...rest, userPayee: wanted }
-      })
-    })
+    const proposed = statements.map(s =>
+      s.id !== statementId
+        ? s
+        : {
+            ...s,
+            rows: s.rows.map(row => {
+              if (row.key !== rowKey) return row
+              const { userPayee: _removed, ...rest } = row
+              return wanted === null ? rest : { ...rest, userPayee: wanted }
+            })
+          }
+    )
     const entries = effectiveRows(proposed, existing, s => this.matchOptions(s, links), renameOf)
 
     const entry = this.entryFor(entries, statementId, rowKey)
@@ -902,8 +1078,9 @@ export class ExchangeServiceImpl implements ExchangeService {
     const t = entry.row.transaction
     const matched = entry.matchedId === undefined ? undefined : existingById.get(entry.matchedId)
     // What anything has chosen so far: the user's own pick, else a rule's, else the path the file named.
-    const category = entry.rename.categoryId
-      ?? (t.category === undefined ? undefined : categoryIndex(categories).get(normalisePath(t.category)))
+    const category =
+      entry.rename.categoryId ??
+      (t.category === undefined ? undefined : categoryIndex(categories).get(normalisePath(t.category)))
 
     return {
       accountId,
@@ -966,10 +1143,12 @@ export class ExchangeServiceImpl implements ExchangeService {
     const entry = this.entryFor(entries, statementId, rowKey)
     const currentId = entry.matchedId
 
-    const claimed = new Set(entries
-      .filter(e => !(e.statementId === statementId && e.row.key === rowKey))
-      .map(e => e.matchedId)
-      .filter((id): id is string => id !== undefined))
+    const claimed = new Set(
+      entries
+        .filter(e => !(e.statementId === statementId && e.row.key === rowKey))
+        .map(e => e.matchedId)
+        .filter((id): id is string => id !== undefined)
+    )
 
     const eligible = existing.filter(candidate => {
       if (candidate.id === currentId) return true
@@ -984,11 +1163,13 @@ export class ExchangeServiceImpl implements ExchangeService {
       dateWindow: Math.max(CANDIDATE_WINDOW_DAYS, this.settings.import.dateWindow),
       ...(currentId !== undefined && { currentId })
     })
-    return ranked.slice(0, CANDIDATE_LIMIT)
+    return ranked
+      .slice(0, CANDIDATE_LIMIT)
       .map(candidate => {
-        const label = candidate.transaction.categoryId === undefined
-          ? undefined
-          : categoryLabel(categories, candidate.transaction.categoryId)
+        const label =
+          candidate.transaction.categoryId === undefined
+            ? undefined
+            : categoryLabel(categories, candidate.transaction.categoryId)
         return {
           id: candidate.transaction.id,
           date: candidate.transaction.date,
@@ -1016,7 +1197,9 @@ export class ExchangeServiceImpl implements ExchangeService {
       let recreated: Map<string, string>
       try {
         recreated = await backOut(stored.undoing, { accounts: this.deps.accounts })
-      } catch (err) { throw translate(err) }
+      } catch (err) {
+        throw translate(err)
+      }
       await this.settleBackOut(batchId, recreated)
       stored = (await this.read_(c => c.batches.get(batchId)))!
     }
@@ -1037,28 +1220,37 @@ export class ExchangeServiceImpl implements ExchangeService {
         accounts: this.deps.accounts,
         now: () => this.now(),
         // Saved after every step: what has been undone so far, and what puts it back
-        record: journal => this.write(async c => {
-          const current = await c.batches.get(batchId)
-          if (current !== undefined) await c.batches.replace({ ...current, undoing: journal })
-        }, () => ({})),
+        record: journal =>
+          this.write(
+            async c => {
+              const current = await c.batches.get(batchId)
+              if (current !== undefined) await c.batches.replace({ ...current, undoing: journal })
+            },
+            () => ({})
+          ),
         backedOut: recreated => this.settleBackOut(batchId, recreated)
       })
-    } catch (err) { throw translate(err) }
+    } catch (err) {
+      throw translate(err)
+    }
 
-    await this.write(async c => {
-      const done = await c.batches.get(batchId)
-      if (done !== undefined) {
-        const { undoing: _finished, ...rest } = done
-        await c.batches.replace({ ...rest, undoneAt: this.now() })
-      }
-      // A statement still being read points at this batch. Its next accepted row must open a new one: joining
-      // an undone batch hides it from the history and makes it impossible to undo.
-      const pointing = (await c.pending.find()).filter(p => p.batchId === batchId)
-      for (const statement of pointing) {
-        const { batchId: _cleared, ...rest } = statement
-        await c.pending.replace(rest as typeof statement)
-      }
-    }, () => ({ batches: [batchId], accounts: batch.accountIds }))
+    await this.write(
+      async c => {
+        const done = await c.batches.get(batchId)
+        if (done !== undefined) {
+          const { undoing: _finished, ...rest } = done
+          await c.batches.replace({ ...rest, undoneAt: this.now() })
+        }
+        // A statement still being read points at this batch. Its next accepted row must open a new one: joining
+        // an undone batch hides it from the history and makes it impossible to undo.
+        const pointing = (await c.pending.find()).filter(p => p.batchId === batchId)
+        for (const statement of pointing) {
+          const { batchId: _cleared, ...rest } = statement
+          await c.pending.replace(rest as typeof statement)
+        }
+      },
+      () => ({ batches: [batchId], accounts: batch.accountIds })
+    )
 
     return { ...result, kept: await this.keptByUndo(batch) }
   }
@@ -1073,23 +1265,26 @@ export class ExchangeServiceImpl implements ExchangeService {
     // back is not the user editing it, and without this a retry found each one "changed since the import" and
     // asked for a confirmation that meant nothing.
     const at = this.now()
-    await this.write(async c => {
-      const batch = await c.batches.get(batchId)
-      if (batch === undefined) return
-      const touched = new Set(batch.undoing?.restored.map(r => r.id) ?? [])
-      const { undoing: _backedOut, ...rest } = batch
-      await c.batches.replace({
-        ...rest,
-        created: batch.created.map(group => ({
-          ...group,
-          rows: group.rows.map(row => {
-            const replacement = recreated.get(row.id)
-            return replacement === undefined ? row : { id: replacement, at }
-          })
-        })),
-        merged: batch.merged.map(record => touched.has(record.id) ? { ...record, at } : record)
-      })
-    }, () => ({ batches: [batchId] }))
+    await this.write(
+      async c => {
+        const batch = await c.batches.get(batchId)
+        if (batch === undefined) return
+        const touched = new Set(batch.undoing?.restored.map(r => r.id) ?? [])
+        const { undoing: _backedOut, ...rest } = batch
+        await c.batches.replace({
+          ...rest,
+          created: batch.created.map(group => ({
+            ...group,
+            rows: group.rows.map(row => {
+              const replacement = recreated.get(row.id)
+              return replacement === undefined ? row : { id: replacement, at }
+            })
+          })),
+          merged: batch.merged.map(record => (touched.has(record.id) ? { ...record, at } : record))
+        })
+      },
+      () => ({ batches: [batchId] })
+    )
   }
 
   /**
@@ -1126,15 +1321,18 @@ export class ExchangeServiceImpl implements ExchangeService {
    */
   private async trimHistory(): Promise<void> {
     const keep = Math.max(1, this.settings.history.keep)
-    await this.write(async c => {
-      const all = await c.batches.find(undefined, { sort: { importedAt: -1 } })
-      // Only a closed batch can go. An open one still has a statement pointing at it, with rows waiting to join
-      // it — and rows already in it that only it can undo. Open batches still count towards `keep`, so the
-      // history stays near the size asked for, but they are never what is dropped.
-      const dropped = all.slice(keep).filter(batch => batch.closedAt !== undefined)
-      for (const batch of dropped) await c.batches.deleteOne({ id: batch.id })
-      return dropped.map(batch => batch.id)
-    }, ids => ({ batches: ids }))
+    await this.write(
+      async c => {
+        const all = await c.batches.find(undefined, { sort: { importedAt: -1 } })
+        // Only a closed batch can go. An open one still has a statement pointing at it, with rows waiting to join
+        // it — and rows already in it that only it can undo. Open batches still count towards `keep`, so the
+        // history stays near the size asked for, but they are never what is dropped.
+        const dropped = all.slice(keep).filter(batch => batch.closedAt !== undefined)
+        for (const batch of dropped) await c.batches.deleteOne({ id: batch.id })
+        return dropped.map(batch => batch.id)
+      },
+      ids => ({ batches: ids })
+    )
   }
 
   /**
@@ -1169,9 +1367,14 @@ export class ExchangeServiceImpl implements ExchangeService {
 
   async export(request: ExportRequest): Promise<ExportResult> {
     const descriptor = this.deps.formats.get(request.formatId)
-    if (descriptor === undefined) throw new ExchangeError('UNKNOWN_FORMAT', 'That file format is not installed.', 'formatId')
+    if (descriptor === undefined)
+      throw new ExchangeError('UNKNOWN_FORMAT', 'That file format is not installed.', 'formatId')
     if (!descriptor.capabilities.write) {
-      throw new ExchangeError('NOT_WRITABLE', `Tessera reads ${descriptor.label} files but does not write them.`, 'formatId')
+      throw new ExchangeError(
+        'NOT_WRITABLE',
+        `Tessera reads ${descriptor.label} files but does not write them.`,
+        'formatId'
+      )
     }
     const format = this.deps.formats.implementation(descriptor)
     if (format.write === undefined) {
@@ -1181,13 +1384,16 @@ export class ExchangeServiceImpl implements ExchangeService {
     const document = await this.exportDocument(request, descriptor.id)
     const accounts = document.statements.length
     if (accounts > 1 && !descriptor.capabilities.multiAccount) {
-      throw new ExchangeError('NOT_WRITABLE',
-        `${descriptor.label} holds one account, and this would export ${accounts}. Export them one at a time.`, 'formatId')
+      throw new ExchangeError(
+        'NOT_WRITABLE',
+        `${descriptor.label} holds one account, and this would export ${accounts}. Export them one at a time.`,
+        'formatId'
+      )
     }
     // Resolved against what the format declared it wants, so a writer can trust `context.options` without
     // re-checking, and a caller that passed none still gets that format's own defaults rather than nothing.
-    const options = this.deps.exportOptions?.resolve(descriptor.id, request.formatOptions)
-      ?? request.formatOptions ?? {}
+    const options =
+      this.deps.exportOptions?.resolve(descriptor.id, request.formatOptions) ?? request.formatOptions ?? {}
     const bytes = await format.write(document, { options, log: this.deps.log })
     await this.deps.disk.write(request.path, bytes)
     return {
@@ -1230,9 +1436,12 @@ export class ExchangeServiceImpl implements ExchangeService {
       generatedAt: this.now(),
       statements,
       ...(request.includeCategories !== false && {
-        categories: categories.map(category => ({
-          path: labelOf(categories, category.id), kind: category.kind
-        })).filter(entry => entry.path !== '')
+        categories: categories
+          .map(category => ({
+            path: labelOf(categories, category.id),
+            kind: category.kind
+          }))
+          .filter(entry => entry.path !== '')
       }),
       unsupported: [],
       warnings: []
@@ -1262,7 +1471,10 @@ export class ExchangeServiceImpl implements ExchangeService {
   }
 
   async removeLink(id: string): Promise<void> {
-    await this.write(c => c.links.deleteOne({ id }), () => ({ links: true }))
+    await this.write(
+      c => c.links.deleteOne({ id }),
+      () => ({ links: true })
+    )
   }
 
   /** The matching window every source without its own uses: the option. */
@@ -1274,39 +1486,50 @@ export class ExchangeServiceImpl implements ExchangeService {
     if (patch.dateWindow !== undefined && patch.dateWindow !== null && !isDateWindow(patch.dateWindow)) {
       throw invalid('dateWindow', `The matching window must be a whole number of days from 0 to ${MAX_DATE_WINDOW}.`)
     }
-    const updated = await this.write(async c => {
-      const existing = await c.links.get(id)
-      if (existing === undefined) throw notFound('That statement source is no longer linked.')
-      const { dateWindow: _old, ...rest } = existing
-      const next = {
-        ...rest,
-        ...(patch.dateWindow === undefined
-          ? (existing.dateWindow !== undefined && { dateWindow: existing.dateWindow })
-          : patch.dateWindow !== null && { dateWindow: patch.dateWindow })
-      }
-      return toLink(await c.links.replace(next))
-    // The source's statements still waiting re-match against the new window, so their registers redraw.
-    }, link => ({ links: true, pending: [link.accountId] }))
+    const updated = await this.write(
+      async c => {
+        const existing = await c.links.get(id)
+        if (existing === undefined) throw notFound('That statement source is no longer linked.')
+        const { dateWindow: _old, ...rest } = existing
+        const next = {
+          ...rest,
+          ...(patch.dateWindow === undefined
+            ? existing.dateWindow !== undefined && { dateWindow: existing.dateWindow }
+            : patch.dateWindow !== null && { dateWindow: patch.dateWindow })
+        }
+        return toLink(await c.links.replace(next))
+        // The source's statements still waiting re-match against the new window, so their registers redraw.
+      },
+      link => ({ links: true, pending: [link.accountId] })
+    )
     return updated
   }
 
   readonly payeeRules: PayeeRuleDirectory = {
-    list: () => this.read_(async c =>
-      (await c.rules.find(undefined, { sort: { order: 1 } })).map(toRule)),
+    list: () => this.read_(async c => (await c.rules.find(undefined, { sort: { order: 1 } })).map(toRule)),
 
-    replace: rules => this.write(async c => {
-      for (const existing of await c.rules.find()) await c.rules.deleteOne({ id: existing.id })
-      const written: PayeeRule[] = []
-      for (const [at, rule] of rules.entries()) written.push(toRule(await c.rules.insert(checkRule(rule, at))))
-      return written
-    }, () => ({ rules: true })),
+    replace: rules =>
+      this.write(
+        async c => {
+          for (const existing of await c.rules.find()) await c.rules.deleteOne({ id: existing.id })
+          const written: PayeeRule[] = []
+          for (const [at, rule] of rules.entries()) written.push(toRule(await c.rules.insert(checkRule(rule, at))))
+          return written
+        },
+        () => ({ rules: true })
+      ),
 
-    add: rules => this.write(async c => {
-      const highest = (await c.rules.find(undefined, { sort: { order: -1 }, limit: 1 }))[0]?.order ?? -1
-      const written: PayeeRule[] = []
-      for (const [at, rule] of rules.entries()) written.push(toRule(await c.rules.insert(checkRule(rule, highest + 1 + at))))
-      return written
-    }, () => ({ rules: true }))
+    add: rules =>
+      this.write(
+        async c => {
+          const highest = (await c.rules.find(undefined, { sort: { order: -1 }, limit: 1 }))[0]?.order ?? -1
+          const written: PayeeRule[] = []
+          for (const [at, rule] of rules.entries())
+            written.push(toRule(await c.rules.insert(checkRule(rule, highest + 1 + at))))
+          return written
+        },
+        () => ({ rules: true })
+      )
   }
 }
 
@@ -1331,9 +1554,10 @@ function checkRule(rule: NewPayeeRule | PayeeRule, order: number): StoredRule {
  * and the question's own title when it does not.
  */
 function nameOfProfile(answer: Json, question: ExchangeQuestion): string {
-  const name = typeof answer === 'object' && answer !== null && !Array.isArray(answer)
-    ? (answer as Record<string, Json>).name
-    : undefined
+  const name =
+    typeof answer === 'object' && answer !== null && !Array.isArray(answer)
+      ? (answer as Record<string, Json>).name
+      : undefined
   return typeof name === 'string' && name.trim() !== '' ? name.trim() : question.title
 }
 
@@ -1363,13 +1587,17 @@ function labelOf(categories: readonly Category[], id: string): string {
 }
 
 function exportRow(
-  transaction: Transaction, payeeName: string | undefined,
+  transaction: Transaction,
+  payeeName: string | undefined,
   categories: readonly Category[],
   accountNames: Map<string, string>
 ) {
-  const cleared = transaction.status === 'reconciled'
-    ? 'reconciled' as const
-    : transaction.status === 'uncleared' ? undefined : 'cleared' as const
+  const cleared =
+    transaction.status === 'reconciled'
+      ? ('reconciled' as const)
+      : transaction.status === 'uncleared'
+        ? undefined
+        : ('cleared' as const)
   return {
     date: transaction.date,
     amount: transaction.amount,

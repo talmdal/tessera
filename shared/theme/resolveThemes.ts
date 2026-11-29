@@ -29,7 +29,8 @@ function tokenProblem(tokens: unknown): string | undefined {
     } else if (name in GROUP_TOKENS) {
       if (typeof value !== 'object' || value === null || Array.isArray(value)) return `has an invalid "${name}"`
       for (const [inner, color] of Object.entries(value)) {
-        if (!(GROUP_TOKENS[name as keyof typeof GROUP_TOKENS] as readonly string[]).includes(inner)) return `has an unknown token "${name}.${inner}"`
+        if (!(GROUP_TOKENS[name as keyof typeof GROUP_TOKENS] as readonly string[]).includes(inner))
+          return `has an unknown token "${name}.${inner}"`
         if (!isThemeColor(color)) return `has an invalid colour for "${name}.${inner}"`
       }
     } else {
@@ -46,7 +47,8 @@ function validate(raw: unknown, contributor: string): string | undefined {
   if (typeof t.id !== 'string' || t.id.length === 0) return 'Theme contribution is missing an id'
   const id = t.id
 
-  if (!id.startsWith(`${contributor}.`) || id.length === contributor.length + 1) return `Theme "${id}" must have an id prefixed by "${contributor}."`
+  if (!id.startsWith(`${contributor}.`) || id.length === contributor.length + 1)
+    return `Theme "${id}" must have an id prefixed by "${contributor}."`
   if (id === DEFAULT_THEME_ID) return `Theme "${id}" is reserved for the shell`
   if (typeof t.label !== 'string' || t.label.length === 0) return `Theme "${id}" is missing a label`
   if (t.light === undefined && t.dark === undefined) return `Theme "${id}" needs a light or a dark variant`
@@ -68,7 +70,10 @@ function validate(raw: unknown, contributor: string): string | undefined {
  * Invalid ones are skipped and described in `diagnostics`; the first of two
  * with the same id wins.
  */
-export function resolveThemes(contributions: readonly ContributedTheme[]): { themes: ThemeDescriptor[], diagnostics: string[] } {
+export function resolveThemes(contributions: readonly ContributedTheme[]): {
+  themes: ThemeDescriptor[]
+  diagnostics: string[]
+} {
   const diagnostics: string[] = []
   const themes: ThemeDescriptor[] = [DEFAULT_THEME]
   const seen = new Set<string>([DEFAULT_THEME_ID])

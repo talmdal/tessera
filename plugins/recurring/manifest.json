@@ -16,14 +16,7 @@
     }
   },
   "services": {
-    "requires": [
-      "book.session",
-      "accounts.service",
-      "shell.prompts"
-    ],
-    "provides": [
-      "recurring.service",
-      "recurring.migrator"
-    ]
+    "requires": ["book.session", "accounts.service", "shell.prompts"],
+    "provides": ["recurring.service", "recurring.migrator"]
   }
 }

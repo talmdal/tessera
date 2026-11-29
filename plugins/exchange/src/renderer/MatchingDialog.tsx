@@ -10,8 +10,23 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { DialogProps } from '@tessera/types'
 import type { MatchingCandidate, MatchingDialogInput, MatchingDialogResult } from '@tessera/exchange-api'
 import {
-  Box, Button, Checkbox, DialogActions, DialogContent, FormControlLabel, Radio, RadioGroup, Stack, Table,
-  TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography
+  Box,
+  Button,
+  Checkbox,
+  DialogActions,
+  DialogContent,
+  FormControlLabel,
+  Radio,
+  RadioGroup,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Tooltip,
+  Typography
 } from '@tessera/ui'
 import { Amount, STATUS_WORDS, showDate } from './display'
 
@@ -23,8 +38,10 @@ export default function MatchingDialog({ input, close }: DialogProps<MatchingDia
   const [ticked, setTicked] = useState<string | undefined>(input.currentId)
   const list = useRef<HTMLDivElement>(null)
 
-  const lines = useMemo(() =>
-    [...candidates].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)), [candidates])
+  const lines = useMemo(
+    () => [...candidates].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)),
+    [candidates]
+  )
 
   // Open at the current match, else at the candidate nearest the bank entry's date
   useEffect(() => {
@@ -32,7 +49,7 @@ export default function MatchingDialog({ input, close }: DialogProps<MatchingDia
     if (target === undefined) return
     const element = list.current?.querySelector(`[data-line="${target}"]`) as HTMLElement | null
     element?.scrollIntoView?.({ block: 'center' })
-  }, [])   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [])
 
   /** Exactly one item: ticking one unticks any other; ticking also selects the match choice. */
   const toggle = (id: string) => {
@@ -40,22 +57,28 @@ export default function MatchingDialog({ input, close }: DialogProps<MatchingDia
     setChoice('match')
   }
 
-  const done = () => close(choice === 'unmatched' || ticked === undefined
-    ? { matchTo: null }
-    : { matchTo: ticked })
+  const done = () => close(choice === 'unmatched' || ticked === undefined ? { matchTo: null } : { matchTo: ticked })
 
   return (
     <>
       <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, minHeight: 420 }}>
         <Box data-matching="bank-entry" sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 1 }}>
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'baseline' }}>
-            <Typography variant="body2" color="text.secondary" sx={{ minWidth: 80 }}>Bank Entry:</Typography>
-            <Typography variant="body2" sx={{ minWidth: 96 }}>{showDate(entry.date)}</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ minWidth: 48 }}>{entry.number ?? ''}</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ minWidth: 80 }}>
+              Bank Entry:
+            </Typography>
+            <Typography variant="body2" sx={{ minWidth: 96 }}>
+              {showDate(entry.date)}
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ minWidth: 48 }}>
+              {entry.number ?? ''}
+            </Typography>
             <Typography variant="body2" sx={{ flex: 1 }} noWrap title={entry.memo}>
               {entry.payee ?? entry.memo ?? 'Transaction'}
             </Typography>
-            <Typography variant="body2"><Amount minor={entry.amount} currency={currency} /></Typography>
+            <Typography variant="body2">
+              <Amount minor={entry.amount} currency={currency} />
+            </Typography>
           </Stack>
         </Box>
 
@@ -87,67 +110,102 @@ export default function MatchingDialog({ input, close }: DialogProps<MatchingDia
           />
         </RadioGroup>
 
-        {lines.length === 0
-          ? (
-            <Typography variant="body2" color="text.secondary">
-              Nothing in the register could be this transaction.
-            </Typography>
-          )
-          : (
-            <TableContainer ref={list}
-              sx={{ flex: 1, minHeight: 200, maxHeight: 360, border: 1, borderColor: 'divider', borderRadius: 1, opacity: choice === 'match' ? 1 : 0.6 }}>
-              <Table size="small" stickyHeader sx={{ '& td, & th': { px: 1, py: 0.25 } }}>
-                <TableHead>
-                  <TableRow>
-                    <TableCell padding="checkbox" />
-                    <TableCell>Num</TableCell>
-                    <TableCell>Date</TableCell>
-                    <TableCell>Payee</TableCell>
-                    <TableCell>Category</TableCell>
-                    <TableCell align="right">Amount</TableCell>
-                    <TableCell>Status</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {lines.map(line => {
-                    const checked = ticked === line.id
-                    const current = line.id === input.currentId
-                    const label = `${showDate(line.date)} ${line.payee ?? ''} ${line.amount}`
-                    const row = (
-                      <TableRow key={line.id} hover selected={checked} data-line={line.id}
-                        data-current={current || undefined}
-                        onClick={() => toggle(line.id)} sx={{ cursor: 'pointer' }}>
-                        <TableCell padding="checkbox">
-                          <Checkbox size="small" checked={checked}
-                            onClick={event => event.stopPropagation()}
-                            onChange={() => toggle(line.id)}
-                            slotProps={{ input: { 'aria-label': `Match to ${label}` } }} />
-                        </TableCell>
-                        <TableCell>{line.number ?? ''}</TableCell>
-                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{showDate(line.date)}</TableCell>
-                        <TableCell>
-                          <Typography variant="body2" noWrap component="div">
-                            {line.payee ?? '(no payee)'}
-                            {current && <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>current match</Typography>}
-                          </Typography>
-                        </TableCell>
-                        <TableCell>
-                          <Typography variant="body2" noWrap component="div" color={line.categoryLabel ? undefined : 'text.secondary'}>
-                            {line.categoryLabel ?? ''}
-                          </Typography>
-                        </TableCell>
-                        <TableCell align="right"><Amount minor={line.amount} currency={currency} /></TableCell>
-                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{STATUS_WORDS[line.status]}</TableCell>
-                      </TableRow>
-                    )
-                    return line.caution === 'reconciled'
-                      ? <Tooltip key={line.id} title="This item is reconciled; matching it changes a reconciled transaction">{row}</Tooltip>
-                      : row
-                  })}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          )}
+        {lines.length === 0 ? (
+          <Typography variant="body2" color="text.secondary">
+            Nothing in the register could be this transaction.
+          </Typography>
+        ) : (
+          <TableContainer
+            ref={list}
+            sx={{
+              flex: 1,
+              minHeight: 200,
+              maxHeight: 360,
+              border: 1,
+              borderColor: 'divider',
+              borderRadius: 1,
+              opacity: choice === 'match' ? 1 : 0.6
+            }}
+          >
+            <Table size="small" stickyHeader sx={{ '& td, & th': { px: 1, py: 0.25 } }}>
+              <TableHead>
+                <TableRow>
+                  <TableCell padding="checkbox" />
+                  <TableCell>Num</TableCell>
+                  <TableCell>Date</TableCell>
+                  <TableCell>Payee</TableCell>
+                  <TableCell>Category</TableCell>
+                  <TableCell align="right">Amount</TableCell>
+                  <TableCell>Status</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {lines.map(line => {
+                  const checked = ticked === line.id
+                  const current = line.id === input.currentId
+                  const label = `${showDate(line.date)} ${line.payee ?? ''} ${line.amount}`
+                  const row = (
+                    <TableRow
+                      key={line.id}
+                      hover
+                      selected={checked}
+                      data-line={line.id}
+                      data-current={current || undefined}
+                      onClick={() => toggle(line.id)}
+                      sx={{ cursor: 'pointer' }}
+                    >
+                      <TableCell padding="checkbox">
+                        <Checkbox
+                          size="small"
+                          checked={checked}
+                          onClick={event => event.stopPropagation()}
+                          onChange={() => toggle(line.id)}
+                          slotProps={{ input: { 'aria-label': `Match to ${label}` } }}
+                        />
+                      </TableCell>
+                      <TableCell>{line.number ?? ''}</TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{showDate(line.date)}</TableCell>
+                      <TableCell>
+                        <Typography variant="body2" noWrap component="div">
+                          {line.payee ?? '(no payee)'}
+                          {current && (
+                            <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
+                              current match
+                            </Typography>
+                          )}
+                        </Typography>
+                      </TableCell>
+                      <TableCell>
+                        <Typography
+                          variant="body2"
+                          noWrap
+                          component="div"
+                          color={line.categoryLabel ? undefined : 'text.secondary'}
+                        >
+                          {line.categoryLabel ?? ''}
+                        </Typography>
+                      </TableCell>
+                      <TableCell align="right">
+                        <Amount minor={line.amount} currency={currency} />
+                      </TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{STATUS_WORDS[line.status]}</TableCell>
+                    </TableRow>
+                  )
+                  return line.caution === 'reconciled' ? (
+                    <Tooltip
+                      key={line.id}
+                      title="This item is reconciled; matching it changes a reconciled transaction"
+                    >
+                      {row}
+                    </Tooltip>
+                  ) : (
+                    row
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        )}
 
         <Typography variant="body2" color="text.secondary" data-matching="outcome">
           {choice === 'unmatched' || ticked === undefined
@@ -157,8 +215,12 @@ export default function MatchingDialog({ input, close }: DialogProps<MatchingDia
       </DialogContent>
 
       <DialogActions>
-        <Button variant="contained" onClick={done} data-matching-done
-          disabled={choice === 'match' && ticked === undefined}>
+        <Button
+          variant="contained"
+          onClick={done}
+          data-matching-done
+          disabled={choice === 'match' && ticked === undefined}
+        >
           Done
         </Button>
         <Button onClick={() => close()}>Cancel</Button>

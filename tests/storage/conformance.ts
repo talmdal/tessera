@@ -10,16 +10,35 @@ export interface Harness {
   dispose(): Promise<void>
 }
 
-type Tx = { id: string, accountId: string, date: string, amount: number, category?: string, payee?: string, tags?: string[] }
+type Tx = {
+  id: string
+  accountId: string
+  date: string
+  amount: number
+  category?: string
+  payee?: string
+  tags?: string[]
+}
 
 const rejects = async (work: Promise<unknown>, code: StorageErrorCode) => {
-  const error = await work.then(() => undefined, (err: unknown) => err as { code?: string })
+  const error = await work.then(
+    () => undefined,
+    (err: unknown) => err as { code?: string }
+  )
   expect(error, `expected ${code}`).toBeDefined()
   expect(error?.code).toBe(code)
 }
 
 const BOOK: Tx[] = [
-  { id: 't1', accountId: 'a1', date: '2026-01-03', amount: -50, category: 'food', payee: 'Amazon Fresh', tags: ['x', 'y'] },
+  {
+    id: 't1',
+    accountId: 'a1',
+    date: '2026-01-03',
+    amount: -50,
+    category: 'food',
+    payee: 'Amazon Fresh',
+    tags: ['x', 'y']
+  },
   { id: 't2', accountId: 'a1', date: '2026-01-15', amount: -1200, category: 'rent', payee: 'Landlord' },
   { id: 't3', accountId: 'a2', date: '2026-01-20', amount: 3000, category: 'pay', payee: 'Employer' },
   { id: 't4', accountId: 'a1', date: '2026-02-02', amount: -75, category: 'food', payee: 'amazon refund', tags: ['y'] },
@@ -37,7 +56,9 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
       engine = harness.engine
       db = await engine.open({ name: 'test' })
     })
-    afterEach(async () => { await harness.dispose() })
+    afterEach(async () => {
+      await harness.dispose()
+    })
 
     const book = async () => {
       const tx = db.collection<Omit<Tx, 'id'>>('book')
@@ -55,7 +76,7 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
         expect((await c.get(doc.id))?.n).toBe(1)
       })
 
-      it('keeps a supplied id and does not touch the caller\'s object', async () => {
+      it("keeps a supplied id and does not touch the caller's object", async () => {
         const c = db.collection<{ n: number }>('c')
         const input = { id: 'mine', n: 1 }
         await c.insert(input)
@@ -83,7 +104,7 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
         await rejects(c.insert({ n: NaN } as never), 'INVALID_DOCUMENT')
         await rejects(c.insert({ d: new Date() } as never), 'INVALID_DOCUMENT')
         await rejects(c.insert({ f: () => 1 } as never), 'INVALID_DOCUMENT')
-        await rejects(c.insert({ '$bad': 1 } as never), 'INVALID_DOCUMENT')
+        await rejects(c.insert({ $bad: 1 } as never), 'INVALID_DOCUMENT')
         await rejects(c.insert({ 'a.b': 1 } as never), 'INVALID_DOCUMENT')
         await rejects(c.insert({ id: 5 } as never), 'INVALID_DOCUMENT')
       })
@@ -95,7 +116,7 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
       })
 
       it('replaces a whole document, bumping rev only when the content changes', async () => {
-        const c = db.collection<{ a?: number, b?: number }>('c')
+        const c = db.collection<{ a?: number; b?: number }>('c')
         await c.insert({ id: 'x', a: 1 })
         expect((await c.replace({ id: 'x', b: 2 })).rev).toBe(2)
         expect(await c.get('x')).toEqual({ id: 'x', rev: 2, b: 2 })
@@ -148,8 +169,15 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
 
       it('sorts across types: missing < null < boolean < number < string < array < object', async () => {
         const c = db.collection('c')
-        await c.insertMany([{ id: '1', v: { a: 1 } }, { id: '2', v: [1] }, { id: '3', v: 'x' }, { id: '4', v: 7 },
-          { id: '5', v: true }, { id: '6', v: null }, { id: '7' }])
+        await c.insertMany([
+          { id: '1', v: { a: 1 } },
+          { id: '2', v: [1] },
+          { id: '3', v: 'x' },
+          { id: '4', v: 7 },
+          { id: '5', v: true },
+          { id: '6', v: null },
+          { id: '7' }
+        ])
         expect((await c.find({}, { sort: { v: 1 } })).map(d => d.id)).toEqual(['7', '6', '5', '4', '3', '2', '1'])
       })
 
@@ -178,14 +206,20 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
 
       it('supports $and, $or, $not', async () => {
         const c = await book()
-        expect((await c.find({ $or: [{ category: 'rent' }, { amount: { $in: [-10, 3000] } }] })).map(d => d.id)).toEqual(['t2', 't3', 't5'])
-        expect((await c.find({ $and: [{ accountId: 'a1' }, { amount: { $lt: -60 } }] })).map(d => d.id)).toEqual(['t2', 't4'])
+        expect(
+          (await c.find({ $or: [{ category: 'rent' }, { amount: { $in: [-10, 3000] } }] })).map(d => d.id)
+        ).toEqual(['t2', 't3', 't5'])
+        expect((await c.find({ $and: [{ accountId: 'a1' }, { amount: { $lt: -60 } }] })).map(d => d.id)).toEqual([
+          't2',
+          't4'
+        ])
         expect((await c.find({ $not: { accountId: 'a1' } })).map(d => d.id)).toEqual(['t3', 't5'])
       })
 
       it('supports $text as case-insensitive whole-word matching', async () => {
         const c = await book()
-        const search = async ($search: string) => (await c.find({ $text: { $search, $fields: ['payee', 'category'] } })).map(d => d.id)
+        const search = async ($search: string) =>
+          (await c.find({ $text: { $search, $fields: ['payee', 'category'] } })).map(d => d.id)
         expect(await search('amazon')).toEqual(['t1', 't4'])
         expect(await search('AMAZON refund')).toEqual(['t4'])
         expect(await search('amaz')).toEqual([])
@@ -201,7 +235,7 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
         expect(await c.count({ 'address.city': 'Oslo' })).toBe(1)
       })
 
-      it('rejects what it can\'t evaluate instead of ignoring it', async () => {
+      it("rejects what it can't evaluate instead of ignoring it", async () => {
         const c = await book()
         await rejects(c.find({ amount: { $near: 5 } } as never), 'UNSUPPORTED_QUERY')
         await rejects(c.find({ $nor: [] } as never), 'UNSUPPORTED_QUERY')
@@ -238,7 +272,10 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
         const c = await book()
         const sizes: number[] = []
         const ids: string[] = []
-        for await (const batch of c.scan({}, { batchSize: 2 })) { sizes.push(batch.length); ids.push(...batch.map(d => d.id)) }
+        for await (const batch of c.scan({}, { batchSize: 2 })) {
+          sizes.push(batch.length)
+          ids.push(...batch.map(d => d.id))
+        }
         expect(sizes).toEqual([2, 2, 1])
         expect(ids).toEqual(['t1', 't2', 't3', 't4', 't5'])
       })
@@ -257,12 +294,26 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
       it('applies $set, $unset, $inc, $push, $pull with dotted paths', async () => {
         const c = db.collection<any>('c')
         await c.insert({ id: 'a', n: 1, tags: ['x', 'y'], o: { p: 1 }, gone: true })
-        const result = await c.updateOne({ id: 'a' }, {
-          $set: { 'o.q': 2, 'deep.er.v': 'z' }, $unset: { gone: true }, $inc: { n: 4, fresh: 2 }, $push: { tags: 'w', list: 1 }, $pull: { tags: 'x' }
-        })
+        const result = await c.updateOne(
+          { id: 'a' },
+          {
+            $set: { 'o.q': 2, 'deep.er.v': 'z' },
+            $unset: { gone: true },
+            $inc: { n: 4, fresh: 2 },
+            $push: { tags: 'w', list: 1 },
+            $pull: { tags: 'x' }
+          }
+        )
         expect(result).toEqual({ matched: 1, modified: 1 })
         expect(await c.get('a')).toEqual({
-          id: 'a', rev: 2, n: 5, fresh: 2, tags: ['y', 'w'], list: [1], o: { p: 1, q: 2 }, deep: { er: { v: 'z' } }
+          id: 'a',
+          rev: 2,
+          n: 5,
+          fresh: 2,
+          tags: ['y', 'w'],
+          list: [1],
+          o: { p: 1, q: 2 },
+          deep: { er: { v: 'z' } }
         })
       })
 
@@ -331,14 +382,23 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
       it('applies a batch atomically: a violation leaves nothing behind', async () => {
         const c = db.collection<any>('c')
         await c.ensureIndex({ fields: ['k'], unique: true })
-        await rejects(c.insertMany([{ id: 'a', k: 1 }, { id: 'b', k: 1 }]), 'UNIQUE_VIOLATION')
+        await rejects(
+          c.insertMany([
+            { id: 'a', k: 1 },
+            { id: 'b', k: 1 }
+          ]),
+          'UNIQUE_VIOLATION'
+        )
         expect(await c.count()).toBe(0)
       })
 
       it('lets a batch swap unique values', async () => {
         const c = db.collection<any>('c')
         await c.ensureIndex({ fields: ['k'], unique: true })
-        await c.insertMany([{ id: 'a', k: 1 }, { id: 'b', k: 2 }])
+        await c.insertMany([
+          { id: 'a', k: 1 },
+          { id: 'b', k: 2 }
+        ])
         await c.deleteOne({ id: 'a' })
         await c.updateOne({ id: 'b' }, { $set: { k: 1 } })
         expect((await c.get('b'))?.k).toBe(1)
@@ -346,7 +406,10 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
 
       it('refuses a unique index that existing data breaks, and reports indexes', async () => {
         const c = db.collection<any>('c')
-        await c.insertMany([{ id: 'a', k: 1 }, { id: 'b', k: 1 }])
+        await c.insertMany([
+          { id: 'a', k: 1 },
+          { id: 'b', k: 1 }
+        ])
         await rejects(c.ensureIndex({ fields: ['k'], unique: true }), 'UNIQUE_VIOLATION')
         expect(await c.indexes()).toEqual([])
         expect(await c.ensureIndex({ fields: ['k', 'j'] })).toBe('k+j')
@@ -385,20 +448,41 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
 
       it('computes every accumulator', async () => {
         const c = await book()
-        const [row] = await c.aggregate([{ $sort: { date: 1 } }, {
-          $group: {
-            _id: null, sum: { $sum: '$amount' }, avg: { $avg: '$amount' }, min: { $min: '$amount' }, max: { $max: '$amount' },
-            first: { $first: '$id' }, last: { $last: '$id' }, cats: { $push: '$category' }, n: { $count: {} }
+        const [row] = await c.aggregate([
+          { $sort: { date: 1 } },
+          {
+            $group: {
+              _id: null,
+              sum: { $sum: '$amount' },
+              avg: { $avg: '$amount' },
+              min: { $min: '$amount' },
+              max: { $max: '$amount' },
+              first: { $first: '$id' },
+              last: { $last: '$id' },
+              cats: { $push: '$category' },
+              n: { $count: {} }
+            }
           }
-        }])
+        ])
         expect(row).toEqual({
-          _id: null, sum: 1665, avg: 333, min: -1200, max: 3000, first: 't1', last: 't5', cats: ['food', 'rent', 'pay', 'food'], n: 5
+          _id: null,
+          sum: 1665,
+          avg: 333,
+          min: -1200,
+          max: 3000,
+          first: 't1',
+          last: 't5',
+          cats: ['food', 'rent', 'pay', 'food'],
+          n: 5
         })
       })
 
       it('buckets by month and joins another collection', async () => {
         const c = await book()
-        await db.collection('accounts').insertMany([{ id: 'a1', name: 'Checking' }, { id: 'a2', name: 'Savings' }])
+        await db.collection('accounts').insertMany([
+          { id: 'a1', name: 'Checking' },
+          { id: 'a2', name: 'Savings' }
+        ])
         const rows = await c.aggregate([
           { $project: { accountId: 1, amount: 1, month: { $substr: ['$date', 0, 7] } } },
           { $group: { _id: { account: '$accountId', month: '$month' }, net: { $sum: '$amount' } } },
@@ -418,24 +502,48 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
       it('supports the expression operators', async () => {
         const c = db.collection('c')
         await c.insert({ id: 'a', x: 6, y: 4, d: '2026-03-09', s: 'ab', n: null })
-        const [row] = await c.aggregate([{
-          $project: {
-            add: { $add: ['$x', '$y', 1] }, sub: { $subtract: ['$x', '$y'] }, mul: { $multiply: ['$x', '$y'] },
-            div: { $divide: ['$x', '$y'] }, abs: { $abs: { $subtract: ['$y', '$x'] } }, cat: { $concat: ['$s', '-', '$s'] },
-            ifn: { $ifNull: ['$n', 'fallback'] }, cond: { $cond: [{ x: { $gt: 5 } }, 'big', 'small'] },
-            year: { $year: '$d' }, month: { $month: '$d' }, lit: 'text', nested: { k: '$x' }, id: 0
+        const [row] = await c.aggregate([
+          {
+            $project: {
+              add: { $add: ['$x', '$y', 1] },
+              sub: { $subtract: ['$x', '$y'] },
+              mul: { $multiply: ['$x', '$y'] },
+              div: { $divide: ['$x', '$y'] },
+              abs: { $abs: { $subtract: ['$y', '$x'] } },
+              cat: { $concat: ['$s', '-', '$s'] },
+              ifn: { $ifNull: ['$n', 'fallback'] },
+              cond: { $cond: [{ x: { $gt: 5 } }, 'big', 'small'] },
+              year: { $year: '$d' },
+              month: { $month: '$d' },
+              lit: 'text',
+              nested: { k: '$x' },
+              id: 0
+            }
           }
-        }])
+        ])
         expect(row).toEqual({
-          add: 11, sub: 2, mul: 24, div: 1.5, abs: 2, cat: 'ab-ab', ifn: 'fallback', cond: 'big', year: 2026, month: 3,
-          lit: 'text', nested: { k: 6 }
+          add: 11,
+          sub: 2,
+          mul: 24,
+          div: 1.5,
+          abs: 2,
+          cat: 'ab-ab',
+          ifn: 'fallback',
+          cond: 'big',
+          year: 2026,
+          month: 3,
+          lit: 'text',
+          nested: { k: 6 }
         })
       })
 
       it('supports $skip, $limit, $count and $project exclusion', async () => {
         const c = await book()
-        expect((await c.aggregate([{ $sort: { id: 1 } }, { $skip: 1 }, { $limit: 2 }, { $project: { id: 1 } }]))
-          .map(r => r.id)).toEqual(['t2', 't3'])
+        expect(
+          (await c.aggregate([{ $sort: { id: 1 } }, { $skip: 1 }, { $limit: 2 }, { $project: { id: 1 } }])).map(
+            r => r.id
+          )
+        ).toEqual(['t2', 't3'])
         expect(await c.aggregate([{ $match: { accountId: 'a1' } }, { $count: 'n' }])).toEqual([{ n: 3 }])
         const [row] = await c.aggregate([{ $limit: 1 }, { $project: { rev: 0, tags: 0, payee: 0, category: 0 } }])
         expect(row).toEqual({ id: 't1', accountId: 'a1', date: '2026-01-03', amount: -50 })
@@ -451,7 +559,7 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
 
       it('returns copies', async () => {
         const c = await book()
-        const [row] = await c.aggregate([{ $match: { id: 't1' } }]) as any[]
+        const [row] = (await c.aggregate([{ $match: { id: 't1' } }])) as any[]
         row.amount = 0
         expect((await c.get('t1'))?.amount).toBe(-50)
       })
@@ -480,12 +588,14 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
       it('rolls everything back when the work throws', async () => {
         const c = db.collection('c')
         await c.insert({ id: 'keep', v: 1 })
-        await expect(db.transaction(async tx => {
-          await tx.collection('c').updateOne({ id: 'keep' }, { $set: { v: 2 } })
-          await tx.collection('c').insert({ id: 'new' })
-          await tx.collection('other').insert({ id: 'x' })
-          throw new Error('abort')
-        })).rejects.toThrow('abort')
+        await expect(
+          db.transaction(async tx => {
+            await tx.collection('c').updateOne({ id: 'keep' }, { $set: { v: 2 } })
+            await tx.collection('c').insert({ id: 'new' })
+            await tx.collection('other').insert({ id: 'x' })
+            throw new Error('abort')
+          })
+        ).rejects.toThrow('abort')
         expect(await c.find()).toEqual([{ id: 'keep', rev: 1, v: 1 }])
         expect(await db.listCollections()).toEqual(['c'])
       })
@@ -503,22 +613,29 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
       it('serialises concurrent transactions so no update is lost', async () => {
         const c = db.collection<{ n: number }>('c')
         await c.insert({ id: 'counter', n: 0 })
-        await Promise.all(Array.from({ length: 10 }, () => db.transaction(async tx => {
-          const col = tx.collection<{ n: number }>('c')
-          const current = (await col.get('counter'))!
-          await new Promise(r => setTimeout(r, 1))
-          await col.replace({ id: 'counter', n: current.n + 1 })
-        })))
+        await Promise.all(
+          Array.from({ length: 10 }, () =>
+            db.transaction(async tx => {
+              const col = tx.collection<{ n: number }>('c')
+              const current = (await col.get('counter'))!
+              await new Promise(r => setTimeout(r, 1))
+              await col.replace({ id: 'counter', n: current.n + 1 })
+            })
+          )
+        )
         expect((await c.get('counter'))?.n).toBe(10)
       })
 
       it('fails with CONFLICT if a direct write changed a collection the transaction wrote', async () => {
         const c = db.collection<{ n: number }>('c')
         await c.insert({ id: 'a', n: 1 })
-        await rejects(db.transaction(async tx => {
-          await tx.collection<{ n: number }>('c').updateOne({ id: 'a' }, { $inc: { n: 1 } })
-          await c.insert({ id: 'b', n: 5 })
-        }), 'CONFLICT')
+        await rejects(
+          db.transaction(async tx => {
+            await tx.collection<{ n: number }>('c').updateOne({ id: 'a' }, { $inc: { n: 1 } })
+            await c.insert({ id: 'b', n: 5 })
+          }),
+          'CONFLICT'
+        )
         expect((await c.find()).map(d => d.id)).toEqual(['a', 'b'])
         expect((await c.get('a'))?.n).toBe(1)
       })
@@ -546,7 +663,12 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
         const c = db.collection<any>('c')
         await c.ensureIndex({ fields: ['k'], unique: true })
         await c.insert({ id: 'a', k: 1 })
-        await rejects(db.transaction(async tx => { await tx.collection('c').insert({ id: 'b', k: 1 }) }), 'UNIQUE_VIOLATION')
+        await rejects(
+          db.transaction(async tx => {
+            await tx.collection('c').insert({ id: 'b', k: 1 })
+          }),
+          'UNIQUE_VIOLATION'
+        )
       })
 
       it('emits one change event per transaction, after commit, and none on rollback', async () => {
@@ -559,9 +681,15 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
         })
         expect(events).toHaveLength(1)
         expect(events[0].changes).toEqual([
-          { collection: 'c', id: 'a', type: 'insert' }, { collection: 'c', id: 'b', type: 'insert' }, { collection: 'c', id: 'a', type: 'update' }
+          { collection: 'c', id: 'a', type: 'insert' },
+          { collection: 'c', id: 'b', type: 'insert' },
+          { collection: 'c', id: 'a', type: 'update' }
         ])
-        await db.transaction(async () => { throw new Error('x') }).catch(() => {})
+        await db
+          .transaction(async () => {
+            throw new Error('x')
+          })
+          .catch(() => {})
         expect(events).toHaveLength(1)
       })
     })
@@ -608,8 +736,15 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
         expect(await other.collection('c').count()).toBe(0)
         const order: string[] = []
         await Promise.all([
-          db.transaction(async tx => { await tx.collection('c').insert({ id: 'b' }); await new Promise(r => setTimeout(r, 20)); order.push('db') }),
-          other.transaction(async tx => { await tx.collection('c').insert({ id: 'z' }); order.push('other') })
+          db.transaction(async tx => {
+            await tx.collection('c').insert({ id: 'b' })
+            await new Promise(r => setTimeout(r, 20))
+            order.push('db')
+          }),
+          other.transaction(async tx => {
+            await tx.collection('c').insert({ id: 'z' })
+            order.push('other')
+          })
         ])
         expect(order).toEqual(['other', 'db'])
         expect((await engine.list()).sort()).toEqual(['other', 'test'])
@@ -646,13 +781,21 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
 
     describe('schema', () => {
       it('creates the declared collections and rejects any other', async () => {
-        const vault = await engine.open({ name: 'vault' }, { schema: [{ name: 'accounts', indexes: [{ fields: ['number'], unique: true }] }, { name: 'notes' }] })
+        const vault = await engine.open(
+          { name: 'vault' },
+          { schema: [{ name: 'accounts', indexes: [{ fields: ['number'], unique: true }] }, { name: 'notes' }] }
+        )
         expect(await vault.listCollections()).toEqual(['accounts', 'notes'])
         await vault.collection('accounts').insert({ id: 'a', number: '1' })
         await rejects(vault.collection('accounts').insert({ id: 'b', number: '1' }), 'UNIQUE_VIOLATION')
         await rejects(vault.collection('acounts').insert({ id: 'x' }), 'UNKNOWN_COLLECTION')
         await rejects(vault.collection('acounts').find(), 'UNKNOWN_COLLECTION')
-        await rejects(vault.transaction(async tx => { await tx.collection('acounts').insert({ id: 'x' }) }), 'UNKNOWN_COLLECTION')
+        await rejects(
+          vault.transaction(async tx => {
+            await tx.collection('acounts').insert({ id: 'x' })
+          }),
+          'UNKNOWN_COLLECTION'
+        )
       })
 
       it('keeps the declared indexes across a restart', async () => {
@@ -697,7 +840,10 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
           { id: 'b', rev: 2, code: 'CHQ', type: 'bank', name: 'Everyday', nested: { limits: [1, 2] } }
         ])
         expect(snapshot.collections[1].docs.map(d => d.id)).toEqual(['t1', 't2', 't3', 't4', 't5'])
-        expect(snapshot.meta).toEqual({ 'ledger.format': 1, settings: { $odd: ['keys', 'are', 'fine', 'in', 'meta'], 'a.b': true } })
+        expect(snapshot.meta).toEqual({
+          'ledger.format': 1,
+          settings: { $odd: ['keys', 'are', 'fine', 'in', 'meta'], 'a.b': true }
+        })
         // Plain JSON data, so it survives being written out and read back
         expect(JSON.parse(JSON.stringify(snapshot))).toEqual(snapshot)
       })
@@ -721,7 +867,9 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
       it('sits between commits: a transaction still running is not in it, and is once it commits', async () => {
         await db.collection('c').insert({ id: 'before' })
         let release!: () => void
-        const gate = new Promise<void>(resolve => { release = resolve })
+        const gate = new Promise<void>(resolve => {
+          release = resolve
+        })
         const running = db.transaction(async tx => {
           await tx.collection('c').insert({ id: 'inside' })
           await gate
@@ -788,7 +936,8 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
 
         expect(events).toHaveLength(1)
         expect(events[0].structure).toEqual([
-          { collection: 'accounts', type: 'create' }, { collection: 'transactions', type: 'create' }
+          { collection: 'accounts', type: 'create' },
+          { collection: 'transactions', type: 'create' }
         ])
         expect(events[0].changes).toHaveLength(7)
         expect(events[0].changes.every(c => c.type === 'insert')).toBe(true)
@@ -816,7 +965,7 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
       })
 
       it('refuses a read-only database', async () => {
-        await db.collection('c').insert({ id: 'a' })      // so there is a file to open read-only
+        await db.collection('c').insert({ id: 'a' }) // so there is a file to open read-only
         await db.close()
         const ro = await engine.open({ name: 'test' }, { readOnly: true })
         await rejects(ro.load(empty), 'READ_ONLY')
@@ -824,24 +973,53 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
 
       it('refuses a collection a schema does not declare', async () => {
         const strict = await engine.open({ name: 'strict' }, { schema: [] })
-        await rejects(strict.load({ collections: [{ name: 'stray', indexes: [], docs: [] }], meta: {} }), 'UNKNOWN_COLLECTION')
+        await rejects(
+          strict.load({ collections: [{ name: 'stray', indexes: [], docs: [] }], meta: {} }),
+          'UNKNOWN_COLLECTION'
+        )
       })
 
       describe('refuses a bad snapshot, writing nothing', () => {
         const doc = (id: unknown, more: object = {}) => ({ id, rev: 1, ...more })
-        const one = (collection: object, meta: object = {}) => ({ collections: [{ name: 'c', indexes: [], docs: [], ...collection }], meta })
+        const one = (collection: object, meta: object = {}) => ({
+          collections: [{ name: 'c', indexes: [], docs: [], ...collection }],
+          meta
+        })
 
         const cases: [string, unknown, StorageErrorCode][] = [
           ['not a snapshot at all', null, 'INVALID_ARGUMENT'],
           ['collections that are not a list', { collections: {}, meta: {} }, 'INVALID_ARGUMENT'],
           ['meta that is not an object', { collections: [], meta: [] }, 'INVALID_ARGUMENT'],
           ['a collection that is not an object', { collections: ['c'], meta: {} }, 'INVALID_ARGUMENT'],
-          ['a collection with no docs list', { collections: [{ name: 'c', indexes: [] }], meta: {} }, 'INVALID_ARGUMENT'],
+          [
+            'a collection with no docs list',
+            { collections: [{ name: 'c', indexes: [] }], meta: {} },
+            'INVALID_ARGUMENT'
+          ],
           ['an invalid collection name', one({ name: '' }), 'INVALID_ARGUMENT'],
           ['a reserved collection name', one({ name: '__tessera.meta' }), 'INVALID_ARGUMENT'],
-          ['the same collection twice', { collections: [{ name: 'c', indexes: [], docs: [] }, { name: 'c', indexes: [], docs: [] }], meta: {} }, 'INVALID_ARGUMENT'],
+          [
+            'the same collection twice',
+            {
+              collections: [
+                { name: 'c', indexes: [], docs: [] },
+                { name: 'c', indexes: [], docs: [] }
+              ],
+              meta: {}
+            },
+            'INVALID_ARGUMENT'
+          ],
           ['an index with no fields', one({ indexes: [{ name: 'i', fields: [] }] }), 'INVALID_ARGUMENT'],
-          ['one index name defined two ways', one({ indexes: [{ name: 'i', fields: ['a'] }, { name: 'i', fields: ['b'] }] }), 'INVALID_ARGUMENT'],
+          [
+            'one index name defined two ways',
+            one({
+              indexes: [
+                { name: 'i', fields: ['a'] },
+                { name: 'i', fields: ['b'] }
+              ]
+            }),
+            'INVALID_ARGUMENT'
+          ],
           ['a document that is not an object', one({ docs: [[1, 2]] }), 'INVALID_DOCUMENT'],
           ['a document without an id', one({ docs: [{ rev: 1 }] }), 'INVALID_DOCUMENT'],
           ['a document with an empty id', one({ docs: [doc('')] }), 'INVALID_DOCUMENT'],
@@ -851,7 +1029,11 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
           ['a document that is not JSON', one({ docs: [doc('a', { when: new Date() })] }), 'INVALID_DOCUMENT'],
           ['a document with an operator-like field name', one({ docs: [doc('a', { $set: 1 })] }), 'INVALID_DOCUMENT'],
           ['two documents with one id', one({ docs: [doc('a'), doc('a')] }), 'DUPLICATE_ID'],
-          ['two documents sharing a unique key', one({ indexes: [{ fields: ['k'], unique: true }], docs: [doc('a', { k: 1 }), doc('b', { k: 1 })] }), 'UNIQUE_VIOLATION'],
+          [
+            'two documents sharing a unique key',
+            one({ indexes: [{ fields: ['k'], unique: true }], docs: [doc('a', { k: 1 }), doc('b', { k: 1 })] }),
+            'UNIQUE_VIOLATION'
+          ],
           ['a meta value that is not JSON', one({}, { k: () => 1 }), 'INVALID_ARGUMENT']
         ]
 
@@ -859,9 +1041,10 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
           it(what, async () => {
             // A good collection first, so a partial write would show
             const good = { name: 'a-good-one', indexes: [], docs: [{ id: 'g', rev: 1 }] }
-            const withGood = snapshot !== null && typeof snapshot === 'object' && Array.isArray((snapshot as any).collections)
-              ? { ...(snapshot as object), collections: [good, ...(snapshot as any).collections] }
-              : snapshot
+            const withGood =
+              snapshot !== null && typeof snapshot === 'object' && Array.isArray((snapshot as any).collections)
+                ? { ...(snapshot as object), collections: [good, ...(snapshot as any).collections] }
+                : snapshot
             await rejects(db.load(withGood as never), code)
             expect(await db.snapshot()).toEqual(empty)
           })
@@ -873,10 +1056,15 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
       it('keeps committed data across a restart', async () => {
         const c = db.collection<any>('c')
         await c.ensureIndex({ fields: ['k'], unique: true })
-        await c.insertMany([{ id: 'a', k: 1, nested: { v: [1, 2] } }, { id: 'b', k: 2 }])
+        await c.insertMany([
+          { id: 'a', k: 1, nested: { v: [1, 2] } },
+          { id: 'b', k: 2 }
+        ])
         await c.updateOne({ id: 'b' }, { $set: { k: 3 } })
         await c.deleteOne({ id: 'a' })
-        await db.transaction(async tx => { await tx.collection('t').insert({ id: 'x' }) })
+        await db.transaction(async tx => {
+          await tx.collection('t').insert({ id: 'x' })
+        })
         await db.renameCollection('t', 'u')
         await db.dropCollection('nothing')
         await db.meta.set('version', 7)
@@ -911,7 +1099,10 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
         await db.close()
         await rejects(c.find(), 'NOT_OPEN')
         await rejects(c.insert({ id: 'a' }), 'NOT_OPEN')
-        await rejects(db.transaction(async () => {}), 'NOT_OPEN')
+        await rejects(
+          db.transaction(async () => {}),
+          'NOT_OPEN'
+        )
         await db.close()
       })
 
@@ -933,7 +1124,12 @@ export function describeStorageEngine(name: string, create: () => Promise<Harnes
         expect(ro.readOnly).toBe(true)
         expect(await ro.collection('c').count()).toBe(1)
         await rejects(ro.collection('c').insert({ id: 'b' }), 'READ_ONLY')
-        await rejects(ro.transaction(async tx => { await tx.collection('c').insert({ id: 'b' }) }), 'READ_ONLY')
+        await rejects(
+          ro.transaction(async tx => {
+            await tx.collection('c').insert({ id: 'b' })
+          }),
+          'READ_ONLY'
+        )
         await rejects(ro.meta.set('k', 1), 'READ_ONLY')
       })
 

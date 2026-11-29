@@ -10,18 +10,40 @@ import { ViewsProvider } from '../../shell/renderer/views/ViewsProvider'
 import { fakeBridge, layoutOf, renderFrame, view } from '../helpers/layoutFrame'
 
 const button = (id: string, extra: Partial<BorderItemDescriptor> = {}): BorderItemDescriptor =>
-  ({ kind: 'button', id, slot: 'shell.top', label: `Label ${id}`, command: `p.${id}`, pluginId: 'p', enabled: true, ...extra }) as BorderItemDescriptor
+  ({
+    kind: 'button',
+    id,
+    slot: 'shell.top',
+    label: `Label ${id}`,
+    command: `p.${id}`,
+    pluginId: 'p',
+    enabled: true,
+    ...extra
+  }) as BorderItemDescriptor
 const text = (id: string, extra: Partial<BorderItemDescriptor> = {}): BorderItemDescriptor =>
-  ({ kind: 'text', id, slot: 'shell.bottom', text: `Text ${id}`, pluginId: 'p', enabled: true, ...extra }) as BorderItemDescriptor
+  ({
+    kind: 'text',
+    id,
+    slot: 'shell.bottom',
+    text: `Text ${id}`,
+    pluginId: 'p',
+    enabled: true,
+    ...extra
+  }) as BorderItemDescriptor
 
 const topWith = (...ids: string[]) => layoutOf({ bars: { top: { items: ids } } })
 
 describe('bar items', () => {
   it('draws a button for each item, enabled as the main process says, and runs its command when clicked', async () => {
     const user = userEvent.setup()
-    const { bridge } = await renderFrame(topWith('save', 'print'), [], {}, {
-      items: [button('save'), button('print', { enabled: false })]
-    })
+    const { bridge } = await renderFrame(
+      topWith('save', 'print'),
+      [],
+      {},
+      {
+        items: [button('save'), button('print', { enabled: false })]
+      }
+    )
 
     expect(await screen.findByRole('button', { name: 'Label save' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Label print' })).toBeDisabled()
@@ -38,10 +60,15 @@ describe('bar items', () => {
   })
 
   it('draws the text of a text item, replacing {key} with the context key and following it live', async () => {
-    const { bridge } = await renderFrame(layoutOf({ bars: { bottom: { items: ['name'] } } }), [], {}, {
-      items: [text('name', { text: 'Vault: {vault.name} ({ missing })' })],
-      keys: { 'vault.name': 'Home' }
-    })
+    const { bridge } = await renderFrame(
+      layoutOf({ bars: { bottom: { items: ['name'] } } }),
+      [],
+      {},
+      {
+        items: [text('name', { text: 'Vault: {vault.name} ({ missing })' })],
+        keys: { 'vault.name': 'Home' }
+      }
+    )
 
     expect(await screen.findByText('Vault: Home ()')).toBeInTheDocument()
 
@@ -54,9 +81,14 @@ describe('bar items', () => {
 
   it('makes text with a command clickable, and leaves plain text as plain text', async () => {
     const user = userEvent.setup()
-    const { bridge } = await renderFrame(layoutOf({ bars: { bottom: { items: ['plain', 'link'] } } }), [], {}, {
-      items: [text('plain'), text('link', { command: 'p.open' })]
-    })
+    const { bridge } = await renderFrame(
+      layoutOf({ bars: { bottom: { items: ['plain', 'link'] } } }),
+      [],
+      {},
+      {
+        items: [text('plain'), text('link', { command: 'p.open' })]
+      }
+    )
 
     await user.click(await screen.findByRole('button', { name: /Text link/ }))
 
@@ -66,12 +98,21 @@ describe('bar items', () => {
   })
 
   it('puts items aligned to the end after those aligned to the start, whatever their order', async () => {
-    await renderFrame(topWith('late', 'first', 'last'), [], {}, {
-      items: [button('late', { align: 'end' }), button('first'), button('last', { align: 'end' })]
-    })
+    await renderFrame(
+      topWith('late', 'first', 'last'),
+      [],
+      {},
+      {
+        items: [button('late', { align: 'end' }), button('first'), button('last', { align: 'end' })]
+      }
+    )
 
     const group = await screen.findByRole('group', { name: 'top bar items' })
-    expect(within(group).getAllByRole('button').map(b => b.getAttribute('data-item'))).toEqual(['first', 'late', 'last'])
+    expect(
+      within(group)
+        .getAllByRole('button')
+        .map(b => b.getAttribute('data-item'))
+    ).toEqual(['first', 'late', 'last'])
   })
 
   it('does not draw an item that the layout lists but the catalogue does not know yet', async () => {
@@ -89,9 +130,14 @@ describe('bar items', () => {
   })
 
   it('draws a shell icon as its glyph, a plugin file by its URL, and nothing for an item without one', async () => {
-    const { container } = await renderFrame(topWith('named', 'file', 'none'), [], {}, {
-      items: [button('named', { icon: 'Save' }), button('file', { icon: 'tessera-plugin://p/i.svg' }), button('none')]
-    })
+    const { container } = await renderFrame(
+      topWith('named', 'file', 'none'),
+      [],
+      {},
+      {
+        items: [button('named', { icon: 'Save' }), button('file', { icon: 'tessera-plugin://p/i.svg' }), button('none')]
+      }
+    )
     await screen.findByRole('button', { name: 'Label named' })
 
     const icon = (id: string) => container.querySelector(`[data-item="${id}"] [data-icon]`)
@@ -114,13 +160,20 @@ describe('bar items', () => {
   })
 
   it('goes after the active view in the bottom bar, and before the tabs in the others', async () => {
-    const state = layoutOf({ bars: {
-      top: { views: ['t'], activeView: 't', items: ['ti'] },
-      bottom: { views: ['b'], activeView: 'b', items: ['bi'] }
-    } })
-    await renderFrame(state, [view('t', 'shell.top'), view('b', 'shell.bottom')], {}, {
-      items: [button('ti'), text('bi')]
+    const state = layoutOf({
+      bars: {
+        top: { views: ['t'], activeView: 't', items: ['ti'] },
+        bottom: { views: ['b'], activeView: 'b', items: ['bi'] }
+      }
     })
+    await renderFrame(
+      state,
+      [view('t', 'shell.top'), view('b', 'shell.bottom')],
+      {},
+      {
+        items: [button('ti'), text('bi')]
+      }
+    )
     await screen.findByText('Content of t')
 
     const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
@@ -132,7 +185,12 @@ describe('bar items', () => {
 
   it('is not drawn while the bar is collapsed, and the rail offers the way back', async () => {
     const user = userEvent.setup()
-    const { bridge } = await renderFrame(layoutOf({ bars: { top: { items: ['save'], collapsed: true } } }), [], {}, { items: [button('save')] })
+    const { bridge } = await renderFrame(
+      layoutOf({ bars: { top: { items: ['save'], collapsed: true } } }),
+      [],
+      {},
+      { items: [button('save')] }
+    )
 
     expect(screen.queryByRole('group', { name: 'top bar items' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Expand top bar' }))
@@ -143,13 +201,15 @@ describe('bar items', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const bridge = fakeBridge(layoutOf())
 
-    expect(() => render(
-      <ShellStateProvider bridge={bridge as any}>
-        <ViewsProvider source={{ listViews: async () => [] }} loader={{ load: async () => () => null }}>
-          <App />
-        </ViewsProvider>
-      </ShellStateProvider>
-    )).toThrow('Bar items must be used inside <BarItemsProvider>')
+    expect(() =>
+      render(
+        <ShellStateProvider bridge={bridge as any}>
+          <ViewsProvider source={{ listViews: async () => [] }} loader={{ load: async () => () => null }}>
+            <App />
+          </ViewsProvider>
+        </ShellStateProvider>
+      )
+    ).toThrow('Bar items must be used inside <BarItemsProvider>')
     vi.mocked(console.error).mockRestore()
   })
 
@@ -175,7 +235,8 @@ describe('bar items', () => {
 describe('resizing a bar', () => {
   const leftViews = [view('accounts', 'shell.left')]
   const left = (size = 260) => layoutOf({ bars: { left: { views: ['accounts'], activeView: 'accounts', size } } })
-  const columns = (container: HTMLElement) => (container.querySelector('[data-layout]') as HTMLElement).style.gridTemplateColumns
+  const columns = (container: HTMLElement) =>
+    (container.querySelector('[data-layout]') as HTMLElement).style.gridTemplateColumns
 
   it('puts a separator on the inner edge of an expanded bar that holds views', async () => {
     await renderFrame(left(), leftViews)
@@ -189,13 +250,21 @@ describe('resizing a bar', () => {
   })
 
   it('is horizontal on the top and bottom bars', async () => {
-    await renderFrame(layoutOf({ bars: { bottom: { views: ['log'], activeView: 'log' } } }), [view('log', 'shell.bottom')])
+    await renderFrame(layoutOf({ bars: { bottom: { views: ['log'], activeView: 'log' } } }), [
+      view('log', 'shell.bottom')
+    ])
 
-    expect(screen.getByRole('separator', { name: 'Resize bottom bar' })).toHaveAttribute('aria-orientation', 'horizontal')
+    expect(screen.getByRole('separator', { name: 'Resize bottom bar' })).toHaveAttribute(
+      'aria-orientation',
+      'horizontal'
+    )
   })
 
   it('is absent on a collapsed bar, on a bar with only items, and on a bar with nothing', async () => {
-    const collapsed = await renderFrame(layoutOf({ bars: { left: { views: ['accounts'], activeView: 'accounts', collapsed: true } } }), leftViews)
+    const collapsed = await renderFrame(
+      layoutOf({ bars: { left: { views: ['accounts'], activeView: 'accounts', collapsed: true } } }),
+      leftViews
+    )
     expect(screen.queryByRole('separator')).toBeNull()
     collapsed.unmount()
 
@@ -218,17 +287,17 @@ describe('resizing a bar', () => {
     fireEvent.mouseUp(document)
     expect(bridge.sent).toEqual([{ slot: 'shell.left', size: 320 }])
 
-    fireEvent.mouseMove(document, { clientX: 500 })           // no longer dragging
+    fireEvent.mouseMove(document, { clientX: 500 }) // no longer dragging
     expect(bridge.sent).toHaveLength(1)
   })
 
-  it('keeps the dragged size until the controller has answered, then adopts the controller\'s', async () => {
+  it("keeps the dragged size until the controller has answered, then adopts the controller's", async () => {
     const { container, bridge } = await renderFrame(left(), leftViews)
 
     fireEvent.mouseDown(screen.getByRole('separator'), { button: 0, clientX: 260 })
     fireEvent.mouseMove(document, { clientX: 320 })
     fireEvent.mouseUp(document)
-    expect(columns(container)).toContain('min(320px')                // before the reply: no jump back
+    expect(columns(container)).toContain('min(320px') // before the reply: no jump back
 
     await bridge.emit(LAYOUT_CHANGED, left(320))
     await act(async () => {})
@@ -236,7 +305,10 @@ describe('resizing a bar', () => {
   })
 
   it('grows a right bar when dragged to the left', async () => {
-    const { bridge } = await renderFrame(layoutOf({ bars: { right: { views: ['bills'], activeView: 'bills', size: 300 } } }), [view('bills', 'shell.right')])
+    const { bridge } = await renderFrame(
+      layoutOf({ bars: { right: { views: ['bills'], activeView: 'bills', size: 300 } } }),
+      [view('bills', 'shell.right')]
+    )
 
     fireEvent.mouseDown(screen.getByRole('separator'), { button: 0, clientX: 800 })
     fireEvent.mouseMove(document, { clientX: 750 })
@@ -246,10 +318,13 @@ describe('resizing a bar', () => {
   })
 
   it('uses the vertical position for the top and bottom bars', async () => {
-    const { bridge } = await renderFrame(layoutOf({ bars: { bottom: { views: ['log'], activeView: 'log', size: 200 } } }), [view('log', 'shell.bottom')])
+    const { bridge } = await renderFrame(
+      layoutOf({ bars: { bottom: { views: ['log'], activeView: 'log', size: 200 } } }),
+      [view('log', 'shell.bottom')]
+    )
 
     fireEvent.mouseDown(screen.getByRole('separator'), { button: 0, clientY: 500 })
-    fireEvent.mouseMove(document, { clientY: 460 })              // up by 40 grows the bottom bar
+    fireEvent.mouseMove(document, { clientY: 460 }) // up by 40 grows the bottom bar
     fireEvent.mouseUp(document)
 
     expect(bridge.sent).toEqual([{ slot: 'shell.bottom', size: 240 }])
@@ -266,7 +341,10 @@ describe('resizing a bar', () => {
     fireEvent.mouseMove(document, { clientX: 5000 })
     fireEvent.mouseUp(document)
 
-    expect(bridge.sent).toEqual([{ slot: 'shell.left', size: 100 }, { slot: 'shell.left', size: Math.floor(window.innerWidth / 2) }])
+    expect(bridge.sent).toEqual([
+      { slot: 'shell.left', size: 100 },
+      { slot: 'shell.left', size: Math.floor(window.innerWidth / 2) }
+    ])
   })
 
   it('sends nothing for a click that does not move, or for a button other than the primary one', async () => {
@@ -319,7 +397,9 @@ describe('resizing a bar', () => {
   ] as const)('grows the %s bar with %s and shrinks it with %s', async (side, grow, shrink, bigger, smaller) => {
     const user = userEvent.setup()
     const size = { right: 300, top: 120, bottom: 200 }[side]
-    const { bridge } = await renderFrame(layoutOf({ bars: { [side]: { views: ['v'], activeView: 'v', size } } }), [view('v', `shell.${side}`)])
+    const { bridge } = await renderFrame(layoutOf({ bars: { [side]: { views: ['v'], activeView: 'v', size } } }), [
+      view('v', `shell.${side}`)
+    ])
     screen.getByRole('separator').focus()
 
     await user.keyboard(`{${grow}}`)
@@ -391,21 +471,30 @@ describe('revealing a view', () => {
     const { bridge } = await renderFrame(state('home'), mainViews)
     await screen.findByText('Content of home')
 
-    await expect(bridge.emit(LAYOUT_REVEALED, { windowId: 1, viewId: 'ghost', slot: 'shell.main' })).resolves.not.toThrow()
+    await expect(
+      bridge.emit(LAYOUT_REVEALED, { windowId: 1, viewId: 'ghost', slot: 'shell.main' })
+    ).resolves.not.toThrow()
   })
 })
 
 describe('moving between regions with F6', () => {
-  const all = () => layoutOf({
-    main: { views: ['page'], activeView: 'page' },
-    bars: {
-      top: { views: ['t'], activeView: 't' },
-      left: { views: ['l'], activeView: 'l' },
-      right: { views: ['r'], activeView: 'r' },
-      bottom: { views: ['b'], activeView: 'b' }
-    }
-  })
-  const views = [view('page', 'shell.main'), view('t', 'shell.top'), view('l', 'shell.left'), view('r', 'shell.right'), view('b', 'shell.bottom')]
+  const all = () =>
+    layoutOf({
+      main: { views: ['page'], activeView: 'page' },
+      bars: {
+        top: { views: ['t'], activeView: 't' },
+        left: { views: ['l'], activeView: 'l' },
+        right: { views: ['r'], activeView: 'r' },
+        bottom: { views: ['b'], activeView: 'b' }
+      }
+    })
+  const views = [
+    view('page', 'shell.main'),
+    view('t', 'shell.top'),
+    view('l', 'shell.left'),
+    view('r', 'shell.right'),
+    view('b', 'shell.bottom')
+  ]
   const focusedRegion = () => (document.activeElement as HTMLElement | null)?.getAttribute('data-region') ?? null
 
   it('visits top, left, main, right and bottom in turn, then wraps', async () => {
@@ -447,7 +536,10 @@ describe('moving between regions with F6', () => {
 
   it('skips bars that are not there', async () => {
     const user = userEvent.setup()
-    await renderFrame(layoutOf({ main: { views: ['page'], activeView: 'page' }, bars: { bottom: { views: ['b'], activeView: 'b' } } }), [views[0], views[4]])
+    await renderFrame(
+      layoutOf({ main: { views: ['page'], activeView: 'page' }, bars: { bottom: { views: ['b'], activeView: 'b' } } }),
+      [views[0], views[4]]
+    )
 
     const visited: (string | null)[] = []
     for (let i = 0; i < 3; i++) {

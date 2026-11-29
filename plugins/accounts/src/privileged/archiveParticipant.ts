@@ -7,11 +7,23 @@
 // it removes is decided on the book as it is at that moment, not as it was when the user was asked.
 import type { Transaction as StorageTransaction } from '@tessera/types'
 import {
-  BookError, type ArchiveContext, type ArchiveParticipant, type ArchiveRequest, type ArchiveResult, type ArchiveSurvey
+  BookError,
+  type ArchiveContext,
+  type ArchiveParticipant,
+  type ArchiveRequest,
+  type ArchiveResult,
+  type ArchiveSurvey
 } from '@tessera/book-api'
 import { collectionsOf, type Collections } from './store'
 import { balancesFor, sumsByAccount } from './transactionsCore'
-import { balanceProblem, describeRemoval, planAccountsArchive, removalCount, removalRows, removalWarnings } from './archiveCore'
+import {
+  balanceProblem,
+  describeRemoval,
+  planAccountsArchive,
+  removalCount,
+  removalRows,
+  removalWarnings
+} from './archiveCore'
 
 export interface AccountsArchiveDeps {
   /** The accounts collections, read through the open book's database. */
@@ -40,8 +52,9 @@ export function accountsArchiveParticipant(deps: AccountsArchiveDeps): ArchivePa
 
       // The pre-image: every affected account's balances before anything goes
       const sumsBefore = await sumsByAccount(c)
-      const before = new Map(plan.accounts.map(({ account }) =>
-        [account.id, balancesFor(account, sumsBefore.get(account.id))]))
+      const before = new Map(
+        plan.accounts.map(({ account }) => [account.id, balancesFor(account, sumsBefore.get(account.id))])
+      )
 
       if (plan.transactionIds.length > 0) await c.transactions.deleteMany({ id: { $in: plan.transactionIds } })
       if (plan.reconciliationIds.length > 0) await c.reconciliations.deleteMany({ id: { $in: plan.reconciliationIds } })
@@ -54,11 +67,18 @@ export function accountsArchiveParticipant(deps: AccountsArchiveDeps): ArchivePa
       const sumsAfter = await sumsByAccount(c)
       for (const { account, removed } of plan.accounts) {
         const stored = await c.accounts.findOne({ id: account.id })
-        if (!stored) throw new BookError('ARCHIVE_BALANCE_MISMATCH', `Archiving was stopped because “${account.name}” disappeared while it ran. Nothing was removed.`)
+        if (!stored)
+          throw new BookError(
+            'ARCHIVE_BALANCE_MISMATCH',
+            `Archiving was stopped because “${account.name}” disappeared while it ran. Nothing was removed.`
+          )
         const after = balancesFor(stored, sumsAfter.get(account.id))
         const problem = balanceProblem(account.name, before.get(account.id)!, after, removed.length)
         if (problem !== undefined) {
-          throw new BookError('ARCHIVE_BALANCE_MISMATCH', `Archiving was stopped because ${problem} Nothing was removed.`)
+          throw new BookError(
+            'ARCHIVE_BALANCE_MISMATCH',
+            `Archiving was stopped because ${problem} Nothing was removed.`
+          )
         }
       }
 

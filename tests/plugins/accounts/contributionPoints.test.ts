@@ -7,8 +7,15 @@ import { KitStorageEngine, memoryDriver } from '@tessera/storage-kit'
 import { SHELL_FILES_SERVICE, SHELL_PROMPTS_SERVICE } from '@tessera/types'
 import { BOOK_COMMANDS } from '@tessera/book-api'
 import {
-  ACCOUNTS_CHANNELS, ACCOUNTS_EVENTS, ACCOUNTS_SERVICE, NAVIGATOR_ITEMS_POINT, RECONCILE_ACTIONS_POINT,
-  REGISTER_FIGURES_POINT, STATEMENT_RECONCILER, TRANSACTION_ACTIONS_POINT, type AccountsService
+  ACCOUNTS_CHANNELS,
+  ACCOUNTS_EVENTS,
+  ACCOUNTS_SERVICE,
+  NAVIGATOR_ITEMS_POINT,
+  RECONCILE_ACTIONS_POINT,
+  REGISTER_FIGURES_POINT,
+  STATEMENT_RECONCILER,
+  TRANSACTION_ACTIONS_POINT,
+  type AccountsService
 } from '@tessera/accounts-api'
 import { createPluginContext, createPluginRuntime } from '../../../core/plugins/PluginContext'
 import { activate as activateAccounts } from '../../../plugins/accounts/src/privileged/index'
@@ -29,9 +36,12 @@ async function setup() {
   runtime.services.provide('shell', SHELL_PROMPTS_SERVICE, prompts)
   const shell = createPluginContext('shell', runtime).context
   shell.commands.register('shell.layout.reveal', () => undefined)
-  const events: { name: string, data?: unknown }[] = []
+  const events: { name: string; data?: unknown }[] = []
   runtime.events.subscribe(event => events.push(event))
-  await activateBook(createPluginContext('book', runtime).context, { disk: disk.disk, backupDisk: memoryBackupDisk().disk })
+  await activateBook(createPluginContext('book', runtime).context, {
+    disk: disk.disk,
+    backupDisk: memoryBackupDisk().disk
+  })
   await activateAccounts(createPluginContext('accounts', runtime).context)
 
   files.showSaveDialog.mockResolvedValueOnce(file('Home.tessera'))
@@ -51,17 +61,28 @@ async function setup() {
   return { runtime, log, accounts, chq, visa, ask, other, named }
 }
 
-const rowAction = (over: object = {}) =>
-  ({ id: 'recurring.fromTransaction', label: 'Make Recurring…', command: 'recurring.fromTransaction', icon: 'Repeat', ...over })
+const rowAction = (over: object = {}) => ({
+  id: 'recurring.fromTransaction',
+  label: 'Make Recurring…',
+  command: 'recurring.fromTransaction',
+  icon: 'Repeat',
+  ...over
+})
 
-describe('accounts.transaction.actions: a register row\'s context menu', () => {
+describe("accounts.transaction.actions: a register row's context menu", () => {
   it('offers a contributed item, enabled exactly when its command is', async () => {
     const { ask, chq, other, runtime } = await setup()
     other.commands.register('recurring.fromTransaction', () => undefined, { enablement: 'recurring.ready' })
     other.extensions.contribute('recurring', TRANSACTION_ACTIONS_POINT, 'recurring.fromTransaction', rowAction())
 
     expect(await ask(ACCOUNTS_CHANNELS.transactionActions, { accountId: chq.id, count: 1 })).toEqual([
-      { id: 'recurring.fromTransaction', label: 'Make Recurring…', command: 'recurring.fromTransaction', icon: 'Repeat', enabled: false }
+      {
+        id: 'recurring.fromTransaction',
+        label: 'Make Recurring…',
+        command: 'recurring.fromTransaction',
+        icon: 'Repeat',
+        enabled: false
+      }
     ])
     runtime.contextKeys.set('recurring.ready', true)
     expect((await ask(ACCOUNTS_CHANNELS.transactionActions, { accountId: chq.id, count: 1 }))[0].enabled).toBe(true)
@@ -71,10 +92,18 @@ describe('accounts.transaction.actions: a register row\'s context menu', () => {
     const { ask, chq, visa, accounts, other } = await setup()
     other.commands.register('recurring.fromTransaction', () => undefined)
     other.commands.register('recurring.bulk', () => undefined)
-    other.extensions.contribute('recurring', TRANSACTION_ACTIONS_POINT, 'recurring.fromTransaction',
-      rowAction({ singleOnly: true, accountTypes: ['chequing'] }))
-    other.extensions.contribute('recurring', TRANSACTION_ACTIONS_POINT, 'recurring.bulk',
-      rowAction({ id: 'recurring.bulk', label: 'Bulk', command: 'recurring.bulk', needsEditable: false }))
+    other.extensions.contribute(
+      'recurring',
+      TRANSACTION_ACTIONS_POINT,
+      'recurring.fromTransaction',
+      rowAction({ singleOnly: true, accountTypes: ['chequing'] })
+    )
+    other.extensions.contribute(
+      'recurring',
+      TRANSACTION_ACTIONS_POINT,
+      'recurring.bulk',
+      rowAction({ id: 'recurring.bulk', label: 'Bulk', command: 'recurring.bulk', needsEditable: false })
+    )
 
     const ids = async (accountId: string, count: number) =>
       (await ask(ACCOUNTS_CHANNELS.transactionActions, { accountId, count })).map((a: { id: string }) => a.id)
@@ -89,28 +118,56 @@ describe('accounts.transaction.actions: a register row\'s context menu', () => {
     expect(await ids(chq.id, 1)).toEqual(['recurring.bulk'])
   })
 
-  it('still shows a transaction-scope reconcile action, after the new point\'s items', async () => {
+  it("still shows a transaction-scope reconcile action, after the new point's items", async () => {
     const { ask, chq, other } = await setup()
     other.extensions.contribute('recurring', TRANSACTION_ACTIONS_POINT, 'recurring.fromTransaction', rowAction())
-    other.extensions.contribute('recurring', RECONCILE_ACTIONS_POINT, 'recurring.row',
-      { id: 'recurring.row', label: 'Find on Statement', scope: 'transaction', command: 'recurring.find' })
+    other.extensions.contribute('recurring', RECONCILE_ACTIONS_POINT, 'recurring.row', {
+      id: 'recurring.row',
+      label: 'Find on Statement',
+      scope: 'transaction',
+      command: 'recurring.find'
+    })
     // An account-scope one belongs to the Reconcile menu, not here
-    other.extensions.contribute('recurring', RECONCILE_ACTIONS_POINT, 'recurring.acct',
-      { id: 'recurring.acct', label: 'Account Wide', scope: 'account', command: 'recurring.find' })
+    other.extensions.contribute('recurring', RECONCILE_ACTIONS_POINT, 'recurring.acct', {
+      id: 'recurring.acct',
+      label: 'Account Wide',
+      scope: 'account',
+      command: 'recurring.find'
+    })
 
-    expect((await ask(ACCOUNTS_CHANNELS.transactionActions, { accountId: chq.id, count: 1 })).map((a: { id: string }) => a.id))
-      .toEqual(['recurring.fromTransaction', 'recurring.row'])
+    expect(
+      (await ask(ACCOUNTS_CHANNELS.transactionActions, { accountId: chq.id, count: 1 })).map(
+        (a: { id: string }) => a.id
+      )
+    ).toEqual(['recurring.fromTransaction', 'recurring.row'])
     // The statement reconciler is account-scope, so the Reconcile menu still has it and the row menu doesn't
-    expect((await ask(ACCOUNTS_CHANNELS.reconcileActions, { accountId: chq.id, scope: 'account' })).map((a: { id: string }) => a.id))
-      .toEqual([STATEMENT_RECONCILER, 'recurring.acct'])
+    expect(
+      (await ask(ACCOUNTS_CHANNELS.reconcileActions, { accountId: chq.id, scope: 'account' })).map(
+        (a: { id: string }) => a.id
+      )
+    ).toEqual([STATEMENT_RECONCILER, 'recurring.acct'])
   })
 
   it('skips an invalid contribution with one warning, and knows no account', async () => {
     const { ask, chq, other, log } = await setup()
-    other.extensions.contribute('recurring', TRANSACTION_ACTIONS_POINT, 'a', { id: 'accounts.sneaky', label: 'x', command: 'x' })
+    other.extensions.contribute('recurring', TRANSACTION_ACTIONS_POINT, 'a', {
+      id: 'accounts.sneaky',
+      label: 'x',
+      command: 'x'
+    })
     other.extensions.contribute('recurring', TRANSACTION_ACTIONS_POINT, 'b', { id: 'recurring.b', command: 'x' })
-    other.extensions.contribute('recurring', TRANSACTION_ACTIONS_POINT, 'c', { id: 'recurring.c', label: 'x', command: 'x', accountTypes: ['piggyBank'] })
-    other.extensions.contribute('recurring', TRANSACTION_ACTIONS_POINT, 'd', { id: 'recurring.d', label: 'x', command: 'x', singleOnly: 'yes' })
+    other.extensions.contribute('recurring', TRANSACTION_ACTIONS_POINT, 'c', {
+      id: 'recurring.c',
+      label: 'x',
+      command: 'x',
+      accountTypes: ['piggyBank']
+    })
+    other.extensions.contribute('recurring', TRANSACTION_ACTIONS_POINT, 'd', {
+      id: 'recurring.d',
+      label: 'x',
+      command: 'x',
+      singleOnly: 'yes'
+    })
 
     expect(await ask(ACCOUNTS_CHANNELS.transactionActions, { accountId: chq.id, count: 1 })).toEqual([])
     expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('needs an id starting with "recurring."'))
@@ -122,27 +179,52 @@ describe('accounts.transaction.actions: a register row\'s context menu', () => {
 })
 
 describe('accounts.navigator.items: rows other plugins add', () => {
-  const item = (over: object = {}) =>
-    ({ id: 'recurring.navigator.list', label: 'Recurring', command: 'recurring.open', icon: 'Repeat', ...over })
+  const item = (over: object = {}) => ({
+    id: 'recurring.navigator.list',
+    label: 'Recurring',
+    command: 'recurring.open',
+    icon: 'Repeat',
+    ...over
+  })
 
   it('resolves a row with its placement, tone and command state', async () => {
     const { ask, other, runtime } = await setup()
     other.commands.register('recurring.open', () => undefined, { enablement: 'book.isOpen' })
-    other.extensions.contribute('recurring', NAVIGATOR_ITEMS_POINT, 'recurring.navigator.list',
-      item({ badgeKey: 'recurring.overdue.count', badgeTone: 'error', description: 'Payments and deposits that repeat' }))
+    other.extensions.contribute(
+      'recurring',
+      NAVIGATOR_ITEMS_POINT,
+      'recurring.navigator.list',
+      item({
+        badgeKey: 'recurring.overdue.count',
+        badgeTone: 'error',
+        description: 'Payments and deposits that repeat'
+      })
+    )
 
-    expect(await ask(ACCOUNTS_CHANNELS.navigatorItems)).toEqual([{
-      id: 'recurring.navigator.list', label: 'Recurring', command: 'recurring.open', icon: 'Repeat',
-      placement: 'bottom', badgeTone: 'error', description: 'Payments and deposits that repeat', enabled: true
-    }])
+    expect(await ask(ACCOUNTS_CHANNELS.navigatorItems)).toEqual([
+      {
+        id: 'recurring.navigator.list',
+        label: 'Recurring',
+        command: 'recurring.open',
+        icon: 'Repeat',
+        placement: 'bottom',
+        badgeTone: 'error',
+        description: 'Payments and deposits that repeat',
+        enabled: true
+      }
+    ])
     expect(runtime.commands.isEnabled('recurring.open')).toBe(true)
   })
 
   it('shows a badge only while its context key is truthy, and republishes the list when it moves', async () => {
     const { ask, other, runtime, named } = await setup()
     other.commands.register('recurring.open', () => undefined)
-    other.extensions.contribute('recurring', NAVIGATOR_ITEMS_POINT, 'recurring.navigator.list',
-      item({ badgeKey: 'recurring.overdue.count', badgeTone: 'error' }))
+    other.extensions.contribute(
+      'recurring',
+      NAVIGATOR_ITEMS_POINT,
+      'recurring.navigator.list',
+      item({ badgeKey: 'recurring.overdue.count', badgeTone: 'error' })
+    )
 
     // Unset, and zero, are both "nothing to warn about"
     expect((await ask(ACCOUNTS_CHANNELS.navigatorItems))[0].badge).toBeUndefined()
@@ -164,32 +246,60 @@ describe('accounts.navigator.items: rows other plugins add', () => {
     const { ask, other, log } = await setup()
     other.commands.register('recurring.open', () => undefined)
     other.extensions.contribute('recurring', NAVIGATOR_ITEMS_POINT, 'a', item({ id: 'recurring.a', order: 5 }))
-    other.extensions.contribute('recurring', NAVIGATOR_ITEMS_POINT, 'b', item({ id: 'recurring.b', order: 1, placement: 'top' }))
-    other.extensions.contribute('recurring', NAVIGATOR_ITEMS_POINT, 'c', item({ id: 'recurring.c', placement: 'sideways' }))
+    other.extensions.contribute(
+      'recurring',
+      NAVIGATOR_ITEMS_POINT,
+      'b',
+      item({ id: 'recurring.b', order: 1, placement: 'top' })
+    )
+    other.extensions.contribute(
+      'recurring',
+      NAVIGATOR_ITEMS_POINT,
+      'c',
+      item({ id: 'recurring.c', placement: 'sideways' })
+    )
     other.extensions.contribute('recurring', NAVIGATOR_ITEMS_POINT, 'd', item({ id: 'recurring.d', badgeTone: 'puce' }))
 
     const rows = await ask(ACCOUNTS_CHANNELS.navigatorItems)
-    expect(rows.map((r: { id: string, placement: string }) => [r.id, r.placement]))
-      .toEqual([['recurring.b', 'top'], ['recurring.a', 'bottom']])
+    expect(rows.map((r: { id: string; placement: string }) => [r.id, r.placement])).toEqual([
+      ['recurring.b', 'top'],
+      ['recurring.a', 'bottom']
+    ])
     expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('needs a placement of "top" or "bottom"'))
     expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('invalid badgeTone'))
   })
 })
 
 describe('accounts.register.figures: numbers other plugins add above the register', () => {
-  const figure = (over: object = {}) =>
-    ({ id: 'recurring.projected', label: 'Projected (30 days)', command: 'recurring.projectBalance', ...over })
+  const figure = (over: object = {}) => ({
+    id: 'recurring.projected',
+    label: 'Projected (30 days)',
+    command: 'recurring.projectBalance',
+    ...over
+  })
 
   it('resolves a figure for an account, enabled exactly when its command is', async () => {
     const { ask, chq, other, runtime } = await setup()
-    other.commands.register('recurring.projectBalance', () => ({ minor: 1, currency: 'CAD' }), { enablement: 'book.isOpen' })
-    other.extensions.contribute('recurring', REGISTER_FIGURES_POINT, 'recurring.projected',
-      figure({ refreshOn: 'recurring:snapshot.changed', description: 'What is coming' }))
+    other.commands.register('recurring.projectBalance', () => ({ minor: 1, currency: 'CAD' }), {
+      enablement: 'book.isOpen'
+    })
+    other.extensions.contribute(
+      'recurring',
+      REGISTER_FIGURES_POINT,
+      'recurring.projected',
+      figure({ refreshOn: 'recurring:snapshot.changed', description: 'What is coming' })
+    )
 
-    expect(await ask(ACCOUNTS_CHANNELS.registerFigures, { accountId: chq.id })).toEqual([{
-      id: 'recurring.projected', label: 'Projected (30 days)', command: 'recurring.projectBalance',
-      refreshOn: 'recurring:snapshot.changed', description: 'What is coming', enabled: true
-    }])
+    expect(await ask(ACCOUNTS_CHANNELS.registerFigures, { accountId: chq.id })).toEqual([
+      {
+        id: 'recurring.projected',
+        label: 'Projected (30 days)',
+        command: 'recurring.projectBalance',
+        refreshOn: 'recurring:snapshot.changed',
+        description: 'What is coming',
+        enabled: true
+      }
+    ])
     runtime.contextKeys.set('book.isOpen', false)
     expect((await ask(ACCOUNTS_CHANNELS.registerFigures, { accountId: chq.id }))[0].enabled).toBe(false)
   })
@@ -201,7 +311,9 @@ describe('accounts.register.figures: numbers other plugins add above the registe
     other.extensions.contribute('recurring', REGISTER_FIGURES_POINT, 'c', figure({ id: 'accounts.sneaky' }))
 
     expect(await ask(ACCOUNTS_CHANNELS.registerFigures, { accountId: chq.id })).toEqual([])
-    expect((await ask(ACCOUNTS_CHANNELS.registerFigures, { accountId: visa.id })).map((f: { id: string }) => f.id)).toEqual(['recurring.projected'])
+    expect(
+      (await ask(ACCOUNTS_CHANNELS.registerFigures, { accountId: visa.id })).map((f: { id: string }) => f.id)
+    ).toEqual(['recurring.projected'])
     expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('invalid refreshOn'))
     expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('needs an id starting with "recurring."'))
     expect(await ask(ACCOUNTS_CHANNELS.registerFigures, { accountId: 'gone' })).toEqual([])

@@ -72,7 +72,7 @@ export function isExchangeError(err: unknown): err is ExchangeError {
 /** An exchange reply: as `Result`, and for CONFIRMATION_REQUIRED, the confirmations needed. */
 export type ExchangeResult<T> =
   | Extract<Result<T, ExchangeErrorCode>, { ok: true }>
-  | { ok: false, error: { code: ExchangeErrorCode, message: string, field?: string, reasons?: ExchangeConfirmation[] } }
+  | { ok: false; error: { code: ExchangeErrorCode; message: string; field?: string; reasons?: ExchangeConfirmation[] } }
 
 /** Runs `work`, turning an `ExchangeError` into a failed result for a view; anything else (a bug) is rethrown. */
 export async function toExchangeResult<T>(work: () => Promise<T>): Promise<ExchangeResult<T>> {
@@ -83,7 +83,8 @@ export async function toExchangeResult<T>(work: () => Promise<T>): Promise<Excha
     return {
       ok: false,
       error: {
-        code: err.code, message: err.message,
+        code: err.code,
+        message: err.message,
         ...(err.field !== undefined && { field: err.field }),
         ...(err.reasons !== undefined && { reasons: err.reasons })
       }

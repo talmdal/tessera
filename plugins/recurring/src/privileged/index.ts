@@ -10,7 +10,11 @@ import { SHELL_PROMPTS_SERVICE } from '@tessera/types'
 import { BOOK_SCHEMA_POINT, BOOK_SESSION_SERVICE, type BookSession } from '@tessera/book-api'
 import { ACCOUNTS_SERVICE, todayIso, type AccountsService } from '@tessera/accounts-api'
 import {
-  RECURRING_MIGRATOR_SERVICE, RECURRING_PLUGIN_ID, RECURRING_SERVICE, RECURRING_VIEWS, type RecurringService
+  RECURRING_MIGRATOR_SERVICE,
+  RECURRING_PLUGIN_ID,
+  RECURRING_SERVICE,
+  RECURRING_VIEWS,
+  type RecurringService
 } from '@tessera/recurring-api'
 import { registerCommands } from './commands'
 import { contributions } from './contributions'
@@ -48,7 +52,11 @@ export function publicService(service: RecurringServiceImpl): RecurringService {
  * Re-publishes when the local date changes. Nothing is stored about "today", so a window left open overnight
  * simply starts showing yesterday's due transactions as overdue.
  */
-export function watchDateRollover(today: () => string, onRollover: () => void, intervalMs = ROLLOVER_CHECK_MS): Disposable {
+export function watchDateRollover(
+  today: () => string,
+  onRollover: () => void,
+  intervalMs = ROLLOVER_CHECK_MS
+): Disposable {
   let seen = today()
   const timer = setInterval(() => {
     const now = today()
@@ -73,7 +81,9 @@ export async function activate(context: PluginContext, options: ActivateOptions 
   const prompts = context.services.get<ShellPrompts>(SHELL_PROMPTS_SERVICE)
   const service = new RecurringServiceImpl({ session, accounts, log: context.logger, today })
   // Before accounts: ordering only sequences the prunes — what each removes comes from the surveys
-  context.subscriptions.push(session.participateInArchive(RECURRING_PLUGIN_ID, service.archiveParticipant, { before: ['accounts'] }))
+  context.subscriptions.push(
+    session.participateInArchive(RECURRING_PLUGIN_ID, service.archiveParticipant, { before: ['accounts'] })
+  )
 
   const publish = () => publishSnapshot(context, service, session)
 
@@ -84,7 +94,9 @@ export async function activate(context: PluginContext, options: ActivateOptions 
     context.services.provide(RECURRING_PLUGIN_ID, RECURRING_MIGRATOR_SERVICE, recurringMigrator),
     context.services.provide(RECURRING_PLUGIN_ID, RECURRING_SERVICE, publicService(service)),
 
-    service.onDidChange(() => { void publish() }),
+    service.onDidChange(() => {
+      void publish()
+    }),
     // A book opening with something overdue shows the list — a reveal, not a dialog, so it can be ignored
     session.onDidChange(async bookChange => {
       if (bookChange.type !== 'opened' || bookChange.created) return
@@ -98,7 +110,9 @@ export async function activate(context: PluginContext, options: ActivateOptions 
       await service.handleAccountsChange(accountsChange)
       await publish()
     }),
-    watchDateRollover(today, () => { void publish() }),
+    watchDateRollover(today, () => {
+      void publish()
+    }),
 
     ...contributions().map(([point, id, impl]) => context.extensions.contribute(RECURRING_PLUGIN_ID, point, id, impl)),
     ...registerIpc(context, service, session),

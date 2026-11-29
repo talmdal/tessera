@@ -31,14 +31,23 @@ const SQLITE_HEADER = Buffer.from('SQLite format 3\0', 'latin1')
 /** Classifies a file from its first bytes. */
 export function classify(head: Buffer): FileKind {
   if (head.length === 0) return 'empty'
-  if (head.length >= SQLITE_HEADER.length && head.subarray(0, SQLITE_HEADER.length).equals(SQLITE_HEADER)) return 'sqlite'
-  const text = head.toString('utf8').replace(/^\uFEFF/, '').trimStart()
+  if (head.length >= SQLITE_HEADER.length && head.subarray(0, SQLITE_HEADER.length).equals(SQLITE_HEADER))
+    return 'sqlite'
+  const text = head
+    .toString('utf8')
+    .replace(/^\uFEFF/, '')
+    .trimStart()
   return text.startsWith('{') || text.startsWith('[') ? 'json' : 'unknown'
 }
 
 export function nodeDisk(): BookDisk {
   const exists = async (file: string) => {
-    try { await fs.promises.access(file); return true } catch { return false }
+    try {
+      await fs.promises.access(file)
+      return true
+    } catch {
+      return false
+    }
   }
 
   return {
@@ -79,7 +88,8 @@ export function nodeDisk(): BookDisk {
       // COPYFILE_EXCL: never overwrite an earlier backup
       await fs.promises.copyFile(file, to, fs.constants.COPYFILE_EXCL)
       for (const suffix of SIDE_FILE_SUFFIXES) {
-        if (await exists(file + suffix)) await fs.promises.copyFile(file + suffix, to + suffix, fs.constants.COPYFILE_EXCL)
+        if (await exists(file + suffix))
+          await fs.promises.copyFile(file + suffix, to + suffix, fs.constants.COPYFILE_EXCL)
       }
     }
   }

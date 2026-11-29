@@ -8,7 +8,7 @@ export type Json = null | boolean | number | string | Json[] | { [key: string]: 
 export type JsonObject = { [key: string]: Json }
 
 /** A stored document: what the caller wrote, plus the `id` and `rev` the engine maintains. */
-export type Doc<T extends object = JsonObject> = T & { id: string, rev: number }
+export type Doc<T extends object = JsonObject> = T & { id: string; rev: number }
 
 /** A document to insert: `id` is generated when omitted; `rev` is the engine's. */
 export type NewDoc<T extends object = JsonObject> = T & { id?: string }
@@ -16,12 +16,18 @@ export type NewDoc<T extends object = JsonObject> = T & { id?: string }
 // ---- Queries -------------------------------------------------------------------------------
 
 export interface Operators {
-  $eq?: Json; $ne?: Json
-  $gt?: Json; $gte?: Json; $lt?: Json; $lte?: Json
-  $in?: Json[]; $nin?: Json[]
+  $eq?: Json
+  $ne?: Json
+  $gt?: Json
+  $gte?: Json
+  $lt?: Json
+  $lte?: Json
+  $in?: Json[]
+  $nin?: Json[]
   $exists?: boolean
   /** Pattern as a string (not a RegExp), with optional flags. */
-  $regex?: string; $options?: string
+  $regex?: string
+  $options?: string
   /** The array field contains the value. */
   $contains?: Json
 }
@@ -29,7 +35,7 @@ export interface Operators {
 export type FieldFilter = { [field: string]: Json | Operators | undefined }
 
 /** Case-insensitive whole-word search for every term of `$search` over the named fields. */
-export type TextFilter = { $text: { $search: string, $fields: string[] } }
+export type TextFilter = { $text: { $search: string; $fields: string[] } }
 
 export type Filter = FieldFilter | { $and: Filter[] } | { $or: Filter[] } | { $not: Filter } | TextFilter
 
@@ -50,25 +56,35 @@ export type Expression =
   | Json
   | { $substr: [Expression, number, number] }
   | { $concat: Expression[] }
-  | { $add: Expression[] } | { $subtract: [Expression, Expression] }
-  | { $multiply: Expression[] } | { $divide: [Expression, Expression] }
-  | { $abs: Expression } | { $ifNull: [Expression, Expression] }
+  | { $add: Expression[] }
+  | { $subtract: [Expression, Expression] }
+  | { $multiply: Expression[] }
+  | { $divide: [Expression, Expression] }
+  | { $abs: Expression }
+  | { $ifNull: [Expression, Expression] }
   | { $cond: [Filter, Expression, Expression] }
-  | { $year: Expression } | { $month: Expression }
+  | { $year: Expression }
+  | { $month: Expression }
 
 export type Accumulator =
-  | { $sum: Expression } | { $avg: Expression } | { $min: Expression } | { $max: Expression }
-  | { $count: {} } | { $first: Expression } | { $last: Expression } | { $push: Expression }
+  | { $sum: Expression }
+  | { $avg: Expression }
+  | { $min: Expression }
+  | { $max: Expression }
+  | { $count: Record<string, never> }
+  | { $first: Expression }
+  | { $last: Expression }
+  | { $push: Expression }
 
 export type Stage =
   | { $match: Filter }
   | { $project: { [field: string]: 0 | 1 | Expression } }
-  | { $group: { _id: Expression | null, [output: string]: Accumulator | Expression | null } }
+  | { $group: { _id: Expression | null; [output: string]: Accumulator | Expression | null } }
   | { $sort: Sort }
   | { $skip: number }
   | { $limit: number }
   | { $unwind: string }
-  | { $lookup: { from: string, localField: string, foreignField: string, as: string } }
+  | { $lookup: { from: string; localField: string; foreignField: string; as: string } }
   | { $count: string }
 
 // ---- Collections ---------------------------------------------------------------------------
@@ -81,22 +97,46 @@ export interface IndexDefinition {
   unique?: boolean
 }
 
-export interface FindOptions { sort?: Sort, skip?: number, limit?: number }
+export interface FindOptions {
+  sort?: Sort
+  skip?: number
+  limit?: number
+}
 
-export interface PageOptions { sort?: Sort, limit: number, cursor?: string }
-export interface Page<T> { items: T[], nextCursor?: string }
+export interface PageOptions {
+  sort?: Sort
+  limit: number
+  cursor?: string
+}
+export interface Page<T> {
+  items: T[]
+  nextCursor?: string
+}
 
 export interface WriteOptions {
   /** The write fails with CONFLICT unless the document is at this revision. */
   expectedRev?: number
 }
-export interface ReplaceOptions extends WriteOptions { upsert?: boolean }
-export interface UpdateOptions extends WriteOptions { upsert?: boolean }
+export interface ReplaceOptions extends WriteOptions {
+  upsert?: boolean
+}
+export interface UpdateOptions extends WriteOptions {
+  upsert?: boolean
+}
 
-export interface UpdateResult { matched: number, modified: number, upsertedId?: string }
-export interface DeleteResult { deleted: number }
+export interface UpdateResult {
+  matched: number
+  modified: number
+  upsertedId?: string
+}
+export interface DeleteResult {
+  deleted: number
+}
 
-export interface QueryPlan { strategy: 'id' | 'index' | 'scan', index?: string }
+export interface QueryPlan {
+  strategy: 'id' | 'index' | 'scan'
+  index?: string
+}
 
 /**
  * Documents returned are copies: editing one changes nothing until it is written back. `id` and `rev`
@@ -147,9 +187,9 @@ export interface CollectionSchema {
 export type DocumentChangeType = 'insert' | 'update' | 'delete'
 
 export interface ChangeEvent {
-  changes: { collection: string, id: string, type: DocumentChangeType }[]
+  changes: { collection: string; id: string; type: DocumentChangeType }[]
   /** Collections created, dropped or renamed. */
-  structure: { collection: string, type: 'create' | 'drop' | 'rename', renamedTo?: string }[]
+  structure: { collection: string; type: 'create' | 'drop' | 'rename'; renamedTo?: string }[]
 }
 
 /** Plain key/value bookkeeping (schema versions and the like). Not transactional. */
@@ -256,9 +296,18 @@ export interface StorageEngine {
 // ---- Errors --------------------------------------------------------------------------------
 
 export type StorageErrorCode =
-  | 'NOT_OPEN' | 'READ_ONLY' | 'CONFLICT' | 'DUPLICATE_ID' | 'UNIQUE_VIOLATION'
-  | 'UNKNOWN_COLLECTION' | 'UNSUPPORTED_QUERY' | 'INVALID_DOCUMENT' | 'INVALID_UPDATE'
-  | 'NOT_FOUND' | 'INVALID_ARGUMENT' | 'IO'
+  | 'NOT_OPEN'
+  | 'READ_ONLY'
+  | 'CONFLICT'
+  | 'DUPLICATE_ID'
+  | 'UNIQUE_VIOLATION'
+  | 'UNKNOWN_COLLECTION'
+  | 'UNSUPPORTED_QUERY'
+  | 'INVALID_DOCUMENT'
+  | 'INVALID_UPDATE'
+  | 'NOT_FOUND'
+  | 'INVALID_ARGUMENT'
+  | 'IO'
 
 /** Every error the engine throws carries one of these codes. */
 export interface StorageErrorLike extends Error {

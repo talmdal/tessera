@@ -14,21 +14,29 @@ export function SidePanel({ side }: { side: Border }) {
 
   const ping = () => {
     const request: PingRequest = { side }
-    window.api.invoke(CHANNELS.ping, request).catch(err =>
-      console.error(`[layout-sample] ping from ${side} failed`, err))
+    window.api
+      .invoke(CHANNELS.ping, request)
+      .catch(err => console.error(`[layout-sample] ping from ${side} failed`, err))
   }
 
   return (
-    <div style={{ padding: 10, fontSize: 13, display: 'flex', flexDirection: 'column', gap: 8 }} data-sample-panel={side}>
+    <div
+      style={{ padding: 10, fontSize: 13, display: 'flex', flexDirection: 'column', gap: 8 }}
+      data-sample-panel={side}
+    >
       <div>
         This is the <strong>{side}</strong> bar.
       </div>
       {/* Theme tokens, never literal colours: the panel follows light and dark. */}
-      <Box sx={{
-        px: 1, py: 0.75, borderRadius: 1,
-        bgcolor: isLast ? 'primary.main' : 'action.selected',
-        color: isLast ? 'primary.contrastText' : 'text.primary'
-      }}>
+      <Box
+        sx={{
+          px: 1,
+          py: 0.75,
+          borderRadius: 1,
+          bgcolor: isLast ? 'primary.main' : 'action.selected',
+          color: isLast ? 'primary.contrastText' : 'text.primary'
+        }}
+      >
         Pressed <strong data-sample-count={side}>{count}</strong> {count === 1 ? 'time' : 'times'}
         {isLast && ' · most recent'}
       </Box>

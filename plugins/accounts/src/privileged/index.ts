@@ -5,7 +5,11 @@ import type { PluginContext, ShellPrompts } from '@tessera/types'
 import { SHELL_PROMPTS_SERVICE } from '@tessera/types'
 import { BOOK_SCHEMA_POINT, BOOK_SESSION_SERVICE, type BookSession } from '@tessera/book-api'
 import {
-  ACCOUNTS_EVENTS, ACCOUNTS_MIGRATOR_SERVICE, ACCOUNTS_PLUGIN_ID, ACCOUNTS_SERVICE, ACCOUNTS_VIEWS,
+  ACCOUNTS_EVENTS,
+  ACCOUNTS_MIGRATOR_SERVICE,
+  ACCOUNTS_PLUGIN_ID,
+  ACCOUNTS_SERVICE,
+  ACCOUNTS_VIEWS,
   type AccountsService
 } from '@tessera/accounts-api'
 import { AccountsServiceImpl } from './AccountsServiceImpl'
@@ -55,7 +59,8 @@ export async function activate(context: PluginContext) {
   const overlays = new RegisterOverlays(context.extensions, context.logger)
 
   const reveal = async (viewId: string) => {
-    if (context.commands.has('shell.layout.reveal')) await context.commands.execute('shell.layout.reveal', viewId).catch(() => undefined)
+    if (context.commands.has('shell.layout.reveal'))
+      await context.commands.execute('shell.layout.reveal', viewId).catch(() => undefined)
   }
 
   context.subscriptions.push(
@@ -80,10 +85,23 @@ export async function activate(context: PluginContext) {
       if (change.type === 'pruned') void service.announceArchived()
     }),
     // A contributed navigator row's badge comes from a context key, so the navigator re-reads the list when it moves
-    navigatorItems.watchBadges(() => context.events.emit(local(ACCOUNTS_EVENTS.navigatorItems), navigatorItems.resolved())),
+    navigatorItems.watchBadges(() =>
+      context.events.emit(local(ACCOUNTS_EVENTS.navigatorItems), navigatorItems.resolved())
+    ),
     ...contributions().map(([point, id, impl]) => context.extensions.contribute(ACCOUNTS_PLUGIN_ID, point, id, impl)),
     ...registerCommands(context, service, selection, register, prompts),
-    ...registerIpc(context, service, session, selection, register, actions, rowActions, navigatorItems, figures, overlays)
+    ...registerIpc(
+      context,
+      service,
+      session,
+      selection,
+      register,
+      actions,
+      rowActions,
+      navigatorItems,
+      figures,
+      overlays
+    )
   )
 
   await selection.refresh()

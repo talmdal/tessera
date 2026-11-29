@@ -2,7 +2,14 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { BOOK_CHANNELS, ok, fail, type ArchiveDialogInput, type ArchiveOutcome, type ArchivePlan } from '@tessera/book-api'
+import {
+  BOOK_CHANNELS,
+  ok,
+  fail,
+  type ArchiveDialogInput,
+  type ArchiveOutcome,
+  type ArchivePlan
+} from '@tessera/book-api'
 import ArchiveDialog, { dateProblem } from '../../../../plugins/book/src/renderer/ArchiveDialog'
 import { createFakeRemote } from '../../../helpers/fakeBridge'
 
@@ -15,19 +22,36 @@ const INPUT: ArchiveDialogInput = {
 }
 
 const PLAN: ArchivePlan = {
-  before: '2026-01-01', documents: 8625, removedIds: [],
+  before: '2026-01-01',
+  documents: 8625,
+  removedIds: [],
   parts: [
     { contributor: 'recurring', describe: '213 recurring postings', documents: 213 },
     { contributor: 'exchange', describe: '0 import batches', documents: 0 },
     { contributor: 'accounts', describe: '8,412 transactions in 6 accounts', documents: 8412 }
   ],
-  rows: [{ contributor: 'accounts', id: 'chq', label: 'Chequing', removed: 120, detail: 'Opening balance $1,234.56 as of 1 Jan 2026' }],
+  rows: [
+    {
+      contributor: 'accounts',
+      id: 'chq',
+      label: 'Chequing',
+      removed: 120,
+      detail: 'Opening balance $1,234.56 as of 1 Jan 2026'
+    }
+  ],
   warnings: [{ kind: 'unreconciled', message: 'Chequing: 14 transactions are not reconciled. They stay in the book.' }]
 }
 
-const OUTCOME: ArchiveOutcome = { file: '/a/Home Finances Archive through 2026-01-01.tessera', before: '2026-01-01', documents: 8625 }
+const OUTCOME: ArchiveOutcome = {
+  file: '/a/Home Finances Archive through 2026-01-01.tessera',
+  before: '2026-01-01',
+  documents: 8625
+}
 
-function setup(input: Partial<ArchiveDialogInput> = {}, answers: { plan?: (args: unknown) => unknown, run?: (args: unknown) => unknown } = {}) {
+function setup(
+  input: Partial<ArchiveDialogInput> = {},
+  answers: { plan?: (args: unknown) => unknown; run?: (args: unknown) => unknown } = {}
+) {
   const remote = createFakeRemote({})
   remote.bridge.invoke.mockImplementation(async (channel: string, args?: unknown) => {
     if (channel === BOOK_CHANNELS.archivePlan) return (answers.plan ?? (() => ok(PLAN)))(args)
@@ -38,7 +62,8 @@ function setup(input: Partial<ArchiveDialogInput> = {}, answers: { plan?: (args:
   ;(window as any).api = remote.bridge
   const close = vi.fn()
   render(<ArchiveDialog input={{ ...INPUT, ...input }} close={close} setBusy={vi.fn()} />)
-  const calls = (channel: string) => remote.bridge.invoke.mock.calls.filter((c: unknown[]) => c[0] === channel).map((c: unknown[]) => c[1])
+  const calls = (channel: string) =>
+    remote.bridge.invoke.mock.calls.filter((c: unknown[]) => c[0] === channel).map((c: unknown[]) => c[1])
   return { close, calls }
 }
 
@@ -48,14 +73,18 @@ describe('the Archive dialog', () => {
 
     expect(screen.getByTestId('archive-before')).toHaveValue('2026-01-01')
     await waitFor(() => expect(screen.getByTestId('archive-plan')).toBeInTheDocument())
-    expect(screen.getByTestId('archive-plan')).toHaveTextContent('213 recurring postings, 8,412 transactions in 6 accounts will be removed')
+    expect(screen.getByTestId('archive-plan')).toHaveTextContent(
+      '213 recurring postings, 8,412 transactions in 6 accounts will be removed'
+    )
     expect(screen.getByText(/14 transactions are not reconciled/)).toBeInTheDocument()
     expect(screen.getByTestId('archive-file')).toHaveTextContent('Home Finances Archive through 2026-01-01.tessera')
 
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }))
 
     await waitFor(() => expect(env.close).toHaveBeenCalledWith(OUTCOME))
-    expect(env.calls(BOOK_CHANNELS.archiveRun)).toEqual([{ before: '2026-01-01', folder: INPUT.folder, backupFirst: true }])
+    expect(env.calls(BOOK_CHANNELS.archiveRun)).toEqual([
+      { before: '2026-01-01', folder: INPUT.folder, backupFirst: true }
+    ])
   })
 
   it('shows the Details rows behind a disclosure, closed by default', async () => {
@@ -90,7 +119,15 @@ describe('the Archive dialog', () => {
   })
 
   it('stays open when the confirmation was cancelled, and when the run fails', async () => {
-    const env = setup({}, { run: vi.fn().mockResolvedValueOnce(ok(null)).mockResolvedValueOnce(fail('ARCHIVE_CHANGED', 'The book changed. Try again.')) })
+    const env = setup(
+      {},
+      {
+        run: vi
+          .fn()
+          .mockResolvedValueOnce(ok(null))
+          .mockResolvedValueOnce(fail('ARCHIVE_CHANGED', 'The book changed. Try again.'))
+      }
+    )
     await waitFor(() => expect(screen.getByTestId('archive-plan')).toBeInTheDocument())
 
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }))
@@ -113,12 +150,18 @@ describe('the Archive dialog', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Browse…' }))
     await waitFor(() => expect(screen.getByTestId('archive-file')).toHaveTextContent('/mnt/elsewhere'))
-    expect(env.calls(BOOK_CHANNELS.chooseFolder)).toEqual([{
-      current: INPUT.folder, defaultPath: INPUT.folder, title: 'Choose Archive Folder'
-    }])
+    expect(env.calls(BOOK_CHANNELS.chooseFolder)).toEqual([
+      {
+        current: INPUT.folder,
+        defaultPath: INPUT.folder,
+        title: 'Choose Archive Folder'
+      }
+    ])
 
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }))
-    await waitFor(() => expect(env.calls(BOOK_CHANNELS.archiveRun)).toEqual([expect.objectContaining({ folder: '/mnt/elsewhere' })]))
+    await waitFor(() =>
+      expect(env.calls(BOOK_CHANNELS.archiveRun)).toEqual([expect.objectContaining({ folder: '/mnt/elsewhere' })])
+    )
   })
 
   it('says plainly when there is nothing to archive', async () => {

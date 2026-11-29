@@ -14,7 +14,11 @@ import { parseArgs } from '../../scripts/bench/main'
 const BOOK: DatabaseSnapshot = {
   meta: { 'ledger.format': 1, 'ledger.schema.accounts': 1 },
   collections: [
-    { name: 'accounts.accounts', indexes: [{ name: 'uniqueName', fields: ['nameKey'], unique: true }], docs: [{ id: 'chq', rev: 1, nameKey: 'chequing' }] },
+    {
+      name: 'accounts.accounts',
+      indexes: [{ name: 'uniqueName', fields: ['nameKey'], unique: true }],
+      docs: [{ id: 'chq', rev: 1, nameKey: 'chequing' }]
+    },
     {
       name: GROWING,
       indexes: [{ name: 'uniqueExternalId', fields: ['accountId', 'externalId'], unique: true }],
@@ -28,8 +32,14 @@ const BOOK: DatabaseSnapshot = {
 }
 
 const dirs: string[] = []
-const tempDir = () => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-bench-test-')); dirs.push(dir); return dir }
-afterEach(() => { for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true }) })
+const tempDir = () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-bench-test-'))
+  dirs.push(dir)
+  return dir
+}
+afterEach(() => {
+  for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true })
+})
 
 describe('scaling a book up', () => {
   it('repeats only the transactions, leaving the rest of the book as it is', () => {
@@ -49,14 +59,17 @@ describe('scaling a book up', () => {
     const docs = big.collections.find(c => c.name === GROWING)!.docs
     expect(new Set(docs.map(d => d.id)).size).toBe(docs.length)
     expect(docs.map(d => d.id)).toEqual([...docs.map(d => d.id)].sort())
-    expect(docs.filter(d => d.externalId === undefined)).toHaveLength(3)       // a row without one stays without
+    expect(docs.filter(d => d.externalId === undefined)).toHaveLength(3) // a row without one stays without
     const db = await createMemoryEngine().open({ name: 'scaled' })
-    await db.load(big)                                                          // a duplicate key would throw here
+    await db.load(big) // a duplicate key would throw here
     expect(await db.collection(GROWING).count()).toBe(9)
   })
 
   it('varies the copies, the same way each time for the same seed', () => {
-    const amounts = (seed: number) => inflate(BOOK, 5, seed).collections.find(c => c.name === GROWING)!.docs.map(d => d.amount)
+    const amounts = (seed: number) =>
+      inflate(BOOK, 5, seed)
+        .collections.find(c => c.name === GROWING)!
+        .docs.map(d => d.amount)
     expect(amounts(1)).toEqual(amounts(1))
     expect(amounts(1)).not.toEqual(amounts(2))
     expect(new Set(amounts(1)).size).toBeGreaterThan(5)
@@ -64,15 +77,19 @@ describe('scaling a book up', () => {
 })
 
 describe('measuring', () => {
-  it.each(['sqlite', 'loki'])('times the real steps on %s, takes the median, and leaves nothing behind', async engine => {
-    const work = tempDir()
-    const row = await measure(engine, inflate(BOOK, 2), 2, work, 3)
-    expect(row).toMatchObject({ engine, factor: 2, documents: 7 })
-    for (const step of ['open', 'snapshot', 'write', 'verify', 'restore'] as const) expect(row[step]).toBeGreaterThanOrEqual(0)
-    expect(row.bookBytes).toBeGreaterThan(0)
-    expect(row.backupBytes).toBeGreaterThan(0)
-    expect(fs.readdirSync(work)).toEqual([])
-  })
+  it.each(['sqlite', 'loki'])(
+    'times the real steps on %s, takes the median, and leaves nothing behind',
+    async engine => {
+      const work = tempDir()
+      const row = await measure(engine, inflate(BOOK, 2), 2, work, 3)
+      expect(row).toMatchObject({ engine, factor: 2, documents: 7 })
+      for (const step of ['open', 'snapshot', 'write', 'verify', 'restore'] as const)
+        expect(row[step]).toBeGreaterThanOrEqual(0)
+      expect(row.bookBytes).toBeGreaterThan(0)
+      expect(row.backupBytes).toBeGreaterThan(0)
+      expect(fs.readdirSync(work)).toEqual([])
+    }
+  )
 
   it('refuses an engine it doesn’t know', async () => {
     await expect(measure('mongo', BOOK, 1, tempDir())).rejects.toThrow('Unknown engine "mongo": use sqlite or loki')
@@ -81,12 +98,24 @@ describe('measuring', () => {
 
 describe('reporting', () => {
   const row = (over: Partial<Row>): Row => ({
-    engine: 'sqlite', factor: 1, documents: 1836, bookBytes: 1153433, backupBytes: 104858,
-    open: 8, snapshot: 4, write: 37, quit: 41, verify: 22, restore: 45, ...over
+    engine: 'sqlite',
+    factor: 1,
+    documents: 1836,
+    bookBytes: 1153433,
+    backupBytes: 104858,
+    open: 8,
+    snapshot: 4,
+    write: 37,
+    quit: 41,
+    verify: 22,
+    restore: 45,
+    ...over
   })
 
   it('is a Markdown table, ready for the design note', () => {
-    expect(formatTable([row({}), row({ engine: 'loki', documents: 303321, quit: 1114.4, restore: 2722 })]).split('\n')).toEqual([
+    expect(
+      formatTable([row({}), row({ engine: 'loki', documents: 303321, quit: 1114.4, restore: 2722 })]).split('\n')
+    ).toEqual([
       '| Engine | Documents | Book | Backup | Open | Snapshot | Write | **Quit path** | Verify | Restore |',
       '|---|---|---|---|---|---|---|---|---|---|',
       '| sqlite | 1,836 | 1.1 MB | 0.1 MB | 8 | 4 | 37 | **41** | 22 | 45 |',
@@ -96,9 +125,13 @@ describe('reporting', () => {
 
   it('judges the slowest quit path against the budget', () => {
     expect(verdict([row({ quit: 41 }), row({ engine: 'loki', quit: 1500 })], 6000)).toEqual({
-      fits: true, text: 'The slowest quit path, 1,500 ms (loki, 1,836 documents), fits the 6,000 ms shutdown budget 4.0× over.'
+      fits: true,
+      text: 'The slowest quit path, 1,500 ms (loki, 1,836 documents), fits the 6,000 ms shutdown budget 4.0× over.'
     })
-    expect(verdict([row({ quit: 7000 })], 6000)).toMatchObject({ fits: false, text: expect.stringContaining('does NOT fit') })
+    expect(verdict([row({ quit: 7000 })], 6000)).toMatchObject({
+      fits: false,
+      text: expect.stringContaining('does NOT fit')
+    })
   })
 })
 
@@ -108,8 +141,25 @@ describe('the command line', () => {
   })
 
   it('takes a book, sizes, engines, runs and a seed', () => {
-    expect(parseArgs(['--book', 'My Book, 2026.tessera', '--factors', '1, 20', '--engines', 'loki', '--runs', '5', '--seed', '9'])).toEqual({
-      book: path.resolve('My Book, 2026.tessera'), factors: [1, 20], engines: ['loki'], runs: 5, seed: 9
+    expect(
+      parseArgs([
+        '--book',
+        'My Book, 2026.tessera',
+        '--factors',
+        '1, 20',
+        '--engines',
+        'loki',
+        '--runs',
+        '5',
+        '--seed',
+        '9'
+      ])
+    ).toEqual({
+      book: path.resolve('My Book, 2026.tessera'),
+      factors: [1, 20],
+      engines: ['loki'],
+      runs: 5,
+      seed: 9
     })
   })
 

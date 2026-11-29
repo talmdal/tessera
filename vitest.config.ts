@@ -40,7 +40,7 @@ export default defineConfig({
       deps: {
         external: [/tessera-(modules|userdata)-/]
       }
-    },
+    }
 
     // You can use test-specific environments via `testEnvironment` in files
   }

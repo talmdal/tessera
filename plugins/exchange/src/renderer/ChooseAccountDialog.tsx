@@ -5,8 +5,18 @@ import { useState } from 'react'
 import type { DialogProps } from '@tessera/types'
 import type { ChooseAccountInput, ChooseAccountResult } from '@tessera/exchange-api'
 import {
-  Button, Checkbox, DialogActions, DialogContent, FormControlLabel, List, ListItemButton, ListItemIcon,
-  ListItemText, Radio, Stack, Typography
+  Button,
+  Checkbox,
+  DialogActions,
+  DialogContent,
+  FormControlLabel,
+  List,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Radio,
+  Stack,
+  Typography
 } from '@tessera/ui'
 import { maskNumber } from './display'
 
@@ -20,35 +30,52 @@ export default function ChooseAccountDialog({ input, close }: DialogProps<Choose
 
   const confirm = () => {
     if (chosen === undefined) return
-    close(chosen === CREATE
-      ? { kind: 'create', remember }
-      : { kind: 'existing', accountId: chosen, remember })
+    close(chosen === CREATE ? { kind: 'create', remember } : { kind: 'existing', accountId: chosen, remember })
   }
 
   return (
     <>
       <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <Typography variant="body2">
-          {input.statement} in “{input.fileName}” is not linked to an account in this book yet. Choose the
-          account its transactions belong to{input.canCreate ? ', or create a new one filled in from the statement' : ''}.
+          {input.statement} in “{input.fileName}” is not linked to an account in this book yet. Choose the account its
+          transactions belong to{input.canCreate ? ', or create a new one filled in from the statement' : ''}.
         </Typography>
 
-        <List dense sx={{ maxHeight: 360, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}
-          aria-label="Accounts">
+        <List
+          dense
+          sx={{ maxHeight: 360, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}
+          aria-label="Accounts"
+        >
           {input.accounts.map(account => {
             const disabled = !usable(account.currency)
             const detail = [
               maskNumber(account.number),
               disabled ? `${account.currency}, but the statement is ${input.currency}` : undefined,
               account.closed ? 'closed' : undefined
-            ].filter(Boolean).join(' · ')
+            ]
+              .filter(Boolean)
+              .join(' · ')
             return (
-              <ListItemButton key={account.id} disabled={disabled} selected={chosen === account.id}
-                onClick={() => setChosen(account.id)} onDoubleClick={() => { setChosen(account.id); if (!disabled) confirm() }}
-                data-account={account.id}>
+              <ListItemButton
+                key={account.id}
+                disabled={disabled}
+                selected={chosen === account.id}
+                onClick={() => setChosen(account.id)}
+                onDoubleClick={() => {
+                  setChosen(account.id)
+                  if (!disabled) confirm()
+                }}
+                data-account={account.id}
+              >
                 <ListItemIcon sx={{ minWidth: 36 }}>
-                  <Radio edge="start" size="small" checked={chosen === account.id} tabIndex={-1} disableRipple
-                    slotProps={{ input: { 'aria-label': `Use ${account.name}` } }} />
+                  <Radio
+                    edge="start"
+                    size="small"
+                    checked={chosen === account.id}
+                    tabIndex={-1}
+                    disableRipple
+                    slotProps={{ input: { 'aria-label': `Use ${account.name}` } }}
+                  />
                 </ListItemIcon>
                 <ListItemText primary={account.name} secondary={detail === '' ? undefined : detail} />
               </ListItemButton>
@@ -57,11 +84,19 @@ export default function ChooseAccountDialog({ input, close }: DialogProps<Choose
           {input.canCreate && (
             <ListItemButton selected={chosen === CREATE} onClick={() => setChosen(CREATE)} data-account="create">
               <ListItemIcon sx={{ minWidth: 36 }}>
-                <Radio edge="start" size="small" checked={chosen === CREATE} tabIndex={-1} disableRipple
-                  slotProps={{ input: { 'aria-label': 'Create a new account' } }} />
+                <Radio
+                  edge="start"
+                  size="small"
+                  checked={chosen === CREATE}
+                  tabIndex={-1}
+                  disableRipple
+                  slotProps={{ input: { 'aria-label': 'Create a new account' } }}
+                />
               </ListItemIcon>
-              <ListItemText primary="Create a new account…"
-                secondary="Opens the New Account dialog, filled in from the statement" />
+              <ListItemText
+                primary="Create a new account…"
+                secondary="Opens the New Account dialog, filled in from the statement"
+              />
             </ListItemButton>
           )}
         </List>

@@ -14,10 +14,11 @@ const PLUGINS = path.resolve(__dirname, '../../plugins')
 
 interface Manifest {
   id: string
-  renderer?: { entry?: string, expose?: Record<string, string> }
+  renderer?: { entry?: string; expose?: Record<string, string> }
 }
 
-const pluginDirs = fs.readdirSync(PLUGINS, { withFileTypes: true })
+const pluginDirs = fs
+  .readdirSync(PLUGINS, { withFileTypes: true })
   .filter(entry => entry.isDirectory())
   .map(entry => path.join(PLUGINS, entry.name))
   .filter(dir => fs.existsSync(path.join(dir, 'manifest.json')))
@@ -28,7 +29,10 @@ function contributedModules(dir: string): string[] {
   const walk = (at: string) => {
     for (const entry of fs.readdirSync(at, { withFileTypes: true })) {
       const full = path.join(at, entry.name)
-      if (entry.isDirectory()) { walk(full); continue }
+      if (entry.isDirectory()) {
+        walk(full)
+        continue
+      }
       if (!/\.tsx?$/.test(entry.name)) continue
       const source = fs.readFileSync(full, 'utf8')
       for (const [, name] of source.matchAll(/\bmodule:\s*'(\.\/[A-Za-z0-9_]+)'/g)) found.add(name)
@@ -39,8 +43,7 @@ function contributedModules(dir: string): string[] {
   return [...found].sort()
 }
 
-const manifestOf = (dir: string): Manifest =>
-  JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'))
+const manifestOf = (dir: string): Manifest => JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'))
 
 describe('every plugin manifest', () => {
   it('finds the plugins to check, so an empty sweep cannot pass by accident', () => {
@@ -64,8 +67,7 @@ describe('every plugin manifest', () => {
     it(`points every exposed module of ${name} at a file that exists`, () => {
       const manifest = manifestOf(dir)
       for (const [module, file] of Object.entries(manifest.renderer?.expose ?? {})) {
-        expect({ module, exists: fs.existsSync(path.join(dir, file)) })
-          .toEqual({ module, exists: true })
+        expect({ module, exists: fs.existsSync(path.join(dir, file)) }).toEqual({ module, exists: true })
       }
     })
   }

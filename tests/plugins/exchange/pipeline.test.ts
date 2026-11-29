@@ -3,9 +3,7 @@
 // the statement to read, matching it against the live register, accepting it row by row, and taking a whole
 // statement's batch back out again.
 import { describe, expect, it } from 'vitest'
-import {
-  accountFromStatement, resolveAccount
-} from '../../../plugins/exchange/src/privileged/planning'
+import { accountFromStatement, resolveAccount } from '../../../plugins/exchange/src/privileged/planning'
 import { document, registerOf, rejection, row, setupExchange, statement } from './harness'
 
 describe('reading a file', () => {
@@ -67,14 +65,20 @@ describe('resolving the account', () => {
   it('finds it by the account number, even when the file shows only the last digits', async () => {
     const { accounts, chq } = await setupExchange()
     const { target } = await resolveAccount(
-      statement({ account: { number: '7890', currency: 'CAD' } }), 'fake.statements', { accounts, links: [] })
+      statement({ account: { number: '7890', currency: 'CAD' } }),
+      'fake.statements',
+      { accounts, links: [] }
+    )
     expect(target).toEqual({ kind: 'existing', accountId: chq.id, matchedBy: 'number' })
   })
 
   it('falls back to the name when there is no usable number', async () => {
     const { accounts, savings } = await setupExchange()
     const { target } = await resolveAccount(
-      statement({ account: { name: 'Savings', currency: 'CAD' } }), 'fake.statements', { accounts, links: [] })
+      statement({ account: { name: 'Savings', currency: 'CAD' } }),
+      'fake.statements',
+      { accounts, links: [] }
+    )
     expect(target).toEqual({ kind: 'existing', accountId: savings.id, matchedBy: 'name' })
   })
 
@@ -111,14 +115,16 @@ describe('filing a statement to read', () => {
     const { service, accounts, fileOf, chq } = await setupExchange()
     await accounts.updateAccount(chq.id, { openingDate: '2026-01-01' })
     const archived = document({
-      statements: [statement({
-        period: { from: '2025-11-01', to: '2025-11-30' },
-        transactions: [row({ date: '2025-11-03', amount: -1200 })]
-      })]
+      statements: [
+        statement({
+          period: { from: '2025-11-01', to: '2025-11-30' },
+          transactions: [row({ date: '2025-11-03', amount: -1200 })]
+        })
+      ]
     })
     const refused = await rejection(fileOf(archived))
     expect(refused.code).toBe('ARCHIVED_PERIOD')
-    expect((await service.pendingFor(chq.id))).toHaveLength(0)
+    expect(await service.pendingFor(chq.id)).toHaveLength(0)
 
     await fileOf(archived, { archivedOverride: true })
     const [forced] = await service.pendingFor(chq.id)
@@ -126,10 +132,12 @@ describe('filing a statement to read', () => {
     await service.dismiss(chq.id, forced.id)
 
     const straddling = document({
-      statements: [statement({
-        period: { from: '2025-12-30', to: '2026-01-03' },
-        transactions: [row({ date: '2025-12-31', amount: -4200 }), row({ date: '2026-01-03', amount: -100 })]
-      })]
+      statements: [
+        statement({
+          period: { from: '2025-12-30', to: '2026-01-03' },
+          transactions: [row({ date: '2025-12-31', amount: -4200 }), row({ date: '2026-01-03', amount: -100 })]
+        })
+      ]
     })
     await fileOf(straddling, { path: '/in/december.fake' })
     const [waiting] = await service.pendingFor(chq.id)
@@ -150,13 +158,20 @@ describe('filing a statement to read', () => {
 
   it('stores the statement against the account, and nothing reaches the register', async () => {
     const { service, accounts, fileOf, chq } = await setupExchange()
-    const result = await fileOf(document({
-      statements: [statement({
-        period: { from: '2026-11-01', to: '2026-11-30' },
-        balances: { ledger: { amount: 480000, asOf: '2026-11-30' } },
-        transactions: [row({ externalId: 'FIT-1' }), row({ date: '2026-11-05', amount: -450, payee: 'The Daily Grind', externalId: 'FIT-2' })]
-      })]
-    }))
+    const result = await fileOf(
+      document({
+        statements: [
+          statement({
+            period: { from: '2026-11-01', to: '2026-11-30' },
+            balances: { ledger: { amount: 480000, asOf: '2026-11-30' } },
+            transactions: [
+              row({ externalId: 'FIT-1' }),
+              row({ date: '2026-11-05', amount: -450, payee: 'The Daily Grind', externalId: 'FIT-2' })
+            ]
+          })
+        ]
+      })
+    )
 
     expect(result.filed).toBe(2)
     expect(result.duplicates).toBe(0)
@@ -174,11 +189,17 @@ describe('filing a statement to read', () => {
 
   it('drops a row whose bank reference the account already holds', async () => {
     const { accounts, fileOf, chq } = await setupExchange()
-    await accounts.transactions(chq.id).create({ date: '2026-11-03', amount: -14200, status: 'electronic', externalId: 'FIT-1' })
+    await accounts
+      .transactions(chq.id)
+      .create({ date: '2026-11-03', amount: -14200, status: 'electronic', externalId: 'FIT-1' })
 
-    const result = await fileOf(document({
-      statements: [statement({ transactions: [row({ externalId: 'FIT-1' }), row({ date: '2026-11-05', externalId: 'FIT-2' })] })]
-    }))
+    const result = await fileOf(
+      document({
+        statements: [
+          statement({ transactions: [row({ externalId: 'FIT-1' }), row({ date: '2026-11-05', externalId: 'FIT-2' })] })
+        ]
+      })
+    )
     expect(result.filed).toBe(1)
     expect(result.duplicates).toBe(1)
   })
@@ -188,23 +209,37 @@ describe('filing a statement to read', () => {
     await fileOf(document({ statements: [statement({ transactions: [row({ externalId: 'FIT-1' })] })] }))
 
     // The identical file again: caught by its hash before any row is looked at
-    const again = await rejection(fileOf(document({ statements: [statement({ transactions: [row({ externalId: 'FIT-1' })] })] })))
+    const again = await rejection(
+      fileOf(document({ statements: [statement({ transactions: [row({ externalId: 'FIT-1' })] })] }))
+    )
     expect(again.code).toBe('INVALID')
     expect(again.message).toMatch(/already waiting/)
 
     // A new month's file repeating one reference: only the new row is filed
-    const next = await fileOf(document({
-      statements: [statement({ transactions: [row({ externalId: 'FIT-1' }), row({ date: '2026-12-01', externalId: 'FIT-3' })] })]
-    }), { path: '/in/december.fake' })
+    const next = await fileOf(
+      document({
+        statements: [
+          statement({ transactions: [row({ externalId: 'FIT-1' }), row({ date: '2026-12-01', externalId: 'FIT-3' })] })
+        ]
+      }),
+      { path: '/in/december.fake' }
+    )
     expect(next).toMatchObject({ filed: 1, duplicates: 1 })
-    expect((await service.pendingFor(chq.id)).flatMap(s => s.rows.map(r => r.transaction.externalId))).toEqual(['FIT-1', 'FIT-3'])
+    expect((await service.pendingFor(chq.id)).flatMap(s => s.rows.map(r => r.transaction.externalId))).toEqual([
+      'FIT-1',
+      'FIT-3'
+    ])
   })
 
   it('refuses a statement in a currency the account does not use', async () => {
     const { fileOf } = await setupExchange()
-    const failure = await rejection(fileOf(document({
-      statements: [statement({ account: { number: '1234567890', currency: 'EUR' } })]
-    })))
+    const failure = await rejection(
+      fileOf(
+        document({
+          statements: [statement({ account: { number: '1234567890', currency: 'EUR' } })]
+        })
+      )
+    )
     expect(failure.code).toBe('CURRENCY_MISMATCH')
   })
 })
@@ -218,7 +253,10 @@ describe('the register’s provisional rows', () => {
     const rows = await service.overlayRows(chq.id)
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({
-      date: '2026-11-03', amount: -14200, payee: 'Hydro Ottawa', note: 'New'
+      date: '2026-11-03',
+      amount: -14200,
+      payee: 'Hydro Ottawa',
+      note: 'New'
     })
     expect(rows[0].categoryLabel).toContain('Electricity')
     expect(category.id).toBeTruthy()
@@ -228,7 +266,9 @@ describe('the register’s provisional rows', () => {
 
   it('matches a row to the uncleared transaction the user typed, against the live register', async () => {
     const { service, fileOf, chq, accounts } = await setupExchange()
-    const typed = await accounts.transactions(chq.id).create({ date: '2026-11-02', amount: -14200, payee: 'Hydro Ottawa', status: 'uncleared' })
+    const typed = await accounts
+      .transactions(chq.id)
+      .create({ date: '2026-11-02', amount: -14200, payee: 'Hydro Ottawa', status: 'uncleared' })
     await fileOf(document({ statements: [statement({ transactions: [row({ externalId: 'FIT-1' })] })] }))
 
     const rows = await service.overlayRows(chq.id)
@@ -239,7 +279,9 @@ describe('the register’s provisional rows', () => {
   it('shows a row whose reference turned up since it was filed as already here', async () => {
     const { service, fileOf, chq, accounts } = await setupExchange()
     await fileOf(document({ statements: [statement({ transactions: [row({ externalId: 'FIT-1' })] })] }))
-    await accounts.transactions(chq.id).create({ date: '2026-11-03', amount: -14200, status: 'electronic', externalId: 'FIT-1' })
+    await accounts
+      .transactions(chq.id)
+      .create({ date: '2026-11-03', amount: -14200, status: 'electronic', externalId: 'FIT-1' })
 
     const rows = await service.overlayRows(chq.id)
     expect(rows[0].note).toMatch(/Already here/)
@@ -249,16 +291,25 @@ describe('the register’s provisional rows', () => {
 describe('what a file says about itself', () => {
   it('matches a payee a standard QIF cut short against the whole name in the register', async () => {
     const { service, fileOf, accounts, chq } = await setupExchange()
-    const typed = await accounts.transactions(chq.id).create({ date: '2026-11-03', amount: -5620, payee: 'Canadian Tire Store', status: 'uncleared' })
+    const typed = await accounts
+      .transactions(chq.id)
+      .create({ date: '2026-11-03', amount: -5620, payee: 'Canadian Tire Store', status: 'uncleared' })
     // The file says its payees are cut at fifteen; the row's payee is exactly that long
-    const doc = document({ statements: [statement({ transactions: [row({ amount: -5620, payee: 'Canadian Tire S' })] })], truncatedAt: 15 })
+    const doc = document({
+      statements: [statement({ transactions: [row({ amount: -5620, payee: 'Canadian Tire S' })] })],
+      truncatedAt: 15
+    })
     await fileOf(doc)
     const rows = await service.overlayRows(chq.id)
     expect(rows[0].matchedId).toBe(typed.id)
     // Without the hint the same row is new: "Canadian Tire S" is not "Canadian Tire Store"
     const { service: other, fileOf: fileOther, accounts: otherAccounts, chq: otherChq } = await setupExchange()
-    await otherAccounts.transactions(otherChq.id).create({ date: '2026-11-03', amount: -5620, payee: 'Canadian Tire Store', status: 'uncleared' })
-    await fileOther(document({ statements: [statement({ transactions: [row({ amount: -5620, payee: 'Canadian Tire S' })] })] }))
+    await otherAccounts
+      .transactions(otherChq.id)
+      .create({ date: '2026-11-03', amount: -5620, payee: 'Canadian Tire Store', status: 'uncleared' })
+    await fileOther(
+      document({ statements: [statement({ transactions: [row({ amount: -5620, payee: 'Canadian Tire S' })] })] })
+    )
     expect((await other.overlayRows(otherChq.id))[0].matchedId).toBeUndefined()
   })
 
@@ -266,11 +317,15 @@ describe('what a file says about itself', () => {
     const { service, fileOf, accounts, chq } = await setupExchange()
     // Categories the starter chart does not have, so they really are created here
     const doc = document({
-      categories: [{ path: 'Hobbies : Photography', kind: 'expense' }, { path: 'Side income', kind: 'income' }, { path: 'Salary', kind: 'income' }],
+      categories: [
+        { path: 'Hobbies : Photography', kind: 'expense' },
+        { path: 'Side income', kind: 'income' },
+        { path: 'Salary', kind: 'income' }
+      ],
       statements: [statement({ transactions: [row({ category: 'Hobbies:Photography' })] })]
     })
     const created = await service.ensureCategories(doc)
-    expect(created).toHaveLength(2)   // Photography (under Hobbies) and Side income; Salary was already there
+    expect(created).toHaveLength(2) // Photography (under Hobbies) and Side income; Salary was already there
     expect(await service.ensureCategories(doc)).toEqual([])
     const names = (await accounts.categories.list()).map(c => c.name)
     expect(names).toEqual(expect.arrayContaining(['Hobbies', 'Photography', 'Side income']))
@@ -282,14 +337,26 @@ describe('what a file says about itself', () => {
 describe('accepting a row', () => {
   it('writes an unmatched row as a new transaction, marked E, and removes it from the statement', async () => {
     const { service, fileOf, accounts, chq } = await setupExchange()
-    await fileOf(document({ statements: [statement({ transactions: [row({ externalId: 'FIT-1' }), row({ date: '2026-11-05', externalId: 'FIT-2' })] })] }))
+    await fileOf(
+      document({
+        statements: [
+          statement({ transactions: [row({ externalId: 'FIT-1' }), row({ date: '2026-11-05', externalId: 'FIT-2' })] })
+        ]
+      })
+    )
 
     const [waiting] = await service.pendingFor(chq.id)
     await service.accept(chq.id, waiting.id, waiting.rows[0].key)
 
     const register = await registerOf(accounts, chq.id)
     expect(register).toHaveLength(1)
-    expect(register[0]).toMatchObject({ date: '2026-11-03', amount: -14200, payee: 'Hydro Ottawa', status: 'electronic', externalId: 'FIT-1' })
+    expect(register[0]).toMatchObject({
+      date: '2026-11-03',
+      amount: -14200,
+      payee: 'Hydro Ottawa',
+      status: 'electronic',
+      externalId: 'FIT-1'
+    })
 
     const [left] = await service.pendingFor(chq.id)
     expect(left.rows).toHaveLength(1)
@@ -300,9 +367,15 @@ describe('accepting a row', () => {
     const { service, fileOf, accounts, chq } = await setupExchange()
     const category = await accounts.categories.create('Utilities : Electricity', 'expense')
     const typed = await accounts.transactions(chq.id).create({
-      date: '2026-11-01', amount: -14200, payee: 'Hydro', status: 'uncleared', categoryId: category.id
+      date: '2026-11-01',
+      amount: -14200,
+      payee: 'Hydro',
+      status: 'uncleared',
+      categoryId: category.id
     })
-    await fileOf(document({ statements: [statement({ transactions: [row({ payee: 'Hydro Ottawa', externalId: 'FIT-1' })] })] }))
+    await fileOf(
+      document({ statements: [statement({ transactions: [row({ payee: 'Hydro Ottawa', externalId: 'FIT-1' })] })] })
+    )
 
     const [waiting] = await service.pendingFor(chq.id)
     await service.setMatch(chq.id, waiting.id, waiting.rows[0].key, typed.id)
@@ -311,7 +384,12 @@ describe('accepting a row', () => {
     const register = await registerOf(accounts, chq.id)
     expect(register).toHaveLength(1)
     expect(register[0]).toMatchObject({
-      id: typed.id, date: '2026-11-03', amount: -14200, payee: 'Hydro Ottawa', status: 'electronic', externalId: 'FIT-1'
+      id: typed.id,
+      date: '2026-11-03',
+      amount: -14200,
+      payee: 'Hydro Ottawa',
+      status: 'electronic',
+      externalId: 'FIT-1'
     })
     const updated = await accounts.transactions(chq.id).get(typed.id)
     expect(updated?.categoryId).toBe(category.id)
@@ -321,7 +399,9 @@ describe('accepting a row', () => {
   it('lets go of a row that is already here, writing nothing', async () => {
     const { service, fileOf, accounts, chq } = await setupExchange()
     await fileOf(document({ statements: [statement({ transactions: [row({ externalId: 'FIT-1' })] })] }))
-    await accounts.transactions(chq.id).create({ date: '2026-11-03', amount: -14200, status: 'electronic', externalId: 'FIT-1' })
+    await accounts
+      .transactions(chq.id)
+      .create({ date: '2026-11-03', amount: -14200, status: 'electronic', externalId: 'FIT-1' })
 
     const [waiting] = await service.pendingFor(chq.id)
     await service.accept(chq.id, waiting.id, waiting.rows[0].key)
@@ -332,12 +412,21 @@ describe('accepting a row', () => {
 
   it('records the statement’s batch as rows are accepted, and counts the manual matches', async () => {
     const { service, fileOf, accounts, chq } = await setupExchange()
-    const typed = await accounts.transactions(chq.id).create({ date: '2026-11-04', amount: -450, payee: 'Daily Grind', status: 'uncleared' })
-    await fileOf(document({
-      statements: [statement({
-        transactions: [row({ externalId: 'FIT-1' }), row({ date: '2026-11-05', amount: -450, payee: 'THE DAILY GRIND #42', externalId: 'FIT-2' })]
-      })]
-    }))
+    const typed = await accounts
+      .transactions(chq.id)
+      .create({ date: '2026-11-04', amount: -450, payee: 'Daily Grind', status: 'uncleared' })
+    await fileOf(
+      document({
+        statements: [
+          statement({
+            transactions: [
+              row({ externalId: 'FIT-1' }),
+              row({ date: '2026-11-05', amount: -450, payee: 'THE DAILY GRIND #42', externalId: 'FIT-2' })
+            ]
+          })
+        ]
+      })
+    )
 
     const [waiting] = await service.pendingFor(chq.id)
     await service.accept(chq.id, waiting.id, waiting.rows[0].key)
@@ -360,7 +449,9 @@ describe('accepting a row', () => {
 describe('matching by hand', () => {
   it('keeps the row unmatched when the user says so, even though the matcher found a match', async () => {
     const { service, fileOf, accounts, chq } = await setupExchange()
-    const typed = await accounts.transactions(chq.id).create({ date: '2026-11-02', amount: -14200, payee: 'Hydro Ottawa', status: 'uncleared' })
+    const typed = await accounts
+      .transactions(chq.id)
+      .create({ date: '2026-11-02', amount: -14200, payee: 'Hydro Ottawa', status: 'uncleared' })
     await fileOf(document({ statements: [statement({ transactions: [row()] })] }))
 
     const [waiting] = await service.pendingFor(chq.id)
@@ -377,7 +468,9 @@ describe('matching by hand', () => {
 
   it('survives a restart: the user’s match is in the book, not in memory', async () => {
     const { service, fileOf, accounts, chq } = await setupExchange()
-    const typed = await accounts.transactions(chq.id).create({ date: '2026-11-02', amount: -14200, payee: 'Hydro Ottawa', status: 'uncleared' })
+    const typed = await accounts
+      .transactions(chq.id)
+      .create({ date: '2026-11-02', amount: -14200, payee: 'Hydro Ottawa', status: 'uncleared' })
     void typed
     await fileOf(document())
     const [waiting] = await service.pendingFor(chq.id)
@@ -389,10 +482,14 @@ describe('matching by hand', () => {
 
   it('takes a transaction the user claimed away from the matcher’s other proposals', async () => {
     const { service, fileOf, accounts, chq } = await setupExchange()
-    const typed = await accounts.transactions(chq.id).create({ date: '2026-11-03', amount: -14200, payee: 'Hydro Ottawa', status: 'uncleared' })
-    await fileOf(document({
-      statements: [statement({ transactions: [row(), row({ date: '2026-11-04', memo: 'second' })] })]
-    }))
+    const typed = await accounts
+      .transactions(chq.id)
+      .create({ date: '2026-11-03', amount: -14200, payee: 'Hydro Ottawa', status: 'uncleared' })
+    await fileOf(
+      document({
+        statements: [statement({ transactions: [row(), row({ date: '2026-11-04', memo: 'second' })] })]
+      })
+    )
 
     const [waiting] = await setupRows(service, chq.id)
     // The second line claims the transaction the matcher would have offered the first
@@ -418,8 +515,12 @@ describe('candidates for Change Transaction Matching', () => {
   it('offers the register’s transactions in date order, with payee and category by name', async () => {
     const { service, fileOf, accounts, chq } = await setupExchange()
     const category = await accounts.categories.create('Food : Dining', 'expense')
-    await accounts.transactions(chq.id).create({ date: '2026-11-05', amount: -450, payee: 'Daily Grind', status: 'uncleared', categoryId: category.id })
-    await accounts.transactions(chq.id).create({ date: '2026-11-01', amount: -14200, payee: 'Hydro', status: 'uncleared' })
+    await accounts
+      .transactions(chq.id)
+      .create({ date: '2026-11-05', amount: -450, payee: 'Daily Grind', status: 'uncleared', categoryId: category.id })
+    await accounts
+      .transactions(chq.id)
+      .create({ date: '2026-11-01', amount: -14200, payee: 'Hydro', status: 'uncleared' })
     await fileOf(document())
 
     const [waiting] = await service.pendingFor(chq.id)
@@ -431,12 +532,18 @@ describe('candidates for Change Transaction Matching', () => {
 
   it('leaves out transactions an earlier import already bank-matched, and ones another pending row claimed', async () => {
     const { service, fileOf, accounts, chq } = await setupExchange()
-    const matched = await accounts.transactions(chq.id).create({ date: '2026-11-01', amount: -100, status: 'electronic', externalId: 'OLD-1' })
-    const claimed = await accounts.transactions(chq.id).create({ date: '2026-11-02', amount: -200, status: 'uncleared' })
+    const matched = await accounts
+      .transactions(chq.id)
+      .create({ date: '2026-11-01', amount: -100, status: 'electronic', externalId: 'OLD-1' })
+    const claimed = await accounts
+      .transactions(chq.id)
+      .create({ date: '2026-11-02', amount: -200, status: 'uncleared' })
     const free = await accounts.transactions(chq.id).create({ date: '2026-11-03', amount: -300, status: 'uncleared' })
-    await fileOf(document({
-      statements: [statement({ transactions: [row(), row({ date: '2026-11-04', memo: 'second' })] })]
-    }))
+    await fileOf(
+      document({
+        statements: [statement({ transactions: [row(), row({ date: '2026-11-04', memo: 'second' })] })]
+      })
+    )
 
     const [waiting] = await service.pendingFor(chq.id)
     await service.setMatch(chq.id, waiting.id, waiting.rows[1].key, claimed.id)
@@ -450,7 +557,9 @@ describe('candidates for Change Transaction Matching', () => {
 
   it('always includes the row’s own current match', async () => {
     const { service, fileOf, accounts, chq } = await setupExchange()
-    const typed = await accounts.transactions(chq.id).create({ date: '2026-11-02', amount: -14200, payee: 'Hydro Ottawa', status: 'uncleared' })
+    const typed = await accounts
+      .transactions(chq.id)
+      .create({ date: '2026-11-02', amount: -14200, payee: 'Hydro Ottawa', status: 'uncleared' })
     await fileOf(document())
 
     const [waiting] = await service.pendingFor(chq.id)
@@ -464,17 +573,25 @@ describe('candidates for Change Transaction Matching', () => {
 describe('statements to read', () => {
   it('lists each account with its waiting count, bank balance and local balance', async () => {
     const { service, fileOf, chq } = await setupExchange()
-    await fileOf(document({
-      statements: [statement({
-        balances: { ledger: { amount: 480000, asOf: '2026-11-30' } },
-        transactions: [row({ externalId: 'FIT-1' }), row({ date: '2026-11-05', externalId: 'FIT-2' })]
-      })]
-    }))
+    await fileOf(
+      document({
+        statements: [
+          statement({
+            balances: { ledger: { amount: 480000, asOf: '2026-11-30' } },
+            transactions: [row({ externalId: 'FIT-1' }), row({ date: '2026-11-05', externalId: 'FIT-2' })]
+          })
+        ]
+      })
+    )
 
     const lines = await service.pendingSummary()
     expect(lines).toHaveLength(1)
     expect(lines[0]).toMatchObject({
-      accountId: chq.id, accountName: 'Chequing', items: 2, bankBalance: 480000, localBalance: 500000
+      accountId: chq.id,
+      accountName: 'Chequing',
+      items: 2,
+      bankBalance: 480000,
+      localBalance: 500000
     })
     expect(await service.pendingCount()).toBe(2)
   })
@@ -494,10 +611,21 @@ describe('statements to read', () => {
 describe('undo', () => {
   it('takes the whole statement back out: created rows deleted, merged rows restored', async () => {
     const { service, fileOf, acceptAll, accounts, chq } = await setupExchange()
-    const typed = await accounts.transactions(chq.id).create({ date: '2026-11-02', amount: -14200, payee: 'Hydro Ottawa', status: 'uncleared' })
-    await fileOf(document({
-      statements: [statement({ transactions: [row({ externalId: 'FIT-1' }), row({ date: '2026-11-05', amount: -450, payee: 'The Daily Grind', externalId: 'FIT-2' })] })]
-    }))
+    const typed = await accounts
+      .transactions(chq.id)
+      .create({ date: '2026-11-02', amount: -14200, payee: 'Hydro Ottawa', status: 'uncleared' })
+    await fileOf(
+      document({
+        statements: [
+          statement({
+            transactions: [
+              row({ externalId: 'FIT-1' }),
+              row({ date: '2026-11-05', amount: -450, payee: 'The Daily Grind', externalId: 'FIT-2' })
+            ]
+          })
+        ]
+      })
+    )
     await acceptAll(chq.id)
 
     const [batch] = await service.history()
@@ -540,7 +668,10 @@ describe('undo', () => {
     const { service, fileOf, acceptAll, chq } = await setupExchange()
     await fileOf(document({ statements: [statement({ transactions: [row({ externalId: 'A-1' })] })] }))
     await acceptAll(chq.id)
-    await fileOf(document({ statements: [statement({ transactions: [row({ date: '2026-11-07', externalId: 'B-1' })] })] }), { path: '/in/december.fake' })
+    await fileOf(
+      document({ statements: [statement({ transactions: [row({ date: '2026-11-07', externalId: 'B-1' })] })] }),
+      { path: '/in/december.fake' }
+    )
     await acceptAll(chq.id)
 
     const both = await service.history()
@@ -553,5 +684,5 @@ describe('undo', () => {
 
 /** The account's pending statements, for tests that read them twice. */
 async function setupRows(service: { pendingFor(accountId: string): Promise<unknown[]> }, accountId: string) {
-  return await service.pendingFor(accountId) as import('@tessera/exchange-api').PendingStatement[]
+  return (await service.pendingFor(accountId)) as import('@tessera/exchange-api').PendingStatement[]
 }

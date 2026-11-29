@@ -9,8 +9,11 @@
 // customer is software that would rather have QIF anyway. See writer.ts.
 import type { PluginContext } from '@tessera/types'
 import {
-  FORMATS_POINT, SNIFF_BYTES,
-  type ExchangeFormat, type ExchangeFormatContribution, type ReadContext
+  FORMATS_POINT,
+  SNIFF_BYTES,
+  type ExchangeFormat,
+  type ExchangeFormatContribution,
+  type ReadContext
 } from '@tessera/exchange-api'
 import { readOfx } from './reader'
 import { writeOfx } from './writer'
@@ -60,7 +63,6 @@ export const DESCRIPTORS: ExchangeFormatContribution[] = [
 /** Enough of the head to see a header block and the first tags, as text, whatever the body's encoding is. */
 const headOf = (head: Uint8Array) => new TextDecoder('latin1').decode(head.subarray(0, SNIFF_BYTES))
 
-
 /**
  * How sure we are that these bytes are OFX. An `OFXHEADER` line or an `<?OFX` instruction is as certain as it
  * gets; a bare `<OFX>` tag is nearly so. The Intuit descriptors want their own extension, so a file carrying
@@ -89,10 +91,11 @@ export function signsFrom(context: Pick<ReadContext, 'answers'>): SignConvention
  */
 export const ofxFormat: ExchangeFormat = {
   sniff: (head, fileName, formatId) => sniffOfx(head, fileName, formatId),
-  read: async (data, context) => readOfx(data, {
-    formatId: context.formatId,
-    signs: signsFrom(context)
-  }),
+  read: async (data, context) =>
+    readOfx(data, {
+      formatId: context.formatId,
+      signs: signsFrom(context)
+    }),
   // One writer behind three descriptors, but only the plain one declares `write`, so `exchange.export` refuses
   // QFX and QBO before reaching here. There is nothing to configure: see writer.ts on why 2.x is not a choice.
   write: async document => writeOfx(document)
@@ -102,7 +105,8 @@ export async function activate(context: PluginContext) {
   context.subscriptions.push(
     context.services.provide(OFX_PLUGIN_ID, OFX_FORMAT_SERVICE, ofxFormat),
     ...DESCRIPTORS.map(descriptor =>
-      context.extensions.contribute(OFX_PLUGIN_ID, FORMATS_POINT, descriptor.id, descriptor))
+      context.extensions.contribute(OFX_PLUGIN_ID, FORMATS_POINT, descriptor.id, descriptor)
+    )
   )
 }
 

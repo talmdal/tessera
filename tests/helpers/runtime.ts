@@ -17,7 +17,7 @@ export function manifest(id: string, extra: Record<string, unknown> = {}) {
 
 /** In-memory PluginSource: maps plugin location to the module its entry exports. */
 export class MemoryPluginSource implements PluginSource {
-  constructor(private readonly plugins: { location: string, manifest: unknown, module: unknown }[]) {}
+  constructor(private readonly plugins: { location: string; manifest: unknown; module: unknown }[]) {}
 
   async discover(): Promise<PluginDescriptor[]> {
     return this.plugins.map(({ location, manifest }) => ({ location, manifest }))

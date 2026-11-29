@@ -7,16 +7,11 @@ const __dirname = path.dirname(__filename)
 
 function runViteBuild(configPath: string) {
   return new Promise<void>((resolve, reject) => {
-    const p = spawn('node', [
-      path.resolve('node_modules/vite/bin/vite.js'),
-      'build',
-      '--config',
-      configPath
-    ], {
+    const p = spawn('node', [path.resolve('node_modules/vite/bin/vite.js'), 'build', '--config', configPath], {
       stdio: 'inherit'
     })
 
-    p.on('exit', (code: any) => {
+    p.on('exit', code => {
       if (code === 0) resolve()
       else reject(new Error(`Build failed: ${configPath}`))
     })
@@ -25,13 +20,13 @@ function runViteBuild(configPath: string) {
 
 function buildBundledPlugins() {
   return new Promise<void>((resolve, reject) => {
-    const p = spawn('node', [
-      path.resolve('node_modules/ts-node/dist/bin.js'),
-      '--transpile-only',
-      path.resolve('scripts/build-plugins.mts')
-    ], { stdio: 'inherit' })
+    const p = spawn(
+      'node',
+      [path.resolve('node_modules/ts-node/dist/bin.js'), '--transpile-only', path.resolve('scripts/build-plugins.mts')],
+      { stdio: 'inherit' }
+    )
 
-    p.on('exit', (code: any) => {
+    p.on('exit', code => {
       if (code === 0) resolve()
       else reject(new Error('Building bundled plugins failed'))
     })
@@ -40,13 +35,17 @@ function buildBundledPlugins() {
 
 function buildBrandingAssets() {
   return new Promise<void>((resolve, reject) => {
-    const p = spawn('node', [
-      path.resolve('node_modules/ts-node/dist/bin.js'),
-      '--transpile-only',
-      path.resolve('scripts/generate-icons.mts')
-    ], { stdio: 'inherit' })
+    const p = spawn(
+      'node',
+      [
+        path.resolve('node_modules/ts-node/dist/bin.js'),
+        '--transpile-only',
+        path.resolve('scripts/generate-icons.mts')
+      ],
+      { stdio: 'inherit' }
+    )
 
-    p.on('exit', (code: any) => {
+    p.on('exit', code => {
       if (code === 0) resolve()
       else reject(new Error('Building branding assets failed'))
     })
@@ -54,21 +53,17 @@ function buildBrandingAssets() {
 }
 
 function startRendererDevServer() {
-  return spawn('node', [
-    path.resolve('node_modules/vite/bin/vite.js'),
-    'dev',
-    '--config',
-    path.resolve('shell/renderer/vite.config.ts')
-  ], {
-    stdio: ['pipe', 'pipe', 'inherit']
-  })
+  return spawn(
+    'node',
+    [path.resolve('node_modules/vite/bin/vite.js'), 'dev', '--config', path.resolve('shell/renderer/vite.config.ts')],
+    {
+      stdio: ['pipe', 'pipe', 'inherit']
+    }
+  )
 }
 
 function startElectron(renderer: ReturnType<typeof startRendererDevServer>) {
-  const p = spawn('node', [
-    path.resolve('node_modules/electron/cli.js'),
-    '.'
-  ], {
+  const p = spawn('node', [path.resolve('node_modules/electron/cli.js'), '.'], {
     stdio: 'inherit',
     cwd: path.resolve(__dirname, '..')
   })

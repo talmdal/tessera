@@ -7,7 +7,11 @@ import { ServiceRegistryImpl } from '../../../core/services/ServiceRegistry'
 import { createPluginContext, createPluginRuntime } from '../../../core/plugins/PluginContext'
 import { FormatRegistry } from '../../../plugins/exchange/src/privileged/formats'
 import {
-  DESCRIPTORS, OFX_FORMATS, OFX_FORMAT_SERVICE, OFX_PLUGIN_ID, activate
+  DESCRIPTORS,
+  OFX_FORMATS,
+  OFX_FORMAT_SERVICE,
+  OFX_PLUGIN_ID,
+  activate
 } from '../../../plugins/exchange.ofx/src/privileged/index'
 import { logger } from '../book/harness'
 
@@ -73,8 +77,9 @@ describe('activating the OFX plugin', () => {
     // `INTU.BID` identifies the bank, not the program: a nameless file carrying one could be either, and the
     // extension is normally what settles it. Guessing would put the wrong label on the saved account link.
     return activated().then(({ registry }) => {
-      expect(() => registry.choose('download.txt', QBO_FILE))
-        .toThrow(/could be Quicken Web Connect .* and QuickBooks Web Connect/)
+      expect(() => registry.choose('download.txt', QBO_FILE)).toThrow(
+        /could be Quicken Web Connect .* and QuickBooks Web Connect/
+      )
       // Naming the format, or the file, resolves it
       expect(registry.choose('download.txt', QBO_FILE, OFX_FORMATS.qbo).id).toBe(OFX_FORMATS.qbo)
       expect(registry.choose('download.qbo', QBO_FILE).id).toBe(OFX_FORMATS.qbo)
@@ -83,8 +88,9 @@ describe('activating the OFX plugin', () => {
 
   it('declines a file that is not OFX at all, naming what it tried', async () => {
     const { registry } = await activated()
-    expect(() => registry.choose('ledger.dat', bytes('Date,Payee,Amount\n2026-10-01,X,1.00\n')))
-      .toThrow(/could not tell what kind of file this is/)
+    expect(() => registry.choose('ledger.dat', bytes('Date,Payee,Amount\n2026-10-01,X,1.00\n'))).toThrow(
+      /could not tell what kind of file this is/
+    )
   })
 
   it('honours the format the user chose over the file’s name', async () => {
@@ -97,13 +103,21 @@ describe('activating the OFX plugin', () => {
     const format = registry.implementation(registry.get(OFX_FORMATS.ofx)!) as ExchangeFormat
     const file = bytes(
       'OFXHEADER:100\r\nDATA:OFXSGML\r\n\r\n<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>CAD' +
-      '<BANKACCTFROM><BANKID>1<ACCTID>2<ACCTTYPE>CHECKING</BANKACCTFROM>' +
-      '<BANKTRANLIST><STMTTRN><DTPOSTED>20261003<TRNAMT>-14.20<FITID>A1<NAME>Hydro</STMTTRN>' +
-      '</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>')
+        '<BANKACCTFROM><BANKID>1<ACCTID>2<ACCTTYPE>CHECKING</BANKACCTFROM>' +
+        '<BANKTRANLIST><STMTTRN><DTPOSTED>20261003<TRNAMT>-14.20<FITID>A1<NAME>Hydro</STMTTRN>' +
+        '</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>'
+    )
 
-    const read = async (formatId: string) => format.read!(file, {
-      fileName: 'x', formatId, answers: {}, request: async () => { throw new Error('should not ask') }, log: logger()
-    })
+    const read = async (formatId: string) =>
+      format.read!(file, {
+        fileName: 'x',
+        formatId,
+        answers: {},
+        request: async () => {
+          throw new Error('should not ask')
+        },
+        log: logger()
+      })
 
     const asOfx = await read(OFX_FORMATS.ofx)
     const asQbo = await read(OFX_FORMATS.qbo)
@@ -118,16 +132,19 @@ describe('activating the OFX plugin', () => {
     const format = registry.implementation(registry.get(OFX_FORMATS.ofx)!) as ExchangeFormat
     const file = bytes(
       'OFXHEADER:100\r\nDATA:OFXSGML\r\n\r\n<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>CAD' +
-      '<BANKACCTFROM><BANKID>1<ACCTID>2<ACCTTYPE>CHECKING</BANKACCTFROM>' +
-      '<BANKTRANLIST><STMTTRN><DTPOSTED>20261003<TRNAMT>-14.20<FITID>A1<NAME>Hydro</STMTTRN>' +
-      '</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>')
+        '<BANKACCTFROM><BANKID>1<ACCTID>2<ACCTTYPE>CHECKING</BANKACCTFROM>' +
+        '<BANKTRANLIST><STMTTRN><DTPOSTED>20261003<TRNAMT>-14.20<FITID>A1<NAME>Hydro</STMTTRN>' +
+        '</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>'
+    )
 
     const document = await format.read!(file, {
       fileName: 'x',
       formatId: OFX_FORMATS.ofx,
       answers: { 'exchange-ofx.signs': 'invert' },
       // A settled answer must never put a dialog in front of the user again
-      request: async () => { throw new Error('should not ask') },
+      request: async () => {
+        throw new Error('should not ask')
+      },
       log: logger()
     })
     expect(document.statements[0].transactions[0].amount).toBe(1_420)

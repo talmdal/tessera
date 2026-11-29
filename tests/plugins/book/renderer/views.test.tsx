@@ -2,7 +2,12 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-  BOOK_CHANNELS, BOOK_COMMANDS, BOOK_EVENTS, type BookTree as Tree, type RecentBook, type SubBook
+  BOOK_CHANNELS,
+  BOOK_COMMANDS,
+  BOOK_EVENTS,
+  type BookTree as Tree,
+  type RecentBook,
+  type SubBook
 } from '@tessera/book-api'
 import BookTree from '../../../../plugins/book/src/renderer/BookTree'
 import NewBookDialog from '../../../../plugins/book/src/renderer/NewBookDialog'
@@ -11,14 +16,23 @@ import StartView from '../../../../plugins/book/src/renderer/StartView'
 import { createFakeRemote } from '../../../helpers/fakeBridge'
 
 const EXECUTE = 'shell:commands.execute'
-const sub = (id: string, parentId: string | null, name: string, order = 0): SubBook => ({ id, parentId, name, order, rev: 1 })
+const sub = (id: string, parentId: string | null, name: string, order = 0): SubBook => ({
+  id,
+  parentId,
+  name,
+  order,
+  rev: 1
+})
 const TREE: Tree = {
   book: { id: '01JD3K5V8Q2W4E6R8T0Y2U4A6B', path: '/l/Home.tessera', name: 'Home', readOnly: false },
   subBooks: [sub('p', null, 'Personal', 0), sub('b', null, 'Business', 1), sub('r', 'p', 'Rentals')]
 }
 
 /** A fake `window.api`: `answers` by channel, and for commands, by command id. */
-function bridge(answers: Record<string, (data: any) => unknown> = {}, commands: Record<string, (args: unknown[]) => unknown> = {}) {
+function bridge(
+  answers: Record<string, (data: any) => unknown> = {},
+  commands: Record<string, (args: unknown[]) => unknown> = {}
+) {
   const remote = createFakeRemote({})
   remote.bridge.invoke.mockImplementation(async (channel: string, data?: any) => {
     if (channel === EXECUTE) return commands[data.id]?.(data.args ?? [])
@@ -27,19 +41,26 @@ function bridge(answers: Record<string, (data: any) => unknown> = {}, commands: 
     return answer(data)
   })
   ;(window as any).api = remote.bridge
-  const calls = (channel: string) => remote.bridge.invoke.mock.calls.filter((c: unknown[]) => c[0] === channel).map((c: unknown[]) => c[1])
-  const executed = () => calls(EXECUTE) as { id: string, args: unknown[] }[]
+  const calls = (channel: string) =>
+    remote.bridge.invoke.mock.calls.filter((c: unknown[]) => c[0] === channel).map((c: unknown[]) => c[1])
+  const executed = () => calls(EXECUTE) as { id: string; args: unknown[] }[]
   return { ...remote, calls, executed }
 }
 
-afterEach(() => { delete (window as any).api })
+afterEach(() => {
+  delete (window as any).api
+})
 
 describe('the start view', () => {
   const recent: RecentBook[] = [
     { path: '/l/Home.tessera', name: 'Home', openedAt: '2026-11-01T10:00:00Z', exists: true },
     { path: '/l/Old.tessera', name: 'Old', openedAt: '2026-10-01T10:00:00Z', exists: false }
   ]
-  const setup = (state: object = { isOpen: false }, open: (data: any) => unknown = () => ({ ok: true, value: undefined }), backups: object = { defaultFolder: '/d' }) => {
+  const setup = (
+    state: object = { isOpen: false },
+    open: (data: any) => unknown = () => ({ ok: true, value: undefined }),
+    backups: object = { defaultFolder: '/d' }
+  ) => {
     const b = bridge({
       [BOOK_CHANNELS.state]: () => state,
       [BOOK_CHANNELS.recent]: () => recent,
@@ -54,23 +75,37 @@ describe('the start view', () => {
 
   it('warns when the last book’s last backup failed, saying why, and leads to the backup settings', async () => {
     const b = setup(undefined, undefined, {
-      book: { id: 'b1', name: 'Home' }, lastResult: 'failed', lastError: 'The backup folder “/media/usb” can’t be found.', defaultFolder: '/d'
+      book: { id: 'b1', name: 'Home' },
+      lastResult: 'failed',
+      lastError: 'The backup folder “/media/usb” can’t be found.',
+      defaultFolder: '/d'
     })
     const warning = await screen.findByTestId('backup-warning')
-    expect(warning).toHaveTextContent('The last backup of “Home” didn’t complete: The backup folder “/media/usb” can’t be found. It will be tried again the next time the book closes.')
+    expect(warning).toHaveTextContent(
+      'The last backup of “Home” didn’t complete: The backup folder “/media/usb” can’t be found. It will be tried again the next time the book closes.'
+    )
     await userEvent.click(within(warning).getByRole('button', { name: 'Backup Settings…' }))
     expect(b.executed().map(c => c.id)).toEqual([BOOK_COMMANDS.backupSettings])
   })
 
   it('warns when the last backup was cut short at quit', async () => {
     setup(undefined, undefined, { book: { name: 'Home' }, lastResult: 'interrupted', defaultFolder: '/d' })
-    expect(await screen.findByTestId('backup-warning')).toHaveTextContent('didn’t complete: it was cut short when Tessera quit. It will be tried again')
+    expect(await screen.findByTestId('backup-warning')).toHaveTextContent(
+      'didn’t complete: it was cut short when Tessera quit. It will be tried again'
+    )
   })
 
   it('shows no warning when the last backup worked, or there is no book yet', async () => {
-    setup(undefined, undefined, { book: { name: 'Home' }, lastResult: 'ok', lastBackupAt: '2026-11-19T10:00:00Z', defaultFolder: '/d' })
+    setup(undefined, undefined, {
+      book: { name: 'Home' },
+      lastResult: 'ok',
+      lastBackupAt: '2026-11-19T10:00:00Z',
+      defaultFolder: '/d'
+    })
     await screen.findByRole('button', { name: 'New Book…' })
-    await act(async () => { await Promise.resolve() })
+    await act(async () => {
+      await Promise.resolve()
+    })
     expect(screen.queryByTestId('backup-warning')).toBeNull()
   })
 
@@ -100,8 +135,11 @@ describe('the start view', () => {
     expect(b.calls(BOOK_CHANNELS.delete)).toEqual([{ path: '/l/Home.tessera' }])
   })
 
-  it('opens a recent book, and says why when it can\'t', async () => {
-    const b = setup({ isOpen: false }, () => ({ ok: false, error: { code: 'UNSUPPORTED_FILE', message: '“Home.tessera” is not a Tessera book.' } }))
+  it("opens a recent book, and says why when it can't", async () => {
+    const b = setup({ isOpen: false }, () => ({
+      ok: false,
+      error: { code: 'UNSUPPORTED_FILE', message: '“Home.tessera” is not a Tessera book.' }
+    }))
     await userEvent.click(await screen.findByText('Home'))
     expect(b.calls(BOOK_CHANNELS.open)).toEqual([{ path: '/l/Home.tessera' }])
     expect(await screen.findByRole('alert')).toHaveTextContent('“Home.tessera” is not a Tessera book.')
@@ -126,8 +164,16 @@ describe('the book tree', () => {
   it('shows the book and its sub-books as a tree, nested and in order', async () => {
     setup()
     const tree = await screen.findByRole('tree', { name: 'Book Home' })
-    expect(within(tree).getAllByRole('treeitem').map(i => [i.textContent, i.getAttribute('aria-level')]))
-      .toEqual([['Home', '1'], ['Personal', '2'], ['Rentals', '3'], ['Business', '2']])
+    expect(
+      within(tree)
+        .getAllByRole('treeitem')
+        .map(i => [i.textContent, i.getAttribute('aria-level')])
+    ).toEqual([
+      ['Home', '1'],
+      ['Personal', '2'],
+      ['Rentals', '3'],
+      ['Business', '2']
+    ])
     expect(item('Home')).toHaveAttribute('aria-selected', 'true')
   })
 
@@ -183,7 +229,10 @@ describe('the book tree', () => {
 })
 
 describe('the New Book dialog', () => {
-  const setup = (input: object = { tree: TREE }, create: (data: any) => unknown = () => ({ ok: true, value: sub('n', null, 'New') })) => {
+  const setup = (
+    input: object = { tree: TREE },
+    create: (data: any) => unknown = () => ({ ok: true, value: sub('n', null, 'New') })
+  ) => {
     const b = bridge({ [BOOK_CHANNELS.createSubBook]: create })
     const close = vi.fn()
     const setBusy = vi.fn()
@@ -206,7 +255,13 @@ describe('the New Book dialog', () => {
     expect(parentField()).toHaveTextContent('Rentals')
     expect(screen.getByText('Created inside “Rentals”, in the same file.')).toBeInTheDocument()
     await userEvent.click(parentField())
-    expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual(['None (create a new book file)', 'Home', 'Personal', 'Rentals', 'Business'])
+    expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual([
+      'None (create a new book file)',
+      'Home',
+      'Personal',
+      'Rentals',
+      'Business'
+    ])
   })
 
   it('creates a sub-book itself, busy while it saves, and closes with its id', async () => {
@@ -219,8 +274,10 @@ describe('the New Book dialog', () => {
   })
 
   it('shows a duplicate name on the name field and stays open', async () => {
-    const { close } = setup({ tree: TREE, parentId: null },
-      () => ({ ok: false, error: { code: 'DUPLICATE_NAME', message: 'There is already a “Personal” there.', field: 'name' } }))
+    const { close } = setup({ tree: TREE, parentId: null }, () => ({
+      ok: false,
+      error: { code: 'DUPLICATE_NAME', message: 'There is already a “Personal” there.', field: 'name' }
+    }))
     await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'Personal{Enter}')
     expect(await screen.findByText('There is already a “Personal” there.')).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveAttribute('aria-invalid', 'true')
@@ -270,7 +327,10 @@ describe('the rename dialog', () => {
   })
 
   it('shows a conflict and stays open', async () => {
-    const { close } = setup(() => ({ ok: false, error: { code: 'CONFLICT', message: 'This sub-book was changed elsewhere. Try again.' } }))
+    const { close } = setup(() => ({
+      ok: false,
+      error: { code: 'CONFLICT', message: 'This sub-book was changed elsewhere. Try again.' }
+    }))
     await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), '2{Enter}')
     expect(await screen.findByRole('alert')).toHaveTextContent('changed elsewhere')
     expect(close).not.toHaveBeenCalled()

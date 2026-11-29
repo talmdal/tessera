@@ -1,7 +1,11 @@
 import type { StorageErrorCode, StorageErrorLike } from '@tessera/types'
 
 export class StorageError extends Error implements StorageErrorLike {
-  constructor(readonly code: StorageErrorCode, message: string, options?: { cause?: unknown }) {
+  constructor(
+    readonly code: StorageErrorCode,
+    message: string,
+    options?: { cause?: unknown }
+  ) {
     super(message, options)
     this.name = 'StorageError'
   }

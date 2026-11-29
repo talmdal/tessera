@@ -7,8 +7,16 @@ import { SHELL_FILES_SERVICE, SHELL_PROMPTS_SERVICE } from '@tessera/types'
 import { BOOK_CHANNELS, BOOK_COMMANDS } from '@tessera/book-api'
 import { ACCOUNTS_CHANNELS, ACCOUNTS_MENU, ACCOUNTS_SERVICE, type AccountsService } from '@tessera/accounts-api'
 import {
-  RECURRING_CHANNELS, RECURRING_COMMANDS as C, RECURRING_CONTEXT_KEYS as K, RECURRING_DIALOGS, RECURRING_EVENTS,
-  RECURRING_SERVICE, RECURRING_VIEWS, type RecurringService, type RecurringSnapshot, type SeriesInput
+  RECURRING_CHANNELS,
+  RECURRING_COMMANDS as C,
+  RECURRING_CONTEXT_KEYS as K,
+  RECURRING_DIALOGS,
+  RECURRING_EVENTS,
+  RECURRING_SERVICE,
+  RECURRING_VIEWS,
+  type RecurringService,
+  type RecurringSnapshot,
+  type SeriesInput
 } from '@tessera/recurring-api'
 import { createPluginContext, createPluginRuntime } from '../../../core/plugins/PluginContext'
 import { resolveBarItems } from '../../../shared/layout/resolveBarItems'
@@ -41,11 +49,16 @@ async function setup() {
   runtime.services.provide('shell', SHELL_PROMPTS_SERVICE, prompts)
   const shell = createPluginContext('shell', runtime).context
   const reveals: string[] = []
-  shell.commands.register('shell.layout.reveal', (id: unknown) => { reveals.push(String(id)) })
-  const events: { name: string, data?: any }[] = []
+  shell.commands.register('shell.layout.reveal', (id: unknown) => {
+    reveals.push(String(id))
+  })
+  const events: { name: string; data?: any }[] = []
   runtime.events.subscribe(event => events.push(event))
 
-  await activateBook(createPluginContext('book', runtime).context, { disk: disk.disk, backupDisk: memoryBackupDisk().disk })
+  await activateBook(createPluginContext('book', runtime).context, {
+    disk: disk.disk,
+    backupDisk: memoryBackupDisk().disk
+  })
   await activateAccounts(createPluginContext('accounts', runtime).context)
   await activateRecurring(createPluginContext('recurring', runtime).context, { today: () => TODAY })
 
@@ -64,8 +77,12 @@ async function setup() {
   const key = (k: string) => runtime.contextKeys.get(k)
   const settle = () => new Promise(resolve => setTimeout(resolve, 0))
   const named = (name: string) => events.filter(e => e.name === name).map(e => e.data)
-  const series = (over: Partial<SeriesInput> = {}): SeriesInput =>
-    ({ accountId: chq.id, template: template(), schedule: monthly('2026-11-15'), ...over })
+  const series = (over: Partial<SeriesInput> = {}): SeriesInput => ({
+    accountId: chq.id,
+    template: template(),
+    schedule: monthly('2026-11-15'),
+    ...over
+  })
 
   return { runtime, log, prompts, reveals, events, accounts, recurring, chq, ask, run, key, settle, named, series }
 }
@@ -74,8 +91,23 @@ describe('activating the recurring plugin', () => {
   it('provides the service, and offers only the contract', async () => {
     const { recurring } = await setup()
     expect(Object.keys(recurring).sort()).toEqual([
-      'addHoliday', 'create', 'createFromTransaction', 'delete', 'enter', 'forecast', 'get', 'history', 'holidays',
-      'list', 'onDidChange', 'removeHoliday', 'setPaused', 'skip', 'snapshot', 'templateFrom', 'update'
+      'addHoliday',
+      'create',
+      'createFromTransaction',
+      'delete',
+      'enter',
+      'forecast',
+      'get',
+      'history',
+      'holidays',
+      'list',
+      'onDidChange',
+      'removeHoliday',
+      'setPaused',
+      'skip',
+      'snapshot',
+      'templateFrom',
+      'update'
     ])
     expect((recurring as unknown as { handleAccountsChange?: unknown }).handleAccountsChange).toBeUndefined()
   })
@@ -87,8 +119,14 @@ describe('activating the recurring plugin', () => {
 
     const views = resolveViews(contributions('shell.views'), id => `tessera-plugin://${id}/remoteEntry.js`)
     expect(views.diagnostics).toEqual([])
-    expect(views.views.find(v => v.id === RECURRING_VIEWS.list)).toMatchObject({ slot: 'shell.main', title: 'Recurring' })
-    expect(views.views.find(v => v.id === RECURRING_VIEWS.upcoming)).toMatchObject({ slot: 'shell.right', title: 'Upcoming' })
+    expect(views.views.find(v => v.id === RECURRING_VIEWS.list)).toMatchObject({
+      slot: 'shell.main',
+      title: 'Recurring'
+    })
+    expect(views.views.find(v => v.id === RECURRING_VIEWS.upcoming)).toMatchObject({
+      slot: 'shell.right',
+      title: 'Upcoming'
+    })
 
     // The shell owns the File and View menus; everything else here is contributed by the three plugins
     const menus = resolveMenus([
@@ -99,17 +137,28 @@ describe('activating the recurring plugin', () => {
     expect(menus.diagnostics).toEqual([])
     // Its item joins the Accounts menu, in a group of its own, so a separator divides it from the register's
     const accountsMenu = menus.menus.find(m => m.id === ACCOUNTS_MENU.id)!
-    const labels = normalizeMenuNodes(accountsMenu.children).map(n => n.type === 'item' ? n.label : n.type)
+    const labels = normalizeMenuNodes(accountsMenu.children).map(n => (n.type === 'item' ? n.label : n.type))
     expect(labels.slice(-5)).toEqual([
-      'separator', 'Recurring &Transactions', 'New &Recurring Transaction…', 'Enter &Due Transactions…', '&Holidays…'
+      'separator',
+      'Recurring &Transactions',
+      'New &Recurring Transaction…',
+      'Enter &Due Transactions…',
+      '&Holidays…'
     ])
     const viewMenu = menus.menus.find(m => m.id === 'shell.view')!
-    expect(normalizeMenuNodes(viewMenu.children).map(n => n.type === 'item' ? n.label : n.type)).toContain('&Recurring')
+    expect(normalizeMenuNodes(viewMenu.children).map(n => (n.type === 'item' ? n.label : n.type))).toContain(
+      '&Recurring'
+    )
 
     const bar = resolveBarItems(contributions('shell.bar.items'))
     expect(bar.diagnostics).toEqual([])
-    expect(bar.items.find(i => i.id === 'recurring.status.overdue'))
-      .toMatchObject({ slot: 'shell.bottom', kind: 'text', align: 'end', icon: 'Warning', command: C.open })
+    expect(bar.items.find(i => i.id === 'recurring.status.overdue')).toMatchObject({
+      slot: 'shell.bottom',
+      kind: 'text',
+      align: 'end',
+      icon: 'Warning',
+      command: C.open
+    })
 
     await run(C.open)
     expect(reveals).toContain(RECURRING_VIEWS.list)
@@ -120,7 +169,7 @@ describe('activating the recurring plugin', () => {
     expect(key(K.overdueCount)).toBeUndefined()
     expect(key(K.overdueSummary)).toBeUndefined()
     expect(key(K.hasSeries)).toBeUndefined()
-    expect((await ask(RECURRING_CHANNELS.snapshot) as RecurringSnapshot).rows).toEqual([])
+    expect(((await ask(RECURRING_CHANNELS.snapshot)) as RecurringSnapshot).rows).toEqual([])
   })
 })
 
@@ -135,15 +184,18 @@ describe('the context keys the warnings read', () => {
     expect(key(K.dueCount)).toBe(1)
     expect(key(K.hasSeries)).toBe(true)
 
-    await recurring.create(series({ name: 'Rent', schedule: monthly('2026-10-01'), template: template({ payee: 'Landlord' }) }))
+    await recurring.create(
+      series({ name: 'Rent', schedule: monthly('2026-10-01'), template: template({ payee: 'Landlord' }) })
+    )
     await settle()
     expect(key(K.overdueSummary)).toBe('2 transactions overdue')
   })
 
   it('turns the bar item on exactly when something is overdue', async () => {
     const { runtime, recurring, series, settle } = await setup()
-    const item = resolveBarItems(runtime.extensions.getContributions('shell.bar.items'))
-      .items.find(i => i.id === 'recurring.status.overdue')!
+    const item = resolveBarItems(runtime.extensions.getContributions('shell.bar.items')).items.find(
+      i => i.id === 'recurring.status.overdue'
+    )!
     const shown = () => evaluateWhen(parseWhen(item.when!), k => runtime.contextKeys.get(k))
 
     expect(shown()).toBe(false)
@@ -184,11 +236,16 @@ describe('the views talk to the plugin', () => {
 
   it('creates, changes, enters, skips, pauses and deletes over IPC', async () => {
     const { ask, accounts, chq, series } = await setup()
-    const created = await ask(RECURRING_CHANNELS.saveSeries, { input: series({ name: 'Hydro', schedule: monthly('2026-11-10') }) })
+    const created = await ask(RECURRING_CHANNELS.saveSeries, {
+      input: series({ name: 'Hydro', schedule: monthly('2026-11-10') })
+    })
     expect(created.ok).toBe(true)
     const id = created.value.id
 
-    const renamed = await ask(RECURRING_CHANNELS.saveSeries, { id, input: series({ name: 'Power', schedule: monthly('2026-11-10') }) })
+    const renamed = await ask(RECURRING_CHANNELS.saveSeries, {
+      id,
+      input: series({ name: 'Power', schedule: monthly('2026-11-10') })
+    })
     expect(renamed.value).toMatchObject({ name: 'Power', nextDate: '2026-11-10' })
 
     const entered = await ask(RECURRING_CHANNELS.enter, { requests: [{ seriesId: id }] })
@@ -214,7 +271,10 @@ describe('the views talk to the plugin', () => {
     // A request for a series that is gone is reported per occurrence, not as an error for the whole call
     expect(asked.value.failed).toEqual([{ seriesId: 'nope', code: 'NOT_FOUND', message: expect.any(String) }])
 
-    expect(await ask(RECURRING_CHANNELS.deleteSeries, { ids: 'all' })).toMatchObject({ ok: false, error: { field: 'ids' } })
+    expect(await ask(RECURRING_CHANNELS.deleteSeries, { ids: 'all' })).toMatchObject({
+      ok: false,
+      error: { field: 'ids' }
+    })
   })
 
   it('shows paused and finished series only when the view asks', async () => {
@@ -242,7 +302,7 @@ describe('following the accounts plugin while it runs', () => {
     await settle()
 
     expect(await recurring.get(one.id)).toMatchObject({ paused: true, pausedReason: 'accountClosed' })
-    const snapshot = await ask(RECURRING_CHANNELS.snapshot) as RecurringSnapshot
+    const snapshot = (await ask(RECURRING_CHANNELS.snapshot)) as RecurringSnapshot
     expect(snapshot.rows[0].blockedReason).toMatch(/closed/)
     expect(snapshot.summary.blockedCount).toBe(1)
   })
@@ -329,15 +389,22 @@ describe('the forecast, the holidays and the projected balance', () => {
     const { ask, run, prompts } = await setup()
     const added = await ask(RECURRING_CHANNELS.addHoliday, { date: '2026-12-25', name: 'Christmas Day' })
     expect(added).toMatchObject({ ok: true, value: { date: '2026-12-25', name: 'Christmas Day' } })
-    expect(await ask(RECURRING_CHANNELS.addHoliday, { date: '2026-12-25', name: 'Again' })).toMatchObject({ ok: false, error: { field: 'date' } })
+    expect(await ask(RECURRING_CHANNELS.addHoliday, { date: '2026-12-25', name: 'Again' })).toMatchObject({
+      ok: false,
+      error: { field: 'date' }
+    })
     expect((await ask(RECURRING_CHANNELS.holidays)).map((h: { name: string }) => h.name)).toEqual(['Christmas Day'])
 
     await run(C.holidays)
-    expect(prompts.show).toHaveBeenLastCalledWith(RECURRING_DIALOGS.holidays, expect.objectContaining({
-      // The real clock drives this plugin, so the date is taken from the same source rather than written out:
-      // a literal here passes only on the day it was written.
-      holidays: [expect.objectContaining({ name: 'Christmas Day' })], today: TODAY
-    }))
+    expect(prompts.show).toHaveBeenLastCalledWith(
+      RECURRING_DIALOGS.holidays,
+      expect.objectContaining({
+        // The real clock drives this plugin, so the date is taken from the same source rather than written out:
+        // a literal here passes only on the day it was written.
+        holidays: [expect.objectContaining({ name: 'Christmas Day' })],
+        today: TODAY
+      })
+    )
 
     expect((await ask(RECURRING_CHANNELS.removeHoliday, { id: added.value.id })).ok).toBe(true)
     expect(await ask(RECURRING_CHANNELS.holidays)).toEqual([])
@@ -346,20 +413,27 @@ describe('the forecast, the holidays and the projected balance', () => {
   it('gives the register a projected balance, transfers into the account included', async () => {
     const { run, recurring, accounts, chq, series } = await setup()
     const savings = await accounts.createAccount(chequing({ name: 'Savings', type: 'savings', openingBalance: 0 }))
-    await recurring.create(series({ name: 'Hydro', schedule: monthly('2026-11-20') }))                       // −142.00 from Chequing
-    await recurring.create(series({
-      name: 'Save', schedule: monthly('2026-11-25'),
-      template: template({ payee: undefined, transferAccountId: savings.id, amount: -50000 })               // 500.00 to Savings
-    }))
-    await recurring.create(series({ name: 'Far', schedule: monthly('2027-03-01') }))                         // outside the window
+    await recurring.create(series({ name: 'Hydro', schedule: monthly('2026-11-20') })) // −142.00 from Chequing
+    await recurring.create(
+      series({
+        name: 'Save',
+        schedule: monthly('2026-11-25'),
+        template: template({ payee: undefined, transferAccountId: savings.id, amount: -50000 }) // 500.00 to Savings
+      })
+    )
+    await recurring.create(series({ name: 'Far', schedule: monthly('2027-03-01') })) // outside the window
 
     // Chequing opens at 5,000.00: less the bill and the transfer out
     expect(await run(C.projectBalance, { accountId: chq.id })).toEqual({
-      minor: 500000 - 14200 - 50000, currency: 'CAD', detail: 'after 2 scheduled transactions'
+      minor: 500000 - 14200 - 50000,
+      currency: 'CAD',
+      detail: 'after 2 scheduled transactions'
     })
     // Savings has nothing of its own scheduled, but receives the transfer
     expect(await run(C.projectBalance, { accountId: savings.id })).toEqual({
-      minor: 50000, currency: 'CAD', detail: 'after 1 scheduled transaction'
+      minor: 50000,
+      currency: 'CAD',
+      detail: 'after 1 scheduled transaction'
     })
     // An account with nothing coming shows no figure, rather than one that repeats Current
     const quiet = await accounts.createAccount(chequing({ name: 'Quiet', openingBalance: 100 }))
@@ -370,9 +444,15 @@ describe('the forecast, the holidays and the projected balance', () => {
   it('is offered to the register through accounts.register.figures', async () => {
     const { ask, chq } = await setup()
     const figures = await ask(ACCOUNTS_CHANNELS.registerFigures, { accountId: chq.id })
-    expect(figures).toEqual([{
-      id: 'recurring.projected', label: 'Projected (30 days)', command: C.projectBalance,
-      refreshOn: RECURRING_EVENTS.snapshot, description: expect.any(String), enabled: true
-    }])
+    expect(figures).toEqual([
+      {
+        id: 'recurring.projected',
+        label: 'Projected (30 days)',
+        command: C.projectBalance,
+        refreshOn: RECURRING_EVENTS.snapshot,
+        description: expect.any(String),
+        enabled: true
+      }
+    ])
   })
 })

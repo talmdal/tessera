@@ -13,7 +13,8 @@ describeStorageEngine('memory', async () => {
       engine = new KitStorageEngine(driver)
       return engine
     },
-    async dispose() { await engine.closeAll().catch(() => {}) }
+    async dispose() {
+      await engine.closeAll().catch(() => {})
+    }
   }
 })
-

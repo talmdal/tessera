@@ -12,13 +12,13 @@ export default defineConfig({
       '@plugins': path.resolve(pathName, '../../plugins'),
       '@extensions': path.resolve(pathName, '../../extension-registry'),
       '@tessera/types': path.resolve(pathName, '../../tessera-types/index.ts'),
-      '@tessera/types/*': path.resolve(pathName, '../../tessera-types/*'),
+      '@tessera/types/*': path.resolve(pathName, '../../tessera-types/*')
     }
   },
 
   ssr: {
     resolve: {
-      // @ts-ignore - Vite runtime supports this, TS types do not
+      // @ts-expect-error - Vite runtime supports this, TS types do not
       alias: {
         '@shared': path.resolve(pathName, '../../shared'),
         '@core': path.resolve(pathName, '../../core'),
@@ -26,7 +26,7 @@ export default defineConfig({
         '@plugins': path.resolve(pathName, '../../plugins'),
         '@extensions': path.resolve(pathName, '../../extension-registry'),
         '@tessera/types': path.resolve(pathName, '../../tessera-types/index.ts'),
-        '@tessera/types/*': path.resolve(pathName, '../../tessera-types/*'),
+        '@tessera/types/*': path.resolve(pathName, '../../tessera-types/*')
       }
     }
   },

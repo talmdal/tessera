@@ -34,7 +34,11 @@ const isNumber = (value: unknown): value is number => typeof value === 'number' 
  * (a monitor that has since been unplugged) is dropped so the system places it.
  * `workAreas` are the usable areas of the connected screens.
  */
-export function restoreWindowState(saved: unknown, defaults: { width: number, height: number }, workAreas: readonly Rect[]): WindowState {
+export function restoreWindowState(
+  saved: unknown,
+  defaults: { width: number; height: number },
+  workAreas: readonly Rect[]
+): WindowState {
   const raw = (typeof saved === 'object' && saved !== null ? saved : {}) as Record<string, unknown>
 
   const width = isNumber(raw.width) ? Math.max(MIN_WINDOW_SIZE.width, Math.round(raw.width)) : defaults.width
@@ -121,8 +125,12 @@ export function trackWindowState(
     const area = workAreaOf?.(bounds)
     if (area === undefined) return false
     const slack = 2
-    return Math.abs(bounds.x - area.x) <= slack && Math.abs(bounds.y - area.y) <= slack &&
-      bounds.width >= area.width - slack && bounds.height >= area.height - slack
+    return (
+      Math.abs(bounds.x - area.x) <= slack &&
+      Math.abs(bounds.y - area.y) <= slack &&
+      bounds.width >= area.width - slack &&
+      bounds.height >= area.height - slack
+    )
   }
 
   /** Remembers the window's bounds as the ones to restore to, when it is in its normal state. */
@@ -145,12 +153,12 @@ export function trackWindowState(
       // With nothing seen yet and no remembered position, a window that is not maximized can be asked; one
       // that is cannot — so it keeps the size it was opened with, and lets the system place it next time.
       if (normal === undefined && maximized && initial !== undefined) {
-        return last = { width: initial.width, height: initial.height, maximized }
+        return (last = { width: initial.width, height: initial.height, maximized })
       }
       const { x, y, width, height } = normal ?? win.getNormalBounds()
-      return last = { x, y, width, height, maximized }
+      return (last = { x, y, width, height, maximized })
     } catch {
-      return last      // the window was destroyed under us; keep what we last saw
+      return last // the window was destroyed under us; keep what we last saw
     }
   }
 
@@ -162,25 +170,38 @@ export function trackWindowState(
     const serialised = JSON.stringify(state)
     if (serialised === saved) return writes
 
-    return writes = writes.then(async () => {
+    return (writes = writes.then(async () => {
       try {
         await save(state)
         saved = serialised
       } catch (err) {
-        log?.warn(`[window] Could not save the window position and size: ${err instanceof Error ? err.message : String(err)}`)
+        log?.warn(
+          `[window] Could not save the window position and size: ${err instanceof Error ? err.message : String(err)}`
+        )
       }
-    })
+    }))
   }
 
   const schedule = () => {
     clearTimeout(timer)
-    timer = setTimeout(() => { void flush() }, delayMs)
+    timer = setTimeout(() => {
+      void flush()
+    }, delayMs)
   }
 
-  for (const event of ['resize', 'move'] as const) win.on(event, () => { capture(); schedule() })
+  for (const event of ['resize', 'move'] as const)
+    win.on(event, () => {
+      capture()
+      schedule()
+    })
   for (const event of ['maximize', 'unmaximize'] as const) win.on(event, schedule)
-  win.on('close', () => { void flush() })
-  win.on('closed', () => { closed = true; clearTimeout(timer) })
+  win.on('close', () => {
+    void flush()
+  })
+  win.on('closed', () => {
+    closed = true
+    clearTimeout(timer)
+  })
 
   return { flush }
 }
@@ -189,7 +210,9 @@ export function trackWindowState(
 export function createWindowStateStore(appState: () => AppState | undefined) {
   return {
     load: async (windowKey: string): Promise<unknown> => appState()?.get<unknown>(windowStateKey(windowKey)),
-    save: async (windowKey: string, state: WindowState): Promise<void> => { await appState()?.set(windowStateKey(windowKey), state) }
+    save: async (windowKey: string, state: WindowState): Promise<void> => {
+      await appState()?.set(windowStateKey(windowKey), state)
+    }
   }
 }
 
@@ -202,10 +225,16 @@ export function createWindowStateStore(appState: () => AppState | undefined) {
 export function createWindowStateGroup() {
   const trackers = new Set<WindowStateTracker>()
   return {
-    track(win: TrackedWindow, save: (state: WindowState) => Promise<void>, options?: Parameters<typeof trackWindowState>[2]) {
+    track(
+      win: TrackedWindow,
+      save: (state: WindowState) => Promise<void>,
+      options?: Parameters<typeof trackWindowState>[2]
+    ) {
       const tracker = trackWindowState(win, save, options)
       trackers.add(tracker)
-      win.on('closed', () => { trackers.delete(tracker) })
+      win.on('closed', () => {
+        trackers.delete(tracker)
+      })
       return tracker
     },
     /** Saves every tracked window that changed. Resolves once written. */

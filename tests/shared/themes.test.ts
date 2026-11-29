@@ -16,11 +16,21 @@ import { midnight, sunrise } from '../helpers/theme'
 const resolve = (...impls: unknown[]) => resolveThemes(impls.map(impl => ({ contributor: 'p', impl })))
 
 describe('isThemeColor', () => {
-  it.each(['#fff', '#ffff', '#1976d2', '#1976d2cc', 'rgb(1, 2, 3)', 'rgba(0,0,0,0.5)', 'hsl(120 50% 50%)', 'hsla(120, 50%, 50%, 0.3)'])(
-    'accepts %s', value => expect(isThemeColor(value)).toBe(true))
+  it.each([
+    '#fff',
+    '#ffff',
+    '#1976d2',
+    '#1976d2cc',
+    'rgb(1, 2, 3)',
+    'rgba(0,0,0,0.5)',
+    'hsl(120 50% 50%)',
+    'hsla(120, 50%, 50%, 0.3)'
+  ])('accepts %s', value => expect(isThemeColor(value)).toBe(true))
 
   it.each(['red', 'transparent', '#12', '#12345', '#gggggg', 'rgb(', 'var(--x)', '', 12, null, undefined])(
-    'rejects %s', value => expect(isThemeColor(value)).toBe(false))
+    'rejects %s',
+    value => expect(isThemeColor(value)).toBe(false)
+  )
 })
 
 describe('resolveThemes', () => {
@@ -53,9 +63,17 @@ describe('resolveThemes', () => {
     ['no variant', { id: 'p.x', label: 'x' }, 'needs a light or a dark variant'],
     ['a variant that is not an object', { id: 'p.x', label: 'x', dark: 'black' }, 'dark variant is not an object'],
     ['an unknown token', { id: 'p.x', label: 'x', dark: { accent: '#fff' } }, 'unknown token "accent"'],
-    ['an unknown nested token', { id: 'p.x', label: 'x', dark: { text: { hint: '#fff' } } }, 'unknown token "text.hint"'],
+    [
+      'an unknown nested token',
+      { id: 'p.x', label: 'x', dark: { text: { hint: '#fff' } } },
+      'unknown token "text.hint"'
+    ],
     ['a colour that is not valid', { id: 'p.x', label: 'x', dark: { primary: 'red' } }, 'invalid colour for "primary"'],
-    ['a nested colour that is not valid', { id: 'p.x', label: 'x', light: { background: { paper: 5 } } }, 'invalid colour for "background.paper"'],
+    [
+      'a nested colour that is not valid',
+      { id: 'p.x', label: 'x', light: { background: { paper: 5 } } },
+      'invalid colour for "background.paper"'
+    ],
     ['an unknown field', { id: 'p.x', label: 'x', dark: {}, extends: 'p.y' }, 'unknown field "extends"']
   ])('skips a theme with %s', (_name, impl, message) => {
     const { themes, diagnostics } = resolve(impl)
@@ -66,7 +84,9 @@ describe('resolveThemes', () => {
   })
 
   it("does not let a plugin replace the shell's theme", () => {
-    const { themes, diagnostics } = resolveThemes([{ contributor: 'tessera', impl: { id: DEFAULT_THEME_ID, label: 'Mine', dark: {} } }])
+    const { themes, diagnostics } = resolveThemes([
+      { contributor: 'tessera', impl: { id: DEFAULT_THEME_ID, label: 'Mine', dark: {} } }
+    ])
 
     expect(themes).toEqual([DEFAULT_THEME])
     expect(diagnostics[0]).toContain('reserved')
@@ -112,15 +132,19 @@ describe('parseStoredSelection', () => {
   })
 
   it('reads a selection object', () => {
-    expect(parseStoredSelection({ theme: 'p.sunrise', mode: 'system' })).toEqual({ selection: { theme: 'p.sunrise', mode: 'system' } })
+    expect(parseStoredSelection({ theme: 'p.sunrise', mode: 'system' })).toEqual({
+      selection: { theme: 'p.sunrise', mode: 'system' }
+    })
   })
 
   it.each(['purple', 5, true, [], {}, { theme: 'p.x' }, { theme: '', mode: 'dark' }, { theme: 'p.x', mode: 'sepia' }])(
-    'warns about %j and uses nothing', raw => {
+    'warns about %j and uses nothing',
+    raw => {
       const result = parseStoredSelection(raw)
       expect(result.selection).toBeUndefined()
       expect(result.warning).toContain('unreadable saved theme')
-    })
+    }
+  )
 })
 
 describe('selections', () => {
@@ -134,7 +158,9 @@ describe('selections', () => {
 
   describe('selectionProblem', () => {
     it.each<[unknown]>([
-      [DEFAULT_SELECTION], [{ theme: 'p.sunrise', mode: 'light' }], [{ theme: 'p.midnight', mode: 'dark' }]
+      [DEFAULT_SELECTION],
+      [{ theme: 'p.sunrise', mode: 'light' }],
+      [{ theme: 'p.midnight', mode: 'dark' }]
     ])('accepts %j', selection => expect(selectionProblem(selection, themes)).toBeUndefined())
 
     it.each<[unknown, string]>([
@@ -161,8 +187,16 @@ describe('selections', () => {
 
   describe('resolveSelection', () => {
     it('lets system take the OS mode', () => {
-      expect(resolveSelection(DEFAULT_SELECTION, themes, true)).toEqual({ theme: DEFAULT_THEME_ID, mode: 'dark', fellBack: false })
-      expect(resolveSelection(DEFAULT_SELECTION, themes, false)).toEqual({ theme: DEFAULT_THEME_ID, mode: 'light', fellBack: false })
+      expect(resolveSelection(DEFAULT_SELECTION, themes, true)).toEqual({
+        theme: DEFAULT_THEME_ID,
+        mode: 'dark',
+        fellBack: false
+      })
+      expect(resolveSelection(DEFAULT_SELECTION, themes, false)).toEqual({
+        theme: DEFAULT_THEME_ID,
+        mode: 'light',
+        fellBack: false
+      })
     })
 
     it('ignores the OS for an explicit mode', () => {
@@ -175,7 +209,11 @@ describe('selections', () => {
     })
 
     it("falls back to the shell's theme for one that is not registered, and says so", () => {
-      expect(resolveSelection({ theme: 'p.gone', mode: 'dark' }, themes, false)).toEqual({ theme: DEFAULT_THEME_ID, mode: 'dark', fellBack: true })
+      expect(resolveSelection({ theme: 'p.gone', mode: 'dark' }, themes, false)).toEqual({
+        theme: DEFAULT_THEME_ID,
+        mode: 'dark',
+        fellBack: true
+      })
     })
   })
 })

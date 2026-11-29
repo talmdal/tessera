@@ -14,11 +14,6 @@ interface ActivePlugin {
   scope: PluginScope
 }
 
-interface Candidate {
-  descriptor: PluginDescriptor
-  manifest: PluginManifest
-}
-
 /** Which plugins the user's bootstrap configuration (read before activation) lets through, and in what order. */
 export interface PluginSelection {
   /** Ids left out of activation entirely. */
@@ -32,7 +27,7 @@ export interface PluginSelection {
   defaultPreferred?: readonly string[]
 }
 
-const describe = (err: unknown) => err instanceof Error ? err.message : String(err)
+const describe = (err: unknown) => (err instanceof Error ? err.message : String(err))
 
 export class PluginManager {
   private readonly active = new Map<string, ActivePlugin>()
@@ -49,7 +44,7 @@ export class PluginManager {
   }
 
   /** Manifest, source location and origin of an active plugin. */
-  get(id: string): { manifest: PluginManifest, location: string, origin?: PluginOrigin } | undefined {
+  get(id: string): { manifest: PluginManifest; location: string; origin?: PluginOrigin } | undefined {
     const plugin = this.active.get(id)
     return plugin && { manifest: plugin.manifest, location: plugin.location, origin: plugin.origin }
   }
@@ -72,10 +67,12 @@ export class PluginManager {
         continue
       }
 
-      const existing = candidates.find(c => c.manifest.id === manifest.id)?.location
-        ?? this.active.get(manifest.id)?.location
+      const existing =
+        candidates.find(c => c.manifest.id === manifest.id)?.location ?? this.active.get(manifest.id)?.location
       if (existing) {
-        this.log.warn(`[plugins] Skipping ${descriptor.location}: plugin "${manifest.id}" is already provided by ${existing}`)
+        this.log.warn(
+          `[plugins] Skipping ${descriptor.location}: plugin "${manifest.id}" is already provided by ${existing}`
+        )
         continue
       }
       candidates.push(descriptor)
@@ -105,7 +102,7 @@ export class PluginManager {
       }
 
       for (const service of providedServices(manifest)) {
-         if (this.runtime.services.providerOf(service) !== manifest.id) {
+        if (this.runtime.services.providerOf(service) !== manifest.id) {
           this.log.warn(`[plugins] "${manifest.id}" declares service "${service}" but did not provide it`)
         }
       }
@@ -131,9 +128,12 @@ export class PluginManager {
       return !isDisabled
     })
     const ranking = [...preferred, ...defaultPreferred.filter(id => !preferred.includes(id))]
-    const rank = (c: PluginDescriptor) => { const i = ranking.indexOf(c.manifest.id); return i === -1 ? Infinity : i }
+    const rank = (c: PluginDescriptor) => {
+      const i = ranking.indexOf(c.manifest.id)
+      return i === -1 ? Infinity : i
+    }
     // Array.prototype.sort is stable, so plugins of equal rank keep their discovery order.
-    return [...enabled].sort((a, b) => rank(a) === rank(b) ? 0 : rank(a) < rank(b) ? -1 : 1)
+    return [...enabled].sort((a, b) => (rank(a) === rank(b) ? 0 : rank(a) < rank(b) ? -1 : 1))
   }
 
   /** Deactivates a plugin, first deactivating any active plugin that requires a service it provides. */
@@ -181,8 +181,9 @@ export class PluginManager {
 /** Accepts both `export function activate` and a default-exported module object. */
 function toPrivilegedModule(loaded: unknown): PrivilegedPluginModule {
   const candidates = [loaded, (loaded as { default?: unknown } | null)?.default]
-  const module = candidates.find(c =>
-    typeof c === 'object' && c !== null && typeof (c as PrivilegedPluginModule).activate === 'function')
+  const module = candidates.find(
+    c => typeof c === 'object' && c !== null && typeof (c as PrivilegedPluginModule).activate === 'function'
+  )
 
   if (!module) throw new Error('Privileged entry does not export an activate function')
   return module as PrivilegedPluginModule

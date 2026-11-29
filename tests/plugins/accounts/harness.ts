@@ -7,7 +7,15 @@ import { ACCOUNTS_SCHEMA, accountsMigrator } from '../../../plugins/accounts/src
 import { logger, setupSession } from '../book/harness'
 
 export function chequing(over: Partial<AccountInput> = {}): AccountInput {
-  return { name: 'Chequing', type: 'chequing', subBookId: null, currency: 'CAD', openingDate: '2026-01-01', openingBalance: 100000, ...over }
+  return {
+    name: 'Chequing',
+    type: 'chequing',
+    subBookId: null,
+    currency: 'CAD',
+    openingDate: '2026-01-01',
+    openingBalance: 100000,
+    ...over
+  }
 }
 
 export async function setupAccounts(options: { open?: boolean } = { open: true }) {
@@ -25,4 +33,10 @@ export async function setupAccounts(options: { open?: boolean } = { open: true }
 }
 
 /** The error a promise rejects with. */
-export const rejection = (work: Promise<unknown>) => work.then(() => { throw new Error('expected a rejection') }, err => err as { code: string, message: string, field?: string, reasons?: string[] })
+export const rejection = (work: Promise<unknown>) =>
+  work.then(
+    () => {
+      throw new Error('expected a rejection')
+    },
+    err => err as { code: string; message: string; field?: string; reasons?: string[] }
+  )

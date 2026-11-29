@@ -2,8 +2,13 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
-  RECURRING_CHANNELS, RECURRING_COMMANDS as C, RECURRING_EVENTS,
-  type DueState, type RecurringRow, type RecurringSnapshot, type Series
+  RECURRING_CHANNELS,
+  RECURRING_COMMANDS as C,
+  RECURRING_EVENTS,
+  type DueState,
+  type RecurringRow,
+  type RecurringSnapshot,
+  type Series
 } from '@tessera/recurring-api'
 import RecurringView, { dueNow } from '../../../../plugins/recurring/src/renderer/RecurringView'
 import { createFakeRemote } from '../../../helpers/fakeBridge'
@@ -11,11 +16,22 @@ import { createFakeRemote } from '../../../helpers/fakeBridge'
 const EXECUTE = 'shell:commands.execute'
 
 const series = (over: Partial<Series> = {}): Series => ({
-  id: 's1', rev: 1, accountId: 'c', name: 'Hydro',
+  id: 's1',
+  rev: 1,
+  accountId: 'c',
+  name: 'Hydro',
   template: { amount: -14200, payee: 'Hydro', autoNumber: false, estimated: false },
   schedule: { frequency: 'monthly', interval: 1, startDate: '2026-09-01' },
-  remindDays: 3, autoEnter: false, paused: false, nextIndex: 0, nextDate: '2026-09-01',
-  enteredCount: 0, skippedCount: 0, createdAt: '', updatedAt: '', ...over
+  remindDays: 3,
+  autoEnter: false,
+  paused: false,
+  nextIndex: 0,
+  nextDate: '2026-09-01',
+  enteredCount: 0,
+  skippedCount: 0,
+  createdAt: '',
+  updatedAt: '',
+  ...over
 })
 
 const row = (over: Partial<RecurringRow> & { state: DueState }, seriesOver: Partial<Series> = {}): RecurringRow => ({
@@ -37,11 +53,14 @@ const snapshot = (rows: RecurringRow[], over: Partial<RecurringSnapshot['summary
 })
 
 /** Three rows: one overdue three times, one due today, one later. */
-const BOOK = snapshot([
-  row({ state: 'overdue', dueCount: 3 }, { id: 's1', name: 'Hydro', nextDate: '2026-09-01' }),
-  row({ state: 'dueToday', dueCount: 1 }, { id: 's2', name: 'Rent', nextDate: '2026-11-13' }),
-  row({ state: 'upcoming', dueCount: 0 }, { id: 's3', name: 'Insurance', nextDate: '2026-12-20' })
-], { overdueCount: 1, overdueTotals: { CAD: -42600 }, dueSoonCount: 1, dueSoonTotals: { CAD: -14200 } })
+const BOOK = snapshot(
+  [
+    row({ state: 'overdue', dueCount: 3 }, { id: 's1', name: 'Hydro', nextDate: '2026-09-01' }),
+    row({ state: 'dueToday', dueCount: 1 }, { id: 's2', name: 'Rent', nextDate: '2026-11-13' }),
+    row({ state: 'upcoming', dueCount: 0 }, { id: 's3', name: 'Insurance', nextDate: '2026-12-20' })
+  ],
+  { overdueCount: 1, overdueTotals: { CAD: -42600 }, dueSoonCount: 1, dueSoonTotals: { CAD: -14200 } }
+)
 
 function setup(initial: RecurringSnapshot | null = BOOK, answers: Record<string, (data: any) => unknown> = {}) {
   const remote = createFakeRemote({})
@@ -51,20 +70,26 @@ function setup(initial: RecurringSnapshot | null = BOOK, answers: Record<string,
     return answers[channel]?.(data)
   })
   ;(window as any).api = remote.bridge
-  const calls = (channel: string) => remote.bridge.invoke.mock.calls.filter((c: unknown[]) => c[0] === channel).map((c: unknown[]) => c[1])
+  const calls = (channel: string) =>
+    remote.bridge.invoke.mock.calls.filter((c: unknown[]) => c[0] === channel).map((c: unknown[]) => c[1])
   render(<RecurringView />)
-  return { ...remote, calls, executed: () => calls(EXECUTE) as { id: string, args: unknown[] }[] }
+  return { ...remote, calls, executed: () => calls(EXECUTE) as { id: string; args: unknown[] }[] }
 }
 
 const line = (name: string) => screen.getByRole('row', { name: new RegExp(name) })
 
-afterEach(() => { delete (window as any).api })
+afterEach(() => {
+  delete (window as any).api
+})
 
 describe('the list', () => {
   it('shows one row per series, in the order the plugin gave them', async () => {
     setup()
     const table = await screen.findByRole('table')
-    const names = within(table).getAllByRole('row').slice(1).map(r => r.getAttribute('data-row'))
+    const names = within(table)
+      .getAllByRole('row')
+      .slice(1)
+      .map(r => r.getAttribute('data-row'))
     expect(names).toEqual(['s1', 's2', 's3'])
     expect(within(line('Hydro')).getByText('Utilities : Electricity')).toBeTruthy()
     expect(within(line('Hydro')).getByText('Chequing')).toBeTruthy()
@@ -135,12 +160,17 @@ describe('choosing what to enter', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /Enter in Register/ }))
     expect(b.executed().at(-1)).toEqual({ id: C.enter, args: [{ ids: ['s1', 's2'] }] })
-    await waitFor(() => expect(document.querySelector('[data-note="result"]')).toHaveTextContent('2 transactions entered.'))
+    await waitFor(() =>
+      expect(document.querySelector('[data-note="result"]')).toHaveTextContent('2 transactions entered.')
+    )
   })
 
   it('reports a partial failure with the reason', async () => {
     const b = setup(BOOK, {
-      [EXECUTE]: () => ({ entered: [{}], failed: [{ seriesId: 's2', code: 'ACCOUNT_CLOSED', message: '“Savings” is closed.' }] })
+      [EXECUTE]: () => ({
+        entered: [{}],
+        failed: [{ seriesId: 's2', code: 'ACCOUNT_CLOSED', message: '“Savings” is closed.' }]
+      })
     })
     await screen.findByRole('table')
     await userEvent.click(screen.getByRole('button', { name: /Enter in Register/ }))
@@ -160,10 +190,15 @@ describe('choosing what to enter', () => {
   })
 
   it('ticks every enterable row at once, and leaves blocked ones alone', async () => {
-    const b = setup(snapshot([
-      row({ state: 'overdue' }, { id: 's1' }),
-      row({ state: 'upcoming', blockedReason: '“Savings” is closed.' }, { id: 's2', name: 'Blocked' })
-    ], { overdueCount: 1, blockedCount: 1 }))
+    const b = setup(
+      snapshot(
+        [
+          row({ state: 'overdue' }, { id: 's1' }),
+          row({ state: 'upcoming', blockedReason: '“Savings” is closed.' }, { id: 's2', name: 'Blocked' })
+        ],
+        { overdueCount: 1, blockedCount: 1 }
+      )
+    )
     await screen.findByRole('table')
 
     expect(within(line('Blocked')).getByRole('checkbox')).toBeDisabled()
@@ -175,23 +210,38 @@ describe('choosing what to enter', () => {
   it('enters everything due when the menu asks it to', async () => {
     const b = setup()
     await screen.findByRole('table')
-    act(() => { b.emit(RECURRING_EVENTS.enterDue, {}) })
+    act(() => {
+      b.emit(RECURRING_EVENTS.enterDue, {})
+    })
     // Overdue and due today, never the upcoming one
     await waitFor(() => expect(b.executed().at(-1)).toEqual({ id: C.enter, args: [{ ids: ['s1', 's2'] }] }))
   })
 
   it('works out what is due the same way the view shows it', () => {
     expect(dueNow(BOOK.rows)).toEqual(['s1', 's2'])
-    expect(dueNow([row({ state: 'overdue', occurrence: { index: 0, date: '2025-12-31' }, account: {
-      id: 'c', name: 'Chequing', type: 'chequing', currency: 'CAD', closed: false, openingDate: '2026-01-01'
-    } })])).toEqual([])
+    expect(
+      dueNow([
+        row({
+          state: 'overdue',
+          occurrence: { index: 0, date: '2025-12-31' },
+          account: {
+            id: 'c',
+            name: 'Chequing',
+            type: 'chequing',
+            currency: 'CAD',
+            closed: false,
+            openingDate: '2026-01-01'
+          }
+        })
+      ])
+    ).toEqual([])
     expect(dueNow([row({ state: 'overdue', blockedReason: 'gone' })])).toEqual([])
     expect(dueNow([row({ state: 'paused' })])).toEqual([])
   })
 })
 
 describe('the row context menu', () => {
-  it('offers Edit, which is the view\'s own item rather than a contribution', async () => {
+  it("offers Edit, which is the view's own item rather than a contribution", async () => {
     const b = setup()
     await screen.findByRole('table')
     await userEvent.pointer({ keys: '[MouseRight]', target: line('Rent') })
@@ -227,8 +277,8 @@ describe('the keyboard', () => {
     const container = table.parentElement as HTMLElement
     container.focus()
 
-    await userEvent.keyboard('{ArrowDown}')          // Rent
-    await userEvent.keyboard(' ')                    // tick it
+    await userEvent.keyboard('{ArrowDown}') // Rent
+    await userEvent.keyboard(' ') // tick it
     await waitFor(() => expect(within(line('Rent')).getByRole('checkbox')).toBeChecked())
 
     await userEvent.keyboard('{Enter}')
@@ -249,16 +299,23 @@ describe('paused and finished series', () => {
     expect(b.calls(RECURRING_CHANNELS.snapshot).at(-1)).toBeUndefined()
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Show paused' }))
-    await waitFor(() => expect(b.calls(RECURRING_CHANNELS.snapshot).at(-1)).toEqual({ includePaused: true, includeEnded: false }))
+    await waitFor(() =>
+      expect(b.calls(RECURRING_CHANNELS.snapshot).at(-1)).toEqual({ includePaused: true, includeEnded: false })
+    )
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Show finished' }))
-    await waitFor(() => expect(b.calls(RECURRING_CHANNELS.snapshot).at(-1)).toEqual({ includePaused: true, includeEnded: true }))
+    await waitFor(() =>
+      expect(b.calls(RECURRING_CHANNELS.snapshot).at(-1)).toEqual({ includePaused: true, includeEnded: true })
+    )
   })
 })
 
 describe('a payee the register now calls something else', () => {
   const hinted = snapshot([
-    row({ state: 'upcoming', dueCount: 0, payeeHint: { name: 'Hydro Ottawa', date: '2026-10-03' } }, { id: 's1', name: 'Hydro', nextDate: '2026-12-01' })
+    row(
+      { state: 'upcoming', dueCount: 0, payeeHint: { name: 'Hydro Ottawa', date: '2026-10-03' } },
+      { id: 's1', name: 'Hydro', nextDate: '2026-12-01' }
+    )
   ])
 
   it('is marked quietly on the row, and offered in full with one button once the row is selected', async () => {

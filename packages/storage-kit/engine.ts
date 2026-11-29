@@ -9,14 +9,18 @@ const NAME = /^[A-Za-z0-9][A-Za-z0-9._ -]{0,100}$/
 
 export function checkDatabaseName(name: unknown): string {
   if (typeof name !== 'string' || !NAME.test(name) || name.endsWith('.') || name.endsWith(' ')) {
-    throw new StorageError('INVALID_ARGUMENT', `"${String(name)}" is not a valid database name (letters, digits, "." "_" "-" and spaces)`)
+    throw new StorageError(
+      'INVALID_ARGUMENT',
+      `"${String(name)}" is not a valid database name (letters, digits, "." "_" "-" and spaces)`
+    )
   }
   return name
 }
 
 const keyOf = (target: DatabaseTarget) => {
   if ('name' in target) return `name:${checkDatabaseName(target.name)}`
-  if (typeof target.path !== 'string' || target.path === '') throw new StorageError('INVALID_ARGUMENT', 'a database path must be a non-empty string')
+  if (typeof target.path !== 'string' || target.path === '')
+    throw new StorageError('INVALID_ARGUMENT', 'a database path must be a non-empty string')
   return `path:${target.path}`
 }
 
@@ -26,9 +30,13 @@ export class KitStorageEngine implements StorageEngine {
 
   constructor(private readonly driver: BackendDriver) {}
 
-  get id() { return this.driver.id }
+  get id() {
+    return this.driver.id
+  }
 
-  capabilities(): StorageCapabilities { return this.driver.capabilities }
+  capabilities(): StorageCapabilities {
+    return this.driver.capabilities
+  }
 
   async open(target: DatabaseTarget, options: OpenOptions = {}): Promise<Database> {
     const key = keyOf(target)
@@ -36,17 +44,22 @@ export class KitStorageEngine implements StorageEngine {
     if (existing) return existing
 
     const opening = (async () => {
-      const backend = await this.driver.open(target, { readOnly: Boolean(options.readOnly) })
-        .catch(err => { throw ioError(`could not open database "${'name' in target ? target.name : target.path}"`, err) })
+      const backend = await this.driver.open(target, { readOnly: Boolean(options.readOnly) }).catch(err => {
+        throw ioError(`could not open database "${'name' in target ? target.name : target.path}"`, err)
+      })
       return KitDatabase.open(backend, {
         ...options,
         name: 'name' in target ? target.name : target.path,
         newId: () => ulid(),
-        onClosed: () => { this.open_.delete(key) }
+        onClosed: () => {
+          this.open_.delete(key)
+        }
       })
     })()
     this.open_.set(key, opening)
-    opening.catch(() => { if (this.open_.get(key) === opening) this.open_.delete(key) })
+    opening.catch(() => {
+      if (this.open_.get(key) === opening) this.open_.delete(key)
+    })
     return opening
   }
 
@@ -63,12 +76,18 @@ export class KitStorageEngine implements StorageEngine {
     await this.driver.drop(target)
   }
 
-  newId() { return ulid() }
+  newId() {
+    return ulid()
+  }
 
   async closeAll() {
     const errors: unknown[] = []
     for (const opening of [...this.open_.values()]) {
-      try { await (await opening).close() } catch (err) { errors.push(err) }
+      try {
+        await (await opening).close()
+      } catch (err) {
+        errors.push(err)
+      }
     }
     if (errors.length > 0) throw errors[0]
   }

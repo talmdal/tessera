@@ -8,9 +8,15 @@ import type { CsvProfile, QuestionDialogInput } from '@tessera/exchange-api'
 import CsvProfileDialog, { previewOf } from '../../../../plugins/exchange/src/renderer/CsvProfileDialog'
 
 const SUGGESTED: CsvProfile = {
-  name: 'personal savings', delimiter: ',', quote: '"', skip: 1, header: true, encoding: 'utf-8',
+  name: 'personal savings',
+  delimiter: ',',
+  quote: '"',
+  skip: 1,
+  header: true,
+  encoding: 'utf-8',
   columns: { date: 'Date', payee: 'Description', debit: 'Debit', credit: 'Credit', balance: 'Balance' },
-  dateFormat: 'DMY', decimal: '.'
+  dateFormat: 'DMY',
+  decimal: '.'
 }
 
 const SAMPLE = [
@@ -23,9 +29,12 @@ function setup(suggested: CsvProfile = SUGGESTED, sample = SAMPLE) {
   const close = vi.fn()
   const input: QuestionDialogInput = {
     question: {
-      kind: 'csvProfile', id: 'exchange-csv.profile:abc12345', title: 'Match the columns',
+      kind: 'csvProfile',
+      id: 'exchange-csv.profile:abc12345',
+      title: 'Match the columns',
       detail: 'Tessera needs to know what each column of savings.csv holds.',
-      sample, suggested: suggested as never
+      sample,
+      suggested: suggested as never
     }
   }
   render(<CsvProfileDialog input={input} close={close} setBusy={() => {}} />)
@@ -35,8 +44,14 @@ function setup(suggested: CsvProfile = SUGGESTED, sample = SAMPLE) {
 /** The preview table's rows as [date, payee, amount]. */
 const previewRows = () => {
   const table = screen.getByRole('table', { name: 'Preview' })
-  return within(table).getAllByRole('row').slice(1)
-    .map(row => within(row).getAllByRole('cell').map(cell => cell.textContent))
+  return within(table)
+    .getAllByRole('row')
+    .slice(1)
+    .map(row =>
+      within(row)
+        .getAllByRole('cell')
+        .map(cell => cell.textContent)
+    )
 }
 
 describe('the dialog', () => {
@@ -57,11 +72,13 @@ describe('the dialog', () => {
   it('closes with the profile it has built, or with nothing on Cancel', async () => {
     const { close } = setup()
     await userEvent.click(screen.getByRole('button', { name: 'OK' }))
-    expect(close).toHaveBeenCalledWith(expect.objectContaining({
-      name: 'personal savings',
-      dateFormat: 'DMY',
-      columns: expect.objectContaining({ date: 'Date', debit: 'Debit', credit: 'Credit' })
-    }))
+    expect(close).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'personal savings',
+        dateFormat: 'DMY',
+        columns: expect.objectContaining({ date: 'Date', debit: 'Debit', credit: 'Credit' })
+      })
+    )
 
     const other = setup()
     await userEvent.click(screen.getAllByRole('button', { name: 'Cancel' }).at(-1)!)
@@ -149,10 +166,20 @@ describe('a file whose bank supplies a reference', () => {
 
 describe('previewOf', () => {
   const header = ['Date', 'Description', 'Amount']
-  const rows = [['2026-10-15', 'Coffee', '-4.50'], ['2026-10-16', 'Books', '-9.99']]
+  const rows = [
+    ['2026-10-15', 'Coffee', '-4.50'],
+    ['2026-10-16', 'Books', '-9.99']
+  ]
   const profile: CsvProfile = {
-    name: 'x', delimiter: ',', quote: '"', skip: 0, header: true, encoding: 'utf-8',
-    columns: { date: 'Date', payee: 'Description', amount: 'Amount' }, dateFormat: 'ISO', decimal: '.'
+    name: 'x',
+    delimiter: ',',
+    quote: '"',
+    skip: 0,
+    header: true,
+    encoding: 'utf-8',
+    columns: { date: 'Date', payee: 'Description', amount: 'Amount' },
+    dateFormat: 'ISO',
+    decimal: '.'
   }
 
   it('shows at most the first three rows, which is enough to see an error', () => {

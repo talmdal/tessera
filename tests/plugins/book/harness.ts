@@ -23,10 +23,17 @@ export function memoryAppState(): AppState & { values: Map<string, unknown> } {
   const values = new Map<string, unknown>()
   return {
     values,
-    get: async <T>(key: string, defaultFn?: () => T) => (values.has(key) ? values.get(key) : defaultFn?.()) as T | undefined,
-    set: async (key, value) => { values.set(key, structuredClone(value)) },
-    update: async (key, patch) => { values.set(key, { ...(values.get(key) as object), ...(patch as object) }) },
-    remove: async key => { values.delete(key) }
+    get: async <T>(key: string, defaultFn?: () => T) =>
+      (values.has(key) ? values.get(key) : defaultFn?.()) as T | undefined,
+    set: async (key, value) => {
+      values.set(key, structuredClone(value))
+    },
+    update: async (key, patch) => {
+      values.set(key, { ...(values.get(key) as object), ...(patch as object) })
+    },
+    remove: async key => {
+      values.delete(key)
+    }
   }
 }
 
@@ -43,10 +50,15 @@ export function memoryDisk(driver: ReturnType<typeof memoryDriver>) {
     sniff: async f => foreign.get(f) ?? 'unknown',
     sideFiles: async f => [...sides].filter(side => side.startsWith(f) && side !== f),
     renameWithSideFiles: async (from, to) => {
-      if (driver.databases.has(to) || foreign.has(to)) throw Object.assign(new Error(`EEXIST: ${to}`), { code: 'EEXIST' })
+      if (driver.databases.has(to) || foreign.has(to))
+        throw Object.assign(new Error(`EEXIST: ${to}`), { code: 'EEXIST' })
       const files = driver.databases.get(from)
       if (!files) throw Object.assign(new Error(`ENOENT: ${from}`), { code: 'ENOENT' })
-      for (const side of [...sides]) if (side.startsWith(from) && side !== from) { sides.delete(side); sides.add(to + side.slice(from.length)) }
+      for (const side of [...sides])
+        if (side.startsWith(from) && side !== from) {
+          sides.delete(side)
+          sides.add(to + side.slice(from.length))
+        }
       driver.databases.delete(from)
       driver.databases.set(to, files)
     },
@@ -86,7 +98,9 @@ export function fakePrompts() {
   const answers: boolean[] = []
   const prompts = {
     /** Answers queued with `answers.push`; true when none is queued. */
-    confirm: vi.fn(async (_options: Parameters<ShellPrompts['confirm']>[0]) => answers.length > 0 ? answers.shift()! : true),
+    confirm: vi.fn(async (_options: Parameters<ShellPrompts['confirm']>[0]) =>
+      answers.length > 0 ? answers.shift()! : true
+    ),
     message: vi.fn(async (_options: Parameters<ShellPrompts['message']>[0]) => {}),
     prompt: vi.fn(async () => undefined as string | undefined),
     show: vi.fn(async (..._args: unknown[]): Promise<unknown> => undefined)
@@ -99,7 +113,9 @@ export const logger = () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() })
 /** A `book.schema` contributor with a recording migrator. */
 export function contributor(id: string, version: number, migrate: Migrator['migrate'] = async () => {}) {
   const contribution: SchemaContribution = {
-    id, version, migrator: `${id}.migrator`,
+    id,
+    version,
+    migrator: `${id}.migrator`,
     collections: [{ name: `${id}.things`, indexes: [{ name: 'byName', fields: ['name'], unique: true }] }]
   }
   return { contribution, migrator: { migrate: vi.fn(migrate) } }
@@ -119,7 +135,14 @@ export function setupSession(options: { now?: () => Date } = {}) {
   const recent = new RecentBooks(state, options.now)
   const schema = new SchemaRegistry(extensions, services, log)
   const session = new BookSessionImpl({
-    engine, files, prompts, recent, schema, disk: disk.disk, log, trashName: 'Trash',
+    engine,
+    files,
+    prompts,
+    recent,
+    schema,
+    disk: disk.disk,
+    log,
+    trashName: 'Trash',
     ...(options.now && { now: options.now })
   })
 
@@ -135,7 +158,24 @@ export function setupSession(options: { now?: () => Date } = {}) {
     return book
   }
 
-  return { driver, engine, disk, files, trashed, prompts, answers, state, extensions, services, log, recent, schema, session, contribute, created }
+  return {
+    driver,
+    engine,
+    disk,
+    files,
+    trashed,
+    prompts,
+    answers,
+    state,
+    extensions,
+    services,
+    log,
+    recent,
+    schema,
+    session,
+    contribute,
+    created
+  }
 }
 
 /**
@@ -144,27 +184,39 @@ export function setupSession(options: { now?: () => Date } = {}) {
  */
 export function memoryBackupDisk() {
   const folders = new Set<string>()
-  const files = new Map<string, { bytes: Buffer, modifiedAt: Date }>()
+  const files = new Map<string, { bytes: Buffer; modifiedAt: Date }>()
   const writes: string[] = []
   let gate: Promise<void> | undefined
   let release: (() => void) | undefined
   const control = {
-    folders, files, writes,
+    folders,
+    files,
+    writes,
     disk: undefined as unknown as BackupDisk,
     /** Set to make every write from now on fail with it. */
     failWrites: undefined as Error | undefined,
     /** Writes started from now on wait (part-way, as a slow drive would) until `release()`. */
-    hold() { gate = new Promise<void>(resolve => { release = resolve }) },
-    release() { release?.(); gate = undefined }
+    hold() {
+      gate = new Promise<void>(resolve => {
+        release = resolve
+      })
+    },
+    release() {
+      release?.()
+      gate = undefined
+    }
   }
   const inFolder = (folder: string, wanted: (name: string) => boolean) =>
-    [...files].filter(([file]) => path.dirname(file) === folder && wanted(path.basename(file)))
+    [...files]
+      .filter(([file]) => path.dirname(file) === folder && wanted(path.basename(file)))
       .map(([file, { bytes, modifiedAt }]) => ({ file, size: bytes.length, modifiedAt }))
-      .sort((a, b) => a.file < b.file ? -1 : 1)
+      .sort((a, b) => (a.file < b.file ? -1 : 1))
 
   const disk: BackupDisk = {
     folderExists: async folder => folders.has(folder),
-    makeFolder: async folder => { for (let f = folder; !folders.has(f) && f !== path.dirname(f); f = path.dirname(f)) folders.add(f) },
+    makeFolder: async folder => {
+      for (let f = folder; !folders.has(f) && f !== path.dirname(f); f = path.dirname(f)) folders.add(f)
+    },
     async create(folder, name, write) {
       if (!folders.has(folder)) throw Object.assign(new Error(`ENOENT: no such folder ${folder}`), { code: 'ENOENT' })
       const partial = path.join(folder, `${name(1)}.0123abcd.partial`)
@@ -174,7 +226,8 @@ export function memoryBackupDisk() {
         write(chunk, _encoding, done) {
           chunks.push(Buffer.from(chunk))
           files.set(partial, { bytes: Buffer.concat(chunks), modifiedAt: new Date() })
-          if (waiting) waiting.then(() => done(control.failWrites)); else done(control.failWrites)
+          if (waiting) waiting.then(() => done(control.failWrites))
+          else done(control.failWrites)
         }
       })
       try {
@@ -196,14 +249,24 @@ export function memoryBackupDisk() {
       const folder = path.dirname(file)
       if (!folders.has(folder)) throw Object.assign(new Error(`ENOENT: no such folder ${folder}`), { code: 'ENOENT' })
       const chunks: Buffer[] = []
-      const out = new Writable({ write(chunk, _encoding, done) { chunks.push(Buffer.from(chunk)); done(control.failWrites) } })
+      const out = new Writable({
+        write(chunk, _encoding, done) {
+          chunks.push(Buffer.from(chunk))
+          done(control.failWrites)
+        }
+      })
       await write(out)
       files.set(file, { bytes: Buffer.concat(chunks), modifiedAt: new Date() })
       writes.push(file)
     },
     open: file => {
       const stored = files.get(file)
-      if (!stored) return new Readable({ read() { this.destroy(Object.assign(new Error(`ENOENT: ${file}`), { code: 'ENOENT' })) } })
+      if (!stored)
+        return new Readable({
+          read() {
+            this.destroy(Object.assign(new Error(`ENOENT: ${file}`), { code: 'ENOENT' }))
+          }
+        })
       return Readable.from([stored.bytes])
     },
     stat: async file => {
@@ -212,11 +275,18 @@ export function memoryBackupDisk() {
       return { file, size: stored.bytes.length, modifiedAt: stored.modifiedAt }
     },
     list: async folder => inFolder(folder, isBackupFileName),
-    listArchives: async folder => inFolder(folder, name => !name.startsWith('.') &&
-      name.toLowerCase().endsWith('.tessera') &&
-      !name.toLowerCase().endsWith('.tessera-backup')),
+    listArchives: async folder =>
+      inFolder(
+        folder,
+        name =>
+          !name.startsWith('.') &&
+          name.toLowerCase().endsWith('.tessera') &&
+          !name.toLowerCase().endsWith('.tessera-backup')
+      ),
     partials: async folder => inFolder(folder, n => n.endsWith('.partial')),
-    remove: async file => { files.delete(file) }
+    remove: async file => {
+      files.delete(file)
+    }
   }
   control.disk = disk
   return control

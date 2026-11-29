@@ -17,11 +17,19 @@ export function useFollowed<T>(channel: string, event: string): T | undefined {
 
   useEffect(() => {
     let live = true
-    const stop = window.api.on<T>(event, value => { if (live) setState({ value }) })
+    const stop = window.api.on<T>(event, value => {
+      if (live) setState({ value })
+    })
     window.api.invoke<T>(channel).then(
-      value => { if (live) setState(current => current ?? { value }) },
-      err => console.error(`[exchange] Could not load ${channel}`, err))
-    return () => { live = false; stop() }
+      value => {
+        if (live) setState(current => current ?? { value })
+      },
+      err => console.error(`[exchange] Could not load ${channel}`, err)
+    )
+    return () => {
+      live = false
+      stop()
+    }
   }, [channel, event])
 
   return state?.value

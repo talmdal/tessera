@@ -72,7 +72,10 @@ export function monthsBetween(from: string, to: string): string[] {
   while (year < lastYear || (year === lastYear && month <= lastMonth)) {
     months.push(`${year}-${String(month).padStart(2, '0')}`)
     month += 1
-    if (month > 12) { month = 1; year += 1 }
+    if (month > 12) {
+      month = 1
+      year += 1
+    }
   }
   return months
 }

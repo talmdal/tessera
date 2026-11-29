@@ -4,7 +4,7 @@ import { PluginManifest, providedServices, requiredServices } from '../../shared
 export interface ActivationPlan<T> {
   /** Plugins to activate, providers before the plugins that require them. */
   order: T[]
-  skipped: { candidate: T, reason: string }[]
+  skipped: { candidate: T; reason: string }[]
 }
 
 /**
@@ -48,7 +48,9 @@ export function planActivation<T extends { manifest: PluginManifest }>(
         if (provider === candidate) continue
         const reason = !provider
           ? `requires service "${service}", which no plugin provides`
-          : skipped.has(provider) ? `requires service "${service}", but its provider "${provider.manifest.id}" was skipped` : undefined
+          : skipped.has(provider)
+            ? `requires service "${service}", but its provider "${provider.manifest.id}" was skipped`
+            : undefined
         if (reason) {
           skipped.set(candidate, reason)
           changed = true
@@ -58,9 +60,10 @@ export function planActivation<T extends { manifest: PluginManifest }>(
     }
   }
 
-  const dependencies = (candidate: T) => requiredServices(candidate.manifest)
-    .map(service => isAvailable(service) ? undefined : providerOf.get(service))
-    .filter((provider): provider is T => provider !== undefined && provider !== candidate)
+  const dependencies = (candidate: T) =>
+    requiredServices(candidate.manifest)
+      .map(service => (isAvailable(service) ? undefined : providerOf.get(service)))
+      .filter((provider): provider is T => provider !== undefined && provider !== candidate)
 
   const remaining = candidates.filter(c => !skipped.has(c))
   const placed = new Set<T>()

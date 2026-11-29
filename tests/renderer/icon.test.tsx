@@ -30,7 +30,9 @@ describe('Icon: standard icons', () => {
   })
 
   it('takes the props an SVG icon takes', () => {
-    const { container } = render(<Icon name="Home" fontSize="small" color="primary" titleAccess="Home page" className="mine" />)
+    const { container } = render(
+      <Icon name="Home" fontSize="small" color="primary" titleAccess="Home page" className="mine" />
+    )
 
     const svg = container.querySelector('svg')!
     expect(svg).toHaveClass('MuiSvgIcon-fontSizeSmall', 'MuiSvgIcon-colorPrimary', 'mine')
@@ -60,8 +62,9 @@ describe('Icon: registered icons', () => {
     vi.restoreAllMocks()
   })
 
-  const withRegistry = (ui: ReactNode, icons: RegisteredIcon[] = [bank]) =>
+  const withRegistry = (ui: ReactNode, icons: RegisteredIcon[] = [bank]) => (
     <IconRegistryProvider icons={icons}>{ui}</IconRegistryProvider>
+  )
 
   it('fetches the file only when the icon is first drawn, and paints it through a mask once it has loaded', async () => {
     const fetchMock = setup()
@@ -78,18 +81,32 @@ describe('Icon: registered icons', () => {
 
   it('shows the fallback text at the icon size while it loads, then nothing', async () => {
     let finish!: (r: Response) => void
-    setup(() => new Promise(resolve => { finish = resolve }))
+    setup(
+      () =>
+        new Promise(resolve => {
+          finish = resolve
+        })
+    )
 
     render(withRegistry(<Icon name="p.bank" fallback="bank" fontSize="small" />))
 
     expect(drawn('p.bank')).toHaveTextContent('B')
-    await act(async () => { finish(response(SVG)) })
+    await act(async () => {
+      finish(response(SVG))
+    })
     await waitFor(() => expect(drawn('p.bank')).toHaveTextContent(''))
   })
 
   it('draws it again without waiting once it is cached, and fetches once for any number of icons', async () => {
     const fetchMock = setup()
-    const { rerender } = render(withRegistry(<><Icon name="p.bank" /><Icon name="p.bank" /></>))
+    const { rerender } = render(
+      withRegistry(
+        <>
+          <Icon name="p.bank" />
+          <Icon name="p.bank" />
+        </>
+      )
+    )
     await waitFor(() => expect(document.head.innerHTML).toContain('blob:icon-1'))
 
     rerender(withRegistry(<Icon name="p.bank" fallback="bank" />))
@@ -102,7 +119,15 @@ describe('Icon: registered icons', () => {
   it('shares one request between icons drawn at the same moment', async () => {
     const fetchMock = setup()
 
-    render(withRegistry(<><Icon name="p.bank" /><Icon name="p.bank" /><Icon name="p.bank" /></>))
+    render(
+      withRegistry(
+        <>
+          <Icon name="p.bank" />
+          <Icon name="p.bank" />
+          <Icon name="p.bank" />
+        </>
+      )
+    )
 
     await waitFor(() => expect(document.head.innerHTML).toContain('blob:icon-1'))
     expect(fetchMock).toHaveBeenCalledTimes(1)
@@ -140,7 +165,13 @@ describe('Icon: registered icons', () => {
     ['a missing file', () => response('nope', 404), 'HTTP 404'],
     ['something that is not an SVG', () => response('<html></html>'), 'not an SVG'],
     ['a file that is far too large', () => response(SVG + ' '.repeat(MAX_ICON_BYTES)), 'too large'],
-    ['a network error', () => { throw new Error('offline') }, 'offline']
+    [
+      'a network error',
+      () => {
+        throw new Error('offline')
+      },
+      'offline'
+    ]
   ])('keeps the fallback for %s, says why once, and does not ask again', async (_name, answer, reason) => {
     const fetchMock = setup(async () => answer())
     const { unmount } = render(withRegistry(<Icon name="p.bank" fallback="bank" />))
@@ -148,7 +179,9 @@ describe('Icon: registered icons', () => {
     await waitFor(() => expect(console.warn).toHaveBeenCalledWith(expect.stringContaining(reason)))
     unmount()
     render(withRegistry(<Icon name="p.bank" fallback="bank" />))
-    await act(async () => { await Promise.resolve() })
+    await act(async () => {
+      await Promise.resolve()
+    })
 
     expect(drawn('p.bank')).toHaveTextContent('B')
     expect(fetchMock).toHaveBeenCalledTimes(1)
@@ -157,7 +190,14 @@ describe('Icon: registered icons', () => {
 
   it('is monochrome and follows the text colour unless given a palette colour', async () => {
     setup()
-    render(withRegistry(<><Icon name="p.bank" /><Icon name="p.bank" color="primary" /></>))
+    render(
+      withRegistry(
+        <>
+          <Icon name="p.bank" />
+          <Icon name="p.bank" color="primary" />
+        </>
+      )
+    )
 
     await waitFor(() => expect(document.head.innerHTML).toContain('blob:icon-1'))
     expect(document.head.innerHTML).toMatch(/background-color:\s*currentcolor/i)
@@ -165,7 +205,14 @@ describe('Icon: registered icons', () => {
 
   it('is hidden from assistive technology unless given a title', async () => {
     setup()
-    render(withRegistry(<><Icon name="p.bank" /><Icon name="p.bank" titleAccess="Bank" /></>))
+    render(
+      withRegistry(
+        <>
+          <Icon name="p.bank" />
+          <Icon name="p.bank" titleAccess="Bank" />
+        </>
+      )
+    )
 
     const [plain, titled] = [...document.querySelectorAll('[data-icon="p.bank"]')]
     expect(plain.getAttribute('aria-hidden')).toBe('true')

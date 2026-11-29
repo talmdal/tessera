@@ -2,12 +2,20 @@
 import type { Collection, Database, Doc, Event, Logger, Transaction as StorageTransaction } from '@tessera/types'
 import { isBookError } from '@tessera/book-api'
 import {
-  ACCOUNTS_COLLECTIONS, AccountsError, isAccountsError,
-  type Account, type AccountsChange, type Category, type ClearingStatus, type Payee, type Reconciliation, type Transaction
+  ACCOUNTS_COLLECTIONS,
+  AccountsError,
+  isAccountsError,
+  type Account,
+  type AccountsChange,
+  type Category,
+  type ClearingStatus,
+  type Payee,
+  type Reconciliation,
+  type Transaction
 } from '@tessera/accounts-api'
 
 /** An account as stored: the public fields, plus the keys it is looked up by. */
-export type StoredAccount = Omit<Account, 'id' | 'rev'> & { nameKey: string, numberKey?: string }
+export type StoredAccount = Omit<Account, 'id' | 'rev'> & { nameKey: string; numberKey?: string }
 export type StoredTransaction = Omit<Transaction, 'id' | 'rev'>
 export type StoredPayee = Omit<Payee, 'id' | 'rev'> & { nameKey: string }
 export type StoredCategory = Omit<Category, 'id' | 'rev'> & { nameKey: string }
@@ -51,7 +59,13 @@ export const toAccount = (doc: Doc<StoredAccount>): Account => {
 }
 export const toTransaction = (doc: Doc<StoredTransaction>): Transaction => ({ ...doc })
 export const toPayee = ({ id, name, rev }: Doc<StoredPayee>): Payee => ({ id, name, rev })
-export const toCategory = ({ id, parentId, name, kind, rev }: Doc<StoredCategory>): Category => ({ id, parentId, name, kind, rev })
+export const toCategory = ({ id, parentId, name, kind, rev }: Doc<StoredCategory>): Category => ({
+  id,
+  parentId,
+  name,
+  kind,
+  rev
+})
 
 export const invalid = (field: string, message: string) => new AccountsError('INVALID', message, field)
 
@@ -83,6 +97,7 @@ export function optionalText(value: unknown, field: string, max: number, multili
   const trimmed = value.trim()
   if (trimmed === '') return undefined
   if (trimmed.length > max) throw invalid(field, `Use at most ${max} characters.`)
+  // eslint-disable-next-line no-control-regex -- optional text must reject control characters
   if ((multiline ? /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/ : /[\u0000-\u001f\u007f]/).test(trimmed)) {
     throw invalid(field, 'Remove the control characters.')
   }
@@ -94,11 +109,19 @@ export class Emitter<T> {
   constructor(private readonly log: Pick<Logger, 'error'>) {}
   readonly event: Event<T> = listener => {
     this.listeners.add(listener)
-    return { dispose: () => { this.listeners.delete(listener) } }
+    return {
+      dispose: () => {
+        this.listeners.delete(listener)
+      }
+    }
   }
   fire(value: T) {
     for (const listener of [...this.listeners]) {
-      try { listener(value) } catch (err) { this.log.error('[accounts] A change listener failed', err) }
+      try {
+        listener(value)
+      } catch (err) {
+        this.log.error('[accounts] A change listener failed', err)
+      }
     }
   }
 }
@@ -107,8 +130,13 @@ export class Emitter<T> {
 export function change(partial: Partial<AccountsChange>): AccountsChange {
   const unique = (ids: string[] = []) => [...new Set(ids)]
   return {
-    created: unique(partial.created), updated: unique(partial.updated), deleted: unique(partial.deleted),
-    transactions: unique(partial.transactions), balances: unique(partial.balances),
-    categories: partial.categories ?? false, reconciliations: unique(partial.reconciliations), chart: partial.chart ?? true
+    created: unique(partial.created),
+    updated: unique(partial.updated),
+    deleted: unique(partial.deleted),
+    transactions: unique(partial.transactions),
+    balances: unique(partial.balances),
+    categories: partial.categories ?? false,
+    reconciliations: unique(partial.reconciliations),
+    chart: partial.chart ?? true
   }
 }

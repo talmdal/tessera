@@ -6,7 +6,15 @@ import { resolveMenus } from '../../shared/menus/resolveMenus'
 import { normalizeMenuNodes } from '../../shared/menus/normalize'
 import { MENUS_EXTENSION_POINT } from '../../shared/menus/types'
 import { SHELL_CONTRIBUTOR_ID } from '../../shared/plugins/manifest'
-import { THEMES_EXTENSION_POINT, THEME_CHANGED, THEME_COMMANDS, THEME_GET, DEFAULT_THEME_ID, themeKey, themeWindowUseCommand } from '../../shared/theme/types'
+import {
+  THEMES_EXTENSION_POINT,
+  THEME_CHANGED,
+  THEME_COMMANDS,
+  THEME_GET,
+  DEFAULT_THEME_ID,
+  themeKey,
+  themeWindowUseCommand
+} from '../../shared/theme/types'
 import { layoutMenus } from '../../shell/main/layout/layoutMenus'
 import { registerTheme } from '../../shell/main/theme/registerTheme'
 import { createLogger } from '../helpers/runtime'
@@ -14,16 +22,16 @@ import { fakeThemePort, memoryThemePersistence, midnight, sunrise } from '../hel
 
 const SHELL = DEFAULT_THEME_ID
 
-function setup(saved: { global?: unknown, overrides?: Record<string, unknown> } = {}, systemDark = false) {
+function setup(saved: { global?: unknown; overrides?: Record<string, unknown> } = {}, systemDark = false) {
   const log = createLogger()
   const runtime = createPluginRuntime(undefined, log)
   const shell = createPluginContext(SHELL_CONTRIBUTOR_ID, runtime).context
   const platform = fakeThemePort(systemDark)
   const { store, persistence } = memoryThemePersistence(saved)
   const theme = new ThemeService(runtime.extensions, platform.port, { persistence, log })
-  const host = registerTheme(shell, runtime, theme, log)
+  const host = registerTheme(shell, runtime, theme)
 
-  const events: { name: string, data?: any }[] = []
+  const events: { name: string; data?: any }[] = []
   runtime.events.subscribe(event => events.push(event))
 
   const contribute = (descriptor: unknown) =>
@@ -39,7 +47,7 @@ function setup(saved: { global?: unknown, overrides?: Record<string, unknown> } 
 }
 
 describe('registerTheme: requests', () => {
-  it("answers a window with its own state and the registered themes", async () => {
+  it('answers a window with its own state and the registered themes', async () => {
     const { host, ask, contribute, theme } = setup()
     contribute(midnight())
     await host.attachWindow(1, 'main')
@@ -50,7 +58,10 @@ describe('registerTheme: requests', () => {
     const second = await ask(THEME_GET, undefined, 2)
 
     expect(first).toMatchObject({ ok: true, data: { state: { windowId: 1, theme: SHELL, mode: 'light' } } })
-    expect(second).toMatchObject({ ok: true, data: { state: { windowId: 2, theme: 'p.midnight', mode: 'dark', override: { theme: 'p.midnight' } } } })
+    expect(second).toMatchObject({
+      ok: true,
+      data: { state: { windowId: 2, theme: 'p.midnight', mode: 'dark', override: { theme: 'p.midnight' } } }
+    })
     expect((first as any).data.themes.map((t: any) => t.id)).toEqual([SHELL, 'p.midnight'])
   })
 
@@ -58,7 +69,10 @@ describe('registerTheme: requests', () => {
     const { host, ask } = setup()
     await host.attachWindow(1, 'main')
 
-    await expect(ask(THEME_GET, undefined, 5)).resolves.toMatchObject({ ok: false, error: { code: 'HANDLER_ERROR', message: 'Unknown window: 5' } })
+    await expect(ask(THEME_GET, undefined, 5)).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'HANDLER_ERROR', message: 'Unknown window: 5' }
+    })
     await expect(ask(THEME_GET)).resolves.toMatchObject({ ok: false, error: { message: 'Unknown window: undefined' } })
   })
 
@@ -142,7 +156,15 @@ describe('registerTheme: commands', () => {
 
     for (const id of Object.values(THEME_COMMANDS)) expect(runtime.commands.has(id)).toBe(true)
     // The application-wide selection is an option (the Appearance page), deliberately not a command.
-    for (const gone of ['shell.theme.useDark', 'shell.theme.useLight', 'shell.theme.useSystem', 'shell.theme.toggle', 'shell.theme.set', 'shell.theme.select', 'shell.theme.choose']) {
+    for (const gone of [
+      'shell.theme.useDark',
+      'shell.theme.useLight',
+      'shell.theme.useSystem',
+      'shell.theme.toggle',
+      'shell.theme.set',
+      'shell.theme.select',
+      'shell.theme.choose'
+    ]) {
       expect(runtime.commands.has(gone), gone).toBe(false)
     }
   })
@@ -166,7 +188,9 @@ describe('registerTheme: commands', () => {
     const { host, run } = setup()
     await host.attachWindow(1, 'main')
 
-    await expect(run(THEME_COMMANDS.setForWindow, { theme: 'p.nope', mode: 'dark' })).rejects.toThrow('Unknown theme "p.nope"')
+    await expect(run(THEME_COMMANDS.setForWindow, { theme: 'p.nope', mode: 'dark' })).rejects.toThrow(
+      'Unknown theme "p.nope"'
+    )
     await expect(run(THEME_COMMANDS.setForWindow, 'dark')).rejects.toThrow('must be an object')
   })
 
@@ -208,7 +232,9 @@ describe('registerTheme: context keys', () => {
     const { runtime } = setup({}, true)
 
     expect(runtime.contextKeys.snapshot()).toMatchObject({
-      [themeKey.mode]: 'dark', [themeKey.id]: SHELL, [themeKey.overridden]: false
+      [themeKey.mode]: 'dark',
+      [themeKey.id]: SHELL,
+      [themeKey.overridden]: false
     })
   })
 
@@ -220,10 +246,18 @@ describe('registerTheme: context keys', () => {
     theme.setOverride(2, { theme: 'p.midnight', mode: 'dark' })
 
     host.focus(1)
-    expect(runtime.contextKeys.snapshot()).toMatchObject({ [themeKey.mode]: 'light', [themeKey.id]: SHELL, [themeKey.overridden]: false })
+    expect(runtime.contextKeys.snapshot()).toMatchObject({
+      [themeKey.mode]: 'light',
+      [themeKey.id]: SHELL,
+      [themeKey.overridden]: false
+    })
 
     host.focus(2)
-    expect(runtime.contextKeys.snapshot()).toMatchObject({ [themeKey.mode]: 'dark', [themeKey.id]: 'p.midnight', [themeKey.overridden]: true })
+    expect(runtime.contextKeys.snapshot()).toMatchObject({
+      [themeKey.mode]: 'dark',
+      [themeKey.id]: 'p.midnight',
+      [themeKey.overridden]: true
+    })
   })
 
   it('updates when the theme changes', async () => {
@@ -251,7 +285,9 @@ function themeSubmenu(runtime: ReturnType<typeof setup>['runtime']) {
   for (const menu of layoutMenus) runtime.extensions.contribute('shell', MENUS_EXTENSION_POINT, menu.id, menu)
 
   const { menus, diagnostics } = resolveMenus([
-    { kind: 'menu', id: 'shell.file', label: 'File' }, { kind: 'menu', id: 'shell.tools', label: 'Tools' }, { kind: 'menu', id: 'shell.help', label: 'Help' },
+    { kind: 'menu', id: 'shell.file', label: 'File' },
+    { kind: 'menu', id: 'shell.tools', label: 'Tools' },
+    { kind: 'menu', id: 'shell.help', label: 'Help' },
     ...runtime.extensions.getContributions(MENUS_EXTENSION_POINT).map(c => c.impl)
   ] as never)
   const view = menus.find(m => m.id === 'shell.view')!
@@ -261,14 +297,17 @@ function themeSubmenu(runtime: ReturnType<typeof setup>['runtime']) {
 const itemsOf = (menu: any) => menu.children.filter((c: any) => c.type === 'item')
 
 describe('registerTheme: the View ▸ Theme for This Window menu', () => {
-  it('resolves cleanly into a submenu of the View menu: this window\'s theme choices and a way back', () => {
+  it("resolves cleanly into a submenu of the View menu: this window's theme choices and a way back", () => {
     const { runtime } = setup()
 
     const { theme, diagnostics } = themeSubmenu(runtime)
 
     expect(diagnostics).toEqual([])
     expect(theme).toMatchObject({ type: 'submenu', label: 'Theme for This &Window' })
-    expect(itemsOf(theme).map((i: any) => i.command)).toEqual([themeWindowUseCommand(SHELL), THEME_COMMANDS.clearWindowOverride])
+    expect(itemsOf(theme).map((i: any) => i.command)).toEqual([
+      themeWindowUseCommand(SHELL),
+      THEME_COMMANDS.clearWindowOverride
+    ])
     // The application-wide items (modes, per-theme, the chooser) moved to the options dialog's Appearance page.
     expect(theme.children.filter((c: any) => c.type === 'submenu')).toEqual([])
   })
@@ -280,7 +319,7 @@ describe('registerTheme: the View ▸ Theme for This Window menu', () => {
     const { theme } = themeSubmenu(runtime)
 
     const all = itemsOf(theme)
-    expect(all.length).toBe(3)      // Tessera, Sunrise, Use the Application Theme
+    expect(all.length).toBe(3) // Tessera, Sunrise, Use the Application Theme
     for (const { command } of all) expect(runtime.commands.has(command), command).toBe(true)
   })
 
@@ -290,7 +329,7 @@ describe('registerTheme: the View ▸ Theme for This Window menu', () => {
     const { theme } = themeSubmenu(runtime)
 
     const shown = normalizeMenuNodes(theme.children)
-    expect(shown.map((c: any) => c.type === 'separator' ? '-' : 'item')).toEqual(['item', '-', 'item'])
+    expect(shown.map((c: any) => (c.type === 'separator' ? '-' : 'item'))).toEqual(['item', '-', 'item'])
   })
 
   it("lists each registered theme, the shell's first", () => {
@@ -300,7 +339,12 @@ describe('registerTheme: the View ▸ Theme for This Window menu', () => {
 
     const { theme } = themeSubmenu(runtime)
 
-    expect(itemsOf(theme).map((i: any) => i.label)).toEqual(['Tessera', 'Sunrise', 'Midnight', 'Use the &Application Theme'])
+    expect(itemsOf(theme).map((i: any) => i.label)).toEqual([
+      'Tessera',
+      'Sunrise',
+      'Midnight',
+      'Use the &Application Theme'
+    ])
   })
 
   it("shows a plugin's ampersand as an ampersand, not a mnemonic", () => {
@@ -345,7 +389,9 @@ describe('registerTheme: the View ▸ Theme for This Window menu', () => {
     registration.dispose()
 
     expect(runtime.commands.has(themeWindowUseCommand('p.midnight'))).toBe(false)
-    expect(runtime.extensions.getContributions(MENUS_EXTENSION_POINT).map(c => c.id)).not.toContain('shell.view.theme.window.use.p.midnight')
+    expect(runtime.extensions.getContributions(MENUS_EXTENSION_POINT).map(c => c.id)).not.toContain(
+      'shell.view.theme.window.use.p.midnight'
+    )
   })
 
   it("renames an item when a theme's label changes", () => {
@@ -373,7 +419,10 @@ describe('registerTheme: the View ▸ Theme for This Window menu', () => {
 
 describe('registerTheme: windows and persistence', () => {
   it("loads the saved choice, and each window's override when it attaches", async () => {
-    const { host, theme, contribute } = setup({ global: 'dark', overrides: { main: { theme: 'p.midnight', mode: 'dark' } } })
+    const { host, theme, contribute } = setup({
+      global: 'dark',
+      overrides: { main: { theme: 'p.midnight', mode: 'dark' } }
+    })
     contribute(midnight())
 
     await host.load()
@@ -387,14 +436,14 @@ describe('registerTheme: windows and persistence', () => {
     const { host, theme, contribute, log } = setup({ global: { theme: 'p.midnight', mode: 'dark' } })
 
     await host.load()
-    expect(theme.getGlobal()).toEqual({ theme: 'p.midnight', mode: 'dark' })        // the choice is kept…
-    expect(theme.resolveGlobal().theme).toBe(SHELL)                                 // …but the default shows
+    expect(theme.getGlobal()).toEqual({ theme: 'p.midnight', mode: 'dark' }) // the choice is kept…
+    expect(theme.resolveGlobal().theme).toBe(SHELL) // …but the default shows
 
-    const state = await host.attachWindow(1, 'main')                                // the first window: default, with a warning
+    const state = await host.attachWindow(1, 'main') // the first window: default, with a warning
     expect(state.theme).toBe(SHELL)
     expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('not available'))
 
-    contribute(midnight())                                                          // the plugin activates
+    contribute(midnight()) // the plugin activates
 
     expect(theme.getState(1)).toMatchObject({ theme: 'p.midnight', mode: 'dark' })
   })

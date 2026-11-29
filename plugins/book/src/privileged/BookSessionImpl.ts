@@ -3,10 +3,22 @@ import { createHash } from 'node:crypto'
 import path from 'node:path'
 import type { Database, Disposable, Event, Logger, ShellFiles, ShellPrompts, StorageEngine } from '@tessera/types'
 import {
-  BOOK_API_VERSION, BOOK_FILE_EXTENSION, BOOK_FILE_FILTER, BOOK_FORMAT_VERSION, BOOK_META, BookError, isArchiveMarker,
+  BOOK_API_VERSION,
+  BOOK_FILE_EXTENSION,
+  BOOK_FILE_FILTER,
+  BOOK_FORMAT_VERSION,
+  BOOK_META,
+  BookError,
+  isArchiveMarker,
   isBookError,
-  type ArchiveMarker, type ArchiveParticipant, type BookChange, type BookInfo, type BookSession, type BookTree,
-  type SubBook, type SubBookParticipant
+  type ArchiveMarker,
+  type ArchiveParticipant,
+  type BookChange,
+  type BookInfo,
+  type BookSession,
+  type BookTree,
+  type SubBook,
+  type SubBookParticipant
 } from '@tessera/book-api'
 import { ArchiveParticipants } from './archive/participants'
 import type { FileKind, BookDisk } from './disk'
@@ -45,28 +57,40 @@ export interface BookSessionDeps {
 const ENGINE_FILE_KIND: Record<string, FileKind> = { 'storage-sqlite': 'sqlite', 'storage-loki': 'json' }
 const ENGINE_LABEL: Record<string, string> = { 'storage-sqlite': 'SQLite', 'storage-loki': 'LokiJS' }
 
-export const defaultTrashName = () => process.platform === 'win32' ? 'Recycle Bin' : 'Trash'
+export const defaultTrashName = () => (process.platform === 'win32' ? 'Recycle Bin' : 'Trash')
 
 /** An error's message, for log lines and user-facing details. */
-export const describeError = (err: unknown) => err instanceof Error ? err.message : String(err)
+export const describeError = (err: unknown) => (err instanceof Error ? err.message : String(err))
 
 /** A listener list, for the session's events. */
 class Emitter<T> {
   private readonly listeners = new Set<(value: T) => void>()
-  constructor(private readonly log: Pick<Logger, 'error'>, private readonly name: string) {}
+  constructor(
+    private readonly log: Pick<Logger, 'error'>,
+    private readonly name: string
+  ) {}
   readonly event: Event<T> = listener => {
     this.listeners.add(listener)
-    return { dispose: () => { this.listeners.delete(listener) } }
+    return {
+      dispose: () => {
+        this.listeners.delete(listener)
+      }
+    }
   }
   fire(value: T) {
     for (const listener of [...this.listeners]) {
-      try { listener(value) } catch (err) { this.log.error(`[book] A ${this.name} listener failed`, err) }
+      try {
+        listener(value)
+      } catch (err) {
+        this.log.error(`[book] A ${this.name} listener failed`, err)
+      }
     }
   }
 }
 
 /** `/a/b/Home Finances.tessera` → `Home Finances`. */
-export const bookName = (file: string) => path.basename(file, path.extname(file) === BOOK_FILE_EXTENSION ? BOOK_FILE_EXTENSION : undefined)
+export const bookName = (file: string) =>
+  path.basename(file, path.extname(file) === BOOK_FILE_EXTENSION ? BOOK_FILE_EXTENSION : undefined)
 
 /** A path with the book extension, added when the user typed a name without it. */
 export const withBookExtension = (file: string) =>
@@ -116,7 +140,10 @@ export class BookSessionImpl implements BookSession {
     this.deletions = new Emitter(deps.log, 'delete')
     this.onDidDelete = this.deletions.event
     this.onDidChangeNavigator = this.navigatorChanges.event
-    this.subBooks = new SubBooks(() => this.openDatabase(), () => [...this.participants])
+    this.subBooks = new SubBooks(
+      () => this.openDatabase(),
+      () => [...this.participants]
+    )
   }
 
   get current(): BookInfo | undefined {
@@ -137,7 +164,8 @@ export class BookSessionImpl implements BookSession {
   }
 
   database(contributor: string): Database {
-    if (typeof contributor !== 'string' || contributor === '') throw new BookError('INVALID', 'A contributor id is required')
+    if (typeof contributor !== 'string' || contributor === '')
+      throw new BookError('INVALID', 'A contributor id is required')
     return scopedDatabase(this.openDatabase(), contributor)
   }
 
@@ -148,7 +176,9 @@ export class BookSessionImpl implements BookSession {
     return next
   }
 
-  private get now() { return this.deps.now ?? (() => new Date()) }
+  private get now() {
+    return this.deps.now ?? (() => new Date())
+  }
 
   /** Where file dialogs start: the open (or most recently opened) book's folder, else the documents folder. */
   private async defaultFolder(): Promise<string> {
@@ -161,17 +191,24 @@ export class BookSessionImpl implements BookSession {
   create(file?: string, options: { name?: string } = {}): Promise<BookInfo | undefined> {
     return this.serial(async () => {
       const open = this.info
-      if (open && !(await this.deps.prompts.confirm({
-        message: `Close “${open.name}” and create a new book?`,
-        detail: `Everything in “${open.name}” is already saved.`,
-        confirmLabel: 'Close and Create'
-      }))) return undefined
+      if (
+        open &&
+        !(await this.deps.prompts.confirm({
+          message: `Close “${open.name}” and create a new book?`,
+          detail: `Everything in “${open.name}” is already saved.`,
+          confirmLabel: 'Close and Create'
+        }))
+      )
+        return undefined
 
       let target = file
       if (target === undefined) {
         target = await this.deps.files.showSaveDialog({
           title: 'New Book',
-          defaultPath: path.join(await this.defaultFolder(), `${options.name?.trim() || 'My Finances'}${BOOK_FILE_EXTENSION}`),
+          defaultPath: path.join(
+            await this.defaultFolder(),
+            `${options.name?.trim() || 'My Finances'}${BOOK_FILE_EXTENSION}`
+          ),
           filters: [BOOK_FILE_FILTER],
           buttonLabel: 'Create'
         })
@@ -209,12 +246,16 @@ export class BookSessionImpl implements BookSession {
    * Close or Delete can run between its steps, and hands it the session's file operations to use from there.
    */
   exclusive<T>(work: (inside: SessionInside) => Promise<T>): Promise<T> {
-    return this.serial(() => work({
-      close: () => this.closeOpen({ forget: false }),
-      open: file => this.openNow(file),
-      probe: async file => { await this.probe(file) },
-      trash: file => this.trashWithSideFiles(file)
-    }))
+    return this.serial(() =>
+      work({
+        close: () => this.closeOpen({ forget: false }),
+        open: file => this.openNow(file),
+        probe: async file => {
+          await this.probe(file)
+        },
+        trash: file => this.trashWithSideFiles(file)
+      })
+    )
   }
 
   private async openNow(file?: string): Promise<BookInfo | undefined> {
@@ -241,13 +282,22 @@ export class BookSessionImpl implements BookSession {
       // plugin that has no data in this file, so it is skipped: the plugin sees empty collections, which it must
       // bear anyway. A step from 1 or later would change existing data, and that is refused.
       if (plan.needsBackup) {
-        throw new BookError('UNSUPPORTED_FILE', archive
-          ? `“${bookName(target)}” is an archive made by an older version of Tessera and can’t be brought up to date, because an archive can’t be changed. Make a writable copy to open it.`
-          : `“${bookName(target)}” is read-only and was made by an older version of Tessera, so it can’t be brought up to date. Make a writable copy to open it.`)
+        throw new BookError(
+          'UNSUPPORTED_FILE',
+          archive
+            ? `“${bookName(target)}” is an archive made by an older version of Tessera and can’t be brought up to date, because an archive can’t be changed. Make a writable copy to open it.`
+            : `“${bookName(target)}” is read-only and was made by an older version of Tessera, so it can’t be brought up to date. Make a writable copy to open it.`
+        )
       }
-      for (const step of plan.steps) this.deps.log.info(`[book] ${target} is read-only; “${step.contribution.id}” has no data in it and was not seeded`)
+      for (const step of plan.steps)
+        this.deps.log.info(
+          `[book] ${target} is read-only; “${step.contribution.id}” has no data in it and was not seeded`
+        )
       await this.closeOpen({ forget: false })
-      const db = await this.deps.engine.open({ path: target }, { schema: this.deps.schema.collections(), readOnly: true })
+      const db = await this.deps.engine.open(
+        { path: target },
+        { schema: this.deps.schema.collections(), readOnly: true }
+      )
       let id: string
       try {
         id = await this.identify(db, target)
@@ -269,7 +319,11 @@ export class BookSessionImpl implements BookSession {
       id = await this.identify(db, target)
     } catch (err) {
       await db.close().catch(() => {})
-      if (backup && isBookError(err)) throw new BookError(err.code, `${err.message} A copy of the book from before was saved as “${path.basename(backup)}”.`)
+      if (backup && isBookError(err))
+        throw new BookError(
+          err.code,
+          `${err.message} A copy of the book from before was saved as “${path.basename(backup)}”.`
+        )
       throw err
     }
     return this.attach(db, target, id, false, plan.steps.length > 0)
@@ -291,12 +345,15 @@ export class BookSessionImpl implements BookSession {
       const name = bookName(target)
       const trash = this.deps.trashName ?? defaultTrashName()
 
-      if (!(await this.deps.prompts.confirm({
-        message: `Move “${name}” to the ${trash}?`,
-        detail: `All of its sub-books, accounts and transactions go with it. You can restore the file from the ${trash}.`,
-        confirmLabel: 'Delete',
-        destructive: true
-      }))) return false
+      if (
+        !(await this.deps.prompts.confirm({
+          message: `Move “${name}” to the ${trash}?`,
+          detail: `All of its sub-books, accounts and transactions go with it. You can restore the file from the ${trash}.`,
+          confirmLabel: 'Delete',
+          destructive: true
+        }))
+      )
+        return false
 
       if (this.info?.path === target) await this.closeOpen({ forget: true })
       if (await this.deps.disk.exists(target)) await this.trashWithSideFiles(target)
@@ -311,17 +368,23 @@ export class BookSessionImpl implements BookSession {
 
   /** Checks a file is a book this app can open, without changing it. Resolves the contributors' versions
    * and whether the file declares itself read-only (an archive). */
-  private async probe(file: string): Promise<{ versions: Record<string, number>, readOnly: boolean, archive?: ArchiveMarker }> {
+  private async probe(
+    file: string
+  ): Promise<{ versions: Record<string, number>; readOnly: boolean; archive?: ArchiveMarker }> {
     const name = path.basename(file)
-    if (!(await this.deps.disk.exists(file))) throw new BookError('FILE_NOT_FOUND', `“${name}” can’t be found. It may have been moved or deleted.`)
+    if (!(await this.deps.disk.exists(file)))
+      throw new BookError('FILE_NOT_FOUND', `“${name}” can’t be found. It may have been moved or deleted.`)
 
     const engine = this.deps.engine.id
     const expected = ENGINE_FILE_KIND[engine]
     const kind = await this.deps.disk.sniff(file)
     if (expected !== undefined && kind !== expected) {
-      throw new BookError('UNSUPPORTED_FILE', kind === 'sqlite' || kind === 'json'
-        ? `“${name}” can’t be opened with the active storage engine (${ENGINE_LABEL[engine] ?? engine}). It may be a book saved with another engine, or not a book at all.`
-        : `“${name}” is not a Tessera book.`)
+      throw new BookError(
+        'UNSUPPORTED_FILE',
+        kind === 'sqlite' || kind === 'json'
+          ? `“${name}” can’t be opened with the active storage engine (${ENGINE_LABEL[engine] ?? engine}). It may be a book saved with another engine, or not a book at all.`
+          : `“${name}” is not a Tessera book.`
+      )
     }
 
     let db: Database
@@ -335,19 +398,26 @@ export class BookSessionImpl implements BookSession {
     try {
       const format = await db.meta.get(BOOK_META.format)
       if (typeof format !== 'number') throw new BookError('UNSUPPORTED_FILE', `“${name}” is not a Tessera book.`)
-      if (format > BOOK_FORMAT_VERSION) throw new BookError('UNSUPPORTED_FILE', `“${name}” was saved by a newer version of Tessera. Update Tessera to open it.`)
+      if (format > BOOK_FORMAT_VERSION)
+        throw new BookError(
+          'UNSUPPORTED_FILE',
+          `“${name}” was saved by a newer version of Tessera. Update Tessera to open it.`
+        )
       const versions = await schemaVersions(db, this.deps.schema.contributions())
       const marker = await db.meta.get(BOOK_META.archive)
       let archive: ArchiveMarker | undefined
       if (marker !== undefined) {
         if (isArchiveMarker(marker)) archive = marker
-        else this.deps.log.warn(`[book] ${file} has an unusable archive marker (${JSON.stringify(marker)}); ignoring it`)
+        else
+          this.deps.log.warn(`[book] ${file} has an unusable archive marker (${JSON.stringify(marker)}); ignoring it`)
       }
       const readOnly = (await db.meta.get(BOOK_META.readOnly)) === true || archive !== undefined
       return { versions, readOnly, ...(archive && { archive }) }
     } finally {
       // Closed before the real open: the engine caches open databases by path, not by options
-      await db.close().catch(err => this.deps.log.warn(`[book] Could not close ${file} after reading it: ${describeError(err)}`))
+      await db
+        .close()
+        .catch(err => this.deps.log.warn(`[book] Could not close ${file} after reading it: ${describeError(err)}`))
     }
   }
 
@@ -372,7 +442,8 @@ export class BookSessionImpl implements BookSession {
     const id = this.deps.engine.newId()
     await db.meta.set(BOOK_META.id, id)
     if (stored === undefined) this.deps.log.info(`[book] Gave ${file} a book id, ${id}`)
-    else this.deps.log.warn(`[book] ${file} had an unusable book id (${JSON.stringify(stored)}); gave it a new one, ${id}`)
+    else
+      this.deps.log.warn(`[book] ${file} had an unusable book id (${JSON.stringify(stored)}); gave it a new one, ${id}`)
     return id
   }
 
@@ -381,11 +452,21 @@ export class BookSessionImpl implements BookSession {
     await this.deps.files.trash(file)
   }
 
-  private async attach(db: Database, file: string, id: string, created: boolean, migrated: boolean, archive?: ArchiveMarker): Promise<BookInfo> {
+  private async attach(
+    db: Database,
+    file: string,
+    id: string,
+    created: boolean,
+    migrated: boolean,
+    archive?: ArchiveMarker
+  ): Promise<BookInfo> {
     this.db = db
     const archivedThrough = await db.meta.get(BOOK_META.lastArchivedThrough)
     this.info = {
-      id, path: file, name: bookName(file), readOnly: db.readOnly,
+      id,
+      path: file,
+      name: bookName(file),
+      readOnly: db.readOnly,
       ...(archive && { archive }),
       ...(typeof archivedThrough === 'string' && { archivedThrough })
     }
@@ -408,13 +489,28 @@ export class BookSessionImpl implements BookSession {
     // Last registered first, as plugins shut down: a plugin's listener runs before those of the plugins it depends
     // on, and the book's own (its backups, registered as it activates) runs last, seeing whatever the others wrote
     for (const listener of [...this.willClose].reverse()) {
-      try { await listener({ ...book }) } catch (err) { this.deps.log.error('[book] A close listener failed', err) }
+      try {
+        await listener({ ...book })
+      } catch (err) {
+        this.deps.log.error('[book] A close listener failed', err)
+      }
     }
     this.db = undefined
     this.info = undefined
-    try { await db.flush() } catch (err) { this.deps.log.error(`[book] Could not flush ${book.path}`, err) }
-    try { await db.close() } catch (err) { this.deps.log.error(`[book] Could not close ${book.path}`, err) }
-    if (forget) await this.deps.recent.forgetLast().catch(err => this.deps.log.warn(`[book] Could not update the recent books: ${describeError(err)}`))
+    try {
+      await db.flush()
+    } catch (err) {
+      this.deps.log.error(`[book] Could not flush ${book.path}`, err)
+    }
+    try {
+      await db.close()
+    } catch (err) {
+      this.deps.log.error(`[book] Could not close ${book.path}`, err)
+    }
+    if (forget)
+      await this.deps.recent
+        .forgetLast()
+        .catch(err => this.deps.log.warn(`[book] Could not update the recent books: ${describeError(err)}`))
     this.changes.fire({ type: 'closed', book })
   }
 
@@ -427,7 +523,7 @@ export class BookSessionImpl implements BookSession {
   }
 
   private async publishTree() {
-    if (!this.info) return      // closed meanwhile: the 'closed' change says so
+    if (!this.info) return // closed meanwhile: the 'closed' change says so
     try {
       this.trees.fire(await this.tree())
     } catch (err) {
@@ -441,7 +537,7 @@ export class BookSessionImpl implements BookSession {
     return result
   }
 
-  createSubBook(input: { name: string, parentId: string | null, notes?: string }): Promise<SubBook> {
+  createSubBook(input: { name: string; parentId: string | null; notes?: string }): Promise<SubBook> {
     return this.changingTree(() => this.subBooks.create(input))
   }
 
@@ -478,7 +574,11 @@ export class BookSessionImpl implements BookSession {
     await this.probe(file)
   }
 
-  participateInArchive(contributor: string, participant: ArchiveParticipant, options: { before?: string[] } = {}): Disposable {
+  participateInArchive(
+    contributor: string,
+    participant: ArchiveParticipant,
+    options: { before?: string[] } = {}
+  ): Disposable {
     return this.archiveParticipants.add(contributor, participant, options)
   }
 
@@ -488,7 +588,11 @@ export class BookSessionImpl implements BookSession {
     }
     if (this.participants.has(contributor)) throw new Error(`"${contributor}" already takes part in sub-books`)
     this.participants.set(contributor, participant)
-    return { dispose: () => { if (this.participants.get(contributor) === participant) this.participants.delete(contributor) } }
+    return {
+      dispose: () => {
+        if (this.participants.get(contributor) === participant) this.participants.delete(contributor)
+      }
+    }
   }
 
   get hasNavigator(): boolean {
@@ -524,6 +628,10 @@ export class BookSessionImpl implements BookSession {
 
   onWillClose(listener: (book: BookInfo) => void | Promise<void>): Disposable {
     this.willClose.add(listener)
-    return { dispose: () => { this.willClose.delete(listener) } }
+    return {
+      dispose: () => {
+        this.willClose.delete(listener)
+      }
+    }
   }
 }

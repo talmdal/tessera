@@ -18,13 +18,17 @@ export function normalize(value: unknown, where = 'document'): Json {
     if (!Number.isFinite(value)) throw new StorageError('INVALID_DOCUMENT', `${where}: ${value} is not JSON`)
     return value
   }
-  if (Array.isArray(value)) return value.map((item, i) => item === undefined ? null : normalize(item, `${where}[${i}]`))
+  if (Array.isArray(value))
+    return value.map((item, i) => (item === undefined ? null : normalize(item, `${where}[${i}]`)))
   if (isPlainObject(value)) {
     const copy: JsonObject = {}
     for (const [key, item] of Object.entries(value)) {
       if (item === undefined) continue
       if (key.startsWith('$') || key.includes('.')) {
-        throw new StorageError('INVALID_DOCUMENT', `${where}: field name "${key}" may not start with "$" or contain "."`)
+        throw new StorageError(
+          'INVALID_DOCUMENT',
+          `${where}: field name "${key}" may not start with "$" or contain "."`
+        )
       }
       copy[key] = normalize(item, `${where}.${key}`)
     }
@@ -49,7 +53,8 @@ export function equals(a: Json | undefined, b: Json | undefined): boolean {
     const other = b as Json[]
     return a.length === other.length && a.every((item, i) => equals(item, other[i]))
   }
-  const left = a as JsonObject, right = b as JsonObject
+  const left = a as JsonObject,
+    right = b as JsonObject
   const keys = Object.keys(left)
   return keys.length === Object.keys(right).length && keys.every(k => k in right && equals(left[k], right[k]))
 }
@@ -66,17 +71,24 @@ export function rank(value: Json | undefined): number {
 
 /** Total order across types; within a type, natural order (arrays and objects by their JSON text). */
 export function compare(a: Json | undefined, b: Json | undefined): number {
-  const ra = rank(a), rb = rank(b)
+  const ra = rank(a),
+    rb = rank(b)
   if (ra !== rb) return ra - rb
   switch (ra) {
-    case 2: return Number(a) - Number(b)
-    case 3: return (a as number) - (b as number)
-    case 4: return (a as string) < (b as string) ? -1 : (a as string) > (b as string) ? 1 : 0
-    case 5: case 6: {
-      const sa = stableStringify(a as Json), sb = stableStringify(b as Json)
+    case 2:
+      return Number(a) - Number(b)
+    case 3:
+      return (a as number) - (b as number)
+    case 4:
+      return (a as string) < (b as string) ? -1 : (a as string) > (b as string) ? 1 : 0
+    case 5:
+    case 6: {
+      const sa = stableStringify(a as Json),
+        sb = stableStringify(b as Json)
       return sa < sb ? -1 : sa > sb ? 1 : 0
     }
-    default: return 0
+    default:
+      return 0
   }
 }
 
@@ -86,7 +98,10 @@ export function stableStringify(value: Json | undefined): string {
   if (typeof value !== 'object' || value === null) return JSON.stringify(value)
   if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`
   const object = value as JsonObject
-  return `{${Object.keys(object).sort().map(k => `${JSON.stringify(k)}:${stableStringify(object[k])}`).join(',')}}`
+  return `{${Object.keys(object)
+    .sort()
+    .map(k => `${JSON.stringify(k)}:${stableStringify(object[k])}`)
+    .join(',')}}`
 }
 
 const isObject = (value: Json | undefined): value is JsonObject =>

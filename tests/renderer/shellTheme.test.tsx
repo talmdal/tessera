@@ -9,8 +9,17 @@ import { ShellThemeProvider, useWindowTheme } from '../../shell/renderer/theme/S
 import { midnight, sunrise } from '../helpers/theme'
 import { createFakeRemote } from '../helpers/fakeBridge'
 
-const snapshot = (over: Partial<ThemeSnapshot['state']> = {}, themes: ThemeDescriptor[] = [DEFAULT_THEME]): ThemeSnapshot => ({
-  state: { windowId: 1, global: { theme: DEFAULT_THEME.id, mode: 'system' }, theme: DEFAULT_THEME.id, mode: 'light', ...over },
+const snapshot = (
+  over: Partial<ThemeSnapshot['state']> = {},
+  themes: ThemeDescriptor[] = [DEFAULT_THEME]
+): ThemeSnapshot => ({
+  state: {
+    windowId: 1,
+    global: { theme: DEFAULT_THEME.id, mode: 'system' },
+    theme: DEFAULT_THEME.id,
+    mode: 'light',
+    ...over
+  },
   themes
 })
 
@@ -23,7 +32,9 @@ function Probe() {
       <span data-testid="mode">{theme.palette.mode}</span>
       <span data-testid="primary">{theme.palette.primary.main}</span>
       <span data-testid="paper">{theme.palette.background.paper}</span>
-      <span data-testid="state">{state.theme}/{state.mode}/{state.windowId}</span>
+      <span data-testid="state">
+        {state.theme}/{state.mode}/{state.windowId}
+      </span>
     </>
   )
 }
@@ -59,7 +70,7 @@ describe('createShellTheme', () => {
     expect(primary.contrastText).toBeTruthy()
   })
 
-  it('uses the OS font stack, and the shell\'s own sizing whatever the plugin theme says', () => {
+  it("uses the OS font stack, and the shell's own sizing whatever the plugin theme says", () => {
     const theme = createShellTheme(sunrise(), 'light')
 
     expect(theme.typography.fontFamily).toBe(FONT_STACK)
@@ -82,7 +93,11 @@ describe('ShellThemeProvider', () => {
   it('themes its children on the very first render when it is given the initial theme', () => {
     const { bridge } = createFakeRemote({ [THEME_GET]: () => snapshot() })
 
-    render(<ShellThemeProvider bridge={bridge} initial={snapshot({ mode: 'dark' })}><Probe /></ShellThemeProvider>)
+    render(
+      <ShellThemeProvider bridge={bridge} initial={snapshot({ mode: 'dark' })}>
+        <Probe />
+      </ShellThemeProvider>
+    )
 
     // Synchronously: no waiting for a reply, so there is no frame in the wrong colours
     expect(screen.getByTestId('mode')).toHaveTextContent('dark')
@@ -92,10 +107,16 @@ describe('ShellThemeProvider', () => {
   it('draws nothing until the first answer when it has no initial theme, then themes its children', async () => {
     const { bridge, resolve } = createFakeRemote({ [THEME_GET]: 'deferred' })
 
-    render(<ShellThemeProvider bridge={bridge}><Probe /></ShellThemeProvider>)
+    render(
+      <ShellThemeProvider bridge={bridge}>
+        <Probe />
+      </ShellThemeProvider>
+    )
     expect(screen.queryByTestId('mode')).toBeNull()
 
-    await act(async () => { resolve(THEME_GET, snapshot({ mode: 'dark' })) })
+    await act(async () => {
+      resolve(THEME_GET, snapshot({ mode: 'dark' }))
+    })
 
     expect(screen.getByTestId('mode')).toHaveTextContent('dark')
   })
@@ -103,7 +124,14 @@ describe('ShellThemeProvider', () => {
   it('exposes the window state to its children', () => {
     const { bridge } = createFakeRemote({ [THEME_GET]: () => snapshot() })
 
-    render(<ShellThemeProvider bridge={bridge} initial={snapshot({ windowId: 6, theme: 'p.sunrise', mode: 'dark' }, [DEFAULT_THEME, sunrise()])}><Probe /></ShellThemeProvider>)
+    render(
+      <ShellThemeProvider
+        bridge={bridge}
+        initial={snapshot({ windowId: 6, theme: 'p.sunrise', mode: 'dark' }, [DEFAULT_THEME, sunrise()])}
+      >
+        <Probe />
+      </ShellThemeProvider>
+    )
 
     expect(screen.getByTestId('state')).toHaveTextContent('p.sunrise/dark/6')
     expect(screen.getByTestId('primary')).toHaveTextContent('#ffaa55')
@@ -111,7 +139,11 @@ describe('ShellThemeProvider', () => {
 
   it('follows a change pushed by the main process, such as the OS switching to dark', async () => {
     const { bridge, emit } = createFakeRemote({ [THEME_GET]: () => snapshot() })
-    render(<ShellThemeProvider bridge={bridge} initial={snapshot()}><Probe /></ShellThemeProvider>)
+    render(
+      <ShellThemeProvider bridge={bridge} initial={snapshot()}>
+        <Probe />
+      </ShellThemeProvider>
+    )
     await waitFor(() => expect(bridge.invoke).toHaveBeenCalled())
     expect(screen.getByTestId('mode')).toHaveTextContent('light')
 
@@ -123,7 +155,11 @@ describe('ShellThemeProvider', () => {
 
   it('switches to a theme a plugin has just contributed', async () => {
     const { bridge, emit } = createFakeRemote({ [THEME_GET]: () => snapshot() })
-    render(<ShellThemeProvider bridge={bridge} initial={snapshot()}><Probe /></ShellThemeProvider>)
+    render(
+      <ShellThemeProvider bridge={bridge} initial={snapshot()}>
+        <Probe />
+      </ShellThemeProvider>
+    )
     await waitFor(() => expect(bridge.invoke).toHaveBeenCalled())
 
     act(() => emit(THEME_CHANGED, snapshot({ theme: 'p.midnight', mode: 'dark' }, [DEFAULT_THEME, midnight()])))
@@ -133,7 +169,11 @@ describe('ShellThemeProvider', () => {
 
   it("ignores another window's change", async () => {
     const { bridge, emit } = createFakeRemote({ [THEME_GET]: () => snapshot() })
-    render(<ShellThemeProvider bridge={bridge} initial={snapshot()}><Probe /></ShellThemeProvider>)
+    render(
+      <ShellThemeProvider bridge={bridge} initial={snapshot()}>
+        <Probe />
+      </ShellThemeProvider>
+    )
     await waitFor(() => expect(bridge.invoke).toHaveBeenCalled())
 
     act(() => emit(THEME_CHANGED, snapshot({ windowId: 2, mode: 'dark' })))
@@ -144,19 +184,32 @@ describe('ShellThemeProvider', () => {
 
   it('applies a change that arrived while the first answer was in flight, on top of it', async () => {
     const { bridge, emit, resolve } = createFakeRemote({ [THEME_GET]: 'deferred' })
-    render(<ShellThemeProvider bridge={bridge} initial={snapshot()}><Probe /></ShellThemeProvider>)
+    render(
+      <ShellThemeProvider bridge={bridge} initial={snapshot()}>
+        <Probe />
+      </ShellThemeProvider>
+    )
 
     act(() => emit(THEME_CHANGED, snapshot({ mode: 'dark' })))
-    await act(async () => { resolve(THEME_GET, snapshot({ mode: 'light' })) })
+    await act(async () => {
+      resolve(THEME_GET, snapshot({ mode: 'light' }))
+    })
 
     expect(screen.getByTestId('mode')).toHaveTextContent('dark')
   })
 
   it('keeps the same MUI theme object across re-renders that change nothing it is built from', async () => {
     const seen: unknown[] = []
-    const Capture = () => { seen.push(useTheme()); return null }
+    const Capture = () => {
+      seen.push(useTheme())
+      return null
+    }
     const { bridge, emit } = createFakeRemote({ [THEME_GET]: () => snapshot() })
-    render(<ShellThemeProvider bridge={bridge} initial={snapshot()}><Capture /></ShellThemeProvider>)
+    render(
+      <ShellThemeProvider bridge={bridge} initial={snapshot()}>
+        <Capture />
+      </ShellThemeProvider>
+    )
     await waitFor(() => expect(bridge.invoke).toHaveBeenCalled())
 
     // Only the global setting changed; the window still shows the same theme and mode
@@ -168,7 +221,11 @@ describe('ShellThemeProvider', () => {
   it('sets the page colours from the theme, as the baseline does', () => {
     const { bridge } = createFakeRemote({ [THEME_GET]: () => snapshot() })
 
-    render(<ShellThemeProvider bridge={bridge} initial={snapshot({ mode: 'dark' })}><Probe /></ShellThemeProvider>)
+    render(
+      <ShellThemeProvider bridge={bridge} initial={snapshot({ mode: 'dark' })}>
+        <Probe />
+      </ShellThemeProvider>
+    )
 
     expect(getComputedStyle(document.body).backgroundColor).toBe('rgb(18, 18, 18)')
   })
@@ -176,18 +233,35 @@ describe('ShellThemeProvider', () => {
   it('gives plugins the theme and mode as data through @tessera/ui, and nothing that could change them', () => {
     const { bridge } = createFakeRemote({ [THEME_GET]: () => snapshot() })
     let seen: unknown
-    const Plugin = () => { seen = usePublicThemeState(); return null }
+    const Plugin = () => {
+      seen = usePublicThemeState()
+      return null
+    }
 
-    render(<ShellThemeProvider bridge={bridge} initial={snapshot({ windowId: 6, theme: 'p.sunrise', mode: 'dark' }, [DEFAULT_THEME, sunrise()])}><Plugin /></ShellThemeProvider>)
+    render(
+      <ShellThemeProvider
+        bridge={bridge}
+        initial={snapshot({ windowId: 6, theme: 'p.sunrise', mode: 'dark' }, [DEFAULT_THEME, sunrise()])}
+      >
+        <Plugin />
+      </ShellThemeProvider>
+    )
 
     expect(seen).toEqual({ theme: 'p.sunrise', mode: 'dark' })
   })
 
   it('keeps the same object for the plugin while the window shows the same theme and mode', async () => {
     const seen: unknown[] = []
-    const Plugin = () => { seen.push(usePublicThemeState()); return null }
+    const Plugin = () => {
+      seen.push(usePublicThemeState())
+      return null
+    }
     const { bridge, emit } = createFakeRemote({ [THEME_GET]: () => snapshot() })
-    render(<ShellThemeProvider bridge={bridge} initial={snapshot()}><Plugin /></ShellThemeProvider>)
+    render(
+      <ShellThemeProvider bridge={bridge} initial={snapshot()}>
+        <Plugin />
+      </ShellThemeProvider>
+    )
     await waitFor(() => expect(bridge.invoke).toHaveBeenCalled())
 
     act(() => emit(THEME_CHANGED, snapshot({ global: { theme: DEFAULT_THEME.id, mode: 'light' } })))
@@ -197,14 +271,20 @@ describe('ShellThemeProvider', () => {
 
   it('refuses a plugin that asks for the theme outside the shell', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const Plugin = () => { usePublicThemeState(); return null }
+    const Plugin = () => {
+      usePublicThemeState()
+      return null
+    }
 
     expect(() => render(<Plugin />)).toThrow('useThemeState must be used inside the shell')
   })
 
   it('throws a clear error when a component asks for the theme outside it', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const Outside = () => { useWindowTheme(); return null }
+    const Outside = () => {
+      useWindowTheme()
+      return null
+    }
 
     expect(() => render(<Outside />)).toThrow('This hook must be used inside <ShellThemeProvider>')
   })

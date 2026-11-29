@@ -11,8 +11,11 @@ import type { AccountInput, AccountsService } from '@tessera/accounts-api'
 import { ACCOUNTS_MIGRATOR_SERVICE } from '@tessera/accounts-api'
 import { BOOK_SCHEMA_POINT } from '@tessera/book-api'
 import {
-  EXCHANGE_MIGRATOR_SERVICE, EXCHANGE_OPTIONS_DEFAULTS,
-  type ExchangeOptions, type ExchangeStatement, type ReadResult
+  EXCHANGE_MIGRATOR_SERVICE,
+  EXCHANGE_OPTIONS_DEFAULTS,
+  type ExchangeOptions,
+  type ExchangeStatement,
+  type ReadResult
 } from '@tessera/exchange-api'
 import { AccountsServiceImpl } from '../../../plugins/accounts/src/privileged/AccountsServiceImpl'
 import { ACCOUNTS_SCHEMA, accountsMigrator } from '../../../plugins/accounts/src/privileged/schema'
@@ -21,7 +24,12 @@ import { ExchangeServiceImpl } from '../../../plugins/exchange/src/privileged/Ex
 import { FormatRegistry } from '../../../plugins/exchange/src/privileged/formats'
 import { accountFromStatement, resolveAccount } from '../../../plugins/exchange/src/privileged/planning'
 import { EXCHANGE_SCHEMA, exchangeMigrator } from '../../../plugins/exchange/src/privileged/schema'
-import { DESCRIPTORS, OFX_FORMAT_SERVICE, OFX_PLUGIN_ID, ofxFormat } from '../../../plugins/exchange.ofx/src/privileged/index'
+import {
+  DESCRIPTORS,
+  OFX_FORMAT_SERVICE,
+  OFX_PLUGIN_ID,
+  ofxFormat
+} from '../../../plugins/exchange.ofx/src/privileged/index'
 import type { ExchangeDisk } from '../../../plugins/exchange/src/privileged/disk'
 import { logger, setupSession } from '../book/harness'
 
@@ -37,8 +45,13 @@ function fixtureDisk(): ExchangeDisk {
 }
 
 const account = (over: Partial<AccountInput>): AccountInput => ({
-  name: 'Chequing', type: 'chequing', subBookId: null, currency: 'CAD',
-  openingDate: '2026-09-01', openingBalance: 0, ...over
+  name: 'Chequing',
+  type: 'chequing',
+  subBookId: null,
+  currency: 'CAD',
+  openingDate: '2026-09-01',
+  openingBalance: 0,
+  ...over
 })
 
 async function setup(options: Partial<ExchangeOptions['import']> = {}) {
@@ -89,12 +102,15 @@ async function setup(options: Partial<ExchangeOptions['import']> = {}) {
 
   /** Files one of a read fixture's statements against an account, as the import command does once resolved. */
   const fileStatement = (
-    read: ReadResult, accountId: string,
-    over: { index?: number, remember?: boolean, force?: boolean } = {}
+    read: ReadResult,
+    accountId: string,
+    over: { index?: number; remember?: boolean; force?: boolean } = {}
   ) =>
     service.file(read.document.statements[over.index ?? 0], accountId, {
       source: {
-        fileName: read.fileName, fileHash: read.fileHash, formatId: read.document.formatId,
+        fileName: read.fileName,
+        fileHash: read.fileHash,
+        formatId: read.document.formatId,
         ...(read.document.dialect !== undefined && { dialect: read.document.dialect })
       },
       ...(over.remember !== undefined && { remember: over.remember }),
@@ -102,7 +118,7 @@ async function setup(options: Partial<ExchangeOptions['import']> = {}) {
     })
 
   /** Reads a fixture and files its first statement, for the tests that pick the account themselves. */
-  const fileFixture = async (file: string, accountId: string, over: { remember?: boolean, force?: boolean } = {}) =>
+  const fileFixture = async (file: string, accountId: string, over: { remember?: boolean; force?: boolean } = {}) =>
     fileStatement(await readFixture(file), accountId, over)
 
   /** Accepts every row waiting in an account, oldest statement first, as a user pressing Accept down the list. */
@@ -121,7 +137,12 @@ async function setup(options: Partial<ExchangeOptions['import']> = {}) {
 
 /** The error a promise rejects with. */
 const rejection = (work: Promise<unknown>) =>
-  work.then(() => { throw new Error('expected a rejection') }, err => err as { code: string, message: string })
+  work.then(
+    () => {
+      throw new Error('expected a rejection')
+    },
+    err => err as { code: string; message: string }
+  )
 
 describe('reading a bank file into a book', () => {
   it('chooses the format by extension and finds the account by its number', async () => {
@@ -131,8 +152,11 @@ describe('reading a bank file into a book', () => {
     const read = await readFixture('ofx/personal-chequing-2026-10.ofx')
     expect(read.document.formatId).toBe('exchange-ofx.ofx')
     expect(read.document.dialect).toBe('OFX 102 (SGML)')
-    expect(await resolve(read.document.statements[0], read.document.formatId))
-      .toEqual({ kind: 'existing', accountId: chequing.id, matchedBy: 'number' })
+    expect(await resolve(read.document.statements[0], read.document.formatId)).toEqual({
+      kind: 'existing',
+      accountId: chequing.id,
+      matchedBy: 'number'
+    })
   })
 
   it('finds the account from the last four digits the statement shows', async () => {
@@ -140,17 +164,21 @@ describe('reading a bank file into a book', () => {
     // The book records the number the way the user typed it, which is not how the bank prints it
     const chequing = await accounts.createAccount(account({ accountNumber: '1234567' }))
     const read = await readFixture('ofx/personal-chequing-2026-10.ofx')
-    expect(await resolve(read.document.statements[0], read.document.formatId))
-      .toMatchObject({ accountId: chequing.id, matchedBy: 'number' })
+    expect(await resolve(read.document.statements[0], read.document.formatId)).toMatchObject({
+      accountId: chequing.id,
+      matchedBy: 'number'
+    })
   })
 
   it('writes every row of a statement into an empty account, and the balance then matches the bank', async () => {
     const { accounts, service, readFixture, fileStatement, acceptAll } = await setup()
-    const chequing = await accounts.createAccount(account({
-      accountNumber: '00412-1234567',
-      // The statement opens where September closed, which is the household's float
-      openingBalance: 800_000
-    }))
+    const chequing = await accounts.createAccount(
+      account({
+        accountNumber: '00412-1234567',
+        // The statement opens where September closed, which is the household's float
+        openingBalance: 800_000
+      })
+    )
 
     const read = await readFixture('ofx/personal-chequing-2026-10.ofx')
     const statement = read.document.statements[0]
@@ -207,10 +235,14 @@ describe('reading a bank file into a book', () => {
     // What the household entered on the day it paid: the rent on the 1st and the daycare on the 2nd. The bank
     // posted the rent on the 3rd and the daycare the same day, which is the gap the matcher's window is for.
     const rent = await accounts.transactions(chequing.id).create({
-      date: '2026-10-01', amount: -205_000, payee: 'Maple Ridge Properties'
+      date: '2026-10-01',
+      amount: -205_000,
+      payee: 'Maple Ridge Properties'
     })
     const daycare = await accounts.transactions(chequing.id).create({
-      date: '2026-10-02', amount: -90_000, payee: 'Brightpath Early Learning'
+      date: '2026-10-02',
+      amount: -90_000,
+      payee: 'Brightpath Early Learning'
     })
 
     const read = await readFixture('ofx/personal-chequing-2026-10.ofx')
@@ -239,7 +271,9 @@ describe('reading a bank file into a book', () => {
     const { accounts, service, fileFixture } = await setup()
     const chequing = await accounts.createAccount(account({ accountNumber: '00412-1234567' }))
     const rent = await accounts.transactions(chequing.id).create({
-      date: '2026-09-01', amount: -205_000, payee: 'Maple Ridge Properties'
+      date: '2026-09-01',
+      amount: -205_000,
+      payee: 'Maple Ridge Properties'
     })
     await accounts.transactions(chequing.id).setStatus([rent.id], 'reconciled', { confirm: ['reconciled'] })
 
@@ -252,7 +286,8 @@ describe('reading a bank file into a book', () => {
     const [waiting] = await service.pendingFor(chequing.id)
     const row = waiting.rows.find(r => matched.key.endsWith(`:${r.key}`))!
     await expect(service.accept(chequing.id, waiting.id, row.key)).rejects.toMatchObject({
-      code: 'CONFIRMATION_REQUIRED', reasons: ['reconciled']
+      code: 'CONFIRMATION_REQUIRED',
+      reasons: ['reconciled']
     })
     // …and once confirmed it updates the reconciled row rather than adding a second one
     await service.accept(chequing.id, waiting.id, row.key, { confirm: ['reconciled'] })
@@ -262,9 +297,14 @@ describe('reading a bank file into a book', () => {
 
   it('reads a credit-card statement into a credit-card account, signs and all', async () => {
     const { accounts, readFixture, fileStatement, acceptAll } = await setup()
-    const visa = await accounts.createAccount(account({
-      name: 'Visa', type: 'creditCard', accountNumber: '4510220011889043', openingBalance: -100_000
-    }))
+    const visa = await accounts.createAccount(
+      account({
+        name: 'Visa',
+        type: 'creditCard',
+        accountNumber: '4510220011889043',
+        openingBalance: -100_000
+      })
+    )
 
     const read = await readFixture('qfx/personal-visa-2026-10.qfx')
     expect(read.document.formatId).toBe('exchange-ofx.qfx')
@@ -280,9 +320,13 @@ describe('reading a bank file into a book', () => {
 
   it('reads a QBO into the business account', async () => {
     const { accounts, readFixture, fileStatement, acceptAll } = await setup()
-    const business = await accounts.createAccount(account({
-      name: 'Business Chequing', accountNumber: '00819-2003344', openingBalance: 1_000_000
-    }))
+    const business = await accounts.createAccount(
+      account({
+        name: 'Business Chequing',
+        accountNumber: '00819-2003344',
+        openingBalance: 1_000_000
+      })
+    )
 
     const read = await readFixture('qbo/business-chequing-2026-10.qbo')
     expect(read.document.formatId).toBe('exchange-ofx.qbo')
@@ -302,7 +346,9 @@ describe('reading a bank file into a book', () => {
 
     // And the account dialog is prefilled with the opening balance that leaves the closing figure right
     expect(accountFromStatement(statement, TODAY)).toMatchObject({
-      currency: 'CAD', type: 'chequing', accountNumber: '00412-1234567'
+      currency: 'CAD',
+      type: 'chequing',
+      accountNumber: '00412-1234567'
     })
   })
 
@@ -347,7 +393,10 @@ describe('reading a bank file into a book', () => {
     expect(await service.links()).toHaveLength(1)
 
     const second = await readFixture('ofx/personal-chequing-2026-10.ofx')
-    expect(await resolve(second.document.statements[0], second.document.formatId))
-      .toEqual({ kind: 'existing', accountId: chequing.id, matchedBy: 'link' })
+    expect(await resolve(second.document.statements[0], second.document.formatId)).toEqual({
+      kind: 'existing',
+      accountId: chequing.id,
+      matchedBy: 'link'
+    })
   })
 })

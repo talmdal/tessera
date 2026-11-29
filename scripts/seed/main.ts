@@ -7,9 +7,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { KitStorageEngine } from '@tessera/storage-kit'
 import type { AppState, Logger, ShellFiles, ShellPrompts } from '@tessera/types'
-import {
-  STATEMENT_RECONCILER, type Account, type AccountsService, type TransactionDraft
-} from '@tessera/accounts-api'
+import { STATEMENT_RECONCILER, type Account, type AccountsService, type TransactionDraft } from '@tessera/accounts-api'
 import { ACCOUNTS_SCHEMA, accountsMigrator } from '../../plugins/accounts/src/privileged/schema'
 import { AccountsServiceImpl } from '../../plugins/accounts/src/privileged/AccountsServiceImpl'
 import { publicService } from '../../plugins/accounts/src/privileged/index'
@@ -25,8 +23,17 @@ import { BOOK_SCHEMA_POINT } from '@tessera/book-api'
 import { ACCOUNTS_MIGRATOR_SERVICE } from '@tessera/accounts-api'
 import { EXCHANGE_MIGRATOR_SERVICE } from '@tessera/exchange-api'
 import {
-  ACCOUNTS, BOOK_NAME, EXTRA_CATEGORIES, PERIOD, RECONCILED_THROUGH,
-  generate, monthlyBalances, statementRows, type AccountKey, type Entry, type SeedAccount
+  ACCOUNTS,
+  BOOK_NAME,
+  EXTRA_CATEGORIES,
+  PERIOD,
+  RECONCILED_THROUGH,
+  generate,
+  monthlyBalances,
+  statementRows,
+  type AccountKey,
+  type Entry,
+  type SeedAccount
 } from './household'
 import { monthsBetween } from './random'
 import { manifestEntry, render, type ManifestEntry, type StatementSpec } from './statements'
@@ -40,7 +47,9 @@ interface Options {
   statementsOnly: boolean
 }
 
-const log = (options: Options, message: string) => { if (!options.quiet) console.log(message) }
+const log = (options: Options, message: string) => {
+  if (!options.quiet) console.log(message)
+}
 
 /** Everything the shell would normally provide, reduced to what building a book actually touches. */
 function stubShell() {
@@ -49,7 +58,9 @@ function stubShell() {
     showFolderDialog: async () => undefined,
     showSaveDialog: async () => undefined,
     exists: async file => fs.existsSync(file),
-    trash: async file => { await fs.promises.rm(file, { force: true }) },
+    trash: async file => {
+      await fs.promises.rm(file, { force: true })
+    },
     documentsPath: () => process.cwd()
   }
   const prompts: ShellPrompts = {
@@ -61,16 +72,25 @@ function stubShell() {
   }
   const values = new Map<string, unknown>()
   const state: AppState = {
-    get: async <T>(key: string, fallback?: () => T) => (values.has(key) ? values.get(key) : fallback?.()) as T | undefined,
-    set: async (key, value) => { values.set(key, value) },
-    update: async (key, patch) => { values.set(key, { ...(values.get(key) as object), ...(patch as object) }) },
-    remove: async key => { values.delete(key) }
+    get: async <T>(key: string, fallback?: () => T) =>
+      (values.has(key) ? values.get(key) : fallback?.()) as T | undefined,
+    set: async (key, value) => {
+      values.set(key, value)
+    },
+    update: async (key, patch) => {
+      values.set(key, { ...(values.get(key) as object), ...(patch as object) })
+    },
+    remove: async key => {
+      values.delete(key)
+    }
   }
   return { files, prompts, state }
 }
 
 const quietLogger = (verbose: boolean): Logger => ({
-  info: message => { if (verbose) console.log(`  ${message}`) },
+  info: message => {
+    if (verbose) console.log(`  ${message}`)
+  },
   warn: message => console.warn(`  ! ${message}`),
   error: (message, err) => console.error(`  !! ${message}`, err ?? '')
 })
@@ -128,18 +148,21 @@ async function buildBook(options: Options) {
 
   const created = new Map<AccountKey, Account>()
   for (const spec of ACCOUNTS) {
-    created.set(spec.key, await accounts.createAccount({
-      name: spec.name,
-      type: spec.type,
-      subBookId: subBooks.get(spec.subBook) ?? null,
-      currency: 'CAD',
-      institution: spec.institution,
-      accountNumber: spec.accountNumber,
-      openingDate: PERIOD.from,
-      openingBalance: spec.openingBalance,
-      ...(spec.creditLimit !== undefined && { creditLimit: spec.creditLimit }),
-      ...(spec.minimumBalance !== undefined && { minimumBalance: spec.minimumBalance, showAvailableBalance: false })
-    }))
+    created.set(
+      spec.key,
+      await accounts.createAccount({
+        name: spec.name,
+        type: spec.type,
+        subBookId: subBooks.get(spec.subBook) ?? null,
+        currency: 'CAD',
+        institution: spec.institution,
+        accountNumber: spec.accountNumber,
+        openingDate: PERIOD.from,
+        openingBalance: spec.openingBalance,
+        ...(spec.creditLimit !== undefined && { creditLimit: spec.creditLimit }),
+        ...(spec.minimumBalance !== undefined && { minimumBalance: spec.minimumBalance, showAvailableBalance: false })
+      })
+    )
   }
   log(options, `Accounts ${[...created.values()].map(a => a.name).join(', ')}`)
 
@@ -187,7 +210,11 @@ async function categoryIndex(accounts: AccountsService): Promise<Map<string, str
   const index = new Map<string, string>()
   for (const category of all) {
     const names: string[] = []
-    for (let at = byId.get(category.id); at !== undefined; at = at.parentId === null ? undefined : byId.get(at.parentId)) {
+    for (
+      let at = byId.get(category.id);
+      at !== undefined;
+      at = at.parentId === null ? undefined : byId.get(at.parentId)
+    ) {
       names.unshift(at.name)
       if (names.length > all.length) break
     }
@@ -201,7 +228,12 @@ async function categoryIndex(accounts: AccountsService): Promise<Map<string, str
  * in those months, so every statement balances exactly and no adjustment is ever needed — which is the point:
  * an importer tested against a book that was never reconciled is not tested against a real one.
  */
-async function reconcile(options: Options, accounts: AccountsService, created: Map<AccountKey, Account>, ledger: ReturnType<typeof generate>) {
+async function reconcile(
+  options: Options,
+  accounts: AccountsService,
+  created: Map<AccountKey, Account>,
+  ledger: ReturnType<typeof generate>
+) {
   const byMonth = monthlyBalances(ledger)
   const months = monthsBetween(PERIOD.from.slice(0, 7), RECONCILED_THROUGH.slice(0, 7))
   let done = 0
@@ -230,7 +262,8 @@ async function reconcile(options: Options, accounts: AccountsService, created: M
       if (current !== undefined && current.summary.difference !== 0) {
         throw new Error(
           `${spec.name} does not balance for ${month}: the statement is out by ${current.summary.difference} ` +
-          'minor units. The generator and the reconciliation disagree, which is a bug in the seed.')
+            'minor units. The generator and the reconciliation disagree, which is a bug in the seed.'
+        )
       }
       await accounts.reconciliation.finish(account.id)
 
@@ -245,7 +278,11 @@ const monthEnd = (month: string) =>
   new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10)
 
 /** The book's own balances against the generator's, so a seed that drifts is caught here and not in a test. */
-async function checkBalances(accounts: AccountsService, created: Map<AccountKey, Account>, ledger: ReturnType<typeof generate>) {
+async function checkBalances(
+  accounts: AccountsService,
+  created: Map<AccountKey, Account>,
+  ledger: ReturnType<typeof generate>
+) {
   for (const spec of ACCOUNTS) {
     const account = created.get(spec.key)!
     const balances = await accounts.balances(account.id)
@@ -269,7 +306,11 @@ function specsFor(ledger: ReturnType<typeof generate>, openMonth: string): State
   const previousMonth = monthsBetween(PERIOD.from.slice(0, 7), openMonth).slice(-2)[0]
 
   const spec = (
-    key: AccountKey, month: string, format: StatementSpec['format'], file: string, note: string
+    key: AccountKey,
+    month: string,
+    format: StatementSpec['format'],
+    file: string,
+    note: string
   ): StatementSpec => ({
     file,
     format,
@@ -281,22 +322,62 @@ function specsFor(ledger: ReturnType<typeof generate>, openMonth: string): State
   })
 
   return [
-    spec('personal.chequing', openMonth, 'ofx-sgml', `ofx/personal-chequing-${openMonth}.ofx`,
-      'OFX 1.0.2 (SGML, Windows-1252): the open month, with rows the household has not entered yet'),
-    spec('personal.chequing', previousMonth, 'ofx-xml', `ofx/personal-chequing-${previousMonth}.ofx`,
-      'OFX 2.1.1 (XML): a month already reconciled, so every row should be found and none written'),
-    spec('personal.visa', openMonth, 'qfx', `qfx/personal-visa-${openMonth}.qfx`,
-      'QFX (Quicken Web Connect): a credit card, with Intuit’s extension tags'),
-    spec('business.chequing', openMonth, 'qbo', `qbo/business-chequing-${openMonth}.qbo`,
-      'QBO (QuickBooks Web Connect): the business account, transfers included'),
-    spec('personal.savings', openMonth, 'csv-debit-credit', `csv/personal-savings-${openMonth}.csv`,
-      'CSV with separate debit and credit columns, a title line above the header and a total below'),
-    spec('business.tax', openMonth, 'csv-signed', `csv/business-tax-${openMonth}.csv`,
-      'CSV with one signed amount column, ISO dates and a UTF-8 BOM'),
-    spec('personal.chequing', openMonth, 'qif-microsoft', `qif/personal-chequing-${openMonth}.qif`,
-      'QIF, Microsoft dialect: full names, M/D/YYYY dates, an !Account block, cleared marks, Windows-1252 — the migration path off Money'),
-    spec('personal.visa', openMonth, 'qif-standard', `qif/personal-visa-${openMonth}.qif`,
-      'QIF, standard dialect: a credit card, names truncated to fifteen characters, M/D\'YY dates')
+    spec(
+      'personal.chequing',
+      openMonth,
+      'ofx-sgml',
+      `ofx/personal-chequing-${openMonth}.ofx`,
+      'OFX 1.0.2 (SGML, Windows-1252): the open month, with rows the household has not entered yet'
+    ),
+    spec(
+      'personal.chequing',
+      previousMonth,
+      'ofx-xml',
+      `ofx/personal-chequing-${previousMonth}.ofx`,
+      'OFX 2.1.1 (XML): a month already reconciled, so every row should be found and none written'
+    ),
+    spec(
+      'personal.visa',
+      openMonth,
+      'qfx',
+      `qfx/personal-visa-${openMonth}.qfx`,
+      'QFX (Quicken Web Connect): a credit card, with Intuit’s extension tags'
+    ),
+    spec(
+      'business.chequing',
+      openMonth,
+      'qbo',
+      `qbo/business-chequing-${openMonth}.qbo`,
+      'QBO (QuickBooks Web Connect): the business account, transfers included'
+    ),
+    spec(
+      'personal.savings',
+      openMonth,
+      'csv-debit-credit',
+      `csv/personal-savings-${openMonth}.csv`,
+      'CSV with separate debit and credit columns, a title line above the header and a total below'
+    ),
+    spec(
+      'business.tax',
+      openMonth,
+      'csv-signed',
+      `csv/business-tax-${openMonth}.csv`,
+      'CSV with one signed amount column, ISO dates and a UTF-8 BOM'
+    ),
+    spec(
+      'personal.chequing',
+      openMonth,
+      'qif-microsoft',
+      `qif/personal-chequing-${openMonth}.qif`,
+      'QIF, Microsoft dialect: full names, M/D/YYYY dates, an !Account block, cleared marks, Windows-1252 — the migration path off Money'
+    ),
+    spec(
+      'personal.visa',
+      openMonth,
+      'qif-standard',
+      `qif/personal-visa-${openMonth}.qif`,
+      "QIF, standard dialect: a credit card, names truncated to fifteen characters, M/D'YY dates"
+    )
   ]
 }
 
@@ -313,19 +394,26 @@ async function writeStatements(options: Options, ledger: ReturnType<typeof gener
   }
 
   const file = path.join(options.fixturesDir, 'manifest.json')
-  await fs.promises.writeFile(file, JSON.stringify({
-    generatedBy: 'npm run seed:book',
-    book: BOOK_NAME,
-    period: PERIOD,
-    reconciledThrough: RECONCILED_THROUGH,
-    openMonth: options.openMonth,
-    seed: options.seed,
-    note:
-      'Generated, not anonymised: no real person’s money is in here. Rebuild with `npm run seed:book`. ' +
-      'The counts below are what a reader should find; `inBook` rows should match something in the seeded ' +
-      'book, and `notInBook` rows should import as new.',
-    statements: manifest
-  }, null, 2) + '\n')
+  await fs.promises.writeFile(
+    file,
+    JSON.stringify(
+      {
+        generatedBy: 'npm run seed:book',
+        book: BOOK_NAME,
+        period: PERIOD,
+        reconciledThrough: RECONCILED_THROUGH,
+        openMonth: options.openMonth,
+        seed: options.seed,
+        note:
+          'Generated, not anonymised: no real person’s money is in here. Rebuild with `npm run seed:book`. ' +
+          'The counts below are what a reader should find; `inBook` rows should match something in the seeded ' +
+          'book, and `notInBook` rows should import as new.',
+        statements: manifest
+      },
+      null,
+      2
+    ) + '\n'
+  )
   log(options, `  manifest.json`)
   return manifest
 }
@@ -349,14 +437,17 @@ function parseArgs(argv: string[]): Options {
     else if (arg === '--seed') options.seed = Number(value())
     else if (arg === '--quiet') options.quiet = true
     else if (arg === '--statements-only') options.statementsOnly = true
-    else if (arg === '--help' || arg === '-h') { usage(); process.exit(0) }
-    else throw new Error(`unknown option: ${arg}`)
+    else if (arg === '--help' || arg === '-h') {
+      usage()
+      process.exit(0)
+    } else throw new Error(`unknown option: ${arg}`)
   }
   return options
 }
 
 function usage() {
-  console.log(`
+  console.log(
+    `
 Builds the “Household” test book and the bank files that go with it.
 
   npm run seed:book                        the book in private/, the statements in tests/fixtures/exchange/
@@ -366,7 +457,8 @@ Builds the “Household” test book and the bank files that go with it.
 
 The book covers ${PERIOD.from} to ${PERIOD.to} and is reconciled through ${RECONCILED_THROUGH}.
 It is written through the real plugins, so it opens in the app as any other book does.
-`.trim())
+`.trim()
+  )
 }
 
 export async function main(argv: string[]) {

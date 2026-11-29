@@ -20,7 +20,11 @@ export interface ShellThemeOptions {
  * the shell's, with the shell's typography and compact density, which plugin
  * themes can't change. One place to edit for a change of design.
  */
-export function createShellTheme(descriptor: ThemeDescriptor, mode: ThemeMode, { reducedMotion = false }: ShellThemeOptions = {}): Theme {
+export function createShellTheme(
+  descriptor: ThemeDescriptor,
+  mode: ThemeMode,
+  { reducedMotion = false }: ShellThemeOptions = {}
+): Theme {
   const tokens = tokensFor(descriptor, mode)
 
   return createTheme({

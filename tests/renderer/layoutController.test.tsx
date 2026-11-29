@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event'
 import { useEffect } from 'react'
 import type { LayoutState } from '@tessera/types'
 import { LAYOUT_CHANGED } from '../../shared/layout/types'
-import type { ViewDescriptor } from '../../shared/views/types'
 import { Frame, fakeBridge, layoutOf, renderFrame, view } from '../helpers/layoutFrame'
 
 const leftViews = [view('accounts', 'shell.left'), view('categories', 'shell.left')]
@@ -69,7 +68,7 @@ describe('layout controller frame', () => {
 
       await user.click(screen.getByRole('tab', { name: /Title categories/ }))
       expect(bridge.sent).toEqual([{ slot: 'shell.left', activeView: 'categories' }])
-      expect(screen.queryByText('Content of categories')).toBeNull()      // nothing changes until the controller says so
+      expect(screen.queryByText('Content of categories')).toBeNull() // nothing changes until the controller says so
 
       await bridge.emit(LAYOUT_CHANGED, leftBar({ activeView: 'categories' }))
 
@@ -80,7 +79,12 @@ describe('layout controller frame', () => {
 
     it('keeps a view that was shown mounted but hidden when another tab is chosen', async () => {
       let mounts = 0
-      const Accounts = () => { useEffect(() => { mounts++ }, []); return <p>Content of accounts</p> }
+      const Accounts = () => {
+        useEffect(() => {
+          mounts++
+        }, [])
+        return <p>Content of accounts</p>
+      }
       const { bridge } = await renderFrame(leftBar(), leftViews, { accounts: Accounts })
       await screen.findByText('Content of accounts')
 
@@ -90,7 +94,7 @@ describe('layout controller frame', () => {
 
       await bridge.emit(LAYOUT_CHANGED, leftBar({ activeView: 'accounts' }))
       expect(screen.getByText('Content of accounts')).toBeVisible()
-      expect(mounts).toBe(1)                                                 // never remounted
+      expect(mounts).toBe(1) // never remounted
     })
 
     it('asks the controller to collapse it', async () => {
@@ -105,8 +109,9 @@ describe('layout controller frame', () => {
     it('sizes its grid track from the controller, capped at half the window', async () => {
       const { container } = await renderFrame(leftBar({ size: 320 }), leftViews)
 
-      expect((container.querySelector('[data-layout]') as HTMLElement).style.gridTemplateColumns)
-        .toBe('min(320px, 50%) minmax(0, 1fr) 0px')
+      expect((container.querySelector('[data-layout]') as HTMLElement).style.gridTemplateColumns).toBe(
+        'min(320px, 50%) minmax(0, 1fr) 0px'
+      )
     })
 
     it('shows a loading placeholder for a view whose descriptor has not arrived', async () => {
@@ -121,11 +126,21 @@ describe('layout controller frame', () => {
       const { container } = await renderFrame(leftBar({ collapsed: true }), leftViews)
 
       const rail = screen.getByRole('toolbar', { name: 'Left bar (collapsed)' })
-      expect(within(rail).getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['Title accounts', 'Title categories'])
-      expect(within(rail).getAllByRole('button').map(b => b.getAttribute('title'))).toEqual(['Title accounts', 'Title categories'])
+      expect(
+        within(rail)
+          .getAllByRole('button')
+          .map(b => b.getAttribute('aria-label'))
+      ).toEqual(['Title accounts', 'Title categories'])
+      expect(
+        within(rail)
+          .getAllByRole('button')
+          .map(b => b.getAttribute('title'))
+      ).toEqual(['Title accounts', 'Title categories'])
       expect(within(rail).getByRole('button', { name: 'Title accounts' })).toHaveAttribute('aria-current', 'true')
       expect(screen.queryByRole('tablist')).toBeNull()
-      expect((container.querySelector('[data-layout]') as HTMLElement).style.gridTemplateColumns).toBe('40px minmax(0, 1fr) 0px')
+      expect((container.querySelector('[data-layout]') as HTMLElement).style.gridTemplateColumns).toBe(
+        '40px minmax(0, 1fr) 0px'
+      )
     })
 
     it('does not load its views', async () => {
@@ -156,7 +171,7 @@ describe('layout controller frame', () => {
 
       await bridge.emit(LAYOUT_CHANGED, leftBar())
       expect(screen.getByText('Content of accounts')).toBeVisible()
-      expect(loaded()).toEqual(['accounts'])                                // not loaded again
+      expect(loaded()).toEqual(['accounts']) // not loaded again
     })
 
     it('shows a single expand button when the bar has items but no views', async () => {
@@ -169,9 +184,14 @@ describe('layout controller frame', () => {
     })
 
     it('uses a horizontal rail on the top and bottom bars', async () => {
-      await renderFrame(layoutOf({ bars: { top: { views: ['t'], activeView: 't', collapsed: true } } }), [view('t', 'shell.top')])
+      await renderFrame(layoutOf({ bars: { top: { views: ['t'], activeView: 't', collapsed: true } } }), [
+        view('t', 'shell.top')
+      ])
 
-      expect(screen.getByRole('toolbar', { name: 'Top bar (collapsed)' })).toHaveAttribute('aria-orientation', 'horizontal')
+      expect(screen.getByRole('toolbar', { name: 'Top bar (collapsed)' })).toHaveAttribute(
+        'aria-orientation',
+        'horizontal'
+      )
     })
   })
 
@@ -181,7 +201,9 @@ describe('layout controller frame', () => {
 
       expect(screen.getByRole('contentinfo', { name: 'Bottom bar' })).toBeInTheDocument()
       expect(screen.queryByRole('tablist')).toBeNull()
-      expect((container.querySelector('[data-layout]') as HTMLElement).style.gridTemplateRows).toBe('0px minmax(0, 1fr) auto')
+      expect((container.querySelector('[data-layout]') as HTMLElement).style.gridTemplateRows).toBe(
+        '0px minmax(0, 1fr) auto'
+      )
     })
   })
 
@@ -227,7 +249,9 @@ describe('layout controller frame', () => {
 
     it('isolates a main view that fails', async () => {
       const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-      const Broken = () => { throw new Error('render failure') }
+      const Broken = () => {
+        throw new Error('render failure')
+      }
 
       await renderFrame(main('home'), mainViews, { home: Broken })
 
@@ -275,7 +299,11 @@ describe('layout controller frame', () => {
 
       await user.click(screen.getByRole('button', { name: 'Collapse left bar' }))
 
-      expect(error).toHaveBeenCalledWith('[layout] Could not apply', { slot: 'shell.left', collapsed: true }, expect.any(Error))
+      expect(error).toHaveBeenCalledWith(
+        '[layout] Could not apply',
+        { slot: 'shell.left', collapsed: true },
+        expect.any(Error)
+      )
       expect(screen.getAllByRole('tab')).toHaveLength(2)
       error.mockRestore()
     })

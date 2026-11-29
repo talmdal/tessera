@@ -7,7 +7,7 @@ import { ShellStateProvider } from '../../shell/renderer/state/ShellState'
 import { ViewsProvider } from '../../shell/renderer/views/ViewsProvider'
 
 const bridge = {
-  invoke: async (channel: string) => channel === LAYOUT_GET ? { ...EMPTY_LAYOUT, windowId: 1 } : undefined,
+  invoke: async (channel: string) => (channel === LAYOUT_GET ? { ...EMPTY_LAYOUT, windowId: 1 } : undefined),
   on: () => () => {}
 } as any
 

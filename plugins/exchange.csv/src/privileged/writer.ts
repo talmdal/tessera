@@ -4,7 +4,12 @@
 // which has an opinion the user needs to express, and a writer that could emit any shape is a writer no
 // reader can round-trip. RFC 4180 quoting, CRLF endings, and a UTF-8 BOM by default — without one, Excel reads
 // a BOM-less UTF-8 file as the local code page and mangles every non-ASCII payee.
-import { CSV_WRITE_COLUMNS, ExchangeError, type ExchangeDocument, type ExchangeTransaction } from '@tessera/exchange-api'
+import {
+  CSV_WRITE_COLUMNS,
+  ExchangeError,
+  type ExchangeDocument,
+  type ExchangeTransaction
+} from '@tessera/exchange-api'
 
 export interface CsvWriteOptions {
   delimiter: string
@@ -45,10 +50,11 @@ export const defuseText = (value: string | undefined) =>
   value !== undefined && FORMULA_START.test(value) ? `'${value}` : value
 
 /** What a transaction's `Status` column says. Blank for an uncleared row, as the register shows it. */
-const statusOf = (t: ExchangeTransaction) => t.cleared === 'reconciled' ? 'Reconciled' : t.cleared === 'cleared' ? 'Cleared' : ''
+const statusOf = (t: ExchangeTransaction) =>
+  t.cleared === 'reconciled' ? 'Reconciled' : t.cleared === 'cleared' ? 'Cleared' : ''
 
 /** A transfer is written in its category column as `[Account]`, the one convention every program understands. */
-const categoryOf = (t: ExchangeTransaction) => t.transferAccount !== undefined ? `[${t.transferAccount}]` : t.category
+const categoryOf = (t: ExchangeTransaction) => (t.transferAccount !== undefined ? `[${t.transferAccount}]` : t.category)
 
 /**
  * The document as CSV: one account. The `Account` column names it, for anyone reading the file in a
@@ -60,8 +66,10 @@ const categoryOf = (t: ExchangeTransaction) => t.transferAccount !== undefined ?
  */
 export function writeCsv(document: ExchangeDocument, options: Partial<CsvWriteOptions> = {}): Uint8Array {
   if (document.statements.length > 1) {
-    throw new ExchangeError('NOT_WRITABLE',
-      `A CSV file holds one account, and this would export ${document.statements.length}. Export them one at a time, or as QIF.`)
+    throw new ExchangeError(
+      'NOT_WRITABLE',
+      `A CSV file holds one account, and this would export ${document.statements.length}. Export them one at a time, or as QIF.`
+    )
   }
   const { delimiter, bom } = { ...CSV_WRITE_DEFAULTS, ...options }
   const lines: string[] = [CSV_WRITE_COLUMNS.join(delimiter)]
@@ -75,22 +83,26 @@ export function writeCsv(document: ExchangeDocument, options: Partial<CsvWriteOp
 
     for (const t of statement.transactions) {
       running += t.amount
-      lines.push([
-        t.date,
-        defuseText(t.number),
-        defuseText(t.payee),
-        defuseText(categoryOf(t)),
-        defuseText(t.memo),
-        csvAmount(t.amount),
-        ledger === undefined ? '' : csvAmount(running),
-        statusOf(t),
-        defuseText(account)
-      ].map(cell => csvCell(cell, delimiter)).join(delimiter))
+      lines.push(
+        [
+          t.date,
+          defuseText(t.number),
+          defuseText(t.payee),
+          defuseText(categoryOf(t)),
+          defuseText(t.memo),
+          csvAmount(t.amount),
+          ledger === undefined ? '' : csvAmount(running),
+          statusOf(t),
+          defuseText(account)
+        ]
+          .map(cell => csvCell(cell, delimiter))
+          .join(delimiter)
+      )
     }
   }
 
   const text = `${lines.join('\r\n')}\r\n`
-  return new TextEncoder().encode(bom ? `﻿${text}` : text)
+  return new TextEncoder().encode(bom ? `\uFEFF${text}` : text)
 }
 
 /** `defuseText` undone: the apostrophe before a formula-like start, as Tessera's own export writes it. */

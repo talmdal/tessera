@@ -3,21 +3,38 @@
 import { describe, expect, it } from 'vitest'
 import type { Transaction } from '@tessera/accounts-api'
 import {
-  daysBetween, matchStatement, pairTransfers, payeesCompatible, rankCandidates, scoreCandidate, shiftDate,
-  type ExistingRow, type MatchOptions
+  daysBetween,
+  matchStatement,
+  pairTransfers,
+  payeesCompatible,
+  rankCandidates,
+  scoreCandidate,
+  shiftDate,
+  type ExistingRow,
+  type MatchOptions
 } from '../../../plugins/exchange/src/privileged/matcher'
 import { row } from './harness'
 
-const options = (over: Partial<MatchOptions> = {}): MatchOptions =>
-  ({ dateWindow: 3, mergeManualEntries: true, transactionIds: true, ...over })
+const options = (over: Partial<MatchOptions> = {}): MatchOptions => ({
+  dateWindow: 3,
+  mergeManualEntries: true,
+  transactionIds: true,
+  ...over
+})
 
 let counter = 0
 function existing(over: Partial<ExistingRow> = {}): ExistingRow {
   counter += 1
   const base: Transaction = {
-    id: `t${counter}`, accountId: 'acc', date: '2026-11-03', amount: -14200,
-    status: 'uncleared', voided: false,
-    createdAt: '2026-11-03T00:00:00.000Z', updatedAt: '2026-11-03T00:00:00.000Z', rev: 1
+    id: `t${counter}`,
+    accountId: 'acc',
+    date: '2026-11-03',
+    amount: -14200,
+    status: 'uncleared',
+    voided: false,
+    createdAt: '2026-11-03T00:00:00.000Z',
+    updatedAt: '2026-11-03T00:00:00.000Z',
+    rev: 1
   }
   return { ...base, payeeName: 'Hydro Ottawa', ...over }
 }
@@ -96,7 +113,9 @@ describe('tier 1: the source’s own reference', () => {
     const book = [existing({ externalId: 'FIT-1' }), existing({ externalId: 'FIT-2', amount: -500 })]
     const { proposals } = matchStatement(
       [row({ externalId: 'FIT-1' }), row({ externalId: 'FIT-2', amount: -600 })],
-      book, options())
+      book,
+      options()
+    )
 
     expect(proposals[0]).toMatchObject({ disposition: 'duplicate', existingId: book[0].id, matchedBy: 'externalId' })
     expect(proposals[1]).toMatchObject({ disposition: 'conflict', existingId: book[1].id, matchedBy: 'externalId' })
@@ -105,7 +124,10 @@ describe('tier 1: the source’s own reference', () => {
 
   it('keeps only the first of two rows sharing a reference, and says so', () => {
     const { proposals, duplicateIdWarnings } = matchStatement(
-      [row({ externalId: 'FIT-1' }), row({ externalId: 'FIT-1', date: '2026-11-04' })], [], options())
+      [row({ externalId: 'FIT-1' }), row({ externalId: 'FIT-1', date: '2026-11-04' })],
+      [],
+      options()
+    )
 
     expect(proposals[0].disposition).toBe('new')
     expect(proposals[1].disposition).toBe('duplicate')
@@ -114,10 +136,14 @@ describe('tier 1: the source’s own reference', () => {
 
   it('resolves a correction to the transaction it names', () => {
     const book = [existing({ externalId: 'FIT-1' })]
-    const { proposals } = matchStatement([
-      row({ externalId: 'FIT-9', corrects: { externalId: 'FIT-1', action: 'replace' }, amount: -15000 }),
-      row({ externalId: 'FIT-8', corrects: { externalId: 'FIT-1', action: 'delete' } })
-    ], book, options())
+    const { proposals } = matchStatement(
+      [
+        row({ externalId: 'FIT-9', corrects: { externalId: 'FIT-1', action: 'replace' }, amount: -15000 }),
+        row({ externalId: 'FIT-8', corrects: { externalId: 'FIT-1', action: 'delete' } })
+      ],
+      book,
+      options()
+    )
 
     expect(proposals[0]).toMatchObject({ disposition: 'conflict', existingId: book[0].id })
     expect(proposals[1].reason).toMatch(/voids it/)
@@ -181,7 +207,9 @@ describe('tiers 2 and 3: near matches and the merge', () => {
     const book = [existing({ payeeName: 'Canadian Tire Store' })]
     const incoming = [row({ payee: 'Canadian Tire S' })]
     expect(matchStatement(incoming, book, options({ transactionIds: false })).proposals[0].disposition).toBe('new')
-    expect(matchStatement(incoming, book, options({ transactionIds: false, truncatedAt: 15 })).proposals[0].disposition).toBe('merge')
+    expect(
+      matchStatement(incoming, book, options({ transactionIds: false, truncatedAt: 15 })).proposals[0].disposition
+    ).toBe('merge')
   })
 })
 
@@ -207,47 +235,60 @@ describe('candidates for the Change… dialog', () => {
   })
 
   it('offers transactions the matcher would have refused, which is the point of matching by hand', () => {
-    const ranked = rankCandidates(row(), [existing({ amount: -14202, payeeName: 'Something else' })], { dateWindow: 30 })
+    const ranked = rankCandidates(row(), [existing({ amount: -14202, payeeName: 'Something else' })], {
+      dateWindow: 30
+    })
     expect(ranked).toHaveLength(1)
     expect(ranked[0].reason).toMatch(/same day/)
   })
 })
 
 describe('pairing transfers', () => {
-  const pairable = (key: string, accountId: string, amount: number, over: Record<string, unknown> = {}) =>
-    ({ key, accountId, date: '2026-11-03', amount, ...over })
+  const pairable = (key: string, accountId: string, amount: number, over: Record<string, unknown> = {}) => ({
+    key,
+    accountId,
+    date: '2026-11-03',
+    amount,
+    ...over
+  })
 
   it('pairs the two sides the file named, across accounts', () => {
-    const pairs = pairTransfers([
-      pairable('a', 'chq', -50000, { transferAccountId: 'sav' }),
-      pairable('b', 'sav', 50000, { transferAccountId: 'chq' })
-    ], 3)
+    const pairs = pairTransfers(
+      [
+        pairable('a', 'chq', -50000, { transferAccountId: 'sav' }),
+        pairable('b', 'sav', 50000, { transferAccountId: 'chq' })
+      ],
+      3
+    )
     expect(pairs.get('a')).toBe('b')
     expect(pairs.get('b')).toBe('a')
   })
 
   it('pairs within the date window, since the two sides post on different days', () => {
-    const pairs = pairTransfers([
-      pairable('a', 'chq', -50000, { transferAccountId: 'sav' }),
-      pairable('b', 'sav', 50000, { date: '2026-11-05' })
-    ], 3)
+    const pairs = pairTransfers(
+      [pairable('a', 'chq', -50000, { transferAccountId: 'sav' }), pairable('b', 'sav', 50000, { date: '2026-11-05' })],
+      3
+    )
     expect(pairs.get('a')).toBe('b')
   })
 
   it('declines an ambiguous pair rather than guessing', () => {
-    const pairs = pairTransfers([
-      pairable('a', 'chq', -50000, { transferAccountId: 'sav' }),
-      pairable('b', 'sav', 50000),
-      pairable('c', 'sav', 50000)
-    ], 3)
+    const pairs = pairTransfers(
+      [
+        pairable('a', 'chq', -50000, { transferAccountId: 'sav' }),
+        pairable('b', 'sav', 50000),
+        pairable('c', 'sav', 50000)
+      ],
+      3
+    )
     expect(pairs.size).toBe(0)
   })
 
   it('does not pair a row with itself, or with one in the same account', () => {
-    const pairs = pairTransfers([
-      pairable('a', 'chq', -50000, { transferAccountId: 'chq' }),
-      pairable('b', 'chq', 50000)
-    ], 3)
+    const pairs = pairTransfers(
+      [pairable('a', 'chq', -50000, { transferAccountId: 'chq' }), pairable('b', 'chq', 50000)],
+      3
+    )
     expect(pairs.size).toBe(0)
   })
 })

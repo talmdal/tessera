@@ -1,11 +1,5 @@
 // core/ipc/EventHub.ts
-import {
-  IpcEvent,
-  Disposable,
-  EventHub,
-  EventListener,
-  Logger
-} from '../../tessera-types'
+import { IpcEvent, Disposable, EventHub, EventListener, Logger } from '../../tessera-types'
 
 /**
  * Where main-process code publishes events meant for the renderer. An adapter
@@ -30,6 +24,10 @@ export class EventHubImpl implements EventHub {
 
   subscribe(listener: EventListener): Disposable {
     this.listeners.add(listener)
-    return { dispose: () => { this.listeners.delete(listener) } }
+    return {
+      dispose: () => {
+        this.listeners.delete(listener)
+      }
+    }
   }
 }

@@ -16,14 +16,21 @@ import { SystemShutdownSource } from './quit'
  */
 export function osShutdownSources(window: BrowserWindow): SystemShutdownSource[] {
   const sources: SystemShutdownSource[] = [
-    listener => { powerMonitor.on('shutdown', (event: { preventDefault(): void }) => listener(event)) }
+    listener => {
+      powerMonitor.on('shutdown', (event: { preventDefault(): void }) => listener(event))
+    }
   ]
 
   if (process.platform === 'win32') {
     shutdownHandler.setWindowHandle(window.getNativeWindowHandle())
     sources.push(listener => {
       shutdownHandler.on('shutdown', () =>
-        listener({ preventDefault: () => { shutdownHandler.blockShutdown('Tessera is saving your data') } }))
+        listener({
+          preventDefault: () => {
+            shutdownHandler.blockShutdown('Tessera is saving your data')
+          }
+        })
+      )
     })
   }
 

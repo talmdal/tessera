@@ -37,7 +37,7 @@ export interface BookSession {
   // ---- The tree of the open book
 
   tree(): Promise<BookTree>
-  createSubBook(input: { name: string, parentId: string | null, notes?: string }): Promise<SubBook>
+  createSubBook(input: { name: string; parentId: string | null; notes?: string }): Promise<SubBook>
   renameSubBook(id: string, name: string, options?: { expectedRev?: number }): Promise<SubBook>
   /** `to` is a sub-book id, or null for the book itself. `index` is the position among the new siblings. */
   moveSubBook(id: string, to: string | null, index?: number): Promise<void>
@@ -59,7 +59,11 @@ export interface BookSession {
    * the balances still add up — runs last. Participants with no ordering between them run in registration order.
    * What each one *removes* does not depend on the order: every survey's `removesIds` reaches every `prune`.
    */
-  participateInArchive(contributor: string, participant: ArchiveParticipant, options?: { before?: string[] }): Disposable
+  participateInArchive(
+    contributor: string,
+    participant: ArchiveParticipant,
+    options?: { before?: string[] }
+  ): Disposable
 
   /**
    * Says that `contributor` shows the book tree in a view of its own (with its items in it), so the book's own

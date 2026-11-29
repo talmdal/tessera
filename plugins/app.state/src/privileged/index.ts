@@ -29,7 +29,7 @@ export async function activate(context: PluginContext) {
     await store.update(key, patch)
   })
 
-  context.ipc.register('app.state:remove', async (msg: any)=> {
+  context.ipc.register('app.state:remove', async (msg: any) => {
     const { key } = msg.data
     await store.remove(key)
   })

@@ -1,11 +1,11 @@
 # Design note: the storage engine (`storage.engine`)
 
-| | |
-|---|---|
-| **Status** | Phases 1–4 implemented (contract, shared kit as `@tessera/storage-kit`, memory engine, conformance suite, LokiJS and SQLite backends, `app-state` on the engine, tier-0 bootstrap); phase 5 (vault integration) open. Supersedes the first `StorageEngine` |
-| **Date** | 2026-10-30, reworked 2026-11-04 (kit moved out of `core/`) |
-| **Related** | [storage-api-design.md](storage-api-design.md) (the `Store` proposal this absorbs), [vault-design.md](vault-design.md), [settings-design.md](settings-design.md) |
-| **Audience** | Authors of storage backends (LokiJS, SQLite…) and of plugins that store data (`app-state`, settings, vault, domain plugins) |
+|              |                                                                                                                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status**   | Phases 1–4 implemented (contract, shared kit as `@tessera/storage-kit`, memory engine, conformance suite, LokiJS and SQLite backends, `app-state` on the engine, tier-0 bootstrap); phase 5 (vault integration) open. Supersedes the first `StorageEngine` |
+| **Date**     | 2026-10-30, reworked 2026-11-04 (kit moved out of `core/`)                                                                                                                                                                                                 |
+| **Related**  | [storage-api-design.md](storage-api-design.md) (the `Store` proposal this absorbs), [vault-design.md](vault-design.md), [settings-design.md](settings-design.md)                                                                                           |
+| **Audience** | Authors of storage backends (LokiJS, SQLite…) and of plugins that store data (`app-state`, settings, vault, domain plugins)                                                                                                                                |
 
 ## Summary
 
@@ -40,19 +40,19 @@ Found by review of `plugins/storage.loki/`, `core/storage/`,
 `plugins/app.state/` and their tests, and confirmed by running `lokijs`
 1.5.12 directly.
 
-| # | Problem | Where |
-|---|---|---|
-| 1 | **Committed transactions are never persisted, and the file is overwritten with stale data.** `beginTransaction` takes `db.copy()`, which `lokijs` builds as `new Loki(filename, { env: 'NA' })`: **no persistence adapter, autosave off**. `commit` then makes that copy the live database. Its `saveDatabase` fails with `persistenceAdapter not configured` (the callback ignores the error), and the *previous* database object keeps its autosave timer, so whatever it still holds (the pre-transaction state) is what lands in `tessera.json`. Every `AppState.set/update/remove` goes through a transaction, so after the first write in a session nothing reaches disk. **Patched** (2026-10-30): commit now loads the copy into the live instance and reports save errors; `tests/plugins/storage.loki/Persistence.test.ts` guards it. | `LokiStorageEngine.beginTransaction` / `commit` |
-| 2 | **Lost updates between concurrent transactions.** Two `beginTransaction()` calls both copy the same base; the second `commit` replaces the first's result. Writers are not serialised. `useWindowState` fires a `set` on every `resize`/`move` event, so this is a realistic interleaving. **Patched** with 1: transactions are queued per engine. | same |
-| 3 | **The whole store is cloned for every transaction.** One file, one Loki instance: a transaction copies every collection. Cheap today (12 ms for 100k docs), unacceptable once the vault lives in the same instance. **Fixed** in the new engine: per-collection overlays. | same |
-| 4 | **Live internal objects leak across the API.** `insert` mutates the caller's object (adds `$loki` and `meta`); `get`/`getOne` return the objects Loki holds, so a caller that edits a result edits the store without an update, and re-inserting a returned object throws `Document is already in collection`. The tests strip `$loki, meta` everywhere, which is the symptom. **Fixed** in the new engine: envelopes and copies on the way out. | `LokiStorageEngine`, tests |
-| 5 | **Function-valued queries in the contract.** `Query = object \| (doc) => boolean` can't cross IPC, can't be pushed to SQLite, and contradicts storage-api-design's decision that queries are data. The object form is untyped, so Loki's `$gt`/`$in` operators leak through unspecified. **Fixed** in phase 1: `Filter` is data; `scan()` covers the rest. | `tessera-types/storage.ts` |
-| 6 | **No database or collection model.** Collections are created on first mention (a typo makes a new collection), there are no indexes, no unique constraints, no `rev`, no change events, no schema or versioning hook. **Fixed** in phase 1. | contract |
-| 7 | **`TransactionManager` lives in core but is imported by a plugin** (`plugins/app.state` reaches into `core/storage/` by relative path). Plugins are supposed to be written against `@tessera/types` only; `tests/architecture` doesn't cover `plugins/`, so nothing caught it. Its helpers (`transactionalTransform`, `transactionalMove`) also forget to `await`, which only works because Loki is synchronous. **Fixed** in phase 3: deleted; the boundary test now covers `plugins/`. | `core/storage/TransactionManager.ts`, `AppStateStore.ts` |
-| 8 | **`StorageEngineRegistry` is dead code**: nothing registers with it or calls it. **Fixed** in phase 3: deleted. | `core/storage/StorageEngineRegistry.ts` |
-| 9 | **`AppState.get` writes.** A read with a default inserts the default, inside a transaction. A `__init__` sentinel document is inserted to force the collection to exist. `flush()` is a no-op that relies on autosave (see 1). **Fixed** in phase 3. | `AppStateStore.ts` |
-| 10 | **Errors are swallowed**: `saveDatabase` callbacks ignore `err`; `rollback` failure masks the original error in `TransactionManager.run`; `console.log` of the whole plugin context on activation. **Fixed**: every path reports a `StorageError`; the plugins' `console.log` lines are gone. | various |
-| 11 | **Tests are weak where it matters.** No persistence test (close and reopen), so 1 went unnoticed; `ShutdownLifecycle` spies on `close` and then calls `close`; no concurrency test; no `app-state` tests at all. **Fixed**: the conformance suite, both backends' file-level tests, `app-state` tests and the pipeline smoke test. | `tests/plugins/storage.loki/` |
+| #   | Problem                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Where                                                    |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| 1   | **Committed transactions are never persisted, and the file is overwritten with stale data.** `beginTransaction` takes `db.copy()`, which `lokijs` builds as `new Loki(filename, { env: 'NA' })`: **no persistence adapter, autosave off**. `commit` then makes that copy the live database. Its `saveDatabase` fails with `persistenceAdapter not configured` (the callback ignores the error), and the _previous_ database object keeps its autosave timer, so whatever it still holds (the pre-transaction state) is what lands in `tessera.json`. Every `AppState.set/update/remove` goes through a transaction, so after the first write in a session nothing reaches disk. **Patched** (2026-10-30): commit now loads the copy into the live instance and reports save errors; `tests/plugins/storage.loki/Persistence.test.ts` guards it. | `LokiStorageEngine.beginTransaction` / `commit`          |
+| 2   | **Lost updates between concurrent transactions.** Two `beginTransaction()` calls both copy the same base; the second `commit` replaces the first's result. Writers are not serialised. `useWindowState` fires a `set` on every `resize`/`move` event, so this is a realistic interleaving. **Patched** with 1: transactions are queued per engine.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | same                                                     |
+| 3   | **The whole store is cloned for every transaction.** One file, one Loki instance: a transaction copies every collection. Cheap today (12 ms for 100k docs), unacceptable once the vault lives in the same instance. **Fixed** in the new engine: per-collection overlays.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | same                                                     |
+| 4   | **Live internal objects leak across the API.** `insert` mutates the caller's object (adds `$loki` and `meta`); `get`/`getOne` return the objects Loki holds, so a caller that edits a result edits the store without an update, and re-inserting a returned object throws `Document is already in collection`. The tests strip `$loki, meta` everywhere, which is the symptom. **Fixed** in the new engine: envelopes and copies on the way out.                                                                                                                                                                                                                                                                                                                                                                                                | `LokiStorageEngine`, tests                               |
+| 5   | **Function-valued queries in the contract.** `Query = object \| (doc) => boolean` can't cross IPC, can't be pushed to SQLite, and contradicts storage-api-design's decision that queries are data. The object form is untyped, so Loki's `$gt`/`$in` operators leak through unspecified. **Fixed** in phase 1: `Filter` is data; `scan()` covers the rest.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `tessera-types/storage.ts`                               |
+| 6   | **No database or collection model.** Collections are created on first mention (a typo makes a new collection), there are no indexes, no unique constraints, no `rev`, no change events, no schema or versioning hook. **Fixed** in phase 1.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | contract                                                 |
+| 7   | **`TransactionManager` lives in core but is imported by a plugin** (`plugins/app.state` reaches into `core/storage/` by relative path). Plugins are supposed to be written against `@tessera/types` only; `tests/architecture` doesn't cover `plugins/`, so nothing caught it. Its helpers (`transactionalTransform`, `transactionalMove`) also forget to `await`, which only works because Loki is synchronous. **Fixed** in phase 3: deleted; the boundary test now covers `plugins/`.                                                                                                                                                                                                                                                                                                                                                        | `core/storage/TransactionManager.ts`, `AppStateStore.ts` |
+| 8   | **`StorageEngineRegistry` is dead code**: nothing registers with it or calls it. **Fixed** in phase 3: deleted.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | `core/storage/StorageEngineRegistry.ts`                  |
+| 9   | **`AppState.get` writes.** A read with a default inserts the default, inside a transaction. A `__init__` sentinel document is inserted to force the collection to exist. `flush()` is a no-op that relies on autosave (see 1). **Fixed** in phase 3.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `AppStateStore.ts`                                       |
+| 10  | **Errors are swallowed**: `saveDatabase` callbacks ignore `err`; `rollback` failure masks the original error in `TransactionManager.run`; `console.log` of the whole plugin context on activation. **Fixed**: every path reports a `StorageError`; the plugins' `console.log` lines are gone.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | various                                                  |
+| 11  | **Tests are weak where it matters.** No persistence test (close and reopen), so 1 went unnoticed; `ShutdownLifecycle` spies on `close` and then calls `close`; no concurrency test; no `app-state` tests at all. **Fixed**: the conformance suite, both backends' file-level tests, `app-state` tests and the pipeline smoke test.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `tests/plugins/storage.loki/`                            |
 
 ## Goals and non-goals
 
@@ -97,11 +97,11 @@ StorageEngine  (service 'storage.engine'; one provider, e.g. storage-loki)
 ```
 
 - **Engine.** Opens databases by name or path. Exactly one plugin provides
-  `storage.engine`; which one is a deployment choice (see *Pluggable
-  backends*).
+  `storage.engine`; which one is a deployment choice (see _Pluggable
+  backends_).
 - **Database.** A unit of persistence, locking and transactions. Opened by a
-  *name* (stored under `<userData>/storage/<name>.<ext>`) or by an explicit
-  *path* (a vault file the user chose).
+  _name_ (stored under `<userData>/storage/<name>.<ext>`) or by an explicit
+  _path_ (a vault file the user chose).
 - **Collection.** Named set of documents. Names are namespaced by the
   owning plugin (`accounts.transactions`) as storage-api-design requires;
   the engine doesn't enforce ownership, the vault does.
@@ -189,12 +189,18 @@ which is why dates are stored as ISO strings.
 type FieldFilter = { [field: string]: Json | Operators }
 
 interface Operators {
-  $eq?: Json; $ne?: Json
-  $gt?: Json; $gte?: Json; $lt?: Json; $lte?: Json
-  $in?: Json[]; $nin?: Json[]
+  $eq?: Json
+  $ne?: Json
+  $gt?: Json
+  $gte?: Json
+  $lt?: Json
+  $lte?: Json
+  $in?: Json[]
+  $nin?: Json[]
   $exists?: boolean
   /** Pattern as a string (not a RegExp), optional flags. */
-  $regex?: string; $options?: string
+  $regex?: string
+  $options?: string
   /** Array field contains the value. */
   $contains?: Json
 }
@@ -205,7 +211,7 @@ interface Operators {
  * fields; a backend with a text index (SQLite FTS5) answers it natively and
  * reports `textSearch: 'native'`. Ranking is not part of the contract.
  */
-type TextFilter = { $text: { $search: string, $fields: string[] } }
+type TextFilter = { $text: { $search: string; $fields: string[] } }
 type Filter = FieldFilter | { $and: Filter[] } | { $or: Filter[] } | { $not: Filter } | TextFilter
 
 type Sort = { [field: string]: 1 | -1 }
@@ -221,7 +227,7 @@ Examples:
 ```
 
 An operator **outside this list** is rejected with `UNSUPPORTED_QUERY`;
-nothing is silently ignored. An operator *inside* the list that the backend
+nothing is silently ignored. An operator _inside_ the list that the backend
 can't push down is emulated by the shared evaluator (fetch candidates with
 the rest of the filter, then apply the remaining operators in memory), so a
 filter never fails because of the backend it runs on.
@@ -253,28 +259,38 @@ interpreter over `scan()` (LokiJS, memory).
 type Stage =
   | { $match: Filter }
   | { $project: { [field: string]: 0 | 1 | Expression } }
-  | { $group: { _id: Expression | null, [output: string]: Accumulator | Expression | null } }
+  | { $group: { _id: Expression | null; [output: string]: Accumulator | Expression | null } }
   | { $sort: Sort }
   | { $skip: number }
   | { $limit: number }
-  | { $unwind: string }                                          // '$splits'
-  | { $lookup: { from: string, localField: string, foreignField: string, as: string } }
+  | { $unwind: string } // '$splits'
+  | { $lookup: { from: string; localField: string; foreignField: string; as: string } }
   | { $count: string }
 
 type Expression =
-  | `$${string}`                                                 // field reference: '$amount', '$account.name'
-  | Json                                                         // literal (objects/arrays are literals unless they hold an operator)
-  | { $substr: [Expression, number, number] }                    // '$date' → '2026-01' for month buckets
+  | `$${string}` // field reference: '$amount', '$account.name'
+  | Json // literal (objects/arrays are literals unless they hold an operator)
+  | { $substr: [Expression, number, number] } // '$date' → '2026-01' for month buckets
   | { $concat: Expression[] }
-  | { $add: Expression[] } | { $subtract: [Expression, Expression] }
-  | { $multiply: Expression[] } | { $divide: [Expression, Expression] }
-  | { $abs: Expression } | { $ifNull: [Expression, Expression] }
-  | { $cond: [Filter, Expression, Expression] }                 // the filter is applied to the current document
-  | { $year: Expression } | { $month: Expression }               // on ISO date strings
+  | { $add: Expression[] }
+  | { $subtract: [Expression, Expression] }
+  | { $multiply: Expression[] }
+  | { $divide: [Expression, Expression] }
+  | { $abs: Expression }
+  | { $ifNull: [Expression, Expression] }
+  | { $cond: [Filter, Expression, Expression] } // the filter is applied to the current document
+  | { $year: Expression }
+  | { $month: Expression } // on ISO date strings
 
 type Accumulator =
-  | { $sum: Expression } | { $avg: Expression } | { $min: Expression } | { $max: Expression }
-  | { $count: {} } | { $first: Expression } | { $last: Expression } | { $push: Expression }
+  | { $sum: Expression }
+  | { $avg: Expression }
+  | { $min: Expression }
+  | { $max: Expression }
+  | { $count: {} }
+  | { $first: Expression }
+  | { $last: Expression }
+  | { $push: Expression }
 ```
 
 Examples the reports plugin will need:
@@ -307,20 +323,20 @@ in the plugin from `find`/`scan`. Never a backend-specific escape hatch.
 
 `StorageError` with a stable `code`:
 
-| Code | Meaning |
-|---|---|
-| `NOT_OPEN` | The database is closed |
-| `READ_ONLY` | Opened read-only |
-| `CONFLICT` | `expectedRev` didn't match |
-| `DUPLICATE_ID` | `insert` with an existing `id` |
-| `UNIQUE_VIOLATION` | A write would duplicate a unique index key (includes the index name) |
-| `UNKNOWN_COLLECTION` | Collection doesn't exist and `autoCreate` is off (see below) |
-| `UNSUPPORTED_QUERY` | Operator or stage the backend can't evaluate |
-| `INVALID_DOCUMENT` | Not JSON-serialisable, non-string `id`, field name starting with `$` or containing `.` |
-| `INVALID_UPDATE` | Update without operators, unknown operator, wrong type for `$inc`/`$push`, or touching `id`/`rev` |
-| `NOT_FOUND` | `replace` of a missing document without `upsert`; `renameCollection` of a missing collection is `UNKNOWN_COLLECTION` |
-| `INVALID_ARGUMENT` | Malformed options: a bad sort direction, negative limit, mixed projection, bad cursor, index change inside a transaction |
-| `IO` | Backend or file failure, with `cause` |
+| Code                 | Meaning                                                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `NOT_OPEN`           | The database is closed                                                                                                   |
+| `READ_ONLY`          | Opened read-only                                                                                                         |
+| `CONFLICT`           | `expectedRev` didn't match                                                                                               |
+| `DUPLICATE_ID`       | `insert` with an existing `id`                                                                                           |
+| `UNIQUE_VIOLATION`   | A write would duplicate a unique index key (includes the index name)                                                     |
+| `UNKNOWN_COLLECTION` | Collection doesn't exist and `autoCreate` is off (see below)                                                             |
+| `UNSUPPORTED_QUERY`  | Operator or stage the backend can't evaluate                                                                             |
+| `INVALID_DOCUMENT`   | Not JSON-serialisable, non-string `id`, field name starting with `$` or containing `.`                                   |
+| `INVALID_UPDATE`     | Update without operators, unknown operator, wrong type for `$inc`/`$push`, or touching `id`/`rev`                        |
+| `NOT_FOUND`          | `replace` of a missing document without `upsert`; `renameCollection` of a missing collection is `UNKNOWN_COLLECTION`     |
+| `INVALID_ARGUMENT`   | Malformed options: a bad sort direction, negative limit, mixed projection, bad cursor, index change inside a transaction |
+| `IO`                 | Backend or file failure, with `cause`                                                                                    |
 
 ### Collection creation
 
@@ -332,18 +348,18 @@ declared schema, which is what stops a typo creating a collection.
 
 ## Configuration tiers
 
-Where the application remembers something depends on *when it is needed*.
+Where the application remembers something depends on _when it is needed_.
 Anything read before plugins activate cannot be stored through a plugin,
 and `storage.engine` is a plugin: a "which storage backend" or "which
 plugins are enabled" key in `app.state` would need storage to find out
 which storage to use. So there are three tiers, each readable without the
 one above it:
 
-| Tier | Owner | Lives in | Read | Holds |
-|---|---|---|---|---|
-| **0 · Bootstrap** | shell | `<userData>/tessera-bootstrap.json`, plain JSON, read synchronously ([shell/main/bootstrap/bootstrapConfig.ts](../shell/main/bootstrap/bootstrapConfig.ts)) | before any plugin activates | `disabledPlugins`, `preferredPlugins` — the choices that shape activation |
-| **1 · Application state and settings** | `app-state` (later `settings`) | the `app` database through `storage.engine` | after activation | theme, window bounds, recent files, last vault, user settings |
-| **2 · Financial data** | vault | a user-chosen file | when the user opens it | accounts, transactions…; the backend is chosen **per file** by `vault.backends` descriptors and `sniff` ([vault-design.md](vault-design.md)), never by a setting |
+| Tier                                   | Owner                          | Lives in                                                                                                                                                    | Read                        | Holds                                                                                                                                                            |
+| -------------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **0 · Bootstrap**                      | shell                          | `<userData>/tessera-bootstrap.json`, plain JSON, read synchronously ([shell/main/bootstrap/bootstrapConfig.ts](../shell/main/bootstrap/bootstrapConfig.ts)) | before any plugin activates | `disabledPlugins`, `preferredPlugins` — the choices that shape activation                                                                                        |
+| **1 · Application state and settings** | `app-state` (later `settings`) | the `app` database through `storage.engine`                                                                                                                 | after activation            | theme, window bounds, recent files, last vault, user settings                                                                                                    |
+| **2 · Financial data**                 | vault                          | a user-chosen file                                                                                                                                          | when the user opens it      | accounts, transactions…; the backend is chosen **per file** by `vault.backends` descriptors and `sniff` ([vault-design.md](vault-design.md)), never by a setting |
 
 Tier 0 is deliberately tiny and boring: two arrays of plugin ids. A
 missing file is defaults; an unreadable or malformed one is logged and
@@ -357,7 +373,7 @@ entirely.
 shell's own default preference applies: `DEFAULT_PREFERRED_PLUGINS`
 (`["storage-sqlite"]`, in
 [bootstrapConfig.ts](../shell/main/bootstrap/bootstrapConfig.ts)) is passed
-to the plugin manager as `defaultPreferred`, ranked *after* the user's
+to the plugin manager as `defaultPreferred`, ranked _after_ the user's
 `preferredPlugins`, so the user's choice always wins, and a disabled plugin
 stays disabled. Unlike the user's list, a default that isn't installed draws
 no warning. SQLite was made the default for financial data: it is
@@ -368,19 +384,19 @@ Switching moved the application's own database from `app.loki.json` to
 `app.sqlite`, so window positions, theme and layout started fresh once; the
 old file is left in place and ignored.
 
-A settings page may *edit* tier 0 later, but the edit takes
+A settings page may _edit_ tier 0 later, but the edit takes
 effect at the next start, as with Eclipse's `config.ini` or VS Code's
 `argv.json`. The rule, in one line: **bootstrap configuration never lives
 behind what it configures.**
 
 > **Extended by [options-framework-design.md](options-framework-design.md).**
 > That note applies the same rule to user options, which the shell also reads
-> before plugins activate: tier 0 gains a *second, separate* file,
+> before plugins activate: tier 0 gains a _second, separate_ file,
 > `tessera-options.json`, holding one namespace per plugin. This bootstrap
 > file is unchanged — plugin selection is deliberately **not** an option, as
 > it configures which plugins load at all. "User settings" moves out of the
 > tier 1 row above, and the application theme moves with it; tier 1 keeps
-> opaque application *state* (window bounds, recent books, per-window theme
+> opaque application _state_ (window bounds, recent books, per-window theme
 > overrides, caches).
 
 Pinning `app-state` to one backend was considered and rejected: it would
@@ -398,7 +414,7 @@ The framework allows one provider per service id and orders activation by
    caches). Exactly one plugin provides `storage.engine`. Both
    `storage-sqlite` and `storage-loki` are bundled and provide the **same
    id**. Two installed at once: the preferred one wins (SQLite by default,
-   see *Configuration tiers*), otherwise the first discovered, and the other
+   see _Configuration tiers_), otherwise the first discovered, and the other
    is skipped with a warning, which is the framework's existing rule.
    `app-state` keeps `requires: ["storage.engine"]` and is untouched by the
    swap. `preferredPlugins` in the tier-0 bootstrap file chooses. This is
@@ -421,16 +437,16 @@ import core.
 
 ### Backend strategies
 
-| | LokiJS (`storage-loki`) | SQLite (`storage-sqlite`) | Memory (tests) |
-|---|---|---|---|
-| Database | One `Loki` instance and one file per database, `<dir>/<name>.loki.json` (or the path given) | One file per database, `<dir>/<name>.sqlite` (or the path given), over `node:sqlite` (bundled with Node and Electron, synchronous, **no native module to rebuild** — settling the packaging question from vault-design.md), WAL mode | `Map`s |
-| Collection | Loki collection of envelopes `{ id, doc }` with `unique: ['id']`, so Loki's `meta`/`$loki` never touch the document. Declared indexes are stored in a `__tessera.collections` collection | Three fixed tables, so collection names never become SQL identifiers: `tessera_documents (collection, id, doc)`, `tessera_collections (name, indexes)`, `tessera_meta (key, value)`. The kit's in-memory state is filled at open; every committed change is mirrored to its row | `Map<id, doc>` |
-| Filter | Shared evaluator over the collection's documents (Loki's own operators have different semantics, e.g. loose equality, and are not used) | Shared evaluator over the kit's state. Pushing filters down to `json_extract` `WHERE` clauses is a later optimisation behind the same capability flags | Shared evaluator |
-| Transaction | The kit's copy-on-write draft per written collection; commit hands the batch to the backend, which applies the touched ids to the Loki collection. **No `db.copy()`.** | The kit's drafts; every committed batch (a multi-collection transaction's included) is one `BEGIN IMMEDIATE … COMMIT`, so a crash mid-operation leaves the previous state | Overlay |
-| Aggregate, `$regex`, `$text` | Shared interpreter and evaluator (`'emulated'`) | Shared interpreter and evaluator (`'emulated'`); native `GROUP BY` pushdown and FTS5 are later optimisations | Shared interpreter |
-| Persistence | Buffered: a save 500 ms after the last change (`saveDelay`), through `LokiFsAdapter`, which writes `<file>~` then renames; `flush()` saves now; `close()` flushes. A failed save is an `IO` error from `flush`/`close` and logged from the timer, and the data stays in memory marked dirty | **Write-through**: durable at each operation's return, nothing to flush, no loss window | none |
-| Uniqueness, `rev` | Kit's unique maps; `rev` in the document | Same (declared indexes are definitions; the kit enforces) | Same |
-| `Database.meta` | `__tessera.meta` collection | `tessera_meta` table | `Map` |
+|                              | LokiJS (`storage-loki`)                                                                                                                                                                                                                                                                     | SQLite (`storage-sqlite`)                                                                                                                                                                                                                                                       | Memory (tests)     |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| Database                     | One `Loki` instance and one file per database, `<dir>/<name>.loki.json` (or the path given)                                                                                                                                                                                                 | One file per database, `<dir>/<name>.sqlite` (or the path given), over `node:sqlite` (bundled with Node and Electron, synchronous, **no native module to rebuild** — settling the packaging question from vault-design.md), WAL mode                                            | `Map`s             |
+| Collection                   | Loki collection of envelopes `{ id, doc }` with `unique: ['id']`, so Loki's `meta`/`$loki` never touch the document. Declared indexes are stored in a `__tessera.collections` collection                                                                                                    | Three fixed tables, so collection names never become SQL identifiers: `tessera_documents (collection, id, doc)`, `tessera_collections (name, indexes)`, `tessera_meta (key, value)`. The kit's in-memory state is filled at open; every committed change is mirrored to its row | `Map<id, doc>`     |
+| Filter                       | Shared evaluator over the collection's documents (Loki's own operators have different semantics, e.g. loose equality, and are not used)                                                                                                                                                     | Shared evaluator over the kit's state. Pushing filters down to `json_extract` `WHERE` clauses is a later optimisation behind the same capability flags                                                                                                                          | Shared evaluator   |
+| Transaction                  | The kit's copy-on-write draft per written collection; commit hands the batch to the backend, which applies the touched ids to the Loki collection. **No `db.copy()`.**                                                                                                                      | The kit's drafts; every committed batch (a multi-collection transaction's included) is one `BEGIN IMMEDIATE … COMMIT`, so a crash mid-operation leaves the previous state                                                                                                       | Overlay            |
+| Aggregate, `$regex`, `$text` | Shared interpreter and evaluator (`'emulated'`)                                                                                                                                                                                                                                             | Shared interpreter and evaluator (`'emulated'`); native `GROUP BY` pushdown and FTS5 are later optimisations                                                                                                                                                                    | Shared interpreter |
+| Persistence                  | Buffered: a save 500 ms after the last change (`saveDelay`), through `LokiFsAdapter`, which writes `<file>~` then renames; `flush()` saves now; `close()` flushes. A failed save is an `IO` error from `flush`/`close` and logged from the timer, and the data stays in memory marked dirty | **Write-through**: durable at each operation's return, nothing to flush, no loss window                                                                                                                                                                                         | none               |
+| Uniqueness, `rev`            | Kit's unique maps; `rev` in the document                                                                                                                                                                                                                                                    | Same (declared indexes are definitions; the kit enforces)                                                                                                                                                                                                                       | Same               |
+| `Database.meta`              | `__tessera.meta` collection                                                                                                                                                                                                                                                                 | `tessera_meta` table                                                                                                                                                                                                                                                            | `Map`              |
 
 **Plugins may not reference `core/`, `shell/` or `shared/`** (only `@tessera/*`, their own files and
 third-party packages), and `tests/architecture` enforces it. So the shared half of every backend is
@@ -446,13 +462,20 @@ change events, auto-create and read-only rules, unique indexes). It keeps each d
 memory** and does all querying itself, so a backend is only persistence:
 
 ```ts
-interface StorageBackend {            // one per open database
-  load(): Promise<LoadedDatabase>     // collections (indexes + documents) and meta, at open
-  commit(changes: StorageChange[])    // one atomic batch: collection/drop/rename/put/delete/meta
+interface StorageBackend {
+  // one per open database
+  load(): Promise<LoadedDatabase> // collections (indexes + documents) and meta, at open
+  commit(changes: StorageChange[]) // one atomic batch: collection/drop/rename/put/delete/meta
   flush(): Promise<void>
   close(): Promise<void>
 }
-interface BackendDriver { id; capabilities; open(target, { readOnly }); list(); drop(target) }
+interface BackendDriver {
+  id
+  capabilities
+  open(target, { readOnly })
+  list()
+  drop(target)
+}
 ```
 
 A batch reaches the backend **before** it becomes visible, so a failed write leaves the database as it
@@ -534,29 +557,29 @@ vault.
 
 ## Settled questions
 
-| Question | Decision |
-|---|---|
-| Cross-database `$lookup` | No. Databases are independent; reference data a report needs lives in the same database as the facts. |
-| Streaming `find` results | Not needed at the planned data size. `findPage` and `scan` cover large reads. |
-| Full-text search | `$text` is in the contract now. Emulated as word matching over a scan; SQLite FTS5 later, behind `textSearch: 'native'`. Callers don't change. |
-| Encrypted-file backend | Not required yet. Either an encrypting Loki adapter or SQLCipher can be added as a backend without touching the contract. |
-| Blobs (receipt images) | Out of scope; future work beside the database file. |
+| Question                 | Decision                                                                                                                                       |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cross-database `$lookup` | No. Databases are independent; reference data a report needs lives in the same database as the facts.                                          |
+| Streaming `find` results | Not needed at the planned data size. `findPage` and `scan` cover large reads.                                                                  |
+| Full-text search         | `$text` is in the contract now. Emulated as word matching over a scan; SQLite FTS5 later, behind `textSearch: 'native'`. Callers don't change. |
+| Encrypted-file backend   | Not required yet. Either an encrypting Loki adapter or SQLCipher can be added as a backend without touching the contract.                      |
+| Blobs (receipt images)   | Out of scope; future work beside the database file.                                                                                            |
 
 ## Suggested phases
 
-1. **Contract + shared kit + memory backend + conformance suite.** *Done.*
+1. **Contract + shared kit + memory backend + conformance suite.** _Done._
    Types in `tessera-types/storage.ts`; evaluator, update applier,
    aggregation interpreter, sort, cursors, ULID, errors and the kit in
    `packages/storage-kit/` (`@tessera/storage-kit`);
    the memory driver in `packages/storage-kit/memory.ts`; the suite in
    `tests/storage/conformance.ts`, run against the memory engine by
    `tests/storage/memory.test.ts`.
-2. **LokiJS backend** on the contract. *Done.*
+2. **LokiJS backend** on the contract. _Done._
    `plugins/storage.loki/src/privileged/LokiDriver.ts`: one instance
    and file per database, envelopes, debounced atomic save; runs the suite plus file-level tests in
    `tests/plugins/storage.loki/LokiStorageEngine.test.ts`. The plugin
    provides it as `storage.engine`.
-3. **`app-state` moved** to the `app` database. *Done.* `AppStateStore`
+3. **`app-state` moved** to the `app` database. _Done._ `AppStateStore`
    keeps one document per key in `app-state.entries`; `get` no longer
    writes its default; `useWindowState` saves 250 ms after the last
    resize or move. Tests in `tests/plugins/app.state/`. `TransactionManager`,
@@ -568,7 +591,7 @@ vault.
    plugin closes its databases in `deactivate()`, which the plugin manager
    runs after every dependent has deactivated, rather than in
    `onShuttingDown`, where it would run before `app-state`'s flush.
-4. **SQLite backend.** *Done.*
+4. **SQLite backend.** _Done._
    `plugins/storage.sqlite/src/privileged/SqliteDriver.ts` on
    `node:sqlite`, so there is no native module and the packaging question
    from vault-design.md is settled by not arising. Write-through, with each

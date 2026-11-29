@@ -29,17 +29,24 @@ export function useWindowTheme(): ThemeState {
  * windows are ignored. With no `initial` nothing is drawn until the first
  * answer arrives, rather than drawing in the wrong colours and correcting.
  */
-export function ShellThemeProvider({ bridge, initial, children }: {
+export function ShellThemeProvider({
+  bridge,
+  initial,
+  children
+}: {
   bridge: Pick<TesseraBridge, 'invoke' | 'on'>
   initial?: ThemeSnapshot
   children: ReactNode
 }) {
-  const [remote] = useState(() => createRemoteState<ThemeSnapshot | undefined, ThemeSnapshot>(bridge, {
-    initial,
-    load: THEME_GET,
-    event: THEME_CHANGED,
-    apply: (current, next) => current === undefined || next.state.windowId === current.state.windowId ? next : current
-  }))
+  const [remote] = useState(() =>
+    createRemoteState<ThemeSnapshot | undefined, ThemeSnapshot>(bridge, {
+      initial,
+      load: THEME_GET,
+      event: THEME_CHANGED,
+      apply: (current, next) =>
+        current === undefined || next.state.windowId === current.state.windowId ? next : current
+    })
+  )
   const snapshot = useSyncExternalStore(remote.subscribe, remote.getSnapshot)
 
   // Follows the system's "show animations" setting, live
@@ -48,9 +55,10 @@ export function ShellThemeProvider({ bridge, initial, children }: {
   const descriptor = snapshot && themeOf(snapshot.state, snapshot.themes)
   // Rebuilt only when what it is built from changes, so unrelated re-renders keep the same theme object.
   const key = snapshot && JSON.stringify([descriptor, snapshot.state.mode, reducedMotion])
-  const muiTheme = useMemo(() => snapshot && descriptor && createShellTheme(descriptor, snapshot.state.mode, { reducedMotion }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [key])
+  const muiTheme = useMemo(
+    () => snapshot && descriptor && createShellTheme(descriptor, snapshot.state.mode, { reducedMotion }),
+    [key]
+  )
 
   if (!snapshot || !muiTheme) return null
 

@@ -3,8 +3,8 @@
 // Ports the core depends on. Adapters live in shell/main. Nothing in core/ may
 // import electron or node:* — tests/architecture enforces this.
 
-import { PluginManifest } from "@shared/plugins/manifest"
-import type { OptionsDocument } from "@tessera/types"
+import { PluginManifest } from '@shared/plugins/manifest'
+import type { OptionsDocument } from '@tessera/types'
 
 /** Where a plugin was found: shipped with the app, or installed by the user. */
 export type PluginOrigin = 'bundled' | 'user'
@@ -21,7 +21,6 @@ export interface PluginSource {
   /** Loads a module from the plugin, resolving `entry` relative to its location. */
   load(descriptor: PluginDescriptor, entry: string): Promise<unknown>
 }
-
 
 /**
  * Where options are kept. The JSON-file adapter lives in shell/main.

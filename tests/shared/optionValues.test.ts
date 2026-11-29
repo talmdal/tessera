@@ -43,7 +43,9 @@ describe('option values: diffing a value against the defaults', () => {
 
   it('keeps only the keys that differ, at the depth they differ', () => {
     const defaults = { autoBackup: true, backup: { count: 5, folder: null } }
-    expect(diffValues({ autoBackup: true, backup: { count: 9, folder: null } }, defaults)).toEqual({ backup: { count: 9 } })
+    expect(diffValues({ autoBackup: true, backup: { count: 9, folder: null } }, defaults)).toEqual({
+      backup: { count: 9 }
+    })
   })
 
   it('keeps a changed array or scalar whole', () => {

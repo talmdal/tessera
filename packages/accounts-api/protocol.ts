@@ -64,7 +64,19 @@ export interface NewAccountArgs {
    * What to fill the dialog in with, for a caller that knows something about the account — an import that read
    * it from a bank statement, say. The user still sees the dialog and can change any of it.
    */
-  defaults?: Partial<Pick<AccountInput, 'name' | 'type' | 'currency' | 'openingDate' | 'openingBalance' | 'institution' | 'routingNumber' | 'accountNumber'>>
+  defaults?: Partial<
+    Pick<
+      AccountInput,
+      | 'name'
+      | 'type'
+      | 'currency'
+      | 'openingDate'
+      | 'openingBalance'
+      | 'institution'
+      | 'routingNumber'
+      | 'accountNumber'
+    >
+  >
   /** Default true: select the new account in the navigator and reveal it. An import leaves the screen where it is. */
   reveal?: boolean
 }
@@ -91,7 +103,7 @@ export const ACCOUNTS_MENU = {
 export type SelectionKind = 'book' | 'subBook' | 'account'
 
 /** What the navigator has selected. The book itself has no id. */
-export type Selection = { kind: 'book' } | { kind: 'subBook' | 'account', id: string }
+export type Selection = { kind: 'book' } | { kind: 'subBook' | 'account'; id: string }
 
 export const ACCOUNTS_CONTEXT_KEYS = {
   /** `SelectionKind`, or unset. */
@@ -203,13 +215,13 @@ export const ACCOUNTS_DIALOGS = {
 export interface ReconcileDialogInput {
   account: Account
   /** The book's reconciled balance, and when that was: the statement's starting balance, by default. */
-  lastReconciled: { balance: number, date?: string }
+  lastReconciled: { balance: number; date?: string }
   /** A reconciliation in progress, being resumed. */
   current?: StatementFigures
   /** For the service charge's and interest's category fields. */
   categories: Category[]
   /** The categories they start with (Bank fees; Interest, or Interest paid on a liability), when the book has them. */
-  defaultCategories: { serviceCharge?: string, interest?: string }
+  defaultCategories: { serviceCharge?: string; interest?: string }
 }
 
 /** The built-in reconciler's id in `accounts.reconcile.actions`. */
@@ -289,11 +301,14 @@ export type AccountDialogInput = {
   bookName: string
   /** Suggested for a new account: the currency most accounts in the book use. */
   defaultCurrency: string
-} & ({ mode: 'create', subBookId: string | null, defaults?: NewAccountArgs['defaults'] } | { mode: 'edit', account: Account })
+} & (
+  | { mode: 'create'; subBookId: string | null; defaults?: NewAccountArgs['defaults'] }
+  | { mode: 'edit'; account: Account }
+)
 
 /** The move dialog: what moves, and the sub-books it can move to. */
 export interface MoveDialogInput {
-  item: { kind: 'account' | 'subBook', id: string, name: string, parentId: string | null }
+  item: { kind: 'account' | 'subBook'; id: string; name: string; parentId: string | null }
   subBooks: Chart['subBooks']
   bookName: string
 }

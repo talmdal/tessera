@@ -1,16 +1,22 @@
 // shell/renderer/state/ShellState.tsx
 import { ReactNode, createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { 
+import type {
   AppPhase,
-  Border, 
+  Border,
   BorderState,
   ContextKeyValue,
-  LayoutRevealed, 
-  LayoutSlotSet, 
+  LayoutRevealed,
+  LayoutSlotSet,
   LayoutState,
-  TesseraBridge 
+  TesseraBridge
 } from '@tessera/types'
-import { EMPTY_LAYOUT, LAYOUT_CHANGED, LAYOUT_GET, LAYOUT_REVEALED, LAYOUT_SLOT_SET } from '../../../shared/layout/types'
+import {
+  EMPTY_LAYOUT,
+  LAYOUT_CHANGED,
+  LAYOUT_GET,
+  LAYOUT_REVEALED,
+  LAYOUT_SLOT_SET
+} from '../../../shared/layout/types'
 import {
   CONTEXT_KEYS_CHANGED,
   CONTEXT_KEYS_SNAPSHOT,
@@ -42,54 +48,67 @@ interface ShellState {
 const ShellStateContext = createContext<ShellState | null>(null)
 
 /** Mirrors the shell's application phase, context keys and this window's layout for the components below. */
-export function ShellStateProvider({ bridge, children }: { bridge: Pick<TesseraBridge, 'invoke' | 'on'>, children: ReactNode }) {
+export function ShellStateProvider({
+  bridge,
+  children
+}: {
+  bridge: Pick<TesseraBridge, 'invoke' | 'on'>
+  children: ReactNode
+}) {
   const [state] = useState<ShellState>(() => {
     const layout = createRemoteState<LayoutState, LayoutState>(bridge, {
       initial: EMPTY_LAYOUT,
       load: LAYOUT_GET,
       event: LAYOUT_CHANGED,
       // Events for other windows are dropped; until the snapshot names this window (-1), any are accepted.
-      apply: (current, next) => current.windowId === -1 || next.windowId === current.windowId ? next : current
+      apply: (current, next) => (current.windowId === -1 || next.windowId === current.windowId ? next : current)
     })
 
     const revealListeners = new Set<(revealed: LayoutRevealed) => void>()
-    bridge.on<LayoutRevealed>(LAYOUT_REVEALED, (revealed) => {
+    bridge.on<LayoutRevealed>(LAYOUT_REVEALED, revealed => {
       if (revealed.windowId === layout.getSnapshot().windowId) revealListeners.forEach(listener => listener(revealed))
     })
 
     return {
-    phase: createRemoteState<AppPhase, LifecycleChanged>(bridge, {
-      initial: 'starting',
-      load: LIFECYCLE_GET,
-      event: LIFECYCLE_CHANGED,
-      apply: (_, change) => change.phase
-    }),
-    contextKeys: createRemoteState<ContextKeySnapshot, ContextKeysChanged>(bridge, {
-      initial: {},
-      load: CONTEXT_KEYS_SNAPSHOT,
-      event: CONTEXT_KEYS_CHANGED,
-      apply: (keys, changes) => {
-        const next = { ...keys }
-        for (const [key, value] of Object.entries(changes)) {
-          if (value === null) delete next[key]
-          else next[key] = value
+      phase: createRemoteState<AppPhase, LifecycleChanged>(bridge, {
+        initial: 'starting',
+        load: LIFECYCLE_GET,
+        event: LIFECYCLE_CHANGED,
+        apply: (_, change) => change.phase
+      }),
+      contextKeys: createRemoteState<ContextKeySnapshot, ContextKeysChanged>(bridge, {
+        initial: {},
+        load: CONTEXT_KEYS_SNAPSHOT,
+        event: CONTEXT_KEYS_CHANGED,
+        apply: (keys, changes) => {
+          const next = { ...keys }
+          for (const [key, value] of Object.entries(changes)) {
+            if (value === null) delete next[key]
+            else next[key] = value
+          }
+          return next
         }
-        return next
+      }),
+      layout,
+      setSlot: request =>
+        bridge.invoke(LAYOUT_SLOT_SET, request).then(
+          () => {},
+          (err: unknown) => {
+            console.error('[layout] Could not apply', request, err)
+          }
+        ),
+      execute: (id, args) => {
+        const request: ExecuteCommandRequest = { id, args }
+        bridge
+          .invoke(COMMANDS_EXECUTE, request)
+          .catch((err: unknown) => console.error('[layout] Could not run command', id, err))
+      },
+      onRevealed: listener => {
+        revealListeners.add(listener)
+        return () => {
+          revealListeners.delete(listener)
+        }
       }
-    }),
-    layout,
-    setSlot: request =>
-      bridge.invoke(LAYOUT_SLOT_SET, request).then(
-        () => {},
-        (err: unknown) => { console.error('[layout] Could not apply', request, err) }),
-    execute: (id, args) => {
-      const request: ExecuteCommandRequest = { id, args }
-      bridge.invoke(COMMANDS_EXECUTE, request).catch((err: unknown) => console.error('[layout] Could not run command', id, err))
-    },
-    onRevealed: listener => {
-      revealListeners.add(listener)
-      return () => { revealListeners.delete(listener) }
-    }
     }
   })
 

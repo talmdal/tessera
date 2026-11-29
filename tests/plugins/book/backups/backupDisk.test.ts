@@ -11,7 +11,9 @@ const tempDir = () => {
   dirs.push(dir)
   return dir
 }
-afterEach(() => { for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true }) })
+afterEach(() => {
+  for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true })
+})
 
 const disk = nodeBackupDisk()
 const named = (base: string) => (attempt: number) => `${base}${attempt > 1 ? ` (${attempt})` : ''}.tessera-backup`
@@ -65,7 +67,8 @@ describe('creating a backup file', () => {
 
   it('gives up, leaving nothing, when every name is taken', async () => {
     const folder = tempDir()
-    for (let attempt = 1; attempt <= MAX_NAME_ATTEMPTS; attempt++) fs.writeFileSync(path.join(folder, named('Home')(attempt)), 'x')
+    for (let attempt = 1; attempt <= MAX_NAME_ATTEMPTS; attempt++)
+      fs.writeFileSync(path.join(folder, named('Home')(attempt)), 'x')
     await expect(disk.create(folder, named('Home'), writing('one too many'))).rejects.toThrow('is taken')
     expect(fs.readdirSync(folder).filter(f => f.endsWith('.partial'))).toEqual([])
   })
@@ -154,7 +157,9 @@ describe('writing a backup to a file the user chose', () => {
 
   it('fails for a folder that does not exist, rather than creating it', async () => {
     const missing = path.join(tempDir(), 'unplugged drive')
-    await expect(disk.write(path.join(missing, 'Copy.tessera-backup'), writing('x'))).rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(disk.write(path.join(missing, 'Copy.tessera-backup'), writing('x'))).rejects.toMatchObject({
+      code: 'ENOENT'
+    })
     expect(fs.existsSync(missing)).toBe(false)
   })
 })

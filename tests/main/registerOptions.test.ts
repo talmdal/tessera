@@ -5,10 +5,15 @@ import { MENUS_EXTENSION_POINT, TOOLS_MENU } from '../../shared/menus/types'
 import { normalizeMenuNodes } from '../../shared/menus/normalize'
 import { resolveMenus } from '../../shared/menus/resolveMenus'
 import {
-  OPTIONS_CATEGORIES, OPTIONS_CLOSED, OPTIONS_COMMANDS, OPTIONS_COMMIT, OPTIONS_EXTENSION_POINT, OPTIONS_GET,
-  OPTIONS_OPEN, OPTIONS_PAGES
+  OPTIONS_CATEGORIES,
+  OPTIONS_CLOSED,
+  OPTIONS_COMMANDS,
+  OPTIONS_COMMIT,
+  OPTIONS_EXTENSION_POINT,
+  OPTIONS_GET,
+  OPTIONS_OPEN,
+  OPTIONS_PAGES
 } from '../../shared/options/types'
-import type { OptionsPageNode } from '../../shared/options/types'
 import { OptionsService } from '../../core/options/OptionsService'
 import { createMemoryOptionsStore } from '../../core/options/memoryOptionsStore'
 import { createPluginContext, createPluginRuntime } from '../../core/plugins/PluginContext'
@@ -21,13 +26,13 @@ function setup(over: { windows?: number[] } = {}) {
   const options = new OptionsService(createMemoryOptionsStore(), { log })
   const runtime = createPluginRuntime(undefined, log, options)
   const shell = createPluginContext('shell', runtime).context
-  const events: { name: string, data?: any }[] = []
+  const events: { name: string; data?: any }[] = []
   runtime.events.subscribe(event => events.push(event))
 
   let minted = 0
   registerOptions(shell, runtime, {
     options,
-    remoteEntryFor: pluginId => pluginId === 'noui' ? undefined : `tessera-plugin://${pluginId}/remoteEntry.js`,
+    remoteEntryFor: pluginId => (pluginId === 'noui' ? undefined : `tessera-plugin://${pluginId}/remoteEntry.js`),
     targetWindow: () => windows[0],
     log,
     newSessionId: () => `session-${++minted}`
@@ -70,7 +75,11 @@ describe('opening the options dialog', () => {
   it('opens at a page when asked, so a warning can lead straight to its setting', async () => {
     const { runtime, events } = setup({ windows: [7] })
     await runtime.commands.execute(OPTIONS_COMMANDS.open, { page: 'book.options.backups' })
-    expect(events.filter(e => e.name === OPTIONS_OPEN).at(-1)?.data).toEqual({ windowId: 7, session: 'session-1', page: 'book.options.backups' })
+    expect(events.filter(e => e.name === OPTIONS_OPEN).at(-1)?.data).toEqual({
+      windowId: 7,
+      session: 'session-1',
+      page: 'book.options.backups'
+    })
   })
 
   it('ignores a page that is not a page id', async () => {
@@ -95,7 +104,11 @@ describe('opening the options dialog', () => {
     ])
     expect(diagnostics).toEqual([])
     const tools = normalizeMenuNodes(menus.find(menu => menu.id === TOOLS_MENU)!.children)
-    const items = tools.filter(node => node.type === 'item') as { label: string, accelerator?: string, command: string }[]
+    const items = tools.filter(node => node.type === 'item') as {
+      label: string
+      accelerator?: string
+      command: string
+    }[]
 
     expect(items.map(item => item.label)).toContain('&Options…')
     const options = items.find(item => item.label === '&Options…')!
@@ -108,20 +121,32 @@ describe('the page tree the dialog asks for', () => {
   it('offers the shell categories, so a plugin always has somewhere to nest', async () => {
     const { ask } = setup()
 
-    expect((await ask(OPTIONS_PAGES)).map(page => page.id))
-      .toEqual([OPTIONS_CATEGORIES.general, OPTIONS_CATEGORIES.appearance])
+    expect((await ask(OPTIONS_PAGES)).map(page => page.id)).toEqual([
+      OPTIONS_CATEGORIES.general,
+      OPTIONS_CATEGORIES.appearance
+    ])
   })
 
   it('includes a plugin page, nested where it asked to be', async () => {
     const { ask, contribute } = setup()
-    contribute('book', { id: 'book.options', title: 'Book', parent: OPTIONS_CATEGORIES.general, module: './BookOptions' })
+    contribute('book', {
+      id: 'book.options',
+      title: 'Book',
+      parent: OPTIONS_CATEGORIES.general,
+      module: './BookOptions'
+    })
 
     const general = (await ask(OPTIONS_PAGES)).find(page => page.id === OPTIONS_CATEGORIES.general)!
 
-    expect(general.children).toEqual([expect.objectContaining({
-      id: 'book.options', title: 'Book', pluginId: 'book', module: './BookOptions',
-      remoteEntry: 'tessera-plugin://book/remoteEntry.js'
-    })])
+    expect(general.children).toEqual([
+      expect.objectContaining({
+        id: 'book.options',
+        title: 'Book',
+        pluginId: 'book',
+        module: './BookOptions',
+        remoteEntry: 'tessera-plugin://book/remoteEntry.js'
+      })
+    ])
   })
 
   it('is resolved per request, so a plugin that activates later still appears', async () => {
@@ -156,8 +181,10 @@ describe('the dialog session', () => {
     createPluginContext('book', runtime).context.options.register({ defaults: BACKUP_DEFAULTS })
     const session = await opened()
 
-    expect(await ask(OPTIONS_GET, { session, namespace: 'book' }))
-      .toEqual({ value: BACKUP_DEFAULTS, defaults: BACKUP_DEFAULTS })
+    expect(await ask(OPTIONS_GET, { session, namespace: 'book' })).toEqual({
+      value: BACKUP_DEFAULTS,
+      defaults: BACKUP_DEFAULTS
+    })
   })
 
   it('answers null for a namespace nothing registered, so the dialog can say so', async () => {
@@ -174,16 +201,19 @@ describe('the dialog session', () => {
     const { opened, ask } = setup()
     await opened()
 
-    await expect(ask(OPTIONS_GET, { ...data, namespace: 'book' })).rejects.toThrow(/only be edited by the options dialog/)
+    await expect(ask(OPTIONS_GET, { ...data, namespace: 'book' })).rejects.toThrow(
+      /only be edited by the options dialog/
+    )
   })
 
   it('refuses a session used from a window it does not belong to', async () => {
     const { runtime, opened, ask } = setup()
     createPluginContext('book', runtime).context.options.register({ defaults: BACKUP_DEFAULTS })
-    const session = await opened()      // minted for window 7
+    const session = await opened() // minted for window 7
 
-    await expect(ask(OPTIONS_GET, { session, namespace: 'book' }, { windowId: 8 }))
-      .rejects.toThrow(/only be edited by the options dialog/)
+    await expect(ask(OPTIONS_GET, { session, namespace: 'book' }, { windowId: 8 })).rejects.toThrow(
+      /only be edited by the options dialog/
+    )
   })
 
   it('ends the session when the dialog closes', async () => {
@@ -225,7 +255,7 @@ describe('committing through the dialog', () => {
     const { runtime, options, opened, ask } = setup()
     const book = createPluginContext('book', runtime).context.options.register({
       defaults: BACKUP_DEFAULTS,
-      validate: (value: typeof BACKUP_DEFAULTS) => value.backup.count >= 1 ? [] : ['Keep at least one backup']
+      validate: (value: typeof BACKUP_DEFAULTS) => (value.backup.count >= 1 ? [] : ['Keep at least one backup'])
     })
     createPluginContext('ledger', runtime).context.options.register({ defaults: { tidy: false } })
     const session = await opened()
@@ -233,8 +263,8 @@ describe('committing through the dialog', () => {
     const results = await ask(OPTIONS_COMMIT, {
       session,
       changes: {
-        book: { autoBackup: false, backup: { count: 0 } },      // invalid: refused with its message
-        ledger: { tidy: true }                                  // valid: saved
+        book: { autoBackup: false, backup: { count: 0 } }, // invalid: refused with its message
+        ledger: { tidy: true } // valid: saved
       }
     })
 
@@ -247,8 +277,9 @@ describe('committing through the dialog', () => {
     const { opened, ask } = setup()
     const session = await opened()
 
-    expect(await ask(OPTIONS_COMMIT, { session, changes: { ghost: { a: 1 } } }))
-      .toEqual({ ghost: [expect.stringMatching(/No options are registered/)] })
+    expect(await ask(OPTIONS_COMMIT, { session, changes: { ghost: { a: 1 } } })).toEqual({
+      ghost: [expect.stringMatching(/No options are registered/)]
+    })
   })
 
   it('tells the owning plugin, which sees the new value at once', async () => {

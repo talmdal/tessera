@@ -15,22 +15,48 @@ const DOCUMENTS = path.resolve('/home/kim/Documents')
 const FOLDER = path.join(DOCUMENTS, 'Tessera Backups')
 
 /** A session with backups and restore wired as the plugin wires them, with `accounts` at data version `version`. */
-function setup(options: { version?: number, migrate?: Migrator['migrate'], backups?: Partial<BookBackupOptions> } = {}) {
+function setup(
+  options: { version?: number; migrate?: Migrator['migrate']; backups?: Partial<BookBackupOptions> } = {}
+) {
   let now = new Date(2026, 10, 19, 18, 0, 0)
-  const clock = { now: () => new Date(now), advance: (minutes: number) => { now = new Date(now.getTime() + minutes * 60_000) } }
+  const clock = {
+    now: () => new Date(now),
+    advance: (minutes: number) => {
+      now = new Date(now.getTime() + minutes * 60_000)
+    }
+  }
   const backupDisk = memoryBackupDisk()
   const ledger = new BackupLedger(memoryAppState())
-  const files = { trash: vi.fn(async (f: string) => { backupDisk.files.delete(f) }), documentsPath: () => DOCUMENTS }
+  const files = {
+    trash: vi.fn(async (f: string) => {
+      backupDisk.files.delete(f)
+    }),
+    documentsPath: () => DOCUMENTS
+  }
   const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
   const settings: BookBackupOptions = { ...BOOK_OPTIONS_DEFAULTS.backups, ...options.backups }
-  const backups = new Backups({ disk: backupDisk.disk, ledger, files, options: () => settings, engineId: 'storage-memory', log, now: clock.now })
+  const backups = new Backups({
+    disk: backupDisk.disk,
+    ledger,
+    files,
+    options: () => settings,
+    engineId: 'storage-memory',
+    log,
+    now: clock.now
+  })
   const env = setupSession({ now: clock.now })
   backups.attach(env.session)
   const accounts = contributor('accounts', options.version ?? 1, options.migrate)
   env.contribute(accounts)
   const restorer = new Restorer({
-    session: env.session, engine: env.engine, backupDisk: backupDisk.disk, bookDisk: env.disk.disk, backups,
-    contributions: () => env.schema.contributions(), log, trashName: 'Trash'
+    session: env.session,
+    engine: env.engine,
+    backupDisk: backupDisk.disk,
+    bookDisk: env.disk.disk,
+    backups,
+    contributions: () => env.schema.contributions(),
+    log,
+    trashName: 'Trash'
   })
 
   const things = () => env.session.database('accounts').collection<{ name: string }>('accounts.things')
@@ -50,11 +76,34 @@ function setup(options: { version?: number, migrate?: Migrator['migrate'], backu
   const stagingFiles = () => [...env.driver.databases.keys()].filter(f => path.basename(f).includes('.restoring-'))
   const read = (f: string) => readBackup(Readable.from([backupDisk.files.get(f)!.bytes]))
 
-  return { ...env, accounts, backups, backupDisk, ledger, files, log, clock, restorer, names, add, openHome, backUp, backupFiles, stagingFiles, read }
+  return {
+    ...env,
+    accounts,
+    backups,
+    backupDisk,
+    ledger,
+    files,
+    log,
+    clock,
+    restorer,
+    names,
+    add,
+    openHome,
+    backUp,
+    backupFiles,
+    stagingFiles,
+    read
+  }
 }
 
 /** The error a promise rejects with. */
-const failure = (work: Promise<unknown>) => work.then(() => { throw new Error('expected a failure') }, (err: { code: string, message: string }) => err)
+const failure = (work: Promise<unknown>) =>
+  work.then(
+    () => {
+      throw new Error('expected a failure')
+    },
+    (err: { code: string; message: string }) => err
+  )
 
 describe('replacing the open book', () => {
   it('puts the book back as it was in the backup, keeping its id, after a safety copy of it as it is now', async () => {
@@ -73,7 +122,12 @@ describe('replacing the open book', () => {
     expect(path.basename(outcome.safetyBackup!)).toMatch(/^Home .* \(before restore\)\.tessera-backup$/)
     const safety = await env.read(outcome.safetyBackup!)
     expect(safety.header.trigger).toBe('pre-restore')
-    expect(safety.snapshot.collections.find(c => c.name === 'accounts.things')!.docs.map(d => d.name).sort()).toEqual(['added after the backup', 'kept'])
+    expect(
+      safety.snapshot.collections
+        .find(c => c.name === 'accounts.things')!
+        .docs.map(d => d.name)
+        .sort()
+    ).toEqual(['added after the backup', 'kept'])
     expect(env.trashed).toContain(file('Home.tessera'))
     expect(env.stagingFiles()).toEqual([])
   })
@@ -210,21 +264,33 @@ describe('a backup from another version', () => {
     await env.add('mine')
     const backup = await backupAt(3, env)
     const err = await failure(env.restorer.restore(backup, { kind: 'replace' }))
-    expect(err).toMatchObject({ code: 'UNSUPPORTED_FILE', message: expect.stringContaining('needs a newer version of the “accounts” plugin') })
+    expect(err).toMatchObject({
+      code: 'UNSUPPORTED_FILE',
+      message: expect.stringContaining('needs a newer version of the “accounts” plugin')
+    })
     expect(await env.names()).toEqual(['mine'])
     expect(env.stagingFiles()).toEqual([])
   })
 
   it('when its migration fails after the swap, the message says where everything is', async () => {
-    let failing = false      // only once the test's own book exists: creating it migrates through version 1 too
-    const env = setup({ version: 2, migrate: async (_db, from) => { if (failing && from === 1) throw new Error('the data is not what I expected') } })
+    let failing = false // only once the test's own book exists: creating it migrates through version 1 too
+    const env = setup({
+      version: 2,
+      migrate: async (_db, from) => {
+        if (failing && from === 1) throw new Error('the data is not what I expected')
+      }
+    })
     await env.openHome()
     await env.add('mine')
     const backup = await backupAt(1, env)
     failing = true
     const err = await failure(env.restorer.restore(backup, { kind: 'replace' }))
-    expect(err.message).toMatch(/^The restored book was saved as “Home\.tessera” but couldn’t be opened: .*the data is not what I expected/)
-    expect(err.message).toMatch(/Your previous “Home” is in the Trash, and a backup of it was saved as “Home .* \(before restore\)\.tessera-backup” in /)
+    expect(err.message).toMatch(
+      /^The restored book was saved as “Home\.tessera” but couldn’t be opened: .*the data is not what I expected/
+    )
+    expect(err.message).toMatch(
+      /Your previous “Home” is in the Trash, and a backup of it was saved as “Home .* \(before restore\)\.tessera-backup” in /
+    )
     expect(env.backupFiles().some(f => f.includes('(before restore)'))).toBe(true)
   })
 })
@@ -244,7 +310,7 @@ describe('a damaged backup', () => {
     expect(await env.names()).toEqual(['mine'])
     expect(env.trashed).toEqual([])
     expect(env.stagingFiles()).toEqual([])
-    expect(env.backupFiles()).toEqual([backup])      // no safety copy either: it never got that far
+    expect(env.backupFiles()).toEqual([backup]) // no safety copy either: it never got that far
   })
 })
 
@@ -254,9 +320,12 @@ describe('what the Restore dialog lists', () => {
     await env.openHome()
     const first = await env.backUp()
     const second = await env.backUp()
-    env.backupDisk.files.set(path.join(FOLDER, 'Not a backup.tessera-backup'), { bytes: Buffer.from('?'), modifiedAt: new Date() })
+    env.backupDisk.files.set(path.join(FOLDER, 'Not a backup.tessera-backup'), {
+      bytes: Buffer.from('?'),
+      modifiedAt: new Date()
+    })
     const newer = setup({ version: 3 })
-    newer.clock.advance(10)          // its own clock: taken after both of the others
+    newer.clock.advance(10) // its own clock: taken after both of the others
     await newer.openHome()
     const fromNewer = await newer.backUp()
     env.backupDisk.files.set(path.join(FOLDER, 'From newer.tessera-backup'), newer.backupDisk.files.get(fromNewer)!)
@@ -264,10 +333,14 @@ describe('what the Restore dialog lists', () => {
     const listed = await env.restorer.list(FOLDER)
     // Newest first, by when each was taken; the unreadable file last
     expect(listed.map(i => path.basename(i.file))).toEqual([
-      'From newer.tessera-backup', path.basename(second), path.basename(first), 'Not a backup.tessera-backup'
+      'From newer.tessera-backup',
+      path.basename(second),
+      path.basename(first),
+      'Not a backup.tessera-backup'
     ])
     expect(listed[1]).toMatchObject({
-      sizeBytes: expect.any(Number), header: { bookName: 'Home', trigger: 'manual', bookPath: file('Home.tessera'), engine: 'storage-memory' }
+      sizeBytes: expect.any(Number),
+      header: { bookName: 'Home', trigger: 'manual', bookPath: file('Home.tessera'), engine: 'storage-memory' }
     })
     expect(listed[1].problem).toBeUndefined()
     expect(listed[0].problem).toContain('needs a newer version of the “accounts” plugin')

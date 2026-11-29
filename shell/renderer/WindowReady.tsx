@@ -21,7 +21,10 @@ export function WindowReady({ bridge }: { bridge: Pick<TesseraBridge, 'invoke'> 
     const signal = () => {
       if (!cancelled) bridge.invoke(WINDOW_READY).catch(err => console.error('[window] Could not report ready', err))
     }
-    const frame = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => requestAnimationFrame(signal)) : undefined
+    const frame =
+      typeof requestAnimationFrame === 'function'
+        ? requestAnimationFrame(() => requestAnimationFrame(signal))
+        : undefined
     const timer = frame === undefined ? setTimeout(signal, 0) : undefined
 
     return () => {

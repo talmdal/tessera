@@ -3,11 +3,32 @@
 // listing what is about to go into a register is the honest way to confirm it.
 import { FormEvent, useMemo, useState } from 'react'
 import type { DialogProps } from '@tessera/types'
-import { AMOUNT_COLUMNS, amountToInput, isIsoDate, parseAmount, TRANSACTION_NUMBER_MAX_LENGTH, MEMO_MAX_LENGTH, type Account } from '@tessera/accounts-api'
+import {
+  AMOUNT_COLUMNS,
+  amountToInput,
+  isIsoDate,
+  parseAmount,
+  TRANSACTION_NUMBER_MAX_LENGTH,
+  MEMO_MAX_LENGTH,
+  type Account
+} from '@tessera/accounts-api'
 import type { EnterDialogInput, EnterRequest } from '@tessera/recurring-api'
 import {
-  Alert, Box, Button, Checkbox, DialogActions, DialogContent, FormControlLabel, Stack, Table, TableBody, TableCell,
-  TableHead, TableRow, TextField, Typography
+  Alert,
+  Box,
+  Button,
+  Checkbox,
+  DialogActions,
+  DialogContent,
+  FormControlLabel,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  TextField,
+  Typography
 } from '@tessera/ui'
 import { showDate } from './display'
 
@@ -50,7 +71,10 @@ const lineFrom = (input: EnterDialogInput, index: number): Line => {
 }
 
 /** What a line would write, or why it can't be written. */
-export function toRequest(line: Line): { request?: EnterRequest, problem?: { field: 'amount' | 'date', message: string } } {
+export function toRequest(line: Line): {
+  request?: EnterRequest
+  problem?: { field: 'amount' | 'date'; message: string }
+} {
   if (!isIsoDate(line.date)) return { problem: { field: 'date', message: 'Enter a date.' } }
   const parsed = parseAmount(line.amount, line.account.currency)
   if (!parsed.ok) return { problem: { field: 'amount', message: parsed.message } }
@@ -71,17 +95,17 @@ export function toRequest(line: Line): { request?: EnterRequest, problem?: { fie
 
 export default function EnterDialog({ input, close }: DialogProps<EnterDialogInput, EnterRequest[]>) {
   const [lines, setLines] = useState<Line[]>(() => input.rows.map((_, index) => lineFrom(input, index)))
-  const [problems, setProblems] = useState<Record<string, { field: string, message: string }>>({})
+  const [problems, setProblems] = useState<Record<string, { field: string; message: string }>>({})
 
   const set = (seriesId: string, patch: Partial<Line>) =>
-    setLines(was => was.map(line => line.seriesId === seriesId ? { ...line, ...patch } : line))
+    setLines(was => was.map(line => (line.seriesId === seriesId ? { ...line, ...patch } : line)))
 
   const single = lines.length === 1
   const estimates = useMemo(() => lines.filter(line => line.estimated).length, [lines])
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    const found: Record<string, { field: string, message: string }> = {}
+    const found: Record<string, { field: string; message: string }> = {}
     const requests: EnterRequest[] = []
     for (const line of lines) {
       const { request, problem } = toRequest(line)
@@ -118,7 +142,9 @@ export default function EnterDialog({ input, close }: DialogProps<EnterDialogInp
                 <TableCell>What</TableCell>
                 <TableCell sx={{ width: 150 }}>Date</TableCell>
                 <TableCell sx={{ width: 110 }}>Number</TableCell>
-                <TableCell sx={{ width: 150 }} align="right">Amount</TableCell>
+                <TableCell sx={{ width: 150 }} align="right">
+                  Amount
+                </TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -134,35 +160,62 @@ export default function EnterDialog({ input, close }: DialogProps<EnterDialogInp
                       {line.estimated && (
                         <FormControlLabel
                           sx={{ mt: 0.5 }}
-                          control={<Checkbox size="small" checked={line.updateEstimate}
-                            onChange={e => set(line.seriesId, { updateEstimate: e.target.checked })} />}
-                          label={<Typography variant="caption">Use as the new estimate</Typography>} />
+                          control={
+                            <Checkbox
+                              size="small"
+                              checked={line.updateEstimate}
+                              onChange={e => set(line.seriesId, { updateEstimate: e.target.checked })}
+                            />
+                          }
+                          label={<Typography variant="caption">Use as the new estimate</Typography>}
+                        />
                       )}
                     </TableCell>
                     <TableCell sx={{ verticalAlign: 'top' }}>
                       <TextField
-                        type="date" size="small" fullWidth value={line.date}
+                        type="date"
+                        size="small"
+                        fullWidth
+                        value={line.date}
                         // The occurrence's date, not today's: the transaction is dated for when it fell due
                         onChange={e => set(line.seriesId, { date: e.target.value })}
                         slotProps={{ htmlInput: { 'aria-label': `Date for ${line.name}` } }}
                         error={problemFor(line, 'date') !== undefined}
                         helperText={problemFor(line, 'date')}
                       />
-                      <Typography variant="caption" color="text.secondary">{isIsoDate(line.date) ? showDate(line.date) : ''}</Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {isIsoDate(line.date) ? showDate(line.date) : ''}
+                      </Typography>
                     </TableCell>
                     <TableCell sx={{ verticalAlign: 'top' }}>
                       <TextField
-                        size="small" fullWidth value={line.number}
+                        size="small"
+                        fullWidth
+                        value={line.number}
                         onChange={e => set(line.seriesId, { number: e.target.value })}
-                        slotProps={{ htmlInput: { 'aria-label': `Number for ${line.name}`, maxLength: TRANSACTION_NUMBER_MAX_LENGTH } }}
+                        slotProps={{
+                          htmlInput: {
+                            'aria-label': `Number for ${line.name}`,
+                            maxLength: TRANSACTION_NUMBER_MAX_LENGTH
+                          }
+                        }}
                       />
                     </TableCell>
                     <TableCell sx={{ verticalAlign: 'top' }}>
                       <TextField
-                        size="small" fullWidth value={line.amount} autoFocus={index === 0}
+                        size="small"
+                        fullWidth
+                        value={line.amount}
+                        autoFocus={index === 0}
                         onChange={e => set(line.seriesId, { amount: e.target.value })}
                         label={line.decrease ? columns.decrease : columns.increase}
-                        slotProps={{ htmlInput: { 'aria-label': `Amount for ${line.name}`, inputMode: 'decimal', style: { textAlign: 'right' } } }}
+                        slotProps={{
+                          htmlInput: {
+                            'aria-label': `Amount for ${line.name}`,
+                            inputMode: 'decimal',
+                            style: { textAlign: 'right' }
+                          }
+                        }}
                         error={problemFor(line, 'amount') !== undefined}
                         helperText={problemFor(line, 'amount') ?? line.account.currency}
                       />
@@ -175,7 +228,10 @@ export default function EnterDialog({ input, close }: DialogProps<EnterDialogInp
 
           {single && (
             <TextField
-              label="Memo" size="small" fullWidth value={lines[0].memo}
+              label="Memo"
+              size="small"
+              fullWidth
+              value={lines[0].memo}
               onChange={e => set(lines[0].seriesId, { memo: e.target.value })}
               slotProps={{ htmlInput: { maxLength: MEMO_MAX_LENGTH } }}
             />

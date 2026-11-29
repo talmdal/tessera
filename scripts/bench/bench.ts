@@ -7,7 +7,12 @@ import { KitStorageEngine } from '@tessera/storage-kit'
 import type { DatabaseSnapshot, StorageEngine } from '@tessera/types'
 import { sqliteDriver } from '../../plugins/storage.sqlite/src/privileged/SqliteDriver'
 import { lokiDriver } from '../../plugins/storage.loki/src/privileged/LokiDriver'
-import { backupHeader, readBackup, verifyBackup, writeBackup } from '../../plugins/book/src/privileged/backups/backupFile'
+import {
+  backupHeader,
+  readBackup,
+  verifyBackup,
+  writeBackup
+} from '../../plugins/book/src/privileged/backups/backupFile'
 import { nodeBackupDisk } from '../../plugins/book/src/privileged/backups/BackupDisk'
 import { backupFileName } from '../../plugins/book/src/privileged/backups/naming'
 import { random } from '../seed/random'
@@ -46,20 +51,28 @@ export function inflate(base: DatabaseSnapshot, factor: number, seed = 1): Datab
   const rng = random(seed)
   return {
     meta: base.meta,
-    collections: base.collections.map(c => c.name !== GROWING || factor <= 1 ? c : {
-      ...c,
-      docs: Array.from({ length: factor }, (_, k) => c.docs.map(doc => {
-        if (k === 0) return doc
-        const externalId = (doc as { externalId?: unknown }).externalId
-        return {
-          ...doc,
-          id: `${doc.id}~${k}`,
-          ...(typeof externalId === 'string' && { externalId: `${externalId}~${k}` }),
-          amount: -rng.int(1, 500_000),
-          ...(rng.chance(0.5) && { memo: rng.next().toString(36).slice(2, 12) })
-        }
-      })).flat().sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
-    })
+    collections: base.collections.map(c =>
+      c.name !== GROWING || factor <= 1
+        ? c
+        : {
+            ...c,
+            docs: Array.from({ length: factor }, (_, k) =>
+              c.docs.map(doc => {
+                if (k === 0) return doc
+                const externalId = (doc as { externalId?: unknown }).externalId
+                return {
+                  ...doc,
+                  id: `${doc.id}~${k}`,
+                  ...(typeof externalId === 'string' && { externalId: `${externalId}~${k}` }),
+                  amount: -rng.int(1, 500_000),
+                  ...(rng.chance(0.5) && { memo: rng.next().toString(36).slice(2, 12) })
+                }
+              })
+            )
+              .flat()
+              .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+          }
+    )
   }
 }
 
@@ -82,7 +95,13 @@ async function timed<T>(work: () => Promise<T>): Promise<[T, number]> {
  * backup, verify the backup, and restore it into a new book. `runs` times over, in a fresh folder under `work`
  * each time; reports the median of each step. Everything it writes is removed.
  */
-export async function measure(engine: string, snapshot: DatabaseSnapshot, factor: number, work: string, runs = 1): Promise<Row> {
+export async function measure(
+  engine: string,
+  snapshot: DatabaseSnapshot,
+  factor: number,
+  work: string,
+  runs = 1
+): Promise<Row> {
   const make = ENGINES[engine]
   if (!make) throw new Error(`Unknown engine "${engine}": use ${Object.keys(ENGINES).join(' or ')}`)
   const disk = nodeBackupDisk()
@@ -100,11 +119,27 @@ export async function measure(engine: string, snapshot: DatabaseSnapshot, factor
       try {
         const [db, open] = await timed(() => books.open({ path: bookFile }))
         const [taken, snap] = await timed(() => db.snapshot())
-        const header = backupHeader({ book: { id: 'bench', name: 'Bench', path: bookFile }, takenAt: new Date(), trigger: 'auto', app: 'bench', engine: books.id }, taken)
+        const header = backupHeader(
+          {
+            book: { id: 'bench', name: 'Bench', path: bookFile },
+            takenAt: new Date(),
+            trigger: 'auto',
+            app: 'bench',
+            engine: books.id
+          },
+          taken
+        )
         const folder = path.join(dir, 'backups')
         fs.mkdirSync(folder)
-        const [file, write] = await timed(() => disk.create(folder, n => backupFileName('Bench', new Date(), 'auto', n),
-          async out => { await writeBackup(out, header, taken) }))
+        const [file, write] = await timed(() =>
+          disk.create(
+            folder,
+            n => backupFileName('Bench', new Date(), 'auto', n),
+            async out => {
+              await writeBackup(out, header, taken)
+            }
+          )
+        )
         const [, verify] = await timed(() => verifyBackup(disk.open(file)))
         const [, restore] = await timed(async () => {
           const { snapshot: read } = await readBackup(disk.open(file))
@@ -113,8 +148,14 @@ export async function measure(engine: string, snapshot: DatabaseSnapshot, factor
           await restored.close()
         })
         samples.push({
-          bookBytes: fs.statSync(bookFile).size, backupBytes: fs.statSync(file).size,
-          open, snapshot: snap, write, quit: snap + write, verify, restore
+          bookBytes: fs.statSync(bookFile).size,
+          backupBytes: fs.statSync(file).size,
+          open,
+          snapshot: snap,
+          write,
+          quit: snap + write,
+          verify,
+          restore
         })
       } finally {
         await books.closeAll()
@@ -126,9 +167,17 @@ export async function measure(engine: string, snapshot: DatabaseSnapshot, factor
 
   const of = (key: keyof (typeof samples)[number]) => median(samples.map(s => s[key]))
   return {
-    engine, factor, documents: documentCount(snapshot),
-    bookBytes: of('bookBytes'), backupBytes: of('backupBytes'),
-    open: of('open'), snapshot: of('snapshot'), write: of('write'), quit: of('quit'), verify: of('verify'), restore: of('restore')
+    engine,
+    factor,
+    documents: documentCount(snapshot),
+    bookBytes: of('bookBytes'),
+    backupBytes: of('backupBytes'),
+    open: of('open'),
+    snapshot: of('snapshot'),
+    write: of('write'),
+    quit: of('quit'),
+    verify: of('verify'),
+    restore: of('restore')
   }
 }
 
@@ -140,15 +189,18 @@ export function formatTable(rows: readonly Row[]): string {
   const lines = [
     '| Engine | Documents | Book | Backup | Open | Snapshot | Write | **Quit path** | Verify | Restore |',
     '|---|---|---|---|---|---|---|---|---|---|',
-    ...rows.map(r => `| ${r.engine} | ${r.documents.toLocaleString('en-US')} | ${mb(r.bookBytes)} | ${mb(r.backupBytes)} | ` +
-      `${ms(r.open)} | ${ms(r.snapshot)} | ${ms(r.write)} | **${ms(r.quit)}** | ${ms(r.verify)} | ${ms(r.restore)} |`)
+    ...rows.map(
+      r =>
+        `| ${r.engine} | ${r.documents.toLocaleString('en-US')} | ${mb(r.bookBytes)} | ${mb(r.backupBytes)} | ` +
+        `${ms(r.open)} | ${ms(r.snapshot)} | ${ms(r.write)} | **${ms(r.quit)}** | ${ms(r.verify)} | ${ms(r.restore)} |`
+    )
   ]
   return lines.join('\n')
 }
 
 /** Whether the slowest quit path fits the shutdown budget, and by how much. */
-export function verdict(rows: readonly Row[], budgetMs: number): { fits: boolean, text: string } {
-  const worst = rows.reduce<Row | undefined>((w, r) => !w || r.quit > w.quit ? r : w, undefined)
+export function verdict(rows: readonly Row[], budgetMs: number): { fits: boolean; text: string } {
+  const worst = rows.reduce<Row | undefined>((w, r) => (!w || r.quit > w.quit ? r : w), undefined)
   if (!worst) return { fits: true, text: 'Nothing was measured.' }
   const fits = worst.quit <= budgetMs
   const margin = (budgetMs / Math.max(worst.quit, 1)).toFixed(1)

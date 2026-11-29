@@ -25,11 +25,18 @@ function setup() {
 }
 
 /** Lets the two animation frames the component waits for pass. */
-const paint = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 60)) })
+const paint = () =>
+  act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 60))
+  })
 
 describe('WindowReady', () => {
-  beforeEach(() => { vi.spyOn(console, 'error').mockImplementation(() => {}) })
-  afterEach(() => { vi.restoreAllMocks() })
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
 
   it('says nothing while the layout has not arrived', async () => {
     const { ready } = setup()
@@ -42,7 +49,9 @@ describe('WindowReady', () => {
   it('says the window is ready once the layout has arrived and a frame has been painted', async () => {
     const { resolve, ready } = setup()
 
-    await act(async () => { resolve(LAYOUT_GET, layout(7)) })
+    await act(async () => {
+      resolve(LAYOUT_GET, layout(7))
+    })
     // Not in the same tick: the DOM is updated but not yet painted
     expect(ready()).toBe(0)
 
@@ -51,7 +60,9 @@ describe('WindowReady', () => {
 
   it('says it only once, however the layout changes afterwards', async () => {
     const { resolve, emit, ready } = setup()
-    await act(async () => { resolve(LAYOUT_GET, layout(7)) })
+    await act(async () => {
+      resolve(LAYOUT_GET, layout(7))
+    })
     await waitFor(() => expect(ready()).toBe(1))
 
     act(() => emit(LAYOUT_CHANGED, layout(7)))
@@ -64,7 +75,9 @@ describe('WindowReady', () => {
   it('does not say it if the window goes away before the frame is painted', async () => {
     const { resolve, ready, view } = setup()
 
-    await act(async () => { resolve(LAYOUT_GET, layout(7)) })
+    await act(async () => {
+      resolve(LAYOUT_GET, layout(7))
+    })
     view.unmount()
     await paint()
 
@@ -79,8 +92,14 @@ describe('WindowReady', () => {
       // no answer for WINDOW_READY: the fake rejects
     })
 
-    render(<ShellStateProvider bridge={remote.bridge}><WindowReady bridge={remote.bridge} /></ShellStateProvider>)
+    render(
+      <ShellStateProvider bridge={remote.bridge}>
+        <WindowReady bridge={remote.bridge} />
+      </ShellStateProvider>
+    )
 
-    await waitFor(() => expect(console.error).toHaveBeenCalledWith('[window] Could not report ready', expect.any(Error)))
+    await waitFor(() =>
+      expect(console.error).toHaveBeenCalledWith('[window] Could not report ready', expect.any(Error))
+    )
   })
 })

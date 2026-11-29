@@ -49,7 +49,8 @@ export function loadBootstrapConfig(userDataDir: string, log: Logger): Bootstrap
   try {
     text = fs.readFileSync(file, 'utf8')
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') log.warn(`[bootstrap] Could not read ${file}: ${err instanceof Error ? err.message : err}`)
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT')
+      log.warn(`[bootstrap] Could not read ${file}: ${err instanceof Error ? err.message : err}`)
     return defaultBootstrapConfig()
   }
 

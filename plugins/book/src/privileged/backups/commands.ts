@@ -3,9 +3,20 @@
 import path from 'node:path'
 import type { Disposable, PluginContext, ShellFiles, ShellPrompts } from '@tessera/types'
 import {
-  BACKUP_FILE_EXTENSION, BACKUP_FILE_FILTER, BOOK_ARCHIVE_OPTIONS_PAGE, BOOK_BACKUPS_OPTIONS_PAGE, BOOK_COMMANDS,
-  BOOK_CONTEXT_KEYS, BOOK_DIALOGS, BOOK_FILE_EXTENSION, BOOK_FILE_FILTER, DEFAULT_ARCHIVE_FOLDER_NAME, BookError,
-  type BookInfo, type RestoreDialogInput, type RestoreDialogResult
+  BACKUP_FILE_EXTENSION,
+  BACKUP_FILE_FILTER,
+  BOOK_ARCHIVE_OPTIONS_PAGE,
+  BOOK_BACKUPS_OPTIONS_PAGE,
+  BOOK_COMMANDS,
+  BOOK_CONTEXT_KEYS,
+  BOOK_DIALOGS,
+  BOOK_FILE_EXTENSION,
+  BOOK_FILE_FILTER,
+  DEFAULT_ARCHIVE_FOLDER_NAME,
+  BookError,
+  type BookInfo,
+  type RestoreDialogInput,
+  type RestoreDialogResult
 } from '@tessera/book-api'
 import { defaultTrashName, withBookExtension } from '../BookSessionImpl'
 import { reportingFailures } from '../commands'
@@ -40,7 +51,10 @@ const isoDay = (date: Date) =>
 export const withBackupExtension = (file: string) =>
   file.toLowerCase().endsWith(BACKUP_FILE_EXTENSION) ? file : file + BACKUP_FILE_EXTENSION
 
-export function registerBackupCommands(context: Pick<PluginContext, 'commands' | 'logger'>, deps: BackupCommandsDeps): Disposable[] {
+export function registerBackupCommands(
+  context: Pick<PluginContext, 'commands' | 'logger'>,
+  deps: BackupCommandsDeps
+): Disposable[] {
   const attempt = reportingFailures(context, deps.prompts)
   const now = deps.now ?? (() => new Date())
 
@@ -61,7 +75,8 @@ export function registerBackupCommands(context: Pick<PluginContext, 'commands' |
    */
   const restore = async (choice: RestoreDialogResult) => {
     const info = await deps.restorer.inspect(choice.file)
-    if (!info.header || info.problem !== undefined) throw new BookError('UNSUPPORTED_FILE', info.problem ?? 'This is not a Tessera backup.')
+    if (!info.header || info.problem !== undefined)
+      throw new BookError('UNSUPPORTED_FILE', info.problem ?? 'This is not a Tessera backup.')
     const { bookName: backedUp, bookId, bookPath, takenAt, archiveThrough } = info.header
     const when = takenText(takenAt)
     const current = deps.session.current
@@ -93,44 +108,58 @@ export function registerBackupCommands(context: Pick<PluginContext, 'commands' |
       })
       if (chosen === undefined) return undefined
       // The save dialog asked about the file; opening the copy also closes the open book, so say that
-      if (current && !(await deps.prompts.confirm({
-        message: `Close “${current.name}” and open the restored copy?`,
-        detail: isArchive
-          ? `The ${sourceName} will be a writable copy of “${backedUp}”. It does not merge, and “${current.name}” is not changed.`
-          : `“${current.name}” is not changed.`,
-        confirmLabel: 'Close and Restore'
-      }))) return undefined
+      if (
+        current &&
+        !(await deps.prompts.confirm({
+          message: `Close “${current.name}” and open the restored copy?`,
+          detail: isArchive
+            ? `The ${sourceName} will be a writable copy of “${backedUp}”. It does not merge, and “${current.name}” is not changed.`
+            : `“${current.name}” is not changed.`,
+          confirmLabel: 'Close and Restore'
+        }))
+      )
+        return undefined
       outcome = await deps.restorer.restore(choice.file, { kind: 'new', path: withBookExtension(path.resolve(chosen)) })
     }
 
     await deps.prompts.message({
       kind: 'info',
       message: `Restored “${outcome.book.name}” from the ${sourceName} of ${when}.`,
-      ...(outcome.safetyBackup && { detail: `The book as it was before was saved as “${path.basename(outcome.safetyBackup)}” in ${path.dirname(outcome.safetyBackup)}.` })
+      ...(outcome.safetyBackup && {
+        detail: `The book as it was before was saved as “${path.basename(outcome.safetyBackup)}” in ${path.dirname(outcome.safetyBackup)}.`
+      })
     })
     return outcome.book
   }
   const trash = deps.trashName ?? defaultTrashName()
 
   return [
-    context.commands.register(BOOK_COMMANDS.backupNow, async () => {
-      const book = deps.session.current
-      if (!book) return undefined
-      return attempt('back up the book', () => backUp(book))
-    }, { enablement: BOOK_CONTEXT_KEYS.isOpen }),
+    context.commands.register(
+      BOOK_COMMANDS.backupNow,
+      async () => {
+        const book = deps.session.current
+        if (!book) return undefined
+        return attempt('back up the book', () => backUp(book))
+      },
+      { enablement: BOOK_CONTEXT_KEYS.isOpen }
+    ),
 
-    context.commands.register(BOOK_COMMANDS.backupTo, async () => {
-      const book = deps.session.current
-      if (!book) return undefined
-      const chosen = await deps.files.showSaveDialog({
-        title: 'Back Up To',
-        defaultPath: path.join(deps.backups.backupFolder(), backupFileName(book.name, now(), 'manual')),
-        filters: [BACKUP_FILE_FILTER],
-        buttonLabel: 'Back Up'
-      })
-      if (chosen === undefined) return undefined
-      return attempt('back up the book', () => backUp(book, withBackupExtension(path.resolve(chosen))))
-    }, { enablement: BOOK_CONTEXT_KEYS.isOpen }),
+    context.commands.register(
+      BOOK_COMMANDS.backupTo,
+      async () => {
+        const book = deps.session.current
+        if (!book) return undefined
+        const chosen = await deps.files.showSaveDialog({
+          title: 'Back Up To',
+          defaultPath: path.join(deps.backups.backupFolder(), backupFileName(book.name, now(), 'manual')),
+          filters: [BACKUP_FILE_FILTER],
+          buttonLabel: 'Back Up'
+        })
+        if (chosen === undefined) return undefined
+        return attempt('back up the book', () => backUp(book, withBackupExtension(path.resolve(chosen))))
+      },
+      { enablement: BOOK_CONTEXT_KEYS.isOpen }
+    ),
 
     context.commands.register(BOOK_COMMANDS.restore, async () => {
       const open = deps.session.current

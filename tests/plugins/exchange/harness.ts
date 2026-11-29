@@ -9,9 +9,16 @@ import type { Json } from '@tessera/types'
 import { ACCOUNTS_MIGRATOR_SERVICE, type AccountInput, type AccountsService } from '@tessera/accounts-api'
 import { BOOK_SCHEMA_POINT } from '@tessera/book-api'
 import {
-  EXCHANGE_MIGRATOR_SERVICE, EXCHANGE_OPTIONS_DEFAULTS, FORMATS_POINT,
-  type ExchangeDocument, type ExchangeFormat, type ExchangeFormatContribution, type ExchangeOptions,
-  type ExchangeStatement, type ExchangeTransaction, type FileResult
+  EXCHANGE_MIGRATOR_SERVICE,
+  EXCHANGE_OPTIONS_DEFAULTS,
+  FORMATS_POINT,
+  type ExchangeDocument,
+  type ExchangeFormat,
+  type ExchangeFormatContribution,
+  type ExchangeOptions,
+  type ExchangeStatement,
+  type ExchangeTransaction,
+  type FileResult
 } from '@tessera/exchange-api'
 import { AccountsServiceImpl } from '../../../plugins/accounts/src/privileged/AccountsServiceImpl'
 import { ACCOUNTS_SCHEMA, accountsMigrator } from '../../../plugins/accounts/src/privileged/schema'
@@ -27,8 +34,14 @@ export const TODAY = '2026-11-13'
 
 export function chequing(over: Partial<AccountInput> = {}): AccountInput {
   return {
-    name: 'Chequing', type: 'chequing', subBookId: null, currency: 'CAD',
-    openingDate: '2026-01-01', openingBalance: 500000, accountNumber: '1234567890', ...over
+    name: 'Chequing',
+    type: 'chequing',
+    subBookId: null,
+    currency: 'CAD',
+    openingDate: '2026-01-01',
+    openingBalance: 500000,
+    accountNumber: '1234567890',
+    ...over
   }
 }
 
@@ -69,7 +82,9 @@ export interface FakeFormat {
 
 export function fakeFormat(id = 'fake.statements', over: Partial<ExchangeFormatContribution> = {}): FakeFormat {
   let pending = document()
-  let questions: Parameters<NonNullable<ExchangeFormat['read']>>[1]['request'] extends (q: infer Q) => unknown ? Q[] : never[] = []
+  let questions: Parameters<NonNullable<ExchangeFormat['read']>>[1]['request'] extends (q: infer Q) => unknown
+    ? Q[]
+    : never[] = []
   const answers: Json[] = []
 
   return {
@@ -88,8 +103,12 @@ export function fakeFormat(id = 'fake.statements', over: Partial<ExchangeFormatC
         return pending
       }
     },
-    next: doc => { pending = doc },
-    asks: (...qs) => { questions = qs as typeof questions },
+    next: doc => {
+      pending = doc
+    },
+    asks: (...qs) => {
+      questions = qs as typeof questions
+    },
     answers
   }
 }
@@ -104,7 +123,9 @@ export function fakeDisk(files: Record<string, string> = {}) {
       if (found === undefined) throw new Error(`no such file: ${path}`)
       return found
     },
-    write: async (path, data) => { written.set(path, data) }
+    write: async (path, data) => {
+      written.set(path, data)
+    }
   }
   return { disk, contents, written }
 }
@@ -172,7 +193,9 @@ export async function setupExchange(setup: SetupOptions = {}) {
 
   await env.created()
   const chq = await accounts.createAccount(chequing())
-  const savings = await accounts.createAccount(chequing({ name: 'Savings', type: 'savings', accountNumber: '9999000011', openingBalance: 100000 }))
+  const savings = await accounts.createAccount(
+    chequing({ name: 'Savings', type: 'savings', accountNumber: '9999000011', openingBalance: 100000 })
+  )
 
   /** Reads the fake file after pointing the format at `doc`, as File ▸ Import does before filing. */
   const readOf = async (doc: ExchangeDocument = document(), path = '/in/statement.fake') => {
@@ -183,13 +206,15 @@ export async function setupExchange(setup: SetupOptions = {}) {
   /** Reads `doc` and files its first statement against an account (the chequing account by default). */
   const fileOf = async (
     doc: ExchangeDocument = document(),
-    over: { accountId?: string, index?: number, remember?: boolean, path?: string, archivedOverride?: boolean } = {}
+    over: { accountId?: string; index?: number; remember?: boolean; path?: string; archivedOverride?: boolean } = {}
   ): Promise<FileResult> => {
     const read = await readOf(doc, over.path)
     const statement = read.document.statements[over.index ?? 0]
     return service.file(statement, over.accountId ?? chq.id, {
       source: {
-        fileName: read.fileName, fileHash: read.fileHash, formatId: read.document.formatId,
+        fileName: read.fileName,
+        fileHash: read.fileHash,
+        formatId: read.document.formatId,
         ...(read.document.dialect !== undefined && { dialect: read.document.dialect })
       },
       ...(read.document.truncatedAt !== undefined && { truncatedAt: read.document.truncatedAt }),
@@ -210,15 +235,33 @@ export async function setupExchange(setup: SetupOptions = {}) {
   }
 
   return {
-    ...env, today, log, accounts, accountsImpl, service, formats, format, disk, written, options,
-    chq, savings, readOf, fileOf, acceptAll
+    ...env,
+    today,
+    log,
+    accounts,
+    accountsImpl,
+    service,
+    formats,
+    format,
+    disk,
+    written,
+    options,
+    chq,
+    savings,
+    readOf,
+    fileOf,
+    acceptAll
   }
 }
 
 /** The error a promise rejects with. */
 export const rejection = (work: Promise<unknown>) =>
-  work.then(() => { throw new Error('expected a rejection') },
-    err => err as { code: string, message: string, field?: string, reasons?: string[] })
+  work.then(
+    () => {
+      throw new Error('expected a rejection')
+    },
+    err => err as { code: string; message: string; field?: string; reasons?: string[] }
+  )
 
 /** A register's rows, newest fields only, for readable assertions. */
 export async function registerOf(accounts: AccountsService, accountId: string) {

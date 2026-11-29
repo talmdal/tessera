@@ -8,23 +8,33 @@ import { pathBookId } from '../../../plugins/book/src/privileged/BookSessionImpl
 const ULID = /^[0-9A-HJKMNP-TV-Z]{26}$/
 
 const failure = async (work: Promise<unknown>) => {
-  const err = await work.then(() => undefined, e => e)
+  const err = await work.then(
+    () => undefined,
+    e => e
+  )
   expect(isBookError(err), String(err)).toBe(true)
-  return err as { code: string, message: string }
+  return err as { code: string; message: string }
 }
 
 describe('creating a book', () => {
   it('asks where to save it, suggesting the name in the documents folder, and opens it', async () => {
     const { session, files, driver } = setupSession()
-    files.showSaveDialog.mockResolvedValueOnce(path.join(DIR, 'Home Finances'))   // typed without the extension
+    files.showSaveDialog.mockResolvedValueOnce(path.join(DIR, 'Home Finances')) // typed without the extension
 
     const book = await session.create(undefined, { name: 'Home Finances' })
 
-    expect(files.showSaveDialog).toHaveBeenCalledWith(expect.objectContaining({
-      defaultPath: path.join(DIR, 'Documents', 'Home Finances.tessera'),
-      filters: [{ name: 'Tessera book', extensions: ['tessera'] }]
-    }))
-    expect(book).toEqual({ id: expect.stringMatching(ULID), path: file('Home Finances.tessera'), name: 'Home Finances', readOnly: false })
+    expect(files.showSaveDialog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defaultPath: path.join(DIR, 'Documents', 'Home Finances.tessera'),
+        filters: [{ name: 'Tessera book', extensions: ['tessera'] }]
+      })
+    )
+    expect(book).toEqual({
+      id: expect.stringMatching(ULID),
+      path: file('Home Finances.tessera'),
+      name: 'Home Finances',
+      readOnly: false
+    })
     expect(session.current).toEqual(book)
     expect(driver.databases.has(file('Home Finances.tessera'))).toBe(true)
   })
@@ -57,9 +67,12 @@ describe('creating a book', () => {
 
     expect(await session.create()).toBeUndefined()
 
-    expect(prompts.confirm).toHaveBeenCalledWith(expect.objectContaining({
-      message: 'Close “Home” and create a new book?', confirmLabel: 'Close and Create'
-    }))
+    expect(prompts.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: 'Close “Home” and create a new book?',
+        confirmLabel: 'Close and Create'
+      })
+    )
     expect(files.showSaveDialog).not.toHaveBeenCalled()
     expect(session.current).toEqual(home)
   })
@@ -69,7 +82,7 @@ describe('creating a book', () => {
     await created()
     files.showSaveDialog.mockResolvedValueOnce(undefined)
     await session.create()
-    expect(session.current?.name).toBe('Home')      // cancelled in the save dialog: still open
+    expect(session.current?.name).toBe('Home') // cancelled in the save dialog: still open
 
     files.showSaveDialog.mockResolvedValueOnce(file('Other.tessera'))
     await session.create()
@@ -89,7 +102,11 @@ describe('creating a book', () => {
 
   it('leaves nothing open when a contributor cannot seed it', async () => {
     const { session, contribute } = setupSession()
-    contribute(contributor('accounts', 1, async () => { throw new Error('no categories') }))
+    contribute(
+      contributor('accounts', 1, async () => {
+        throw new Error('no categories')
+      })
+    )
     const err = await failure(session.create(file('Home.tessera')))
     expect(err.code).toBe('MIGRATION_FAILED')
     expect(err.message).toContain('no categories')
@@ -104,7 +121,7 @@ describe('opening a book', () => {
     return setup
   }
 
-  it('asks which file, starting in the last book\'s folder, and opens it', async () => {
+  it("asks which file, starting in the last book's folder, and opens it", async () => {
     const env = await saved()
     env.files.showOpenDialog.mockResolvedValueOnce(file('Home.tessera'))
 
@@ -136,9 +153,14 @@ describe('opening a book', () => {
   it('refuses a database that is not a book, and one from a newer book format', async () => {
     const env = setupSession()
     await env.engine.open({ path: file('Stranger.tessera') }).then(db => db.close())
-    expect((await failure(env.session.open(file('Stranger.tessera')))).message).toBe('“Stranger.tessera” is not a Tessera book.')
+    expect((await failure(env.session.open(file('Stranger.tessera')))).message).toBe(
+      '“Stranger.tessera” is not a Tessera book.'
+    )
 
-    await env.engine.open({ path: file('Future.tessera') }).then(async db => { await db.meta.set(BOOK_META.format, 99); await db.close() })
+    await env.engine.open({ path: file('Future.tessera') }).then(async db => {
+      await db.meta.set(BOOK_META.format, 99)
+      await db.close()
+    })
     expect((await failure(env.session.open(file('Future.tessera')))).message).toContain('newer version of Tessera')
   })
 
@@ -191,7 +213,9 @@ describe('opening a book', () => {
     await env.created()
     await env.session.close()
     env.extensions.getContributions('book.schema')[0].impl = contributor('accounts', 2).contribution
-    ;(env.services.get('accounts.migrator') as any).migrate = async () => { throw new Error('bad data') }
+    ;(env.services.get('accounts.migrator') as any).migrate = async () => {
+      throw new Error('bad data')
+    }
 
     const err = await failure(env.session.open(file('Home.tessera')))
     expect(err.code).toBe('MIGRATION_FAILED')
@@ -199,11 +223,14 @@ describe('opening a book', () => {
     expect(env.session.current).toBeUndefined()
   })
 
-  it('fails clearly when a contributor\'s migrator service is missing', async () => {
+  it("fails clearly when a contributor's migrator service is missing", async () => {
     const env = setupSession()
     env.extensions.contribute('ghost', 'book.schema', 'ghost', contributor('ghost', 1).contribution)
     const err = await failure(env.session.create(file('Home.tessera')))
-    expect(err).toMatchObject({ code: 'MIGRATION_FAILED', message: expect.stringContaining('"ghost.migrator" isn’t available') })
+    expect(err).toMatchObject({
+      code: 'MIGRATION_FAILED',
+      message: expect.stringContaining('"ghost.migrator" isn’t available')
+    })
   })
 })
 
@@ -243,10 +270,14 @@ describe('closing and deleting', () => {
     expect(session.current?.name).toBe('Home')
 
     expect(await session.delete()).toBe(true)
-    expect(prompts.confirm).toHaveBeenLastCalledWith(expect.objectContaining({
-      message: 'Move “Home” to the Trash?', confirmLabel: 'Delete', destructive: true,
-      detail: expect.stringContaining('You can restore the file from the Trash')
-    }))
+    expect(prompts.confirm).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        message: 'Move “Home” to the Trash?',
+        confirmLabel: 'Delete',
+        destructive: true,
+        detail: expect.stringContaining('You can restore the file from the Trash')
+      })
+    )
     expect(session.current).toBeUndefined()
     expect(trashed).toEqual([file('Home.tessera')])
     expect(await recent.list()).toEqual([])
@@ -312,7 +343,10 @@ describe("the book's id", () => {
     const { session, driver, created } = setupSession()
     const book = await created()
     await session.close()
-    driver.databases.set(file('Elsewhere/Our Money.tessera'), structuredClone(driver.databases.get(file('Home.tessera'))!))
+    driver.databases.set(
+      file('Elsewhere/Our Money.tessera'),
+      structuredClone(driver.databases.get(file('Home.tessera'))!)
+    )
     driver.databases.delete(file('Home.tessera'))
 
     const moved = await session.open(file('Elsewhere/Our Money.tessera'))
@@ -335,18 +369,22 @@ describe("the book's id", () => {
     expect((await session.open(file('Home.tessera')))?.id).toBe(opened?.id)
   })
 
-  it.each([['an empty string', ''], ['blanks', '   '], ['a number', 42], ['an object', { id: 'x' }]])(
-    'replaces an unusable stored id (%s), with a warning', async (_what, unusable) => {
-      const { session, driver, log, created } = setupSession()
-      await created()
-      await session.close()
-      driver.databases.get(file('Home.tessera'))!.meta.set(BOOK_META.id, unusable as never)
+  it.each([
+    ['an empty string', ''],
+    ['blanks', '   '],
+    ['a number', 42],
+    ['an object', { id: 'x' }]
+  ])('replaces an unusable stored id (%s), with a warning', async (_what, unusable) => {
+    const { session, driver, log, created } = setupSession()
+    await created()
+    await session.close()
+    driver.databases.get(file('Home.tessera'))!.meta.set(BOOK_META.id, unusable as never)
 
-      const opened = await session.open(file('Home.tessera'))
-      expect(opened?.id).toMatch(ULID)
-      expect(storedId(driver)).toBe(opened?.id)
-      expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('unusable book id'))
-    })
+    const opened = await session.open(file('Home.tessera'))
+    expect(opened?.id).toMatch(ULID)
+    expect(storedId(driver)).toBe(opened?.id)
+    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('unusable book id'))
+  })
 
   it('keeps a stored id that is not a ULID, as a restored book may carry', async () => {
     const { session, driver, created } = setupSession()
@@ -408,7 +446,9 @@ describe('what a contributor can reach', () => {
     await expect(db.meta.set('ledger.format', 2)).rejects.toThrow()
     expect(await db.listCollections()).toEqual(['accounts.things'])
     await expect(db.close()).rejects.toThrow('The book closes its database')
-    await db.transaction(async tx => { expect(() => tx.collection('ledger.subledgers')).toThrow() })
+    await db.transaction(async tx => {
+      expect(() => tx.collection('ledger.subledgers')).toThrow()
+    })
   })
 
   it('can never copy or replace the whole book', async () => {
@@ -418,9 +458,14 @@ describe('what a contributor can reach', () => {
     const db = session.database('accounts')
     await db.collection('accounts.things').insert({ name: 'kept' })
 
-    expect(await failure(db.snapshot())).toMatchObject({ code: 'INVALID', message: expect.stringContaining('Only the book can copy') })
-    expect(await failure(db.load({ collections: [], meta: {} })))
-      .toMatchObject({ code: 'INVALID', message: expect.stringContaining('Only the book can replace') })
+    expect(await failure(db.snapshot())).toMatchObject({
+      code: 'INVALID',
+      message: expect.stringContaining('Only the book can copy')
+    })
+    expect(await failure(db.load({ collections: [], meta: {} }))).toMatchObject({
+      code: 'INVALID',
+      message: expect.stringContaining('Only the book can replace')
+    })
     // Refused even when it would have done nothing: the empty snapshot above left the book as it was
     expect(await db.listCollections()).toEqual(['accounts.things'])
   })

@@ -2,11 +2,16 @@
 // The CSV plugin's real `activate`, and — the part that matters most — that being the permissive fallback
 // format does not let it steal files from readers that actually know what they are.
 import { describe, expect, it } from 'vitest'
-import { FORMATS_POINT, validateFormat, type ExchangeFormat } from '@tessera/exchange-api'
+import { validateFormat, type ExchangeFormat } from '@tessera/exchange-api'
 import { createPluginContext, createPluginRuntime } from '../../../core/plugins/PluginContext'
 import { FormatRegistry } from '../../../plugins/exchange/src/privileged/formats'
 import {
-  CSV_FORMAT, CSV_FORMAT_SERVICE, CSV_PLUGIN_ID, DESCRIPTORS, activate, sniffCsv
+  CSV_FORMAT,
+  CSV_FORMAT_SERVICE,
+  CSV_PLUGIN_ID,
+  DESCRIPTORS,
+  activate,
+  sniffCsv
 } from '../../../plugins/exchange.csv/src/privileged/index'
 import { activate as activateQif, QIF_FORMAT } from '../../../plugins/exchange.qif/src/privileged/index'
 import { logger } from '../book/harness'
@@ -31,7 +36,10 @@ describe('activating the CSV plugin', () => {
     expect(registry.readable().map(f => f.id)).toEqual([CSV_FORMAT])
     expect(registry.writable().map(f => f.id)).toEqual([CSV_FORMAT])
     expect(registry.get(CSV_FORMAT)!.capabilities).toEqual({
-      read: true, write: true, multiAccount: false, transactionIds: false
+      read: true,
+      write: true,
+      multiAccount: false,
+      transactionIds: false
     })
   })
 
@@ -94,6 +102,8 @@ describe('reading and writing through the service', () => {
     expect(document.statements[0].transactions).toHaveLength(2)
 
     const written = await format.write!(document, { options: { bom: false, delimiter: ',' }, log: logger() })
-    expect(new TextDecoder().decode(written).split('\r\n')[0]).toBe('Date,Number,Payee,Category,Memo,Amount,Balance,Status,Account')
+    expect(new TextDecoder().decode(written).split('\r\n')[0]).toBe(
+      'Date,Number,Payee,Category,Memo,Amount,Balance,Status,Account'
+    )
   })
 })

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { ThemeDescriptor } from '@tessera/types'
-import { MIN_TEXT_CONTRAST, MIN_UI_CONTRAST, contrastFindings, contrastRatio, parseColor } from '../../shared/theme/contrast'
+import {
+  MIN_TEXT_CONTRAST,
+  MIN_UI_CONTRAST,
+  contrastFindings,
+  contrastRatio,
+  parseColor
+} from '../../shared/theme/contrast'
 import { tokensFor } from '../../shared/theme/tokens'
 import { DEFAULT_THEME } from '../../shared/theme/types'
 import { midnight, sunrise } from '../helpers/theme'
@@ -21,11 +27,23 @@ describe('parseColor', () => {
     ['  #ABC  ', { r: 170, g: 187, b: 204, a: 1 }]
   ])('reads %s', (text, expected) => {
     const color = parseColor(text)!
-    for (const [channel, value] of Object.entries(expected)) expect(color[channel as 'r'], channel).toBeCloseTo(value as number, 5)
+    for (const [channel, value] of Object.entries(expected))
+      expect(color[channel as 'r'], channel).toBeCloseTo(value as number, 5)
   })
 
-  it.each(['red', '', '#12', '#12345', '#gggggg', 'rgb(1, 2)', 'rgb(1, 2, 3, 4, 5)', 'rgb(a, b, c)', 'var(--x)', 'hsl(', 'transparent'])(
-    'cannot read %j', text => expect(parseColor(text)).toBeUndefined())
+  it.each([
+    'red',
+    '',
+    '#12',
+    '#12345',
+    '#gggggg',
+    'rgb(1, 2)',
+    'rgb(1, 2, 3, 4, 5)',
+    'rgb(a, b, c)',
+    'var(--x)',
+    'hsl(',
+    'transparent'
+  ])('cannot read %j', text => expect(parseColor(text)).toBeUndefined())
 
   it('clamps out-of-range values rather than producing nonsense', () => {
     expect(parseColor('rgb(300, -5, 0)')).toMatchObject({ r: 255, g: 0, b: 0 })
@@ -68,33 +86,89 @@ describe('contrastFindings', () => {
   })
 
   it("records the shell theme's actual figures, so a change to its colours shows up here", () => {
-    const ratio = (mode: 'light' | 'dark', fg: (t: ReturnType<typeof tokensFor>) => string, bg: (t: ReturnType<typeof tokensFor>) => string) => {
+    const ratio = (
+      mode: 'light' | 'dark',
+      fg: (t: ReturnType<typeof tokensFor>) => string,
+      bg: (t: ReturnType<typeof tokensFor>) => string
+    ) => {
       const t = tokensFor(DEFAULT_THEME, mode)
       return contrastRatio(fg(t), bg(t))!
     }
 
-    expect(ratio('light', t => t.text.primary, t => t.background.paper)).toBeGreaterThan(15)
-    expect(ratio('dark', t => t.text.primary, t => t.background.paper)).toBeGreaterThan(12)
-    expect(ratio('light', t => t.text.secondary, t => t.background.default)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST)
-    expect(ratio('dark', t => t.text.secondary, t => t.background.paper)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST)
-    expect(ratio('light', t => t.primary, t => t.background.paper)).toBeGreaterThanOrEqual(MIN_UI_CONTRAST)
-    expect(ratio('dark', t => t.primary, t => t.background.paper)).toBeGreaterThanOrEqual(MIN_UI_CONTRAST)
+    expect(
+      ratio(
+        'light',
+        t => t.text.primary,
+        t => t.background.paper
+      )
+    ).toBeGreaterThan(15)
+    expect(
+      ratio(
+        'dark',
+        t => t.text.primary,
+        t => t.background.paper
+      )
+    ).toBeGreaterThan(12)
+    expect(
+      ratio(
+        'light',
+        t => t.text.secondary,
+        t => t.background.default
+      )
+    ).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST)
+    expect(
+      ratio(
+        'dark',
+        t => t.text.secondary,
+        t => t.background.paper
+      )
+    ).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST)
+    expect(
+      ratio(
+        'light',
+        t => t.primary,
+        t => t.background.paper
+      )
+    ).toBeGreaterThanOrEqual(MIN_UI_CONTRAST)
+    expect(
+      ratio(
+        'dark',
+        t => t.primary,
+        t => t.background.paper
+      )
+    ).toBeGreaterThanOrEqual(MIN_UI_CONTRAST)
   })
 
   it('finds nothing wrong with the bundled sample themes', () => {
-    expect(contrastFindings(sunrise({ light: { primary: '#c2410c', background: { default: '#fff7ed', paper: '#ffffff' } }, dark: { primary: '#fb923c', background: { default: '#1c1410', paper: '#271c15' } } }))).toEqual([])
+    expect(
+      contrastFindings(
+        sunrise({
+          light: { primary: '#c2410c', background: { default: '#fff7ed', paper: '#ffffff' } },
+          dark: { primary: '#fb923c', background: { default: '#1c1410', paper: '#271c15' } }
+        })
+      )
+    ).toEqual([])
     expect(contrastFindings(midnight())).toEqual([])
   })
 
   it('reports a theme whose text is hard to read, naming the pair, the mode and the ratio', () => {
-    const grey: ThemeDescriptor = { id: 'p.grey', label: 'Grey', light: { background: { default: '#cccccc', paper: '#cccccc' }, text: { primary: '#bbbbbb', secondary: '#bbbbbb' } } }
+    const grey: ThemeDescriptor = {
+      id: 'p.grey',
+      label: 'Grey',
+      light: {
+        background: { default: '#cccccc', paper: '#cccccc' },
+        text: { primary: '#bbbbbb', secondary: '#bbbbbb' }
+      }
+    }
 
     const findings = contrastFindings(grey)
 
     // The shell's blue primary, which this theme leaves alone, is also too faint on that grey paper
     expect(findings.map(f => f.pair)).toEqual([
-      'text.primary on background.default', 'text.primary on background.paper',
-      'text.secondary on background.default', 'text.secondary on background.paper',
+      'text.primary on background.default',
+      'text.primary on background.paper',
+      'text.secondary on background.default',
+      'text.secondary on background.paper',
       'primary on background.paper'
     ])
     expect(findings.every(f => f.mode === 'light' && f.ratio < f.minimum)).toBe(true)
@@ -110,12 +184,15 @@ describe('contrastFindings', () => {
     expect(findings[0]).toMatchObject({ mode: 'light', pair: 'primary on background.paper', minimum: MIN_UI_CONTRAST })
   })
 
-  it('judges only the modes a theme has, measuring what it shows: its tokens over the shell\'s', () => {
+  it("judges only the modes a theme has, measuring what it shows: its tokens over the shell's", () => {
     // Only a dark variant that sets nothing: all the shell's dark colours, which pass
     expect(contrastFindings({ id: 'p.d', label: 'D', dark: {} })).toEqual([])
     // A light-on-light theme with only the text changed is judged against the shell's light background
     const findings = contrastFindings({ id: 'p.l', label: 'L', light: { text: { primary: '#fafafa' } } })
-    expect(findings.map(f => f.pair)).toEqual(['text.primary on background.default', 'text.primary on background.paper'])
+    expect(findings.map(f => f.pair)).toEqual([
+      'text.primary on background.default',
+      'text.primary on background.paper'
+    ])
   })
 
   it('skips a colour it cannot read rather than guessing (validation rejects those elsewhere)', () => {

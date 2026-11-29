@@ -44,7 +44,11 @@ export function describeError(error: unknown): string | undefined {
   if (error === undefined) return undefined
   if (error instanceof Error) return error.stack ?? `${error.name}: ${error.message}`
   if (typeof error === 'string') return error
-  try { return JSON.stringify(error) } catch { return String(error) }
+  try {
+    return JSON.stringify(error)
+  } catch {
+    return String(error)
+  }
 }
 
 export class ProblemLog {
@@ -57,7 +61,7 @@ export class ProblemLog {
   readonly onDidChange = this.changed.event
 
   constructor(
-    private readonly options: { limit?: number, now?: () => string, defer?: (work: () => void) => void } = {}
+    private readonly options: { limit?: number; now?: () => string; defer?: (work: () => void) => void } = {}
   ) {}
 
   record(level: ProblemLevel, text: string, error?: unknown): Problem {
@@ -67,7 +71,13 @@ export class ProblemLog {
     const detail = describeError(error)
 
     const last = this.problems[this.problems.length - 1]
-    if (last !== undefined && last.level === level && last.source === source && last.message === message && last.detail === detail) {
+    if (
+      last !== undefined &&
+      last.level === level &&
+      last.source === source &&
+      last.message === message &&
+      last.detail === detail
+    ) {
       last.count += 1
       last.time = this.now()
       this.notify()
@@ -75,7 +85,12 @@ export class ProblemLog {
     }
 
     const problem: Problem = {
-      id: this.nextId++, time: this.now(), level, source, message, count: 1,
+      id: this.nextId++,
+      time: this.now(),
+      level,
+      source,
+      message,
+      count: 1,
       ...(detail !== undefined && { detail })
     }
     this.problems.push(problem)
@@ -113,7 +128,11 @@ export class ProblemLog {
   private notify() {
     if (this.pending) return
     this.pending = true
-    const defer = this.options.defer ?? ((work: () => void) => { setTimeout(work, NOTIFY_DELAY_MS) })
+    const defer =
+      this.options.defer ??
+      ((work: () => void) => {
+        setTimeout(work, NOTIFY_DELAY_MS)
+      })
     defer(() => {
       this.pending = false
       this.changed.fire(this.summary())
@@ -139,4 +158,3 @@ export function recordingLogger(inner: Logger, problems: ProblemLog): Logger {
     }
   }
 }
-

@@ -4,9 +4,14 @@
 // See docs/import-export-design.md, "CSV".
 import type { PluginContext } from '@tessera/types'
 import {
-  EXPORT_OPTIONS_POINT, FORMATS_POINT, SNIFF_BYTES,
-  type ExchangeFormat, type ExchangeFormatContribution, type ExportOptionsContribution,
-  type ReadContext, type WriteContext
+  EXPORT_OPTIONS_POINT,
+  FORMATS_POINT,
+  SNIFF_BYTES,
+  type ExchangeFormat,
+  type ExchangeFormatContribution,
+  type ExportOptionsContribution,
+  type ReadContext,
+  type WriteContext
 } from '@tessera/exchange-api'
 import { readCsv } from './reader'
 import { writeCsv, CSV_WRITE_DEFAULTS } from './writer'
@@ -48,7 +53,10 @@ export function sniffCsv(head: Uint8Array, fileName: string): number {
   if (/^\s*(OFXHEADER|<\?xml|<OFX|!Type:|!Account)/i.test(text)) return 0
 
   const extension = (fileName.split(/[\\/]/).pop() ?? '').split('.').pop()?.toLowerCase()
-  const lines = text.split(/\r\n|\n|\r/).filter(line => line.trim() !== '').slice(0, 10)
+  const lines = text
+    .split(/\r\n|\n|\r/)
+    .filter(line => line.trim() !== '')
+    .slice(0, 10)
   if (lines.length < 2) return 0
 
   const delimited = [',', ';', '\t', '|'].some(d => {
@@ -70,13 +78,14 @@ const writeOptionsFrom = (context: WriteContext) => {
 
 export const csvFormat: ExchangeFormat = {
   sniff: (head, fileName) => sniffCsv(head, fileName),
-  read: (data, context: ReadContext) => readCsv(data, {
-    formatId: context.formatId,
-    fileName: context.fileName,
-    answers: context.answers,
-    request: question => context.request(question),
-    ...(context.progress !== undefined && { progress: context.progress })
-  }),
+  read: (data, context: ReadContext) =>
+    readCsv(data, {
+      formatId: context.formatId,
+      fileName: context.fileName,
+      answers: context.answers,
+      request: question => context.request(question),
+      ...(context.progress !== undefined && { progress: context.progress })
+    }),
   write: async (document, context) => writeCsv(document, writeOptionsFrom(context))
 }
 
@@ -113,7 +122,8 @@ export async function activate(context: PluginContext) {
   context.subscriptions.push(
     context.services.provide(CSV_PLUGIN_ID, CSV_FORMAT_SERVICE, csvFormat),
     ...DESCRIPTORS.map(descriptor =>
-      context.extensions.contribute(CSV_PLUGIN_ID, FORMATS_POINT, descriptor.id, descriptor)),
+      context.extensions.contribute(CSV_PLUGIN_ID, FORMATS_POINT, descriptor.id, descriptor)
+    ),
     context.extensions.contribute(CSV_PLUGIN_ID, EXPORT_OPTIONS_POINT, CSV_FORMAT, EXPORT_OPTIONS)
   )
 }

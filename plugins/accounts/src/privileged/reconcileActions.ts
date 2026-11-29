@@ -6,7 +6,9 @@
 import type { CommandRegistry, ExtensionRegistry, Logger } from '@tessera/types'
 import {
   RECONCILE_ACTIONS_POINT,
-  type AccountType, type ReconcileActionContribution, type ResolvedReconcileAction
+  type AccountType,
+  type ReconcileActionContribution,
+  type ResolvedReconcileAction
 } from '@tessera/accounts-api'
 import { checkCommonFields, collect } from './points'
 
@@ -14,7 +16,8 @@ function problemWith(raw: unknown, contributor: string): string | undefined {
   const common = checkCommonFields(raw, contributor, 'reconcile action')
   if (common) return common
   const a = raw as Record<string, unknown>
-  if (a.scope !== 'account' && a.scope !== 'transaction') return `Reconcile action "${a.id}" needs a scope of "account" or "transaction"`
+  if (a.scope !== 'account' && a.scope !== 'transaction')
+    return `Reconcile action "${a.id}" needs a scope of "account" or "transaction"`
   return undefined
 }
 
@@ -30,15 +33,27 @@ export class ReconcileActions {
   /** Valid contributions, by order then as contributed. Invalid ones are skipped with one warning each. */
   all(): ReconcileActionContribution[] {
     return collect<ReconcileActionContribution>(
-      this.extensions, RECONCILE_ACTIONS_POINT, problemWith, this.log, this.warned, 'reconcile action')
+      this.extensions,
+      RECONCILE_ACTIONS_POINT,
+      problemWith,
+      this.log,
+      this.warned,
+      'reconcile action'
+    )
   }
 
   /** The actions for an account of this type, in this scope, each enabled exactly when its command is. */
   for(type: AccountType, scope: 'account' | 'transaction'): ResolvedReconcileAction[] {
     return this.all()
-      .filter(action => action.scope === scope && (action.accountTypes === undefined || action.accountTypes.includes(type)))
+      .filter(
+        action => action.scope === scope && (action.accountTypes === undefined || action.accountTypes.includes(type))
+      )
       .map(({ id, label, scope, command, icon, description }) => ({
-        id, label, scope, command, enabled: this.commands.has(command) && this.commands.isEnabled(command),
+        id,
+        label,
+        scope,
+        command,
+        enabled: this.commands.has(command) && this.commands.isEnabled(command),
         ...(icon !== undefined && { icon }),
         ...(description !== undefined && { description })
       }))

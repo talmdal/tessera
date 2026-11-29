@@ -10,18 +10,30 @@ function fakeBridge(responses: Record<string, unknown>) {
   const listeners = new Map<string, Set<(data: any) => void>>()
   const pending = new Map<string, (value: unknown) => void>()
   return {
-    invoke: vi.fn((channel: string) => new Promise(resolve => { pending.set(channel, resolve) })),
+    invoke: vi.fn(
+      (channel: string) =>
+        new Promise(resolve => {
+          pending.set(channel, resolve)
+        })
+    ),
     on: vi.fn((name: string, listener: (data: any) => void) => {
       if (!listeners.has(name)) listeners.set(name, new Set())
       listeners.get(name)!.add(listener)
-      return () => { listeners.get(name)!.delete(listener) }
+      return () => {
+        listeners.get(name)!.delete(listener)
+      }
     }),
     emit: (name: string, data?: unknown) => listeners.get(name)?.forEach(l => l(data)),
     reply: (channel: string) => pending.get(channel)!(responses[channel])
   } as any
 }
 
-const counter = { initial: 0, load: 'x:get', event: 'x:changed', apply: (state: number, change: number) => state + change }
+const counter = {
+  initial: 0,
+  load: 'x:get',
+  event: 'x:changed',
+  apply: (state: number, change: number) => state + change
+}
 
 describe('createRemoteState', () => {
   it('loads the current value, then applies events', async () => {
@@ -31,7 +43,9 @@ describe('createRemoteState', () => {
     state.subscribe(listener)
     expect(state.getSnapshot()).toBe(0)
 
-    await act(async () => { bridge.reply('x:get') })
+    await act(async () => {
+      bridge.reply('x:get')
+    })
     expect(state.getSnapshot()).toBe(10)
 
     bridge.emit('x:changed', 5)
@@ -47,7 +61,9 @@ describe('createRemoteState', () => {
     bridge.emit('x:changed', 2)
     expect(state.getSnapshot()).toBe(0)
 
-    await act(async () => { bridge.reply('x:get') })
+    await act(async () => {
+      bridge.reply('x:get')
+    })
     expect(state.getSnapshot()).toBe(13)
   })
 
@@ -71,7 +87,9 @@ describe('createRemoteState', () => {
     const listener = vi.fn()
     state.subscribe(listener)()
 
-    await act(async () => { bridge.reply('x:get') })
+    await act(async () => {
+      bridge.reply('x:get')
+    })
 
     expect(listener).not.toHaveBeenCalled()
   })
@@ -79,15 +97,29 @@ describe('createRemoteState', () => {
 
 describe('shell state hooks', () => {
   function Probe() {
-    return <p>{useAppPhase()} / {String(useContextKey('vault.isOpen'))}</p>
+    return (
+      <p>
+        {useAppPhase()} / {String(useContextKey('vault.isOpen'))}
+      </p>
+    )
   }
 
   it('show the phase and a context key, and follow their change events', async () => {
-    const bridge = fakeBridge({ 'shell:lifecycle.get': 'started', 'shell:contextKeys.snapshot': { 'vault.isOpen': false } })
-    render(<ShellStateProvider bridge={bridge}><Probe /></ShellStateProvider>)
+    const bridge = fakeBridge({
+      'shell:lifecycle.get': 'started',
+      'shell:contextKeys.snapshot': { 'vault.isOpen': false }
+    })
+    render(
+      <ShellStateProvider bridge={bridge}>
+        <Probe />
+      </ShellStateProvider>
+    )
     expect(screen.getByText('starting / undefined')).toBeInTheDocument()
 
-    await act(async () => { bridge.reply('shell:lifecycle.get'); bridge.reply('shell:contextKeys.snapshot') })
+    await act(async () => {
+      bridge.reply('shell:lifecycle.get')
+      bridge.reply('shell:contextKeys.snapshot')
+    })
     expect(screen.getByText('started / false')).toBeInTheDocument()
 
     act(() => {
@@ -96,7 +128,9 @@ describe('shell state hooks', () => {
     })
     expect(screen.getByText('shuttingDown / true')).toBeInTheDocument()
 
-    act(() => { bridge.emit('shell:contextKeys.changed', { 'vault.isOpen': null }) })
+    act(() => {
+      bridge.emit('shell:contextKeys.changed', { 'vault.isOpen': null })
+    })
     expect(screen.getByText('shuttingDown / undefined')).toBeInTheDocument()
   })
 
@@ -108,14 +142,27 @@ describe('shell state hooks', () => {
 })
 
 describe('views that change at runtime', () => {
-  const view = (id: string): ViewDescriptor => ({ id, title: `Title ${id}`, slot: 'shell.main', module: './V', pluginId: 'p', remoteEntry: 'x' })
+  const view = (id: string): ViewDescriptor => ({
+    id,
+    title: `Title ${id}`,
+    slot: 'shell.main',
+    module: './V',
+    pluginId: 'p',
+    remoteEntry: 'x'
+  })
 
   it('reloads the view list when the source reports a change, and ignores a slow earlier reply', async () => {
     const replies: ((views: ViewDescriptor[]) => void)[] = []
     let notify!: () => void
     const source = {
-      listViews: () => new Promise<ViewDescriptor[]>(resolve => { replies.push(resolve) }),
-      onDidChange: (listener: () => void) => { notify = listener; return () => {} }
+      listViews: () =>
+        new Promise<ViewDescriptor[]>(resolve => {
+          replies.push(resolve)
+        }),
+      onDidChange: (listener: () => void) => {
+        notify = listener
+        return () => {}
+      }
     }
     const loader = { load: async () => () => <p>loaded</p> }
 
@@ -125,12 +172,21 @@ describe('views that change at runtime', () => {
       </ViewsProvider>
     )
 
-    await act(async () => { replies[0]([]) })
+    await act(async () => {
+      replies[0]([])
+    })
     expect(screen.getByText('empty')).toBeInTheDocument()
 
-    act(() => { notify(); notify() })                          // two quick changes: two requests
-    await act(async () => { replies[2]([view('new')]) })        // the newer reply arrives first
-    await act(async () => { replies[1]([view('stale')]) })      // the older one arrives late and is ignored
+    act(() => {
+      notify()
+      notify()
+    }) // two quick changes: two requests
+    await act(async () => {
+      replies[2]([view('new')])
+    }) // the newer reply arrives first
+    await act(async () => {
+      replies[1]([view('stale')])
+    }) // the older one arrives late and is ignored
 
     expect(await screen.findByLabelText('Title new')).toBeInTheDocument()
     expect(screen.queryByLabelText('Title stale')).not.toBeInTheDocument()

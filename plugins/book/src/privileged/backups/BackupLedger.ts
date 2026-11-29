@@ -85,7 +85,9 @@ export class BackupLedger {
   /** The entry of the book last seen at `path`, with its id: for a book that isn't open, known only by its path. */
   byPath(path: string): Promise<(LedgerEntry & { id: string }) | undefined> {
     return this.serial(async () => {
-      const found = Object.entries(await this.all()).find(([, entry]) => entry.path !== undefined && samePath(entry.path, path))
+      const found = Object.entries(await this.all()).find(
+        ([, entry]) => entry.path !== undefined && samePath(entry.path, path)
+      )
       return found && { ...found[1], id: found[0] }
     })
   }
@@ -111,9 +113,12 @@ export class BackupLedger {
   }
 
   /** A backup was written and verified. `changed` stays true if the book changed again while it was being written. */
-  succeeded(book: LedgerBook, backup: { at: Date, file: string, changed: boolean }): Promise<void> {
+  succeeded(book: LedgerBook, backup: { at: Date; file: string; changed: boolean }): Promise<void> {
     return this.change(book, () => ({
-      lastBackupAt: backup.at.toISOString(), lastFile: backup.file, lastResult: 'ok', changed: backup.changed
+      lastBackupAt: backup.at.toISOString(),
+      lastFile: backup.file,
+      lastResult: 'ok',
+      changed: backup.changed
     }))
   }
 

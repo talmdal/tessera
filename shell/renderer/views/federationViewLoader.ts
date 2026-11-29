@@ -23,7 +23,7 @@ export function createShellFederation(): ModuleFederation {
     name: 'tessera_shell',
     remotes: [],
     shared: {
-      'react': singleton(React, React.version),
+      react: singleton(React, React.version),
       'react/jsx-runtime': singleton(JsxRuntime, React.version),
       'react-dom': singleton(ReactDOM, ReactDOM.version),
       '@tessera/ui': singleton(TesseraUi, TesseraUi.TESSERA_UI_VERSION)
@@ -43,7 +43,9 @@ export function createFederationViewLoader(federation: ModuleFederation = create
     async load(view: RemoteModule | ViewDescriptor) {
       const entry = registered.get(view.pluginId)
       if (entry !== view.remoteEntry) {
-        federation.registerRemotes([{ name: view.pluginId, entry: view.remoteEntry, type: 'module' }], { force: entry !== undefined })
+        federation.registerRemotes([{ name: view.pluginId, entry: view.remoteEntry, type: 'module' }], {
+          force: entry !== undefined
+        })
         registered.set(view.pluginId, view.remoteEntry)
       }
 

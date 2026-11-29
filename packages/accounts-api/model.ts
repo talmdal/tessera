@@ -2,14 +2,20 @@
 // Money is always integer minor units (cents), dates are 'YYYY-MM-DD'. See docs/account-manager-design.md.
 
 export const ACCOUNT_TYPES = [
-  'chequing', 'savings', 'cash',
-  'creditCard', 'lineOfCredit',
-  'loan', 'mortgage',
-  'investment', 'retirement',
-  'otherAsset', 'otherLiability'
+  'chequing',
+  'savings',
+  'cash',
+  'creditCard',
+  'lineOfCredit',
+  'loan',
+  'mortgage',
+  'investment',
+  'retirement',
+  'otherAsset',
+  'otherLiability'
 ] as const
 
-export type AccountType = typeof ACCOUNT_TYPES[number]
+export type AccountType = (typeof ACCOUNT_TYPES)[number]
 
 /** Assets normally have positive balances, liabilities negative ones (what is owed). */
 export type AccountClass = 'asset' | 'liability'
@@ -32,7 +38,7 @@ export const ACCOUNT_CLASS: Readonly<Record<AccountType, AccountClass>> = {
  * The register's two amount columns for each type: the one that lowers the balance, then the one that raises it.
  * Amounts in these columns are shown unsigned, as in Microsoft Money. (To be checked against Money Plus in phase 4.)
  */
-export const AMOUNT_COLUMNS: Readonly<Record<AccountType, { decrease: string, increase: string }>> = {
+export const AMOUNT_COLUMNS: Readonly<Record<AccountType, { decrease: string; increase: string }>> = {
   chequing: { decrease: 'Payment', increase: 'Deposit' },
   savings: { decrease: 'Payment', increase: 'Deposit' },
   cash: { decrease: 'Payment', increase: 'Deposit' },
@@ -83,14 +89,14 @@ export interface Account {
   /** Position among the accounts of its sub-book; lower first. */
   order: number
   notes?: string
-  lastReconciled?: { date: string, balance: number, reconciliationId: string }
+  lastReconciled?: { date: string; balance: number; reconciliationId: string }
   rev: number
 }
 
 /** Uncleared, then E (the bank reported it), C (the user cleared it), R (reconciled). Void is a separate flag. */
 export const CLEARING_STATUSES = ['uncleared', 'electronic', 'cleared', 'reconciled'] as const
 
-export type ClearingStatus = typeof CLEARING_STATUSES[number]
+export type ClearingStatus = (typeof CLEARING_STATUSES)[number]
 
 /** The register's one status letter. A voided transaction shows `V` whatever its status. */
 export const STATUS_LETTERS: Readonly<Record<ClearingStatus, string>> & { voided: string } = {
@@ -183,12 +189,18 @@ export function showsAvailable(account: Pick<Account, 'showAvailableBalance' | '
 }
 
 /** The balance to show for an account: the available balance when it asks for that, else the actual one. */
-export function shownBalance(account: Pick<Account, 'showAvailableBalance' | 'minimumBalance'>, balances: AccountBalances): number {
+export function shownBalance(
+  account: Pick<Account, 'showAvailableBalance' | 'minimumBalance'>,
+  balances: AccountBalances
+): number {
   return showsAvailable(account) ? balances.available : balances.current
 }
 
 /** The running balance to show on a register row, by the same rule as `shownBalance`. */
-export function shownRunningBalance(account: Pick<Account, 'showAvailableBalance' | 'minimumBalance'>, row: Pick<RegisterRow, 'balance' | 'available'>): number {
+export function shownRunningBalance(
+  account: Pick<Account, 'showAvailableBalance' | 'minimumBalance'>,
+  row: Pick<RegisterRow, 'balance' | 'available'>
+): number {
   return showsAvailable(account) ? row.available : row.balance
 }
 
@@ -204,7 +216,7 @@ export type CurrencyTotals = Record<string, number>
 /** The book tree with accounts placed in it. Sub-books come from `book.session`. */
 export interface Chart {
   book: { name: string }
-  subBooks: { id: string, parentId: string | null, name: string, order: number, totals: CurrencyTotals }[]
+  subBooks: { id: string; parentId: string | null; name: string; order: number; totals: CurrencyTotals }[]
   accounts: AccountSummary[]
   /** Totals of every account in the book. */
   totals: CurrencyTotals

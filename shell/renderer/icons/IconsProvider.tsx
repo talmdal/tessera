@@ -7,7 +7,13 @@ import { IconRegistryProvider } from '../../../tessera-ui/internal'
  * Fetches the icons plugins have registered (ids and the URLs of their files, not the files, which are
  * loaded when an icon is first drawn) and keeps the list current for every `Icon` below.
  */
-export function IconsProvider({ bridge, children }: { bridge: Pick<TesseraBridge, 'invoke' | 'on'>, children: ReactNode }) {
+export function IconsProvider({
+  bridge,
+  children
+}: {
+  bridge: Pick<TesseraBridge, 'invoke' | 'on'>
+  children: ReactNode
+}) {
   const [icons, setIcons] = useState<RegisteredIcon[]>([])
 
   useEffect(() => {
@@ -18,8 +24,11 @@ export function IconsProvider({ bridge, children }: { bridge: Pick<TesseraBridge
     const load = () => {
       const request = ++latest
       bridge.invoke<RegisteredIcon[]>(ICONS_LIST_CHANNEL).then(
-        list => { if (live && request === latest) setIcons(list) },
-        err => console.error('[icons] Failed to list the registered icons', err))
+        list => {
+          if (live && request === latest) setIcons(list)
+        },
+        err => console.error('[icons] Failed to list the registered icons', err)
+      )
     }
 
     load()

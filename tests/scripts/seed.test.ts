@@ -9,29 +9,36 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
-  ACCOUNTS, PERIOD, RECONCILED_THROUGH, generate, monthlyBalances, statementRows, type AccountKey
+  ACCOUNTS,
+  PERIOD,
+  RECONCILED_THROUGH,
+  generate,
+  monthlyBalances,
+  statementRows,
+  type AccountKey
 } from '../../scripts/seed/household'
 import { fitid, ofxAmount, render, toCp1252, type StatementSpec } from '../../scripts/seed/statements'
 import { addDays, monthsBetween } from '../../scripts/seed/random'
 
 const FIXTURES = path.resolve(__dirname, '../fixtures/exchange')
 const read = (file: string) => fs.readFileSync(path.join(FIXTURES, file))
-const manifest = () => JSON.parse(read('manifest.json').toString('utf8')) as {
-  openMonth: string
-  seed: number
-  statements: {
-    file: string
-    format: StatementSpec['format']
-    account: { name: string, number: string, type: string }
-    month: string
-    rows: number
-    inBook: number
-    notInBook: number
-    staggered: number
-    closingBalance: number
-    carriesReferences: boolean
-  }[]
-}
+const manifest = () =>
+  JSON.parse(read('manifest.json').toString('utf8')) as {
+    openMonth: string
+    seed: number
+    statements: {
+      file: string
+      format: StatementSpec['format']
+      account: { name: string; number: string; type: string }
+      month: string
+      rows: number
+      inBook: number
+      notInBook: number
+      staggered: number
+      closingBalance: number
+      carriesReferences: boolean
+    }[]
+  }
 
 const ledger = () => generate(manifest().seed, manifest().openMonth)
 
@@ -85,7 +92,12 @@ describe('the generated household', () => {
     for (const entry of entries) {
       running[entry.account] += entry.amount
       if (entry.transferTo !== undefined) running[entry.transferTo] -= entry.amount
-      for (const key of ['personal.chequing', 'business.chequing', 'personal.savings', 'business.tax'] as AccountKey[]) {
+      for (const key of [
+        'personal.chequing',
+        'business.chequing',
+        'personal.savings',
+        'business.tax'
+      ] as AccountKey[]) {
         expect(running[key], `${key} went overdrawn on ${entry.date}`).toBeGreaterThanOrEqual(0)
       }
     }
@@ -112,7 +124,9 @@ describe('the generated household', () => {
   })
 
   it('pays the owner from the business into the personal chequing account', () => {
-    const draws = ledger().entries.filter(e => e.account === 'business.chequing' && e.transferTo === 'personal.chequing')
+    const draws = ledger().entries.filter(
+      e => e.account === 'business.chequing' && e.transferTo === 'personal.chequing'
+    )
     expect(draws.length).toBeGreaterThan(40)
     for (const draw of draws) expect(draw.amount).toBeLessThan(0)
   })
@@ -126,7 +140,9 @@ describe('the generated household', () => {
 
   it('staggers some of the open month’s rows, and never past the month end', () => {
     const { openMonth } = manifest()
-    const staggered = ledger().entries.filter(entry => entry.postedDate !== undefined && entry.date.startsWith(openMonth))
+    const staggered = ledger().entries.filter(
+      entry => entry.postedDate !== undefined && entry.date.startsWith(openMonth)
+    )
     expect(staggered.length).toBeGreaterThanOrEqual(3)
     for (const entry of staggered) {
       expect(entry.postedDate! > entry.date).toBe(true)
@@ -158,7 +174,9 @@ describe('the committed statement fixtures', () => {
 
   it('cover every format the design names, in both OFX syntaxes', () => {
     const formats = new Set(manifest().statements.map(s => s.format))
-    expect(formats).toEqual(new Set(['ofx-sgml', 'ofx-xml', 'qfx', 'qbo', 'csv-debit-credit', 'csv-signed', 'qif-standard', 'qif-microsoft']))
+    expect(formats).toEqual(
+      new Set(['ofx-sgml', 'ofx-xml', 'qfx', 'qbo', 'csv-debit-credit', 'csv-signed', 'qif-standard', 'qif-microsoft'])
+    )
   })
 
   it('give the importer something to find: rows in the book, rows not in it, and rows posted late', () => {
@@ -183,7 +201,11 @@ describe('the committed statement fixtures', () => {
   })
 
   it('write the SGML files as Windows-1252, with bytes a UTF-8 reader would mangle', () => {
-    for (const file of ['ofx/personal-chequing-2026-10.ofx', 'qfx/personal-visa-2026-10.qfx', 'qbo/business-chequing-2026-10.qbo']) {
+    for (const file of [
+      'ofx/personal-chequing-2026-10.ofx',
+      'qfx/personal-visa-2026-10.qfx',
+      'qbo/business-chequing-2026-10.qbo'
+    ]) {
       const bytes = read(file)
       const high = [...bytes].filter(byte => byte > 0x7f)
       expect(high.length, `${file} has no high bytes left to test the code page with`).toBeGreaterThan(0)
@@ -248,13 +270,14 @@ describe('the committed statement fixtures', () => {
     expect(microsoft.startsWith('!Account\r\nN')).toBe(true)
     expect(microsoft).toMatch(/\r\n!Type:Bank\r\n/)
     expect(microsoft).toMatch(/\r\nD\d{1,2}\/\d{1,2}\/2026\r\n/)
-    expect(microsoft).toContain('\r\nPMaple Ridge Properties\r\n')   // longer than 15, written whole
+    expect(microsoft).toContain('\r\nPMaple Ridge Properties\r\n') // longer than 15, written whole
     expect(microsoft).toContain('\r\nC*\r\n')
-    expect(microsoft).toMatch(/\r\nL[^\r]+:[^\r]+\r\n/)             // Parent:Child, no spaces round the colon
+    expect(microsoft).toMatch(/\r\nL[^\r]+:[^\r]+\r\n/) // Parent:Child, no spaces round the colon
 
     expect(standard.startsWith('!Type:CCard\r\n')).toBe(true)
     expect(standard).toMatch(/\r\nD\d{1,2}\/\d{1,2}'26\r\n/)
-    for (const line of standard.split('\r\n').filter(l => /^[PML]/.test(l))) expect(line.length - 1).toBeLessThanOrEqual(15)
+    for (const line of standard.split('\r\n').filter(l => /^[PML]/.test(l)))
+      expect(line.length - 1).toBeLessThanOrEqual(15)
     expect(standard).not.toContain('!Account')
     // Every record ends with a caret, and there are as many as the manifest says rows
     const entry = manifest().statements.find(s => s.file === 'qif/personal-visa-2026-10.qif')!
@@ -313,7 +336,8 @@ describe('what the seed promises the rest of the repository', () => {
   it('keeps no real money in the fixtures: every file is generated and committed deliberately', () => {
     // The anonymised real statements live in their own folder, with their own manifest, and are checked by the
     // anonymiser's tests rather than regenerated
-    const committed = fs.readdirSync(FIXTURES, { recursive: true, withFileTypes: true })
+    const committed = fs
+      .readdirSync(FIXTURES, { recursive: true, withFileTypes: true })
       .filter(entry => entry.isFile())
       .map(entry => path.relative(FIXTURES, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
       .filter(file => !file.startsWith('anonymized/'))

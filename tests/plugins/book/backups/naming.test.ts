@@ -1,7 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import {
-  backupFileName, backupStamp, isBackupFileName, safeFileName
+  backupFileName,
+  backupStamp,
+  isBackupFileName,
+  safeFileName
 } from '../../../../plugins/book/src/privileged/backups/naming'
 
 // Local time, as the user's file manager shows it
@@ -43,6 +46,7 @@ describe('backup file names', () => {
 
   it('never contain a character any platform rejects', () => {
     const nasty = ['a<b>c', 'x:y', 'q"r', 'p|q', 'what?', 'star*', 'nul\u0000l', 'new\nline', 'back\\slash', 'for/ward']
+    // eslint-disable-next-line no-control-regex -- asserts backup names reject control characters
     for (const name of nasty) expect(backupFileName(name, at, 'auto')).not.toMatch(/[<>:"/\\|?*\u0000-\u001f]/)
   })
 

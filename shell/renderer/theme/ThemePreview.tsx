@@ -16,19 +16,47 @@ const STATUS = ['error', 'warning', 'info', 'success'] as const
  * give, not an approximation. It is for looking at: it cannot be clicked, focused
  * or read out as controls, only described.
  */
-export function ThemePreview({ theme, mode }: { theme: ThemeDescriptor, mode: ThemeMode }) {
+export function ThemePreview({ theme, mode }: { theme: ThemeDescriptor; mode: ThemeMode }) {
   const muiTheme = useMemo(() => createShellTheme(theme, mode), [theme, mode])
 
   return (
     <ThemeProvider theme={muiTheme}>
-      <Box role="img" aria-label={`Preview of the ${theme.label} theme in ${mode} mode`} {...{ inert: '' }}
+      <Box
+        role="img"
+        aria-label={`Preview of the ${theme.label} theme in ${mode} mode`}
+        {...{ inert: '' }}
         sx={{
-          border: 1, borderColor: 'divider', borderRadius: 1, overflow: 'hidden', bgcolor: 'background.default', color: 'text.primary',
-          pointerEvents: 'none', userSelect: 'none', display: 'flex', flexDirection: 'column', minWidth: 0
-        }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1, py: 0.5, bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
-          <Typography variant="caption" sx={{ fontWeight: 600, flexGrow: 1 }}>Tessera</Typography>
-          <Button size="small" startIcon={<Icon name="Save" fontSize="small" />} tabIndex={-1}>Save</Button>
+          border: 1,
+          borderColor: 'divider',
+          borderRadius: 1,
+          overflow: 'hidden',
+          bgcolor: 'background.default',
+          color: 'text.primary',
+          pointerEvents: 'none',
+          userSelect: 'none',
+          display: 'flex',
+          flexDirection: 'column',
+          minWidth: 0
+        }}
+      >
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            px: 1,
+            py: 0.5,
+            bgcolor: 'background.paper',
+            borderBottom: 1,
+            borderColor: 'divider'
+          }}
+        >
+          <Typography variant="caption" sx={{ fontWeight: 600, flexGrow: 1 }}>
+            Tessera
+          </Typography>
+          <Button size="small" startIcon={<Icon name="Save" fontSize="small" />} tabIndex={-1}>
+            Save
+          </Button>
         </Box>
 
         <Box sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
@@ -39,24 +67,51 @@ export function ThemePreview({ theme, mode }: { theme: ThemeDescriptor, mode: Th
         </Box>
 
         <Stack spacing={1.25} sx={{ p: 1.5 }}>
-          <Typography variant="h6" component="p">Account summary</Typography>
+          <Typography variant="h6" component="p">
+            Account summary
+          </Typography>
           <Typography variant="body2">Balance after the latest transactions.</Typography>
-          <Typography variant="body2" color="text.secondary">Updated a moment ago</Typography>
+          <Typography variant="body2" color="text.secondary">
+            Updated a moment ago
+          </Typography>
 
           <Stack direction="row" spacing={1}>
-            <Box sx={{ flex: 1, px: 1, py: 0.75, borderRadius: 1, bgcolor: 'action.selected' }}>Pressed <strong>3</strong> times</Box>
-            <Box sx={{ flex: 1, px: 1, py: 0.75, borderRadius: 1, bgcolor: 'primary.main', color: 'primary.contrastText' }}>Most recent</Box>
+            <Box sx={{ flex: 1, px: 1, py: 0.75, borderRadius: 1, bgcolor: 'action.selected' }}>
+              Pressed <strong>3</strong> times
+            </Box>
+            <Box
+              sx={{ flex: 1, px: 1, py: 0.75, borderRadius: 1, bgcolor: 'primary.main', color: 'primary.contrastText' }}
+            >
+              Most recent
+            </Box>
           </Stack>
 
           <Stack direction="row" spacing={1}>
-            <Button variant="contained" size="small" tabIndex={-1}>Primary</Button>
-            <Button variant="outlined" size="small" tabIndex={-1}>Outlined</Button>
-            <Button variant="outlined" size="small" disabled tabIndex={-1}>Disabled</Button>
+            <Button variant="contained" size="small" tabIndex={-1}>
+              Primary
+            </Button>
+            <Button variant="outlined" size="small" tabIndex={-1}>
+              Outlined
+            </Button>
+            <Button variant="outlined" size="small" disabled tabIndex={-1}>
+              Disabled
+            </Button>
           </Stack>
 
           <Stack direction="row" spacing={1}>
             {STATUS.map(status => (
-              <Box key={status} sx={{ flex: 1, py: 0.25, borderRadius: 1, textAlign: 'center', fontSize: '0.75rem', bgcolor: `${status}.main`, color: `${status}.contrastText` }}>
+              <Box
+                key={status}
+                sx={{
+                  flex: 1,
+                  py: 0.25,
+                  borderRadius: 1,
+                  textAlign: 'center',
+                  fontSize: '0.75rem',
+                  bgcolor: `${status}.main`,
+                  color: `${status}.contrastText`
+                }}
+              >
                 {status}
               </Box>
             ))}

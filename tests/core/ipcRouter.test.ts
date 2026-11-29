@@ -18,7 +18,10 @@ describe('IpcRouter', () => {
     const router = new IpcRouterImpl()
     router.register('p:who', msg => msg.sender)
 
-    await expect(router.dispatch({ channel: 'p:who' }, { windowId: 4 })).resolves.toMatchObject({ ok: true, data: { windowId: 4 } })
+    await expect(router.dispatch({ channel: 'p:who' }, { windowId: 4 })).resolves.toMatchObject({
+      ok: true,
+      data: { windowId: 4 }
+    })
     await expect(router.dispatch({ channel: 'p:who' })).resolves.toMatchObject({ ok: true, data: undefined })
   })
 
@@ -26,10 +29,12 @@ describe('IpcRouter', () => {
     const router = new IpcRouterImpl()
     router.register('p:who', msg => msg.sender)
 
-    await expect(router.dispatch({ channel: 'p:who', sender: { windowId: 99 } }, { windowId: 1 }))
-      .resolves.toMatchObject({ data: { windowId: 1 } })
-    await expect(router.dispatch({ channel: 'p:who', sender: { windowId: 99 } }))
-      .resolves.toMatchObject({ data: undefined })
+    await expect(
+      router.dispatch({ channel: 'p:who', sender: { windowId: 99 } }, { windowId: 1 })
+    ).resolves.toMatchObject({ data: { windowId: 1 } })
+    await expect(router.dispatch({ channel: 'p:who', sender: { windowId: 99 } })).resolves.toMatchObject({
+      data: undefined
+    })
   })
 
   it('reaches handlers registered after dispatching started', async () => {
@@ -43,10 +48,15 @@ describe('IpcRouter', () => {
   it('returns error envelopes for bad requests, missing handlers and handler failures', async () => {
     const log = createLogger()
     const router = new IpcRouterImpl(log)
-    router.register('p:boom', () => { throw new Error('kaboom') })
+    router.register('p:boom', () => {
+      throw new Error('kaboom')
+    })
 
     await expect(router.dispatch(null)).resolves.toMatchObject({ ok: false, error: { code: 'BAD_REQUEST' } })
-    await expect(router.dispatch({ channel: 'p:none' })).resolves.toMatchObject({ ok: false, error: { code: 'NO_HANDLER' } })
+    await expect(router.dispatch({ channel: 'p:none' })).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'NO_HANDLER' }
+    })
     await expect(router.dispatch({ channel: 'p:boom' })).resolves.toMatchObject({
       ok: false,
       error: { code: 'HANDLER_ERROR', message: 'kaboom' }

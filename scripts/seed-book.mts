@@ -14,8 +14,9 @@ const API_PACKAGES = ['book-api', 'accounts-api', 'recurring-api', 'exchange-api
 const aliases = (): Record<string, string> => ({
   '@tessera/types': path.resolve(process.cwd(), 'tessera-types/index.ts'),
   '@tessera/storage-kit': path.resolve(process.cwd(), 'packages/storage-kit/index.ts'),
-  ...Object.fromEntries(API_PACKAGES.map(name =>
-    [`@tessera/${name}`, path.resolve(process.cwd(), 'packages', name, 'index.ts')]))
+  ...Object.fromEntries(
+    API_PACKAGES.map(name => [`@tessera/${name}`, path.resolve(process.cwd(), 'packages', name, 'index.ts')])
+  )
 })
 
 const out = path.join(await fs.promises.mkdtemp(path.join(os.tmpdir(), 'tessera-seed-')), 'seed.mjs')
@@ -33,7 +34,7 @@ try {
     alias: aliases()
   })
 
-  const { run } = await import(pathToFileURL(out).href) as { run(argv: string[]): Promise<void> }
+  const { run } = (await import(pathToFileURL(out).href)) as { run(argv: string[]): Promise<void> }
   await run(process.argv.slice(2))
 } catch (err) {
   console.error(err instanceof Error ? err.message : err)

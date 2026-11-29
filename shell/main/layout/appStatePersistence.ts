@@ -13,6 +13,8 @@ export const layoutStateKey = (windowKey: string) => `shell.layout.${windowKey}`
 export function createAppStatePersistence(appState: () => AppState | undefined): LayoutPersistence {
   return {
     load: async key => appState()?.get<PersistedLayout>(layoutStateKey(key)),
-    save: async (key, layout) => { await appState()?.set(layoutStateKey(key), layout) }
+    save: async (key, layout) => {
+      await appState()?.set(layoutStateKey(key), layout)
+    }
   }
 }

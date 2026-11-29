@@ -1,12 +1,12 @@
 # Design note: options framework
 
-| | |
-|---|---|
-| **Status** | **All five phases done**; see [Phase results](#phase-results). A first plugin consumer (a book Backups page) is the natural next piece of work, and the [Later](#later) list holds what was deliberately deferred. The open questions of the first draft are answered; see [Decisions](#decisions) |
-| **Date** | 2026-11-14 |
-| **Scope** | Application options: how plugins define, store, edit and read them; the options store, the options dialog and its extension point |
-| **Supersedes** | [settings-design.md](settings-design.md). The lifecycle and plugin-facing API carry over; the store moves below the plugin layer |
-| **Related** | [storage-engine-redesign.md](storage-engine-redesign.md) ([Configuration tiers](storage-engine-redesign.md#configuration-tiers)), [theming-design.md](theming-design.md), [plugin-creation.md](plugin-creation.md), [todo.md](todo.md) |
+|                |                                                                                                                                                                                                                                                                                                    |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status**     | **All five phases done**; see [Phase results](#phase-results). A first plugin consumer (a book Backups page) is the natural next piece of work, and the [Later](#later) list holds what was deliberately deferred. The open questions of the first draft are answered; see [Decisions](#decisions) |
+| **Date**       | 2026-11-14                                                                                                                                                                                                                                                                                         |
+| **Scope**      | Application options: how plugins define, store, edit and read them; the options store, the options dialog and its extension point                                                                                                                                                                  |
+| **Supersedes** | [settings-design.md](settings-design.md). The lifecycle and plugin-facing API carry over; the store moves below the plugin layer                                                                                                                                                                   |
+| **Related**    | [storage-engine-redesign.md](storage-engine-redesign.md) ([Configuration tiers](storage-engine-redesign.md#configuration-tiers)), [theming-design.md](theming-design.md), [plugin-creation.md](plugin-creation.md), [todo.md](todo.md)                                                             |
 
 - [Summary](#summary)
 - [Context](#context)
@@ -58,7 +58,7 @@ a hierarchy, as Eclipse preference pages do. The shell hosts them in one
 dialog with a uniform draft / Apply / OK / Cancel / Restore Defaults
 lifecycle, and **nothing takes effect until the user applies it**.
 
-`app.state` keeps doing what it does today — opaque *state* (window bounds,
+`app.state` keeps doing what it does today — opaque _state_ (window bounds,
 recent books, per-window theme overrides) in the `app` database. It is not
 the options store.
 
@@ -78,7 +78,7 @@ written:
   plugin React components in a shell-drawn modal frame is proven, including
   passing props across the federation boundary — which that note listed as a
   missing prerequisite.
-- **Tier 0 exists.** `tessera-bootstrap.json` and the *Configuration tiers*
+- **Tier 0 exists.** `tessera-bootstrap.json` and the _Configuration tiers_
   section of [storage-engine-redesign.md](storage-engine-redesign.md#configuration-tiers)
   establish a shell-owned, pre-plugin JSON configuration file and the rule
   that **configuration never lives behind what it configures**. The options
@@ -86,17 +86,17 @@ written:
 
 ### Options versus state
 
-| | Application state | Options |
-|---|---|---|
-| Written by | The plugin, silently | The user, through an options page |
-| Shape | Opaque value per key | Plugin-defined JSON with registered defaults, version, validation |
-| Examples | Window bounds, recent books, last book, per-window theme override | Application theme, default currency, auto-backup, date format |
-| Read | After activation | **At startup, before activation** |
-| Lives in | `app.state` → `app` database (tier 1) | The options store (tier 0) |
-| Shown in UI | No | Yes, in the options dialog |
+|             | Application state                                                 | Options                                                           |
+| ----------- | ----------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Written by  | The plugin, silently                                              | The user, through an options page                                 |
+| Shape       | Opaque value per key                                              | Plugin-defined JSON with registered defaults, version, validation |
+| Examples    | Window bounds, recent books, last book, per-window theme override | Application theme, default currency, auto-backup, date format     |
+| Read        | After activation                                                  | **At startup, before activation**                                 |
+| Lives in    | `app.state` → `app` database (tier 1)                             | The options store (tier 0)                                        |
+| Shown in UI | No                                                                | Yes, in the options dialog                                        |
 
 Per-book data (accounts, categories) belongs in the book, in neither of
-these. Plugin *selection* is neither: see [Plugins are not
+these. Plugin _selection_ is neither: see [Plugins are not
 options](#plugins-are-not-options).
 
 ## Goals and non-goals
@@ -129,15 +129,15 @@ options](#plugins-are-not-options).
 
 These answer the open questions of the first draft.
 
-| # | Decision | Consequence |
-|---|---|---|
-| 1 | **The application theme is an option**, and the theme chooser moves into the options dialog | `themeHost.load()` moves *before* `pluginManager.activateAll()`; View ▸ Theme's global items and the separate chooser dialog go away. See [Appearance](#appearance-the-theme-becomes-an-option) |
-| 2 | **No live apply.** An edit changes nothing until Apply or OK | Simpler model, no preview hook, no revert-on-cancel machinery. A page may still *show* a preview of its own, as the theme page does |
-| 3 | **Namespace ownership is enforced**, not conventional | `context.options` is namespace-bound in the main process; the options IPC validates its sender and requires a dialog session. See [Namespace ownership and trust](#namespace-ownership-and-trust) |
-| 4 | **One draft set per dialog session.** Every edit, on every page and in every namespace, stays pending until Cancel, Apply or OK | Moving between pages never commits or discards. No per-page draft branches |
-| 5 | **Plugin enablement is not an option** | `tessera-bootstrap.json` and `bootstrapConfig.ts` stay exactly as they are; the options store is a separate tier-0 file. A plugin manager UI is out of scope for this note |
-| 6 | Localisation: later | Titles, keywords and messages are English strings for now |
-| 7 | Import and export: later | The store is one readable file, so a manual copy already works |
+| #   | Decision                                                                                                                        | Consequence                                                                                                                                                                                       |
+| --- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **The application theme is an option**, and the theme chooser moves into the options dialog                                     | `themeHost.load()` moves _before_ `pluginManager.activateAll()`; View ▸ Theme's global items and the separate chooser dialog go away. See [Appearance](#appearance-the-theme-becomes-an-option)   |
+| 2   | **No live apply.** An edit changes nothing until Apply or OK                                                                    | Simpler model, no preview hook, no revert-on-cancel machinery. A page may still _show_ a preview of its own, as the theme page does                                                               |
+| 3   | **Namespace ownership is enforced**, not conventional                                                                           | `context.options` is namespace-bound in the main process; the options IPC validates its sender and requires a dialog session. See [Namespace ownership and trust](#namespace-ownership-and-trust) |
+| 4   | **One draft set per dialog session.** Every edit, on every page and in every namespace, stays pending until Cancel, Apply or OK | Moving between pages never commits or discards. No per-page draft branches                                                                                                                        |
+| 5   | **Plugin enablement is not an option**                                                                                          | `tessera-bootstrap.json` and `bootstrapConfig.ts` stay exactly as they are; the options store is a separate tier-0 file. A plugin manager UI is out of scope for this note                        |
+| 6   | Localisation: later                                                                                                             | Titles, keywords and messages are English strings for now                                                                                                                                         |
+| 7   | Import and export: later                                                                                                        | The store is one readable file, so a manual copy already works                                                                                                                                    |
 
 ## Why options cannot live in app.state
 
@@ -148,9 +148,9 @@ an option. Three reasons remain, and they are enough:
 
 1. **The shell needs options before it activates plugins.** The clearest
    case is the theme. Today [`app.ts`](../shell/main/app.ts) must do
-   `await themeHost.load()` *after* `pluginManager.activateAll()`, with the
-   comment *"the saved theme is in app-state, which has only now
-   activated"*. Every shell concern that wants a user choice before plugins
+   `await themeHost.load()` _after_ `pluginManager.activateAll()`, with the
+   comment _"the saved theme is in app-state, which has only now
+   activated"_. Every shell concern that wants a user choice before plugins
    inherits that awkwardness, and some cannot tolerate it at all.
 2. **An options service above `app.state` cannot serve the plugins below
    it.** `app.state` requires `storage.engine`, so `storage-sqlite`,
@@ -172,16 +172,16 @@ for a value that is a few bytes of JSON already on disk.
 Tier 0 holds two files, with different owners and different writers. They
 are siblings, not layers:
 
-| Tier | File / store | Owner | Holds |
-|---|---|---|---|
-| **0 · Bootstrap** | `<userData>/tessera-bootstrap.json` | shell, unchanged | `disabledPlugins`, `preferredPlugins` — which plugins activate, and in what order |
-| **0 · Options** | `<userData>/tessera-options.json` | shell, new | Every user-visible option, one namespace per plugin, plus the shell's own |
-| **1 · Application state** | the `app` database through `storage.engine` | `app-state` | Window bounds, recent books, per-window theme overrides, caches |
-| **2 · Financial data** | a user-chosen file | book | Accounts, transactions… |
+| Tier                      | File / store                                | Owner            | Holds                                                                             |
+| ------------------------- | ------------------------------------------- | ---------------- | --------------------------------------------------------------------------------- |
+| **0 · Bootstrap**         | `<userData>/tessera-bootstrap.json`         | shell, unchanged | `disabledPlugins`, `preferredPlugins` — which plugins activate, and in what order |
+| **0 · Options**           | `<userData>/tessera-options.json`           | shell, new       | Every user-visible option, one namespace per plugin, plus the shell's own         |
+| **1 · Application state** | the `app` database through `storage.engine` | `app-state`      | Window bounds, recent books, per-window theme overrides, caches                   |
+| **2 · Financial data**    | a user-chosen file                          | book             | Accounts, transactions…                                                           |
 
-Keeping them apart follows decision 5: the bootstrap file answers *what runs*
+Keeping them apart follows decision 5: the bootstrap file answers _what runs_
 and is read by the plugin manager before anything else; the options file
-answers *how what runs behaves* and is read by the options service. They
+answers _how what runs behaves_ and is read by the options service. They
 have different shapes, different validation and different audiences, and
 merging them would put the plugin manager's input behind a registry of
 plugin-registered defaults.
@@ -227,15 +227,15 @@ the service itself in `core/options/`.
  context.extensions.contribute(id, 'shell.options.pages', pageId, { … })
 ```
 
-| Component | Lives in | Responsibility |
-|---|---|---|
-| `OptionsStore` | port in [core/ports.ts](../core/ports.ts) | Read the whole document synchronously; write it atomically; flush |
-| `JsonOptionsStore` | `shell/main/options/` | The adapter: `tessera-options.json`, temp-file-and-rename, debounced writes, flush on quit |
-| `OptionsService` | `core/options/` | Registered defaults, deep merge, versioning, migration, validation, commit, reset, change events |
-| `context.options` | `PluginContext` | Each plugin's namespace-bound view; added to [tessera-types/plugins.ts](../tessera-types/plugins.ts) |
-| `options:*` IPC | `shell/main` | Lets the dialog list pages, read drafts and commit, under a session |
-| Options dialog | `shell/renderer` | Navigation tree, search, page hosting, the draft set and the buttons |
-| `shell.options.pages` | extension point | Plugins contribute pages and categories |
+| Component             | Lives in                                  | Responsibility                                                                                       |
+| --------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `OptionsStore`        | port in [core/ports.ts](../core/ports.ts) | Read the whole document synchronously; write it atomically; flush                                    |
+| `JsonOptionsStore`    | `shell/main/options/`                     | The adapter: `tessera-options.json`, temp-file-and-rename, debounced writes, flush on quit           |
+| `OptionsService`      | `core/options/`                           | Registered defaults, deep merge, versioning, migration, validation, commit, reset, change events     |
+| `context.options`     | `PluginContext`                           | Each plugin's namespace-bound view; added to [tessera-types/plugins.ts](../tessera-types/plugins.ts) |
+| `options:*` IPC       | `shell/main`                              | Lets the dialog list pages, read drafts and commit, under a session                                  |
+| Options dialog        | `shell/renderer`                          | Navigation tree, search, page hosting, the draft set and the buttons                                 |
+| `shell.options.pages` | extension point                           | Plugins contribute pages and categories                                                              |
 
 ## Plugin-facing API
 
@@ -258,8 +258,10 @@ export function activate(context: PluginContext) {
     }
   })
 
-  options.get()                                  // merged value, never partial — synchronous
-  options.onDidChange((value, previous) => { /* reschedule backups */ })
+  options.get() // merged value, never partial — synchronous
+  options.onDidChange((value, previous) => {
+    /* reschedule backups */
+  })
 }
 ```
 
@@ -269,15 +271,15 @@ interface OptionsApi {
   // the natural `interface BookOptions { … }` would not satisfy `Json`. Values must still be JSON data.
   register<T>(spec: {
     defaults: T
-    version?: number                         // default 1
+    version?: number // default 1
     migrate?(stored: Json, fromVersion: number): T
     validate?(value: T): string[]
-    scope?: 'application'                    // 'book' reserved for later
+    scope?: 'application' // 'book' reserved for later
   }): OptionsHandle<T>
 }
 
 interface OptionsHandle<T> {
-  get(): T                                   // synchronous: the store is already in memory
+  get(): T // synchronous: the store is already in memory
   onDidChange(listener: (value: T, previous: T) => void): Disposable
 }
 ```
@@ -299,8 +301,8 @@ interface OptionsHandle<T> {
 context.extensions.contribute('book', 'shell.options.pages', 'book.options.backup', {
   id: 'book.options.backup',
   title: 'Backups',
-  parent: 'book.options',              // a category, or another page
-  module: './BackupOptionsPage',       // exposed by the plugin's renderer remote
+  parent: 'book.options', // a category, or another page
+  module: './BackupOptionsPage', // exposed by the plugin's renderer remote
   keywords: ['backup', 'autosave'],
   order: 10
 })
@@ -308,12 +310,12 @@ context.extensions.contribute('book', 'shell.options.pages', 'book.options.backu
 
 ```ts
 interface OptionsPageDescriptor {
-  id: string             // plugin-prefixed, like every contribution
+  id: string // plugin-prefixed, like every contribution
   title: string
-  parent?: string        // page or category id; omitted = top level
-  module?: string        // omit for a category-only node
-  keywords?: string[]    // matched by the dialog's search, with title
-  order?: number         // sorts among siblings; default 0
+  parent?: string // page or category id; omitted = top level
+  module?: string // omit for a category-only node
+  keywords?: string[] // matched by the dialog's search, with title
+  order?: number // sorts among siblings; default 0
 }
 ```
 
@@ -337,21 +339,27 @@ import { Checkbox, FormControlLabel } from '@tessera/ui'
 
 export default function BackupOptionsPage({ value, onChange, disabled }: OptionsPageProps<BookOptions>) {
   return (
-    <FormControlLabel label="Back up automatically" control={
-      <Checkbox disabled={disabled} checked={value.autoBackup}
-                onChange={e => onChange({ ...value, autoBackup: e.target.checked })} />
-    } />
+    <FormControlLabel
+      label="Back up automatically"
+      control={
+        <Checkbox
+          disabled={disabled}
+          checked={value.autoBackup}
+          onChange={e => onChange({ ...value, autoBackup: e.target.checked })}
+        />
+      }
+    />
   )
 }
 ```
 
 ```ts
 interface OptionsPageProps<T> {
-  value: T                                 // the current draft (the whole namespace)
+  value: T // the current draft (the whole namespace)
   defaults: T
-  onChange(next: T): void                  // replaces the draft
-  onValidityChange(valid: boolean): void   // gates Apply and OK; UX only, not authoritative
-  disabled: boolean                        // true while a commit is in progress
+  onChange(next: T): void // replaces the draft
+  onValidityChange(valid: boolean): void // gates Apply and OK; UX only, not authoritative
+  disabled: boolean // true while a commit is in progress
 }
 ```
 
@@ -378,22 +386,22 @@ defaults to a user-customised list — accepted, revisitable per key later.
 
 ## Persistence
 
-| | |
-|---|---|
-| File | `<userData>/tessera-options.json` |
-| Shape | `{ "<namespace>": { "version": 2, "values": { … } }, … }` |
-| What's stored | Only the values that **differ from the defaults** |
-| Read | Once, synchronously, at startup, before plugins |
-| Merge | Overrides deep-merged over the registered defaults, at `register` |
-| Write | Whole file, temp file then rename, debounced, flushed on quit |
-| Restore defaults | Delete the namespace's entry |
+|                  |                                                                   |
+| ---------------- | ----------------------------------------------------------------- |
+| File             | `<userData>/tessera-options.json`                                 |
+| Shape            | `{ "<namespace>": { "version": 2, "values": { … } }, … }`         |
+| What's stored    | Only the values that **differ from the defaults**                 |
+| Read             | Once, synchronously, at startup, before plugins                   |
+| Merge            | Overrides deep-merged over the registered defaults, at `register` |
+| Write            | Whole file, temp file then rename, debounced, flushed on quit     |
+| Restore defaults | Delete the namespace's entry                                      |
 
 Storing overrides means new defaults in a plugin update reach every user who
 never changed that setting, and the file stays small and readable.
 
 **One file, not one per plugin.** The earlier note put each plugin in its own
 file to isolate corruption. Here the file must be read in one synchronous
-step before anything else happens, so a directory scan and *n* reads would be
+step before anything else happens, so a directory scan and _n_ reads would be
 the wrong shape, and one file is what a user or a support article edits by
 hand. Corruption is isolated per namespace instead: a namespace whose entry
 is malformed falls back to its defaults and is logged, without affecting the
@@ -401,19 +409,19 @@ others.
 
 **Failure handling.** None of these prevents startup:
 
-- *Unreadable or malformed file:* logged, copied aside to
+- _Unreadable or malformed file:_ logged, copied aside to
   `tessera-options.json.bad` as it is read (while its contents are certainly
   in hand), the original left in place, and **every** namespace uses
   defaults. This matches today's bootstrap behaviour.
-- *Malformed namespace entry* (not `{ version, values }`): logged, that
+- _Malformed namespace entry_ (not `{ version, values }`): logged, that
   namespace uses defaults; the entry is replaced at its next commit.
-- *Older version:* `migrate` runs at `register`; the upgraded value is
+- _Older version:_ `migrate` runs at `register`; the upgraded value is
   written back so migration runs once.
-- *Newer version than the plugin knows (a downgrade):* values are used
+- _Newer version than the plugin knows (a downgrade):_ values are used
   read-only and never rewritten, with a warning.
-- *Fails `validate`:* logged, defaults are used for the session, the stored
+- _Fails `validate`:_ logged, defaults are used for the session, the stored
   entry is left untouched until the user commits.
-- *Plugin not installed, or not yet registered:* its entry is **kept
+- _Plugin not installed, or not yet registered:_ its entry is **kept
   verbatim** and written back unchanged. A plugin disabled for one session
   must not lose its options.
 
@@ -422,7 +430,7 @@ others.
 Opened by the command `shell.options.open` (**Tools › Options…**, `Ctrl+,`),
 registered by the shell. The dialog is shell renderer UI — a dedicated modal
 (MUI `Dialog`, large), not a `shell.dialogs` contribution, because it hosts
-remotes from *every* plugin and needs the two-pane layout; it reuses the same
+remotes from _every_ plugin and needs the two-pane layout; it reuses the same
 remote-loading and error-boundary machinery.
 
 - **Layout:** navigation tree on the left built from the descriptors, the
@@ -432,7 +440,7 @@ remote-loading and error-boundary machinery.
 - **The draft set (decision 4).** Opening the dialog starts one draft set
   covering every namespace. A page's edits go into it and **stay pending
   while the user moves around the tree**; nothing is committed or discarded
-  by navigating. A namespace is *dirty* when its draft differs from the
+  by navigating. A namespace is _dirty_ when its draft differs from the
   stored value, and the tree marks dirty pages.
 - **Nothing applies early (decision 2).** The running application is
   untouched until Apply or OK, the theme included. A page that wants to show
@@ -489,14 +497,14 @@ shell most wants before plugins activate.
 
 **What moves**
 
-| Piece | Today | After |
-|---|---|---|
-| Application theme selection | `app.state`, `THEME_STATE_KEY` | `shell.appearance` options namespace |
-| Per-window override | `app.state`, per window key | Unchanged: it is state, per window, and inherently a quick action |
-| The chooser | `ThemeChooser.tsx`, its own dialog, opened by `shell.theme.choose` | The **Appearance** options page, reusing `ThemePreview.tsx` |
-| View ▸ Theme global items (Follow System, Light, Dark, Toggle, each theme) | Apply instantly | Removed. One place to choose, one timing |
-| View ▸ Theme ▸ This Window | Unchanged | Unchanged |
-| `themeHost.load()` | After `pluginManager.activateAll()` | Before it |
+| Piece                                                                      | Today                                                              | After                                                             |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| Application theme selection                                                | `app.state`, `THEME_STATE_KEY`                                     | `shell.appearance` options namespace                              |
+| Per-window override                                                        | `app.state`, per window key                                        | Unchanged: it is state, per window, and inherently a quick action |
+| The chooser                                                                | `ThemeChooser.tsx`, its own dialog, opened by `shell.theme.choose` | The **Appearance** options page, reusing `ThemePreview.tsx`       |
+| View ▸ Theme global items (Follow System, Light, Dark, Toggle, each theme) | Apply instantly                                                    | Removed. One place to choose, one timing                          |
+| View ▸ Theme ▸ This Window                                                 | Unchanged                                                          | Unchanged                                                         |
+| `themeHost.load()`                                                         | After `pluginManager.activateAll()`                                | Before it                                                         |
 
 **Why the preview matters here.** Decision 2 says nothing applies before
 Apply, so the page cannot show the new theme by switching the window to it.
@@ -529,7 +537,7 @@ Decision 5. Which plugins are enabled, and which are preferred, stay in
 `tessera-bootstrap.json`, read by `loadBootstrapConfig` exactly as today.
 They are not an options namespace, and this note changes nothing about them.
 
-The reasoning: plugin selection configures *the framework itself* rather
+The reasoning: plugin selection configures _the framework itself_ rather
 than a plugin's behaviour. It is read by the plugin manager before any
 namespace could be registered, it is the one setting whose effect is always
 deferred to the next start, and it has no owning plugin to register defaults
@@ -541,7 +549,7 @@ A plugin manager UI is still worth building: a list of what is installed,
 with name, version, origin, and why a plugin was skipped. It needs plugin
 metadata in the renderer, enable/disable writing to the bootstrap file, and a
 restart prompt — none of which is this framework. It deserves its own design
-note, and it may well *appear* as a node in the options dialog's tree when
+note, and it may well _appear_ as a node in the options dialog's tree when
 it exists, as a shell page with its own commit path rather than an options
 namespace.
 
@@ -576,17 +584,17 @@ namespace.
 
 ## Alternatives considered
 
-| Alternative | Why not |
-|---|---|
-| **Options in `app.state`** | The shell needs options before plugins activate; the plugins below `app.state` (storage backends, `app-state` itself) could never have options; and options must survive a broken storage layer. See [Why options cannot live in app.state](#why-options-cannot-live-in-appstate) |
-| **Split: early options in a file, the rest in `app.state`** | Two stores, two merge semantics and two commit paths behind one dialog, with a boundary that moves whenever a plugin needs a value earlier |
-| **Merge the options store into `tessera-bootstrap.json`** | Decision 5: plugin selection is not an option. The plugin manager's input would end up behind a registry the plugins populate |
-| **One file per plugin** (the earlier note) | The store is read in one synchronous step before plugins; a directory scan plus *n* reads is the wrong shape, and one hand-editable file is friendlier. Corruption is isolated per namespace instead |
-| **Options as a service plugins `require`** | A plugin providing it would sit above the plugin manager and above the storage plugins, so the earliest plugins could never have options, and every read would be `async` |
-| **Live apply with revert on Cancel** | Decision 2: the user controls when a change takes effect. It also removes a preview/revert hook from every page's contract |
-| **Per-page drafts, committed on navigation** | Decision 4: surprising, and it makes Cancel a lie |
-| **Declarative schema rendered by the shell** | Uniform and searchable, but can't express a category editor or a "test connection" action. Kept as an optional later convenience |
-| **Pages edit options directly through IPC** | Every plugin re-implements apply/cancel, a cancelled dialog could leave half-saved changes, and it would undo decision 3 |
+| Alternative                                                 | Why not                                                                                                                                                                                                                                                                           |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Options in `app.state`**                                  | The shell needs options before plugins activate; the plugins below `app.state` (storage backends, `app-state` itself) could never have options; and options must survive a broken storage layer. See [Why options cannot live in app.state](#why-options-cannot-live-in-appstate) |
+| **Split: early options in a file, the rest in `app.state`** | Two stores, two merge semantics and two commit paths behind one dialog, with a boundary that moves whenever a plugin needs a value earlier                                                                                                                                        |
+| **Merge the options store into `tessera-bootstrap.json`**   | Decision 5: plugin selection is not an option. The plugin manager's input would end up behind a registry the plugins populate                                                                                                                                                     |
+| **One file per plugin** (the earlier note)                  | The store is read in one synchronous step before plugins; a directory scan plus _n_ reads is the wrong shape, and one hand-editable file is friendlier. Corruption is isolated per namespace instead                                                                              |
+| **Options as a service plugins `require`**                  | A plugin providing it would sit above the plugin manager and above the storage plugins, so the earliest plugins could never have options, and every read would be `async`                                                                                                         |
+| **Live apply with revert on Cancel**                        | Decision 2: the user controls when a change takes effect. It also removes a preview/revert hook from every page's contract                                                                                                                                                        |
+| **Per-page drafts, committed on navigation**                | Decision 4: surprising, and it makes Cancel a lie                                                                                                                                                                                                                                 |
+| **Declarative schema rendered by the shell**                | Uniform and searchable, but can't express a category editor or a "test connection" action. Kept as an optional later convenience                                                                                                                                                  |
+| **Pages edit options directly through IPC**                 | Every plugin re-implements apply/cancel, a cancelled dialog could leave half-saved changes, and it would undo decision 3                                                                                                                                                          |
 
 ## Later
 
@@ -629,7 +637,7 @@ without the later ones.
   file and malformed namespace, validation failure, unregistered namespaces
   preserved verbatim, and that nothing in `core/` imports `node:*`.
 
-*Exit criteria:* a hand-edited `tessera-options.json` survives a restart and
+_Exit criteria:_ a hand-edited `tessera-options.json` survives a restart and
 reaches a reader, before any plugin activates. `tessera-bootstrap.json` is
 untouched.
 
@@ -645,7 +653,7 @@ untouched.
   page area showing the title and a placeholder, Cancel wiring, IPC to list
   descriptors with sender validation (decision 3, point 2).
 
-*Exit criteria:* a plugin registers options and reads them synchronously in
+_Exit criteria:_ a plugin registers options and reads them synchronously in
 `activate`; the dialog opens and shows the contributed tree; invalid
 descriptors are skipped with warnings.
 
@@ -661,7 +669,7 @@ The part that makes it real.
   point 3); per-namespace validation and error reporting.
 - First real consumer, end to end: the **book Backups page**.
 
-*Exit criteria:* a user edits an option on one page, navigates away and
+_Exit criteria:_ a user edits an option on one page, navigates away and
 back to find it pending, applies it, and the owning plugin reacts; Cancel
 discards everything; a validation failure keeps the dialog open on the
 failing page while other namespaces still save.
@@ -680,7 +688,7 @@ menus and startup order.
   **This Window** stays.
 - One-time import of the legacy `app.state` theme key.
 
-*Exit criteria:* the theme is chosen in the options dialog, previewed before
+_Exit criteria:_ the theme is chosen in the options dialog, previewed before
 Apply, applied on Apply, and read from tier 0 at the next start; an existing
 user's theme survives the upgrade.
 
@@ -748,7 +756,7 @@ same equality the service commits with.
 Decided while building:
 
 - **The open command mints the session** and the `shell:options.open` event carries it, so the dialog never asks
-  for one: holding a live session *is* the permission. One session per window; reopening replaces it, closing
+  for one: holding a live session _is_ the permission. One session per window; reopening replaces it, closing
   ends it, and every edit channel checks the session against the window the request actually came from.
 - **There is no reset IPC.** Restore Defaults sets the draft to the defaults — a pending edit like any other —
   and a committed value that equals the defaults already deletes the stored entry.
@@ -778,11 +786,11 @@ that remains is **View ▸ Theme for This Window**. `themeHost.load()` runs befo
 Decided while building:
 
 - **The namespace is `shell`, not `shell.appearance`.** The framework's own rule — a page edits its contributor's
-  namespace — makes the selection the `appearance` *branch* of the shell's one namespace, exactly how a plugin
+  namespace — makes the selection the `appearance` _branch_ of the shell's one namespace, exactly how a plugin
   with several pages works. The first draft's wording was corrected by its own design.
 - **Shell pages are built in**, as shell dialogs are: a module page from `SHELL_CONTRIBUTOR_ID` gets no remote
-  entry and resolves against `BUILT_IN_OPTION_PAGES`, so the Appearance *category* simply became the Appearance
-  *page*.
+  entry and resolves against `BUILT_IN_OPTION_PAGES`, so the Appearance _category_ simply became the Appearance
+  _page_.
 - **The option → theme bridge is tolerant, not strict.** It applies a committed selection with `applyGlobal` —
   the same path `loadGlobal` uses at startup — so a selection naming an unregistered theme is kept, shows the
   default with a warning, and resolves itself when the theme's plugin arrives. The strict `setGlobal` would have
@@ -806,14 +814,14 @@ Done, all of it in [OptionsDialog.tsx](../shell/renderer/options/OptionsDialog.t
 - **Keyboard navigation**: the arrow keys walk the visible rows, selecting as they go, with Home and End at the
   ends; the selected row carries `aria-current="page"`. A category reached by arrow shows its own panel rather
   than redirecting, so traversal never jumps.
-  *(Corrected after the first attempt: the handler hung off the rows, so it only answered once a row had focus —
+  _(Corrected after the first attempt: the handler hung off the rows, so it only answered once a row had focus —
   and the dialog opens with the focus in the search field, where the user actually is. It now hangs off the
   navigation column, so the arrows work from the search field too, and the focus only follows the selection when
   the keys came from a row. The test that passed over this had focused a row first, proving the implementation
-  rather than the path a user takes.)*
+  rather than the path a user takes.)_
 - **Enter is the dialog's default action**, OK, as in any desktop dialog — it had no default at all, so Enter did
   nothing. It stands aside for anything that does its own thing with Enter (a button, a link, a multi-line
-  field), for a question open over the top (each of which now focuses its safe answer, so Enter means *keep*),
+  field), for a question open over the top (each of which now focuses its safe answer, so Enter means _keep_),
   and while a page reports something unusable.
 - **Tab reaches the tree once, not once per page**: a roving `tabIndex` keeps the selected row the only tab stop.
 - **Asking for an open dialog again keeps it.** `Ctrl+,` twice used to mint a second session and invalidate the

@@ -6,6 +6,7 @@ import type { SubBook } from './model'
 export const BOOK_NAME_MAX_LENGTH = 100
 
 /** Control characters, and the characters no file name may contain on Windows. */
+// eslint-disable-next-line no-control-regex -- book names must reject control characters
 const FORBIDDEN = /[\u0000-\u001f\u007f<>:"/\\|?*]/
 
 /**
@@ -38,9 +39,7 @@ export type TreeNode = Pick<SubBook, 'id' | 'parentId' | 'name' | 'order'>
 
 /** Sub-books directly under `parentId` (null: the book itself), in display order. */
 export function childrenOf<T extends TreeNode>(subBooks: readonly T[], parentId: string | null): T[] {
-  return subBooks
-    .filter(s => s.parentId === parentId)
-    .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
+  return subBooks.filter(s => s.parentId === parentId).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
 }
 
 /** Ids of every sub-book beneath `id`, not including it. */
@@ -59,14 +58,17 @@ export function descendantIds(subBooks: readonly TreeNode[], id: string): Set<st
 }
 
 /** The tree in display order, depth first, each with its depth (0 for the book's own children). */
-export function flattenTree<T extends TreeNode>(subBooks: readonly T[], options: { expanded?: ReadonlySet<string> } = {}):
-  { subBook: T, depth: number, hasChildren: boolean }[] {
-  const rows: { subBook: T, depth: number, hasChildren: boolean }[] = []
+export function flattenTree<T extends TreeNode>(
+  subBooks: readonly T[],
+  options: { expanded?: ReadonlySet<string> } = {}
+): { subBook: T; depth: number; hasChildren: boolean }[] {
+  const rows: { subBook: T; depth: number; hasChildren: boolean }[] = []
   const visit = (parentId: string | null, depth: number) => {
     for (const subBook of childrenOf(subBooks, parentId)) {
       const hasChildren = subBooks.some(s => s.parentId === subBook.id)
       rows.push({ subBook, depth, hasChildren })
-      if (hasChildren && (options.expanded === undefined || options.expanded.has(subBook.id))) visit(subBook.id, depth + 1)
+      if (hasChildren && (options.expanded === undefined || options.expanded.has(subBook.id)))
+        visit(subBook.id, depth + 1)
     }
   }
   visit(null, 0)
@@ -77,7 +79,11 @@ export function flattenTree<T extends TreeNode>(subBooks: readonly T[], options:
 export function pathOf(subBooks: readonly TreeNode[], id: string): string[] {
   const byId = new Map(subBooks.map(s => [s.id, s]))
   const names: string[] = []
-  for (let current = byId.get(id); current && names.length <= subBooks.length; current = current.parentId === null ? undefined : byId.get(current.parentId)) {
+  for (
+    let current = byId.get(id);
+    current && names.length <= subBooks.length;
+    current = current.parentId === null ? undefined : byId.get(current.parentId)
+  ) {
     names.unshift(current.name)
   }
   return names

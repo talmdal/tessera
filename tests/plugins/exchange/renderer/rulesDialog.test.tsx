@@ -7,8 +7,13 @@ import type { PayeeRule, RulesDialogInput } from '@tessera/exchange-api'
 import RulesDialog from '../../../../plugins/exchange/src/renderer/RulesDialog'
 
 const rule = (over: Partial<PayeeRule> = {}): PayeeRule => ({
-  id: 'r1', order: 0, match: { kind: 'startsWith', value: 'SQ *THE DAILY GRIND', ignoreCase: true },
-  payee: 'The Daily Grind', enabled: true, rev: 1, ...over
+  id: 'r1',
+  order: 0,
+  match: { kind: 'startsWith', value: 'SQ *THE DAILY GRIND', ignoreCase: true },
+  payee: 'The Daily Grind',
+  enabled: true,
+  rev: 1,
+  ...over
 })
 
 const input = (over: Partial<RulesDialogInput> = {}): RulesDialogInput => ({
@@ -25,7 +30,10 @@ function setup(over: Partial<RulesDialogInput> = {}) {
 }
 
 const save = () => screen.getByRole('button', { name: 'Save' })
-const bodyRows = () => within(screen.getByRole('table', { name: 'Payee rules' })).getAllByRole('row').slice(1)
+const bodyRows = () =>
+  within(screen.getByRole('table', { name: 'Payee rules' }))
+    .getAllByRole('row')
+    .slice(1)
 
 describe('the list', () => {
   it('shows each rule with what it matches and what it renames to', () => {
@@ -37,10 +45,7 @@ describe('the list', () => {
 
   it('shows the rules in their order, not the order they happened to arrive in', () => {
     setup({
-      rules: [
-        rule({ id: 'r2', order: 1, payee: 'Second' }),
-        rule({ id: 'r1', order: 0, payee: 'First' })
-      ]
+      rules: [rule({ id: 'r2', order: 1, payee: 'Second' }), rule({ id: 'r1', order: 0, payee: 'First' })]
     })
     expect(screen.getByLabelText('Rule 1 payee')).toHaveValue('First')
     expect(screen.getByLabelText('Rule 2 payee')).toHaveValue('Second')
@@ -94,7 +99,9 @@ describe('editing', () => {
 
     expect(close.mock.calls[0][0].rules).toHaveLength(2)
     expect(close.mock.calls[0][0].rules[1]).toMatchObject({
-      match: { kind: 'contains', value: 'AMZN MKTP' }, payee: 'Amazon', enabled: true
+      match: { kind: 'contains', value: 'AMZN MKTP' },
+      payee: 'Amazon',
+      enabled: true
     })
   })
 
@@ -126,8 +133,10 @@ describe('order', () => {
     expect(screen.getByLabelText('Rule 1 payee')).toHaveValue('Second')
 
     await userEvent.click(save())
-    expect(close.mock.calls[0][0].rules.map((r: PayeeRule) => [r.payee, r.order]))
-      .toEqual([['Second', 0], ['First', 1]])
+    expect(close.mock.calls[0][0].rules.map((r: PayeeRule) => [r.payee, r.order])).toEqual([
+      ['Second', 0],
+      ['First', 1]
+    ])
   })
 
   it('moves a rule up', async () => {

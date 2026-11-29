@@ -7,8 +7,22 @@ import SourcesDialog from '../../../../plugins/exchange/src/renderer/SourcesDial
 
 const input = (over: Partial<SourcesDialogInput> = {}): SourcesDialogInput => ({
   sources: [
-    { id: 'l1', label: 'RBC chequing', accountName: 'Chequing', formatLabel: 'OFX statement (*.ofx)', numberKey: '1234567890', lastImportedAt: '2026-11-18T09:00:00.000Z' },
-    { id: 'l2', label: 'Visa', accountName: 'Visa', formatLabel: 'Quicken Web Connect (*.qfx)', numberKey: '4512', dateWindow: 7 }
+    {
+      id: 'l1',
+      label: 'RBC chequing',
+      accountName: 'Chequing',
+      formatLabel: 'OFX statement (*.ofx)',
+      numberKey: '1234567890',
+      lastImportedAt: '2026-11-18T09:00:00.000Z'
+    },
+    {
+      id: 'l2',
+      label: 'Visa',
+      accountName: 'Visa',
+      formatLabel: 'Quicken Web Connect (*.qfx)',
+      numberKey: '4512',
+      dateWindow: 7
+    }
   ],
   defaultWindow: 3,
   maxWindow: 60,

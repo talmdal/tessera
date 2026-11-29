@@ -8,7 +8,12 @@ import path from 'node:path'
 import type { Writable } from 'node:stream'
 import type { Database, DatabaseSnapshot, Disposable, Event, Logger, ShellFiles } from '@tessera/types'
 import {
-  BOOK_API_VERSION, BookError, DEFAULT_BACKUP_FOLDER_NAME, type BackupTrigger, type BookBackupOptions, type BookChange,
+  BOOK_API_VERSION,
+  BookError,
+  DEFAULT_BACKUP_FOLDER_NAME,
+  type BackupTrigger,
+  type BookBackupOptions,
+  type BookChange,
   type BookInfo
 } from '@tessera/book-api'
 import type { BackupDisk } from './BackupDisk'
@@ -65,12 +70,14 @@ interface Job {
   to?: string
 }
 
-const describe = (err: unknown) => err instanceof Error ? err.message : String(err)
+const describe = (err: unknown) => (err instanceof Error ? err.message : String(err))
 
 /** Resolves true if `work` is still running after `ms`. */
 async function outlasts(work: Promise<unknown>, ms: number): Promise<boolean> {
   let timer: ReturnType<typeof setTimeout> | undefined
-  const late = new Promise<boolean>(resolve => { timer = setTimeout(() => resolve(true), ms) })
+  const late = new Promise<boolean>(resolve => {
+    timer = setTimeout(() => resolve(true), ms)
+  })
   try {
     return await Promise.race([work.then(() => false), late])
   } finally {
@@ -104,7 +111,9 @@ export class Backups {
     ]
   }
 
-  private get now() { return this.deps.now ?? (() => new Date()) }
+  private get now() {
+    return this.deps.now ?? (() => new Date())
+  }
 
   /**
    * Whether the book has changed since its last successful backup, or has never had one: the Archive dialog
@@ -148,7 +157,8 @@ export class Backups {
     this.epochs.set(book.id, (this.epochs.get(book.id) ?? 0) + 1)
     if (this.changedNow.has(book.id)) return
     this.changedNow.add(book.id)
-    this.deps.ledger.markChanged(book)
+    this.deps.ledger
+      .markChanged(book)
       .catch(err => this.deps.log.warn(`[book] Could not record that “${book.name}” changed: ${describe(err)}`))
   }
 
@@ -177,14 +187,24 @@ export class Backups {
       this.deps.log.warn(`[book] Automatic backup of “${book.name}” failed: could not copy the book: ${describe(err)}`)
       return
     }
-    this.enqueue({ book, snapshot, takenAt, epoch: this.epochs.get(book.id) ?? 0, abort: new AbortController(), trigger: 'auto' }, job => this.run(job))
+    this.enqueue(
+      { book, snapshot, takenAt, epoch: this.epochs.get(book.id) ?? 0, abort: new AbortController(), trigger: 'auto' },
+      job => this.run(job)
+    )
   }
 
   /** Queues a job behind every backup already queued; resolves with what `work` makes of it. */
   private enqueue<T>(job: Job, work: (job: Job) => Promise<T>): Promise<T> {
     this.jobs.add(job)
-    const done = this.queue.then(() => work(job)).finally(() => { this.jobs.delete(job) })
-    this.queue = done.then(() => undefined, () => undefined)
+    const done = this.queue
+      .then(() => work(job))
+      .finally(() => {
+        this.jobs.delete(job)
+      })
+    this.queue = done.then(
+      () => undefined,
+      () => undefined
+    )
     return done
   }
 
@@ -203,7 +223,15 @@ export class Backups {
     const epoch = this.epochs.get(book.id) ?? 0
     const takenAt = this.now()
     const snapshot = await db.snapshot()
-    const job: Job = { book, snapshot, takenAt, epoch, abort: new AbortController(), trigger, ...(to !== undefined && { to }) }
+    const job: Job = {
+      book,
+      snapshot,
+      takenAt,
+      epoch,
+      abort: new AbortController(),
+      trigger,
+      ...(to !== undefined && { to })
+    }
     const file = await this.enqueue(job, j => this.write(j))
 
     this.deps.log.info(`[book] Backed up “${book.name}” to ${file}, as asked`)
@@ -230,7 +258,7 @@ export class Backups {
   }
 
   private inBackupFolder(file: string): boolean {
-    const fold = (p: string) => process.platform === 'win32' || process.platform === 'darwin' ? p.toLowerCase() : p
+    const fold = (p: string) => (process.platform === 'win32' || process.platform === 'darwin' ? p.toLowerCase() : p)
     return fold(path.resolve(path.dirname(file))) === fold(path.resolve(this.backupFolder()))
   }
 
@@ -244,12 +272,20 @@ export class Backups {
   /** Calls `listener` with the book each time an attempt to back it up has been recorded, whatever its outcome. */
   onDidRecord(listener: (book: BookInfo) => void): Disposable {
     this.recordListeners.add(listener)
-    return { dispose: () => { this.recordListeners.delete(listener) } }
+    return {
+      dispose: () => {
+        this.recordListeners.delete(listener)
+      }
+    }
   }
 
   private recorded(book: BookInfo) {
     for (const listener of [...this.recordListeners]) {
-      try { listener(book) } catch (err) { this.deps.log.error('[book] A backup listener failed', err) }
+      try {
+        listener(book)
+      } catch (err) {
+        this.deps.log.error('[book] A backup listener failed', err)
+      }
     }
   }
 
@@ -257,7 +293,10 @@ export class Backups {
   private async folder(options: BookBackupOptions): Promise<string> {
     if (options.folder !== null) {
       if (!(await this.deps.disk.folderExists(options.folder))) {
-        throw new BookError('FILE_NOT_FOUND', `The backup folder “${options.folder}” can’t be found. If it is on a drive that isn’t connected, connect it, or choose another folder in Tools › Options › Book › Backups.`)
+        throw new BookError(
+          'FILE_NOT_FOUND',
+          `The backup folder “${options.folder}” can’t be found. If it is on a drive that isn’t connected, connect it, or choose another folder in Tools › Options › Book › Backups.`
+        )
       }
       return options.folder
     }
@@ -282,11 +321,19 @@ export class Backups {
   private async write(job: Job): Promise<string> {
     const { book, snapshot, takenAt, abort, trigger, to } = job
     if (abort.signal.aborted) throw abort.signal.reason
-    const header = backupHeader({
-      book: { id: book.id, name: book.name, path: book.path }, takenAt, trigger,
-      app: `book ${BOOK_API_VERSION}`, engine: this.deps.engineId
-    }, snapshot)
-    const fill = async (out: Writable) => { await writeBackup(out, header, snapshot, { signal: abort.signal }) }
+    const header = backupHeader(
+      {
+        book: { id: book.id, name: book.name, path: book.path },
+        takenAt,
+        trigger,
+        app: `book ${BOOK_API_VERSION}`,
+        engine: this.deps.engineId
+      },
+      snapshot
+    )
+    const fill = async (out: Writable) => {
+      await writeBackup(out, header, snapshot, { signal: abort.signal })
+    }
 
     let file: string
     if (to !== undefined) {
@@ -312,7 +359,9 @@ export class Backups {
     } catch (err) {
       if (abort.signal.aborted) {
         await ledger.interrupted(book).catch(() => {})
-        log.warn(`[book] The automatic backup of “${book.name}” was cut short when Tessera quit; it will be taken the next time the book closes`)
+        log.warn(
+          `[book] The automatic backup of “${book.name}” was cut short when Tessera quit; it will be taken the next time the book closes`
+        )
       } else {
         await ledger.failed(book, describe(err)).catch(() => {})
         log.warn(`[book] Automatic backup of “${book.name}” failed: ${describe(err)}`)
@@ -338,11 +387,12 @@ export class Backups {
   private async prune(folder: string, book: BookInfo, keep: number) {
     const { disk, files, log } = this.deps
     try {
-      const mine: { file: string, takenAt: number }[] = []
+      const mine: { file: string; takenAt: number }[] = []
       for (const { file } of await disk.list(folder)) {
         try {
           const header = await readBackupHeader(disk.open(file))
-          if (header.book.id === book.id && header.trigger === 'auto') mine.push({ file, takenAt: Date.parse(header.takenAt) })
+          if (header.book.id === book.id && header.trigger === 'auto')
+            mine.push({ file, takenAt: Date.parse(header.takenAt) })
         } catch {
           // Not readable as a backup: someone else's file, or damaged. Left alone either way
         }
@@ -364,7 +414,9 @@ export class Backups {
         }
       }
       if (deleted > 0) {
-        log.info(`[book] The backup folder’s drive has no Trash; ${deleted} old backup${deleted === 1 ? ' was' : 's were'} of “${book.name}” deleted instead`)
+        log.info(
+          `[book] The backup folder’s drive has no Trash; ${deleted} old backup${deleted === 1 ? ' was' : 's were'} of “${book.name}” deleted instead`
+        )
       }
 
       const now = this.now().getTime()
@@ -386,6 +438,7 @@ export class Backups {
     this.shuttingDown = true
     if (!(await outlasts(this.queue, budgetMs))) return
     for (const job of this.jobs) job.abort.abort(new Error('Tessera is quitting'))
-    if (await outlasts(this.queue, ABANDON_GRACE_MS)) this.deps.log.warn('[book] A backup was still being abandoned when Tessera quit')
+    if (await outlasts(this.queue, ABANDON_GRACE_MS))
+      this.deps.log.warn('[book] A backup was still being abandoned when Tessera quit')
   }
 }

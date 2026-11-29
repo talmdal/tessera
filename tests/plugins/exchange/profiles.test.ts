@@ -11,9 +11,14 @@ const QUESTION_ID = csvProfileQuestionId(FINGERPRINT)
 
 const MAPPING = {
   name: 'Maple Trust savings',
-  delimiter: ',', quote: '"', skip: 1, header: true, encoding: 'utf-8',
+  delimiter: ',',
+  quote: '"',
+  skip: 1,
+  header: true,
+  encoding: 'utf-8',
   columns: { date: 'Date', payee: 'Description', debit: 'Debit', credit: 'Credit' },
-  dateFormat: 'DMY', decimal: '.'
+  dateFormat: 'DMY',
+  decimal: '.'
 }
 
 /** The question a CSV reader raises: its id carries the fingerprint of the file's shape. */
@@ -44,7 +49,15 @@ describe('the first file of a shape', () => {
     env.prompts.show.mockResolvedValue(MAPPING)
     await env.readOf()
 
-    const saved = await env.session.database('exchange').collection<{ formatId: string, fingerprint: string, name: string, answers: { questionId: string, value: unknown }[] }>(EXCHANGE_COLLECTIONS.profiles).find()
+    const saved = await env.session
+      .database('exchange')
+      .collection<{
+        formatId: string
+        fingerprint: string
+        name: string
+        answers: { questionId: string; value: unknown }[]
+      }>(EXCHANGE_COLLECTIONS.profiles)
+      .find()
     expect(saved).toHaveLength(1)
     expect(saved[0]).toMatchObject({
       formatId: 'fake.statements',
@@ -60,7 +73,15 @@ describe('the first file of a shape', () => {
     env.prompts.show.mockResolvedValue(undefined)
 
     await expect(env.readOf()).rejects.toThrow(/Match the columns/)
-    const saved = await env.session.database('exchange').collection<{ formatId: string, fingerprint: string, name: string, answers: { questionId: string, value: unknown }[] }>(EXCHANGE_COLLECTIONS.profiles).find()
+    const saved = await env.session
+      .database('exchange')
+      .collection<{
+        formatId: string
+        fingerprint: string
+        name: string
+        answers: { questionId: string; value: unknown }[]
+      }>(EXCHANGE_COLLECTIONS.profiles)
+      .find()
     expect(saved).toHaveLength(0)
   })
 })
@@ -89,7 +110,15 @@ describe('the next file of the same shape', () => {
     env.format.asks(mappingQuestion)
     await env.readOf(document(), '/in/december.fake')
 
-    const saved = await env.session.database('exchange').collection<{ formatId: string, fingerprint: string, name: string, answers: { questionId: string, value: unknown }[] }>(EXCHANGE_COLLECTIONS.profiles).find()
+    const saved = await env.session
+      .database('exchange')
+      .collection<{
+        formatId: string
+        fingerprint: string
+        name: string
+        answers: { questionId: string; value: unknown }[]
+      }>(EXCHANGE_COLLECTIONS.profiles)
+      .find()
     expect(saved).toHaveLength(1)
   })
 })
@@ -106,7 +135,15 @@ describe('a file of a different shape', () => {
     await env.readOf(document(), '/in/december.fake')
 
     expect(env.prompts.show).toHaveBeenCalledTimes(1)
-    const saved = await env.session.database('exchange').collection<{ formatId: string, fingerprint: string, name: string, answers: { questionId: string, value: unknown }[] }>(EXCHANGE_COLLECTIONS.profiles).find()
+    const saved = await env.session
+      .database('exchange')
+      .collection<{
+        formatId: string
+        fingerprint: string
+        name: string
+        answers: { questionId: string; value: unknown }[]
+      }>(EXCHANGE_COLLECTIONS.profiles)
+      .find()
     expect(saved).toHaveLength(2)
   })
 })
@@ -116,13 +153,26 @@ describe('a question that is not about a file shape', () => {
     const env = await setupExchange()
     env.prompts.show.mockResolvedValue('dmy')
     env.format.asks({
-      kind: 'choice', id: 'exchange-qif.dateOrder', title: 'How are the dates written?',
-      options: [{ value: 'dmy', label: 'Day first' }, { value: 'mdy', label: 'Month first' }]
+      kind: 'choice',
+      id: 'exchange-qif.dateOrder',
+      title: 'How are the dates written?',
+      options: [
+        { value: 'dmy', label: 'Day first' },
+        { value: 'mdy', label: 'Month first' }
+      ]
     })
     await env.readOf()
 
     expect(env.prompts.show.mock.calls[0][0]).toBe(EXCHANGE_DIALOGS.question)
-    const saved = await env.session.database('exchange').collection<{ formatId: string, fingerprint: string, name: string, answers: { questionId: string, value: unknown }[] }>(EXCHANGE_COLLECTIONS.profiles).find()
+    const saved = await env.session
+      .database('exchange')
+      .collection<{
+        formatId: string
+        fingerprint: string
+        name: string
+        answers: { questionId: string; value: unknown }[]
+      }>(EXCHANGE_COLLECTIONS.profiles)
+      .find()
     expect(saved).toHaveLength(0)
   })
 })

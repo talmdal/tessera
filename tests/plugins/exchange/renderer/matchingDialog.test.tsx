@@ -7,8 +7,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MatchingCandidate, MatchingDialogInput } from '@tessera/exchange-api'
 import MatchingDialog from '../../../../plugins/exchange/src/renderer/MatchingDialog'
 
-const candidate = (id: string, over: Partial<MatchingCandidate> = {}): MatchingCandidate =>
-  ({ id, date: '2026-10-01', amount: -14_200, payee: `Payee ${id}`, status: 'uncleared', ...over })
+const candidate = (id: string, over: Partial<MatchingCandidate> = {}): MatchingCandidate => ({
+  id,
+  date: '2026-10-01',
+  amount: -14_200,
+  payee: `Payee ${id}`,
+  status: 'uncleared',
+  ...over
+})
 
 const CANDIDATES = [
   candidate('t1', { date: '2026-10-01', payee: 'Hydro' }),
@@ -32,7 +38,9 @@ function setup(over: Partial<MatchingDialogInput> = {}) {
 const box = (id: string) => within(document.querySelector(`[data-line="${id}"]`) as HTMLElement).getByRole('checkbox')
 const choice = (name: RegExp) => screen.getByRole('radio', { name })
 
-afterEach(() => { vi.restoreAllMocks() })
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 describe('what the dialog shows', () => {
   it('pins the bank entry as the file wrote it', () => {
@@ -57,7 +65,11 @@ describe('what the dialog shows', () => {
 
   it('lists the candidates in date order, with the category by name', () => {
     setup()
-    expect([...document.querySelectorAll('[data-line]')].map(el => el.getAttribute('data-line'))).toEqual(['t1', 't2', 't3'])
+    expect([...document.querySelectorAll('[data-line]')].map(el => el.getAttribute('data-line'))).toEqual([
+      't1',
+      't2',
+      't3'
+    ])
     expect(document.querySelector('[data-line="t3"]')?.textContent).toContain('Food : Groceries')
   })
 })
@@ -88,7 +100,7 @@ describe('choosing', () => {
 
   it('will not finish the match choice with nothing ticked', async () => {
     setup({ currentId: 't2' })
-    await userEvent.click(box('t2'))   // untick the current match
+    await userEvent.click(box('t2')) // untick the current match
     expect(screen.getByRole('button', { name: 'Done' })).toBeDisabled()
   })
 

@@ -15,13 +15,18 @@ export function createFakeRemote(responders: Record<string, Responder>) {
     invoke: vi.fn((channel: string) => {
       const responder = responders[channel]
       if (responder === undefined) return Promise.reject(new Error(`No answer for ${channel}`))
-      if (responder === 'deferred') return new Promise(resolve => { pending.set(channel, resolve) })
+      if (responder === 'deferred')
+        return new Promise(resolve => {
+          pending.set(channel, resolve)
+        })
       return Promise.resolve(responder())
     }),
     on: vi.fn((name: string, listener: (data: any) => void) => {
       if (!listeners.has(name)) listeners.set(name, new Set())
       listeners.get(name)!.add(listener)
-      return () => { listeners.get(name)!.delete(listener) }
+      return () => {
+        listeners.get(name)!.delete(listener)
+      }
     })
   } as any
 

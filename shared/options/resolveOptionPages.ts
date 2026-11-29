@@ -28,7 +28,7 @@ interface Candidate {
 export function resolveOptionPages(
   contributions: readonly ContributedOptionsPage[],
   remoteEntryFor: (pluginId: string) => string | undefined
-): { pages: OptionsPageNode[], diagnostics: string[] } {
+): { pages: OptionsPageNode[]; diagnostics: string[] } {
   const diagnostics: string[] = []
   const candidates = new Map<string, Candidate>()
 

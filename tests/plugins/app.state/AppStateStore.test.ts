@@ -10,13 +10,37 @@ import { lokiDriver } from '../../../plugins/storage.loki/src/privileged/LokiDri
 import { sqliteDriver } from '../../../plugins/storage.sqlite/src/privileged/SqliteDriver'
 
 const dirs: string[] = []
-const tempDir = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-state-')); dirs.push(d); return d }
-afterEach(() => { for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true }) })
+const tempDir = () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'tessera-state-'))
+  dirs.push(d)
+  return d
+}
+afterEach(() => {
+  for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true })
+})
 
-const backends: [string, () => (() => StorageEngine)][] = [
-  ['memory', () => { const driver = memoryDriver(); return () => new KitStorageEngine(driver) }],
-  ['loki', () => { const directory = tempDir(); return () => new KitStorageEngine(lokiDriver({ directory, saveDelay: 10 })) }],
-  ['sqlite', () => { const directory = tempDir(); return () => new KitStorageEngine(sqliteDriver({ directory })) }]
+const backends: [string, () => () => StorageEngine][] = [
+  [
+    'memory',
+    () => {
+      const driver = memoryDriver()
+      return () => new KitStorageEngine(driver)
+    }
+  ],
+  [
+    'loki',
+    () => {
+      const directory = tempDir()
+      return () => new KitStorageEngine(lokiDriver({ directory, saveDelay: 10 }))
+    }
+  ],
+  [
+    'sqlite',
+    () => {
+      const directory = tempDir()
+      return () => new KitStorageEngine(sqliteDriver({ directory }))
+    }
+  ]
 ]
 
 describe.each(backends)('AppStateStore on the %s engine', (_name, setup) => {

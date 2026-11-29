@@ -1,10 +1,10 @@
 # Design note: the layout controller
 
-| | |
-|---|---|
-| **Status** | Phases 1–4 implemented (frame and slots, commands, context keys and the View menu, `when` and bar items, persistence through `app-state`); phase 5 is open |
-| **Date** | 2026-10-27 |
-| **Scope** | The layout controller: the component that owns how a window's content is arranged (a central content area with a collapsible, tabbed bar on each side), where plugins put their UI, and how the layout is driven over IPC |
+|             |                                                                                                                                                                                                                                                                             |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status**  | Phases 1–4 implemented (frame and slots, commands, context keys and the View menu, `when` and bar items, persistence through `app-state`); phase 5 is open                                                                                                                  |
+| **Date**    | 2026-10-27                                                                                                                                                                                                                                                                  |
+| **Scope**   | The layout controller: the component that owns how a window's content is arranged (a central content area with a collapsible, tabbed bar on each side), where plugins put their UI, and how the layout is driven over IPC                                                   |
 | **Related** | [plugin-creation.md](plugin-creation.md), [storage-api-design.md](storage-api-design.md) (what backs `app.state`), [todo.md](todo.md) ("Slot layouts", "Visibility", "Context menus and toolbars", "Push more shell state", "Events to one window", "Validate IPC senders") |
 
 > **Naming.** This note replaces the earlier "window manager" framing. The
@@ -14,7 +14,7 @@
 > process, which holds the state and applies every change, and
 > `<LayoutController>` in the renderer, which mirrors the state and turns
 > user gestures into requests. "Window" below always means an application
-> window that *has* a layout.
+> window that _has_ a layout.
 
 - [Summary](#summary)
 - [Context](#context)
@@ -80,7 +80,7 @@ The framework already has most of the pieces:
 
 What is missing is a controller that gives slots a place on screen, decides
 when they are shown and hidden, and exposes IPC so both sides can change the
-layout. Because commands run in the main process, a *View › Toggle Left Bar*
+layout. Because commands run in the main process, a _View › Toggle Left Bar_
 menu item is only possible if the main process owns the layout state. That
 decides the direction of the design: **the controller lives in main, the
 renderer mirrors it**.
@@ -125,19 +125,19 @@ renderer mirrors it**.
 Settled with the project owner after the first draft; recorded here so the
 rest of the note can assume them.
 
-| Topic | Decision |
-|---|---|
-| **Layout per window** | Each window has its own layout, identified at run time by its Electron window id and persisted under a stable key. Requests are attributed to the sending window by the main process, never by a value the renderer supplies |
-| **Rail icons** | Every contribution to a bar names an icon. A collapsed bar shows one icon per view, as VS Code's activity bar does; clicking one expands the bar on that view |
-| **Several views in a bar** | Tabbed, as VS Code's panel: one active view, a tab strip, inactive tabs stay mounted once shown |
-| **Main-area navigation** | Items and navigation views issue **commands**. A command may show a main view through `shell.layout.reveal`; the controller keeps one active main view per window |
-| **Trust** | Any view may execute any command and any layout request, under today's plugin trust model. Revisit with the "plugin trust" todo item |
-| **Where `when` is evaluated** | Once, in the controller in the main process. The layout snapshot lists the present views and items, and the renderer renders exactly that list. The renderer evaluates nothing that changes the layout's shape |
-| **Shortcuts** | VS Code's: `Ctrl+B`, `Ctrl+Alt+B`, `Ctrl+J`. Adjustable later |
-| **Secondary windows** | A new window starts from the **current** layout state of the `main` window (collapsed flags, sizes, active views), not from the defaults. The accounting UI is not expected to need a second window, so this is flexibility, not a feature to build now |
-| **Hidden views** | A view that is mounted but hidden (an inactive tab, a collapsed bar) must not poll. It keeps receiving push events, so it stays current and is correct the moment it is shown again |
-| **Icon set** | The shell's icon names are [MUI](https://mui.com/material-ui/material-icons/) icons (`@mui/icons-material`), matching the long-range plan to use MUI for components |
-| **Main-area contents** | Only the active view is shown. Back and next buttons to step through previously active main views are wanted later; the controller keeps a per-window history of revealed views to support them (see Non-goals) |
+| Topic                         | Decision                                                                                                                                                                                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Layout per window**         | Each window has its own layout, identified at run time by its Electron window id and persisted under a stable key. Requests are attributed to the sending window by the main process, never by a value the renderer supplies                            |
+| **Rail icons**                | Every contribution to a bar names an icon. A collapsed bar shows one icon per view, as VS Code's activity bar does; clicking one expands the bar on that view                                                                                           |
+| **Several views in a bar**    | Tabbed, as VS Code's panel: one active view, a tab strip, inactive tabs stay mounted once shown                                                                                                                                                         |
+| **Main-area navigation**      | Items and navigation views issue **commands**. A command may show a main view through `shell.layout.reveal`; the controller keeps one active main view per window                                                                                       |
+| **Trust**                     | Any view may execute any command and any layout request, under today's plugin trust model. Revisit with the "plugin trust" todo item                                                                                                                    |
+| **Where `when` is evaluated** | Once, in the controller in the main process. The layout snapshot lists the present views and items, and the renderer renders exactly that list. The renderer evaluates nothing that changes the layout's shape                                          |
+| **Shortcuts**                 | VS Code's: `Ctrl+B`, `Ctrl+Alt+B`, `Ctrl+J`. Adjustable later                                                                                                                                                                                           |
+| **Secondary windows**         | A new window starts from the **current** layout state of the `main` window (collapsed flags, sizes, active views), not from the defaults. The accounting UI is not expected to need a second window, so this is flexibility, not a feature to build now |
+| **Hidden views**              | A view that is mounted but hidden (an inactive tab, a collapsed bar) must not poll. It keeps receiving push events, so it stays current and is correct the moment it is shown again                                                                     |
+| **Icon set**                  | The shell's icon names are [MUI](https://mui.com/material-ui/material-icons/) icons (`@mui/icons-material`), matching the long-range plan to use MUI for components                                                                                     |
+| **Main-area contents**        | Only the active view is shown. Back and next buttons to step through previously active main views are wanted later; the controller keeps a per-window history of revealed views to support them (see Non-goals)                                         |
 
 ## The layout
 
@@ -172,11 +172,11 @@ rest of the note can assume them.
 
 The controller puts each bar in exactly one of three states:
 
-| State | When | What is rendered |
-|---|---|---|
-| **Hidden** | Nothing targets the slot, or every contribution's `when` is false | Nothing. The grid track is 0 and no element is in the DOM |
-| **Collapsed** | The bar has content and the user (or a plugin) collapsed it | A 40 px **rail** along the window edge: one icon per present view, in tab order, the active one highlighted, each with its title as tooltip. Clicking an icon expands the bar on that view. A bar with items but no views shows a single expand icon instead |
-| **Expanded** | The bar has content and is not collapsed | The bar's content, and a **splitter** on its inner edge if the bar holds any view |
+| State         | When                                                              | What is rendered                                                                                                                                                                                                                                             |
+| ------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Hidden**    | Nothing targets the slot, or every contribution's `when` is false | Nothing. The grid track is 0 and no element is in the DOM                                                                                                                                                                                                    |
+| **Collapsed** | The bar has content and the user (or a plugin) collapsed it       | A 40 px **rail** along the window edge: one icon per present view, in tab order, the active one highlighted, each with its title as tooltip. Clicking an icon expands the bar on that view. A bar with items but no views shows a single expand icon instead |
+| **Expanded**  | The bar has content and is not collapsed                          | The bar's content, and a **splitter** on its inner edge if the bar holds any view                                                                                                                                                                            |
 
 `hasContent` is computed; `collapsed` is a preference. The preference is kept
 while a bar is hidden, so a bar whose only plugin is deactivated and later
@@ -190,15 +190,15 @@ there", and the two must look different.
 
 Each bar has up to three parts, laid out from the window's edge inward:
 
-| Bar | From the outer edge inward |
-|---|---|
-| Top | items strip, tab strip, active view |
-| Bottom | items strip (on the window's bottom edge, so status text stays there), then above it the tab strip and the active view |
-| Left, right | items strip, tab strip, active view, stacked top to bottom |
+| Bar         | From the outer edge inward                                                                                             |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Top         | items strip, tab strip, active view                                                                                    |
+| Bottom      | items strip (on the window's bottom edge, so status text stays there), then above it the tab strip and the active view |
+| Left, right | items strip, tab strip, active view, stacked top to bottom                                                             |
 
 1. The **items strip**: a single row of buttons and text contributed through
    `shell.bar.items`, content-sized, never scrolling, with `align: 'start' |
-   'end'`.
+'end'`.
 2. The **tab strip**: one tab per present view (icon and title; titles drop
    when the bar is too narrow), the active one marked, and the **collapse
    button** at the end. Present even with a single view, since it carries
@@ -281,30 +281,30 @@ The layout controller has two halves that share one contract:
   ContextKeyService     └─ adapter → app.state service (app-state plugin)
 ```
 
-| Component | Lives in | Responsibility |
-|---|---|---|
-| `LayoutState`, `BarItemContribution`, `BarItemDescriptor`, request and event payloads, `LayoutPersistence` | `tessera-types/layout.ts`, `tessera-types/views.ts` | The plugin-facing interfaces, like every other contract in `@tessera/types` |
-| Slot ids, channel names, defaults, icon names | `shared/layout/types.ts`, `shared/views/types.ts`, `shared/layout/icons.ts` | Values any process may import |
-| `resolveBarItems` | `shared/layout/resolveBarItems.ts` | Validates and orders `shell.bar.items` contributions, like `resolveViews` |
-| `LayoutService` | `core/layout/LayoutService.ts` | The controller. One `LayoutState` per attached window; computes which views and items are present from contributions and context keys; applies changes; fires `onDidChange` and `onDidReveal`; loads and saves through the `LayoutPersistence` port |
-| `IpcMessage.sender` | `tessera-types/ipc.ts`, `core/ipc/IpcRouter.ts`, `shell/main/ipc/bindRouter.ts` | The Electron adapter attributes each request to the window it came from; handlers read `msg.sender.windowId` |
-| `registerLayout` | `shell/main/layout/` | Connects the controller to the shell: attaches windows to the service, IPC handlers, commands, context keys, the View menu, the push events, focus tracking |
-| `<LayoutController>` | `shell/renderer/layout/LayoutController.tsx` | The CSS grid; renders a `<Bar>` per side and `<MainArea>` |
-| `<Bar>`, `<Rail>`, `<TabStrip>`, `<Splitter>`, `<ItemStrip>`, `<MainArea>` | `shell/renderer/layout/` | One region: state-dependent rendering and gestures |
-| `useLayout()` | `shell/renderer/state/ShellState.tsx` | Mirror of this window's layout, built with `createRemoteState` |
-| View and item **catalogues** | `shell/renderer/views/ViewsProvider.tsx` and a sibling `BarItemsProvider` | Descriptors by id (module, remote entry, icon URL), fetched through `shell:views.list` and `shell:bar.items.list`; used to load what the layout lists |
+| Component                                                                                                  | Lives in                                                                        | Responsibility                                                                                                                                                                                                                                      |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LayoutState`, `BarItemContribution`, `BarItemDescriptor`, request and event payloads, `LayoutPersistence` | `tessera-types/layout.ts`, `tessera-types/views.ts`                             | The plugin-facing interfaces, like every other contract in `@tessera/types`                                                                                                                                                                         |
+| Slot ids, channel names, defaults, icon names                                                              | `shared/layout/types.ts`, `shared/views/types.ts`, `shared/layout/icons.ts`     | Values any process may import                                                                                                                                                                                                                       |
+| `resolveBarItems`                                                                                          | `shared/layout/resolveBarItems.ts`                                              | Validates and orders `shell.bar.items` contributions, like `resolveViews`                                                                                                                                                                           |
+| `LayoutService`                                                                                            | `core/layout/LayoutService.ts`                                                  | The controller. One `LayoutState` per attached window; computes which views and items are present from contributions and context keys; applies changes; fires `onDidChange` and `onDidReveal`; loads and saves through the `LayoutPersistence` port |
+| `IpcMessage.sender`                                                                                        | `tessera-types/ipc.ts`, `core/ipc/IpcRouter.ts`, `shell/main/ipc/bindRouter.ts` | The Electron adapter attributes each request to the window it came from; handlers read `msg.sender.windowId`                                                                                                                                        |
+| `registerLayout`                                                                                           | `shell/main/layout/`                                                            | Connects the controller to the shell: attaches windows to the service, IPC handlers, commands, context keys, the View menu, the push events, focus tracking                                                                                         |
+| `<LayoutController>`                                                                                       | `shell/renderer/layout/LayoutController.tsx`                                    | The CSS grid; renders a `<Bar>` per side and `<MainArea>`                                                                                                                                                                                           |
+| `<Bar>`, `<Rail>`, `<TabStrip>`, `<Splitter>`, `<ItemStrip>`, `<MainArea>`                                 | `shell/renderer/layout/`                                                        | One region: state-dependent rendering and gestures                                                                                                                                                                                                  |
+| `useLayout()`                                                                                              | `shell/renderer/state/ShellState.tsx`                                           | Mirror of this window's layout, built with `createRemoteState`                                                                                                                                                                                      |
+| View and item **catalogues**                                                                               | `shell/renderer/views/ViewsProvider.tsx` and a sibling `BarItemsProvider`       | Descriptors by id (module, remote entry, icon URL), fetched through `shell:views.list` and `shell:bar.items.list`; used to load what the layout lists                                                                                               |
 
 `LayoutService` is platform-free and depends only on the registries and the
 persistence port, so it belongs in `core/` and can be tested without Electron.
 
 ### Which side decides what
 
-| Decided by the controller in the main process (in `LayoutState`) | Derived in the renderer (from mirrored context keys) |
-|---|---|
-| Which views and items are present in each slot (`when`), and their order | The text of `{key}` placeholders in text items |
-| Whether a bar has content, is collapsed, and its size | Transient drag position while resizing |
-| The active view of each slot | |
-| Whether a button item is enabled (`commands.isEnabled`, carried in its descriptor) | |
+| Decided by the controller in the main process (in `LayoutState`)                   | Derived in the renderer (from mirrored context keys) |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Which views and items are present in each slot (`when`), and their order           | The text of `{key}` placeholders in text items       |
+| Whether a bar has content, is collapsed, and its size                              | Transient drag position while resizing               |
+| The active view of each slot                                                       |                                                      |
+| Whether a button item is enabled (`commands.isEnabled`, carried in its descriptor) |                                                      |
 
 The rule: anything that changes the **shape** of the layout is decided once,
 by the controller, and pushed. Only presentation inside a region is derived in
@@ -325,40 +325,53 @@ The view contribution gains new slot values, an `icon` and an optional `when`:
 
 ```ts
 // shared/views/types.ts (values) and tessera-types/views.ts (interfaces)
-export const MAIN_SLOT   = 'shell.main'    // unchanged
-export const TOP_SLOT    = 'shell.top'
+export const MAIN_SLOT = 'shell.main' // unchanged
+export const TOP_SLOT = 'shell.top'
 export const BOTTOM_SLOT = 'shell.bottom'
-export const LEFT_SLOT   = 'shell.left'
-export const RIGHT_SLOT  = 'shell.right'
+export const LEFT_SLOT = 'shell.left'
+export const RIGHT_SLOT = 'shell.right'
 
 interface ViewContribution {
   id: string
-  title: string          // tab label, rail tooltip, error messages
-  slot: string           // one of the five slots above
-  module: string         // './AccountsView', exposed by the renderer remote
-  icon?: string          // required for bar slots; optional for shell.main (see Icons)
-  order?: number         // within the slot; lower first, ties keep registration order
-  when?: string          // context-key expression; the view is absent while it is false
+  title: string // tab label, rail tooltip, error messages
+  slot: string // one of the five slots above
+  module: string // './AccountsView', exposed by the renderer remote
+  icon?: string // required for bar slots; optional for shell.main (see Icons)
+  order?: number // within the slot; lower first, ties keep registration order
+  when?: string // context-key expression; the view is absent while it is false
 }
 
-interface ViewDescriptor {      // what the renderer receives
-  id, title, slot, module, pluginId, remoteEntry   // as today
-  icon?: string                 // resolved by the main process (see Icons)
-  when?: string                 // informational; presence is decided by the controller
+interface ViewDescriptor {
+  // what the renderer receives
+  id
+  title
+  slot
+  module
+  pluginId
+  remoteEntry // as today
+  icon?: string // resolved by the main process (see Icons)
+  when?: string // informational; presence is decided by the controller
 }
 ```
 
 ```js
 // An accounts list on the left, shown only while a vault is open
 context.extensions.contribute('accounts', 'shell.views', 'accounts.list', {
-  id: 'accounts.list', title: 'Accounts', slot: 'shell.left',
-  module: './AccountsList', icon: './icons/accounts.svg', when: 'vault.isOpen'
+  id: 'accounts.list',
+  title: 'Accounts',
+  slot: 'shell.left',
+  module: './AccountsList',
+  icon: './icons/accounts.svg',
+  when: 'vault.isOpen'
 })
 
 // The register page in the main area, chosen by a command (see Navigation)
 context.extensions.contribute('accounts', 'shell.views', 'accounts.register', {
-  id: 'accounts.register', title: 'Register', slot: 'shell.main',
-  module: './Register', when: 'vault.isOpen'
+  id: 'accounts.register',
+  title: 'Register',
+  slot: 'shell.main',
+  module: './Register',
+  when: 'vault.isOpen'
 })
 ```
 
@@ -388,18 +401,18 @@ export const BAR_ITEMS_EXTENSION_POINT = 'shell.bar.items'
 
 interface BarItemBase {
   id: string
-  slot: 'shell.top' | 'shell.bottom' | 'shell.left' | 'shell.right'   // not shell.main
-  icon?: string             // see Icons
-  align?: 'start' | 'end'   // default 'start'
-  order?: number            // within the slot and alignment; lower first
-  when?: string             // absent while false
+  slot: 'shell.top' | 'shell.bottom' | 'shell.left' | 'shell.right' // not shell.main
+  icon?: string // see Icons
+  align?: 'start' | 'end' // default 'start'
+  order?: number // within the slot and alignment; lower first
+  when?: string // absent while false
   tooltip?: string
 }
 
 /** A button. Enabled exactly when its command is enabled, like a menu item. */
 interface BarButtonItem extends BarItemBase {
   kind: 'button'
-  label: string             // hidden when `icon` is set and the bar is narrow; always the accessible name
+  label: string // hidden when `icon` is set and the bar is narrow; always the accessible name
   command: string
 }
 
@@ -407,7 +420,7 @@ interface BarButtonItem extends BarItemBase {
 interface BarTextItem extends BarItemBase {
   kind: 'text'
   text: string
-  command?: string          // optional: clicking the text runs it
+  command?: string // optional: clicking the text runs it
 }
 
 type BarItemContribution = BarButtonItem | BarTextItem
@@ -415,14 +428,34 @@ type BarItemContribution = BarButtonItem | BarTextItem
 
 ```js
 const B = 'shell.bar.items'
-context.extensions.contribute('vault', B, 'vault.toolbar.save',
-  { kind: 'button', id: 'vault.toolbar.save', slot: 'shell.top', label: 'Save', icon: 'Save', command: 'vault.save', tooltip: 'Save the vault (Ctrl+S)' })
+context.extensions.contribute('vault', B, 'vault.toolbar.save', {
+  kind: 'button',
+  id: 'vault.toolbar.save',
+  slot: 'shell.top',
+  label: 'Save',
+  icon: 'Save',
+  command: 'vault.save',
+  tooltip: 'Save the vault (Ctrl+S)'
+})
 
-context.extensions.contribute('vault', B, 'vault.status.name',
-  { kind: 'text', id: 'vault.status.name', slot: 'shell.bottom', text: '{vault.name}', when: 'vault.isOpen', align: 'start' })
+context.extensions.contribute('vault', B, 'vault.status.name', {
+  kind: 'text',
+  id: 'vault.status.name',
+  slot: 'shell.bottom',
+  text: '{vault.name}',
+  when: 'vault.isOpen',
+  align: 'start'
+})
 
-context.extensions.contribute('vault', B, 'vault.status.dirty',
-  { kind: 'text', id: 'vault.status.dirty', slot: 'shell.bottom', text: 'Unsaved changes', icon: 'Circle', when: 'vault.isDirty', align: 'end' })
+context.extensions.contribute('vault', B, 'vault.status.dirty', {
+  kind: 'text',
+  id: 'vault.status.dirty',
+  slot: 'shell.bottom',
+  text: 'Unsaved changes',
+  icon: 'Circle',
+  when: 'vault.isDirty',
+  align: 'end'
+})
 ```
 
 - Items are **plain data** and need no `renderer.entry`, so a plugin with no
@@ -436,18 +469,18 @@ context.extensions.contribute('vault', B, 'vault.status.dirty',
   it. This covers the "dynamic labels" need for bars without a template
   language.
 - Validation mirrors views: missing fields, an unknown `kind`, `slot:
-  'shell.main'`, a duplicate id, an invalid `when` or an invalid icon skip
+'shell.main'`, a duplicate id, an invalid `when` or an invalid icon skip
   the item with a `[layout]` warning.
 
 ### Icons
 
 An `icon` is a string in one of three forms:
 
-| Form | Example | Resolved to |
-|---|---|---|
-| A name from the shell's icon set | `'Save'`, `'CalendarToday'` | A Material icon component, bundled in the shell. An unknown name is a validation failure |
-| The id of an icon a plugin registered through `shell.icons` | `'accounts.bank'` | Passed through for the renderer to look up; valid only while some plugin has registered it. See below |
-| A file in the plugin's renderer folder, starting with `./` | `'./icons/accounts.svg'` | `tessera-plugin://<pluginId>/icons/accounts.svg`, by the main process, like `remoteEntry`. Requires `renderer.entry`; otherwise the contribution is skipped with a warning |
+| Form                                                        | Example                     | Resolved to                                                                                                                                                                |
+| ----------------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A name from the shell's icon set                            | `'Save'`, `'CalendarToday'` | A Material icon component, bundled in the shell. An unknown name is a validation failure                                                                                   |
+| The id of an icon a plugin registered through `shell.icons` | `'accounts.bank'`           | Passed through for the renderer to look up; valid only while some plugin has registered it. See below                                                                      |
+| A file in the plugin's renderer folder, starting with `./`  | `'./icons/accounts.svg'`    | `tessera-plugin://<pluginId>/icons/accounts.svg`, by the main process, like `remoteEntry`. Requires `renderer.entry`; otherwise the contribution is skipped with a warning |
 
 **The standard set** is [MUI's Material icons](https://mui.com/material-ui/material-icons/)
 (`@mui/icons-material`), imported one by path (never from the package root) in
@@ -465,8 +498,10 @@ when the shell needs one.
 `shell.icons`:
 
 ```ts
-context.extensions.contribute(context.pluginId, 'shell.icons', 'accounts.bank',
-  { id: 'accounts.bank', file: './icons/bank.svg' })
+context.extensions.contribute(context.pluginId, 'shell.icons', 'accounts.bank', {
+  id: 'accounts.bank',
+  file: './icons/bank.svg'
+})
 ```
 
 The id must be prefixed by the plugin's id and the file must be an `.svg`
@@ -491,12 +526,12 @@ is unused today and reserved for a future tab strip. See
 
 ### Choosing between the two
 
-| Want to show… | Use |
-|---|---|
-| A list, a form, a chart, anything interactive | A view (`shell.views`) in a bar slot |
-| A button for a command you already have | A `button` item |
-| A short status line driven by context keys | A `text` item |
-| A page the user works in | A view in `shell.main`, shown by a command |
+| Want to show…                                 | Use                                        |
+| --------------------------------------------- | ------------------------------------------ |
+| A list, a form, a chart, anything interactive | A view (`shell.views`) in a bar slot       |
+| A button for a command you already have       | A `button` item                            |
+| A short status line driven by context keys    | A `text` item                              |
+| A page the user works in                      | A view in `shell.main`, shown by a command |
 
 ## Commands, context keys and menus
 
@@ -508,16 +543,16 @@ a command run from privileged code during startup behaves.
 
 ### Commands
 
-| Command | Accelerator | Enablement | Effect |
-|---|---|---|---|
-| `shell.layout.toggle.left` | `CmdOrCtrl+B` | `shell.layout.left.hasContent` | Collapse or expand the left bar |
-| `shell.layout.toggle.right` | `CmdOrCtrl+Alt+B` | `shell.layout.right.hasContent` | Same, right |
-| `shell.layout.toggle.top` | — | `shell.layout.top.hasContent` | Same, top |
-| `shell.layout.toggle.bottom` | `CmdOrCtrl+J` | `shell.layout.bottom.hasContent` | Same, bottom |
-| `shell.layout.collapseAll` | — | — | Collapse every bar that has content |
-| `shell.layout.expandAll` | — | — | Expand every bar that has content |
-| `shell.layout.reset` | — | — | Default sizes, all bars expanded, first view active everywhere |
-| `shell.layout.reveal` | — | — | Argument: a view id. Makes it the active view of its slot; if the slot is a bar, expands the bar; focuses it. No-op with a warning for an unknown or absent view |
+| Command                      | Accelerator       | Enablement                       | Effect                                                                                                                                                           |
+| ---------------------------- | ----------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shell.layout.toggle.left`   | `CmdOrCtrl+B`     | `shell.layout.left.hasContent`   | Collapse or expand the left bar                                                                                                                                  |
+| `shell.layout.toggle.right`  | `CmdOrCtrl+Alt+B` | `shell.layout.right.hasContent`  | Same, right                                                                                                                                                      |
+| `shell.layout.toggle.top`    | —                 | `shell.layout.top.hasContent`    | Same, top                                                                                                                                                        |
+| `shell.layout.toggle.bottom` | `CmdOrCtrl+J`     | `shell.layout.bottom.hasContent` | Same, bottom                                                                                                                                                     |
+| `shell.layout.collapseAll`   | —                 | —                                | Collapse every bar that has content                                                                                                                              |
+| `shell.layout.expandAll`     | —                 | —                                | Expand every bar that has content                                                                                                                                |
+| `shell.layout.reset`         | —                 | —                                | Default sizes, all bars expanded, first view active everywhere                                                                                                   |
+| `shell.layout.reveal`        | —                 | —                                | Argument: a view id. Makes it the active view of its slot; if the slot is a bar, expands the bar; focuses it. No-op with a warning for an unknown or absent view |
 
 The accelerators follow VS Code; they are the shell's to change later.
 
@@ -529,16 +564,31 @@ command is the plugin's seam: it can load data, set context keys, or choose
 between several views before revealing one.
 
 ```js
-context.commands.register('accounts.show', async (accountId) => {
-  if (accountId) await selectAccount(accountId)                 // plugin logic first
-  await context.commands.execute('shell.layout.reveal', 'accounts.register')
-}, { enablement: 'vault.isOpen' })
+context.commands.register(
+  'accounts.show',
+  async accountId => {
+    if (accountId) await selectAccount(accountId) // plugin logic first
+    await context.commands.execute('shell.layout.reveal', 'accounts.register')
+  },
+  { enablement: 'vault.isOpen' }
+)
 
 // A toolbar button, a View-menu item, and a navigation view can all run it
-context.extensions.contribute('accounts', 'shell.bar.items', 'accounts.toolbar.show',
-  { kind: 'button', id: 'accounts.toolbar.show', slot: 'shell.top', label: 'Accounts', icon: 'List', command: 'accounts.show' })
-context.extensions.contribute('accounts', 'shell.menus', 'accounts.show',
-  { kind: 'item', id: 'accounts.show', label: '&Accounts', parent: 'shell.view', command: 'accounts.show' })
+context.extensions.contribute('accounts', 'shell.bar.items', 'accounts.toolbar.show', {
+  kind: 'button',
+  id: 'accounts.toolbar.show',
+  slot: 'shell.top',
+  label: 'Accounts',
+  icon: 'List',
+  command: 'accounts.show'
+})
+context.extensions.contribute('accounts', 'shell.menus', 'accounts.show', {
+  kind: 'item',
+  id: 'accounts.show',
+  label: '&Accounts',
+  parent: 'shell.view',
+  command: 'accounts.show'
+})
 ```
 
 ```tsx
@@ -551,13 +601,13 @@ onClick={() => window.api.invoke('shell:commands.execute', { id: 'accounts.show'
 Set by the controller whenever the layout changes, so plugin commands and
 `when` expressions can depend on the layout:
 
-| Key | Value | Scope |
-|---|---|---|
+| Key                              | Value                                                     | Scope                                                           |
+| -------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------- |
 | `shell.layout.<side>.hasContent` | `true` when the bar has at least one present contribution | Global: presence depends only on contributions and context keys |
-| `shell.layout.<side>.collapsed` | The user's preference, even while hidden | The focused window |
-| `shell.layout.<side>.visible` | `hasContent && !collapsed` | The focused window |
-| `shell.layout.<side>.activeView` | Id of the bar's active view, or unset | The focused window |
-| `shell.layout.main.activeView` | Id of the active main view, or unset | The focused window |
+| `shell.layout.<side>.collapsed`  | The user's preference, even while hidden                  | The focused window                                              |
+| `shell.layout.<side>.visible`    | `hasContent && !collapsed`                                | The focused window                                              |
+| `shell.layout.<side>.activeView` | Id of the bar's active view, or unset                     | The focused window                                              |
+| `shell.layout.main.activeView`   | Id of the active main view, or unset                      | The focused window                                              |
 
 `<side>` is `top`, `bottom`, `left` or `right`. Context keys are
 application-wide, and so is the native menu's enabled state, so the per-window
@@ -588,9 +638,9 @@ View
 └── Reset La&yout
 ```
 
-The labels say *Toggle* because menu labels are static today. When checkbox
+The labels say _Toggle_ because menu labels are static today. When checkbox
 items and dynamic labels land (both on the todo list), these become checked
-items named *Left Bar*, and this note needs no other change.
+items named _Left Bar_, and this note needs no other change.
 
 ## IPC
 
@@ -642,26 +692,26 @@ type BarSide = 'top' | 'bottom' | 'left' | 'right'
 
 /** A slot's present content, decided by the controller. */
 interface SlotState {
-  views: string[]         // ids of the present views, in order (when true, plugin active)
-  items: string[]         // ids of the present bar items, in order; always [] for shell.main
-  activeView?: string     // one of `views`; absent when `views` is empty
+  views: string[] // ids of the present views, in order (when true, plugin active)
+  items: string[] // ids of the present bar items, in order; always [] for shell.main
+  activeView?: string // one of `views`; absent when `views` is empty
 }
 
 interface BarState extends SlotState {
-  collapsed: boolean      // preference; persisted
-  size: number            // px, width or height, used when expanded with views; persisted
+  collapsed: boolean // preference; persisted
+  size: number // px, width or height, used when expanded with views; persisted
 }
 
 interface LayoutState {
-  windowId: number        // the window this state belongs to
+  windowId: number // the window this state belongs to
   main: SlotState
   bars: Record<BarSide, BarState>
 }
 // A bar has content when views.length + items.length > 0. Not stored, to avoid a second source of truth.
 
 type BarItemDescriptor = BarItemContribution & {
-  pluginId: string        // the contributor; used for diagnostics and cleanup
-  enabled: boolean        // commands.isEnabled of the item's command; true for plain text
+  pluginId: string // the contributor; used for diagnostics and cleanup
+  enabled: boolean // commands.isEnabled of the item's command; true for plain text
 }
 // In both descriptors, "./…" icons arrive resolved to tessera-plugin:// URLs
 // in the `icon` field itself; shell icon-set names pass through unchanged.
@@ -675,15 +725,15 @@ has not arrived yet (the catalogue event is in flight).
 
 ### Renderer → main (requests)
 
-| Channel | Payload | Reply | Purpose |
-|---|---|---|---|
-| `shell:layout.get` | — | `LayoutState` | Snapshot for the sending window, at startup |
-| `shell:layout.slot.set` | `{ slot: string, activeView?: string, collapsed?: boolean, size?: number }` | `LayoutState` | The user chose a tab, collapsed, expanded or resized. `collapsed` and `size` are rejected for `shell.main`; `size` is clamped to the minimum; `activeView` must be a present view of that slot; `collapsed` on a bar without content is stored as a preference |
-| `shell:layout.reset` | — | `LayoutState` | Same as the `shell.layout.reset` command, for this window |
-| `shell:layout.reveal` | `{ viewId: string }` | `LayoutState` | Same as the `shell.layout.reveal` command, for this window. The `shell:layout.revealed` event follows. Rejects with `HANDLER_ERROR` for an unknown or absent view |
-| `shell:views.list` | — | `ViewDescriptor[]` | Existing. The catalogue of every valid view, present or not, now with `iconUrl` |
-| `shell:bar.items.list` | — | `BarItemDescriptor[]` | The catalogue of every valid item. Resolved per request like `shell:views.list` |
-| `shell:commands.execute` | `{ id: string, args?: unknown[] }` | the command's result | Runs a command from the renderer. Rejects with `HANDLER_ERROR: Command is disabled: <id>` when disabled |
+| Channel                  | Payload                                                                     | Reply                 | Purpose                                                                                                                                                                                                                                                        |
+| ------------------------ | --------------------------------------------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shell:layout.get`       | —                                                                           | `LayoutState`         | Snapshot for the sending window, at startup                                                                                                                                                                                                                    |
+| `shell:layout.slot.set`  | `{ slot: string, activeView?: string, collapsed?: boolean, size?: number }` | `LayoutState`         | The user chose a tab, collapsed, expanded or resized. `collapsed` and `size` are rejected for `shell.main`; `size` is clamped to the minimum; `activeView` must be a present view of that slot; `collapsed` on a bar without content is stored as a preference |
+| `shell:layout.reset`     | —                                                                           | `LayoutState`         | Same as the `shell.layout.reset` command, for this window                                                                                                                                                                                                      |
+| `shell:layout.reveal`    | `{ viewId: string }`                                                        | `LayoutState`         | Same as the `shell.layout.reveal` command, for this window. The `shell:layout.revealed` event follows. Rejects with `HANDLER_ERROR` for an unknown or absent view                                                                                              |
+| `shell:views.list`       | —                                                                           | `ViewDescriptor[]`    | Existing. The catalogue of every valid view, present or not, now with `iconUrl`                                                                                                                                                                                |
+| `shell:bar.items.list`   | —                                                                           | `BarItemDescriptor[]` | The catalogue of every valid item. Resolved per request like `shell:views.list`                                                                                                                                                                                |
+| `shell:commands.execute` | `{ id: string, args?: unknown[] }`                                          | the command's result  | Runs a command from the renderer. Rejects with `HANDLER_ERROR: Command is disabled: <id>` when disabled                                                                                                                                                        |
 
 A malformed payload (unknown `slot`, non-numeric `size`, unknown sender)
 rejects with an error naming the problem (`HANDLER_ERROR`; the router reserves
@@ -697,13 +747,13 @@ fill. Any view may run any command, as decided above; the handler logs
 
 ### Main → renderer (push events)
 
-| Event | Payload | Sent when |
-|---|---|---|
-| `shell:layout.changed` | `LayoutState` (with `windowId`) | Anything in that window's state changes: a preference, a size, an active view, or a slot gaining or losing a present contribution because a contribution, a plugin or a context key changed. Other windows ignore it |
-| `shell:layout.revealed` | `{ windowId, viewId, slot }` | After a reveal; the renderer scrolls the view's section into view and focuses it |
-| `shell:views.changed` | — | Existing. The view catalogue changed; the renderer re-requests it |
-| `shell:bar.items.changed` | — | The item catalogue changed; same |
-| `shell:contextKeys.changed` | `{ [key]: value \| null }` | Existing. Drives button enablement and `{key}` text in the renderer |
+| Event                       | Payload                         | Sent when                                                                                                                                                                                                            |
+| --------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shell:layout.changed`      | `LayoutState` (with `windowId`) | Anything in that window's state changes: a preference, a size, an active view, or a slot gaining or losing a present contribution because a contribution, a plugin or a context key changed. Other windows ignore it |
+| `shell:layout.revealed`     | `{ windowId, viewId, slot }`    | After a reveal; the renderer scrolls the view's section into view and focuses it                                                                                                                                     |
+| `shell:views.changed`       | —                               | Existing. The view catalogue changed; the renderer re-requests it                                                                                                                                                    |
+| `shell:bar.items.changed`   | —                               | The item catalogue changed; same                                                                                                                                                                                     |
+| `shell:contextKeys.changed` | `{ [key]: value \| null }`      | Existing. Drives button enablement and `{key}` text in the renderer                                                                                                                                                  |
 
 Only changes are published: the controller compares the new state with the
 old, per window, and stays silent when nothing differs, so a context-key
@@ -711,12 +761,12 @@ change that touches no `when` expression costs nothing on the wire.
 
 ### Who talks to whom
 
-| Actor | Observes | Changes |
-|---|---|---|
-| The shell's renderer (`<LayoutController>`) | `shell:layout.changed`, the catalogue events, `shell:contextKeys.changed` | `shell:layout.slot.set` on gestures, `shell:commands.execute` on button clicks |
-| A plugin view | The same events through `window.api.on`, e.g. to restyle when its bar is narrow | `shell:commands.execute` (navigation), `shell:layout.slot.set` (a "close panel" button in its own view), `shell:layout.reveal` |
-| A plugin's privileged code | `shell.layout.*` context keys | `shell.layout.*` commands, e.g. reveal the register after opening a vault |
-| A menu item or accelerator | — | `shell.layout.toggle.*` and plugin commands such as `accounts.show` |
+| Actor                                       | Observes                                                                        | Changes                                                                                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| The shell's renderer (`<LayoutController>`) | `shell:layout.changed`, the catalogue events, `shell:contextKeys.changed`       | `shell:layout.slot.set` on gestures, `shell:commands.execute` on button clicks                                                 |
+| A plugin view                               | The same events through `window.api.on`, e.g. to restyle when its bar is narrow | `shell:commands.execute` (navigation), `shell:layout.slot.set` (a "close panel" button in its own view), `shell:layout.reveal` |
+| A plugin's privileged code                  | `shell.layout.*` context keys                                                   | `shell.layout.*` commands, e.g. reveal the register after opening a vault                                                      |
+| A menu item or accelerator                  | —                                                                               | `shell.layout.toggle.*` and plugin commands such as `accounts.show`                                                            |
 
 The renderer is never the source of truth. If a gesture's request fails, the
 bar snaps back to the last known state when the next event or reply arrives,
@@ -727,10 +777,10 @@ and the error is logged as `[layout] …` in the window's console.
 ```ts
 // shell/renderer/state/ShellState.tsx, alongside phase and contextKeys
 layout: createRemoteState<LayoutState, LayoutState>(bridge, {
-  initial: EMPTY_LAYOUT,            // every slot empty, so nothing flashes before the snapshot
+  initial: EMPTY_LAYOUT, // every slot empty, so nothing flashes before the snapshot
   load: LAYOUT_GET,
   event: LAYOUT_CHANGED,
-  apply: (current, next) => next.windowId === current.windowId || current.windowId === -1 ? next : current
+  apply: (current, next) => (next.windowId === current.windowId || current.windowId === -1 ? next : current)
 })
 
 export function useLayout(): LayoutState
@@ -743,13 +793,13 @@ is where the mismatch filter drops other windows' events.
 
 ## Persistence
 
-| | |
-|---|---|
-| Store | The existing **`app-state` plugin**, through its `app.state` service (`AppState` in `@tessera/types`: `get`, `set`, `update`, `remove`), which is backed by the `storage.engine` Loki collection. No new store, file or port implementation is needed |
-| Keys | One entry per window: `shell.layout.<windowKey>` (for example `shell.layout.main`) |
-| Value | `{ "main": { "activeView": "accounts.register" }, "bars": { "left": { "collapsed": false, "size": 260, "activeView": "accounts.list" }, … } }`. Per bar: `collapsed`, `size`, `activeView`; for the main area: `activeView`. Never the present `views` and `items` |
+|       |                                                                                                                                                                                                                                                                     |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Store | The existing **`app-state` plugin**, through its `app.state` service (`AppState` in `@tessera/types`: `get`, `set`, `update`, `remove`), which is backed by the `storage.engine` Loki collection. No new store, file or port implementation is needed               |
+| Keys  | One entry per window: `shell.layout.<windowKey>` (for example `shell.layout.main`)                                                                                                                                                                                  |
+| Value | `{ "main": { "activeView": "accounts.register" }, "bars": { "left": { "collapsed": false, "size": 260, "activeView": "accounts.list" }, … } }`. Per bar: `collapsed`, `size`, `activeView`; for the main area: `activeView`. Never the present `views` and `items`  |
 | Write | `app.state.set(key, value)` after a change, debounced by the controller (a drag or arrow-key run is one write), flushed when a window closes and from `context.lifecycle.onShuttingDown`. Each `set` is already a storage transaction, so atomicity is the engine's |
-| Read | `app.state.get(key)` when a window is attached, before it loads its page, so the first snapshot is already right. Missing or invalid values fall back to defaults per bar |
+| Read  | `app.state.get(key)` when a window is attached, before it loads its page, so the first snapshot is already right. Missing or invalid values fall back to defaults per bar                                                                                           |
 
 **Window keys.** Electron window ids are assigned per session, so they cannot
 key persisted state. Each window is created with a stable **layout key**:
@@ -773,7 +823,7 @@ which does so for `storage.engine`):
 
 ```ts
 // shell/main/app.ts
-const appState = () => runtime.services.has('app.state') ? runtime.services.get<AppState>('app.state') : undefined
+const appState = () => (runtime.services.has('app.state') ? runtime.services.get<AppState>('app.state') : undefined)
 ```
 
 The shell is not a manifest plugin (its id is reserved), so it cannot declare
@@ -817,7 +867,7 @@ theirs.
 
 ### The user collapses the left bar
 
-1. Click on the bar's collapse button, `Ctrl+B`, or *View › Toggle Left Bar*.
+1. Click on the bar's collapse button, `Ctrl+B`, or _View › Toggle Left Bar_.
    The first sends `shell:layout.slot.set { slot: 'shell.left', collapsed: true }`;
    the others run `shell.layout.toggle.left` against the focused window.
 2. The controller updates that window's state and fires `onDidChange`; the
@@ -876,20 +926,20 @@ layout can veto a quit.
 
 ## Alternatives considered
 
-| Alternative | Why not |
-|---|---|
-| **Renderer-owned layout state** (as `useSidebarState` does today, saved through `app.state`) | Commands run in the main process, so menu items and accelerators could not toggle bars, and plugins could not enable commands on the layout. The renderer would also have to report presence back, making two sources of truth |
-| **Renderer evaluates `when`** (main pushes the catalogue, the renderer filters) | The controller needs presence anyway for `hasContent` and command enablement; evaluating twice risks a frame where the two disagree. Evaluating once in main and pushing the present ids is the consistent option, chosen above |
-| **One layout shared by all windows** | Simpler, but a second window would mirror the first's collapses and tabs, which is never what a user wants from a second window. Per-window costs one `windowId` on the wire and a sender on `IpcMessage`, both useful elsewhere |
-| **The renderer supplies its window id** in each request | Any view could then act on another window's layout. The Electron adapter knows the sender; using it is both simpler for views and safer |
-| **Plugin-declared slots** (`shell.layout.slots` point) | The frame's shape is the shell's business, and five fixed slots cover the Money-style layouts. Nested or custom regions belong to a view that hosts its own children |
-| **Stacked views in a bar** (every view visible, each under a header) | Works for two short lists, collapses under three or more views, and gives the rail nothing to select. Tabs scale and match the rail's one-icon-per-view model |
-| **A tab strip in the main area** | Money's model is navigation-driven: the left column picks the page. Tabs would add history and close buttons and their own design; `activeView` per slot already gives a later tab strip its state |
-| **Items as views** (a plugin wraps every button in a remote component) | Every plugin with a toolbar button would need a renderer half and a federation build. Declarative items are cheaper, consistent with menus, and get enablement for free |
-| **Icons as inline SVG strings** in the contribution | Bloats the contribution data that travels over IPC on every catalogue fetch, and tempts plugins to paste arbitrary markup. Files through the plugin protocol, or names from a set, keep contributions small and safe |
-| **A `shell.layout` service** for privileged code | Commands and context keys already give privileged code everything it needs; a service would duplicate them. Revisit if a plugin needs to read sizes |
-| **Fully hide a collapsed bar** (no rail) | Indistinguishable from "no content", so the user could not tell whether there is anything to reopen. The rail carries the icons and is the fastest way back |
-| **Left and right bars full height**, top and bottom between them | Status and tool bars are conventionally full width; a status line that stops at a sidebar looks broken |
+| Alternative                                                                                  | Why not                                                                                                                                                                                                                          |
+| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Renderer-owned layout state** (as `useSidebarState` does today, saved through `app.state`) | Commands run in the main process, so menu items and accelerators could not toggle bars, and plugins could not enable commands on the layout. The renderer would also have to report presence back, making two sources of truth   |
+| **Renderer evaluates `when`** (main pushes the catalogue, the renderer filters)              | The controller needs presence anyway for `hasContent` and command enablement; evaluating twice risks a frame where the two disagree. Evaluating once in main and pushing the present ids is the consistent option, chosen above  |
+| **One layout shared by all windows**                                                         | Simpler, but a second window would mirror the first's collapses and tabs, which is never what a user wants from a second window. Per-window costs one `windowId` on the wire and a sender on `IpcMessage`, both useful elsewhere |
+| **The renderer supplies its window id** in each request                                      | Any view could then act on another window's layout. The Electron adapter knows the sender; using it is both simpler for views and safer                                                                                          |
+| **Plugin-declared slots** (`shell.layout.slots` point)                                       | The frame's shape is the shell's business, and five fixed slots cover the Money-style layouts. Nested or custom regions belong to a view that hosts its own children                                                             |
+| **Stacked views in a bar** (every view visible, each under a header)                         | Works for two short lists, collapses under three or more views, and gives the rail nothing to select. Tabs scale and match the rail's one-icon-per-view model                                                                    |
+| **A tab strip in the main area**                                                             | Money's model is navigation-driven: the left column picks the page. Tabs would add history and close buttons and their own design; `activeView` per slot already gives a later tab strip its state                               |
+| **Items as views** (a plugin wraps every button in a remote component)                       | Every plugin with a toolbar button would need a renderer half and a federation build. Declarative items are cheaper, consistent with menus, and get enablement for free                                                          |
+| **Icons as inline SVG strings** in the contribution                                          | Bloats the contribution data that travels over IPC on every catalogue fetch, and tempts plugins to paste arbitrary markup. Files through the plugin protocol, or names from a set, keep contributions small and safe             |
+| **A `shell.layout` service** for privileged code                                             | Commands and context keys already give privileged code everything it needs; a service would duplicate them. Revisit if a plugin needs to read sizes                                                                              |
+| **Fully hide a collapsed bar** (no rail)                                                     | Indistinguishable from "no content", so the user could not tell whether there is anything to reopen. The rail carries the icons and is the fastest way back                                                                      |
+| **Left and right bars full height**, top and bottom between them                             | Status and tool bars are conventionally full width; a status line that stops at a sidebar looks broken                                                                                                                           |
 
 ## Framework prerequisites
 

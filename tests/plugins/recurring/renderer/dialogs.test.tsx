@@ -1,26 +1,51 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Account, Category, Chart } from '@tessera/accounts-api'
 import {
-  RECURRING_CHANNELS, type EnterDialogInput, type EnterRequest, type RecurringRow, type Series, type SeriesDialogInput
+  RECURRING_CHANNELS,
+  type EnterDialogInput,
+  type EnterRequest,
+  type RecurringRow,
+  type Series,
+  type SeriesDialogInput
 } from '@tessera/recurring-api'
 import EnterDialog from '../../../../plugins/recurring/src/renderer/EnterDialog'
 import SeriesDialog from '../../../../plugins/recurring/src/renderer/SeriesDialog'
 import { createFakeRemote } from '../../../helpers/fakeBridge'
 
 const account = (over: Partial<Account> = {}): Account => ({
-  id: 'c', rev: 1, name: 'Chequing', type: 'chequing', subBookId: null, currency: 'CAD',
-  openingDate: '2026-01-01', openingBalance: 0, order: 0, closed: false, ...over
+  id: 'c',
+  rev: 1,
+  name: 'Chequing',
+  type: 'chequing',
+  subBookId: null,
+  currency: 'CAD',
+  openingDate: '2026-01-01',
+  openingBalance: 0,
+  order: 0,
+  closed: false,
+  ...over
 })
 const visa = account({ id: 'v', name: 'Visa', type: 'creditCard', order: 1 })
 
 const series = (over: Partial<Series> = {}): Series => ({
-  id: 's1', rev: 3, accountId: 'c', name: 'Hydro',
+  id: 's1',
+  rev: 3,
+  accountId: 'c',
+  name: 'Hydro',
   template: { amount: -14200, payee: 'Hydro', autoNumber: false, estimated: false },
   schedule: { frequency: 'monthly', interval: 1, startDate: '2026-11-15' },
-  remindDays: 3, autoEnter: false, paused: false, nextIndex: 0, nextDate: '2026-11-15',
-  enteredCount: 0, skippedCount: 0, createdAt: '', updatedAt: '', ...over
+  remindDays: 3,
+  autoEnter: false,
+  paused: false,
+  nextIndex: 0,
+  nextDate: '2026-11-15',
+  enteredCount: 0,
+  skippedCount: 0,
+  createdAt: '',
+  updatedAt: '',
+  ...over
 })
 
 const row = (over: Partial<RecurringRow> = {}, seriesOver: Partial<Series> = {}): RecurringRow => ({
@@ -55,11 +80,14 @@ function bridge(answers: Record<string, (data: any) => unknown> = {}) {
   const remote = createFakeRemote({})
   remote.bridge.invoke.mockImplementation(async (channel: string, data?: any) => answers[channel]?.(data))
   ;(window as any).api = remote.bridge
-  const calls = (channel: string) => remote.bridge.invoke.mock.calls.filter((c: unknown[]) => c[0] === channel).map((c: unknown[]) => c[1])
+  const calls = (channel: string) =>
+    remote.bridge.invoke.mock.calls.filter((c: unknown[]) => c[0] === channel).map((c: unknown[]) => c[1])
   return { ...remote, calls }
 }
 
-afterEach(() => { delete (window as any).api })
+afterEach(() => {
+  delete (window as any).api
+})
 
 describe('the enter dialog', () => {
   const input = (rows: RecurringRow[], requests?: Partial<EnterRequest>[]): EnterDialogInput => ({
@@ -93,11 +121,24 @@ describe('the enter dialog', () => {
   })
 
   it('keeps each row’s own amount when several go in at once', async () => {
-    const { close } = show(input([
-      row({}, { id: 's1', name: 'Hydro' }),
-      row({ account: { id: 'v', name: 'Visa', type: 'creditCard', currency: 'CAD', closed: false, openingDate: '2026-01-01' } },
-        { id: 's2', name: 'Phone', template: { amount: -8000, payee: 'Telco', autoNumber: false, estimated: false } })
-    ]))
+    const { close } = show(
+      input([
+        row({}, { id: 's1', name: 'Hydro' }),
+        row(
+          {
+            account: {
+              id: 'v',
+              name: 'Visa',
+              type: 'creditCard',
+              currency: 'CAD',
+              closed: false,
+              openingDate: '2026-01-01'
+            }
+          },
+          { id: 's2', name: 'Phone', template: { amount: -8000, payee: 'Telco', autoNumber: false, estimated: false } }
+        )
+      ])
+    )
     await userEvent.clear(screen.getByLabelText('Amount for Phone'))
     await userEvent.type(screen.getByLabelText('Amount for Phone'), '81.50')
 
@@ -109,13 +150,28 @@ describe('the enter dialog', () => {
   })
 
   it('labels a credit card’s columns its own way', () => {
-    show(input([row({ account: { id: 'v', name: 'Visa', type: 'creditCard', currency: 'CAD', closed: false, openingDate: '2026-01-01' } })]))
+    show(
+      input([
+        row({
+          account: {
+            id: 'v',
+            name: 'Visa',
+            type: 'creditCard',
+            currency: 'CAD',
+            closed: false,
+            openingDate: '2026-01-01'
+          }
+        })
+      ])
+    )
     // A negative amount on a credit card is a Charge, not a Payment
     expect(screen.getAllByText('Charge').length).toBeGreaterThan(0)
   })
 
   it('offers to keep a new estimate, and only for a series whose amount varies', async () => {
-    const { close } = show(input([row({}, { template: { amount: -14200, payee: 'Hydro', autoNumber: false, estimated: true } })]))
+    const { close } = show(
+      input([row({}, { template: { amount: -14200, payee: 'Hydro', autoNumber: false, estimated: true } })])
+    )
     expect(screen.getByText(/varies/)).toBeTruthy()
     await userEvent.click(screen.getByRole('checkbox', { name: /Use as the new estimate/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Enter in Register' }))
@@ -141,7 +197,13 @@ describe('the enter dialog', () => {
 describe('the series dialog', () => {
   const show = (over: Partial<SeriesDialogInput> = {}) => {
     const close = vi.fn()
-    const input = { chart: CHART, categories: CATEGORIES, today: '2026-11-13', mode: 'create', ...over } as SeriesDialogInput
+    const input = {
+      chart: CHART,
+      categories: CATEGORIES,
+      today: '2026-11-13',
+      mode: 'create',
+      ...over
+    } as SeriesDialogInput
     render(<SeriesDialog input={input} close={close} />)
     return { close }
   }
@@ -194,12 +256,16 @@ describe('the series dialog', () => {
     await userEvent.click(await screen.findByRole('option', { name: 'a weekday' }))
     await userEvent.click(screen.getByLabelText('Week'))
     await userEvent.click(await screen.findByRole('option', { name: 'second' }))
-    await waitFor(() => expect(document.querySelector('[data-preview="schedule"]')).toHaveTextContent('Monthly on the second Monday'))
+    await waitFor(() =>
+      expect(document.querySelector('[data-preview="schedule"]')).toHaveTextContent('Monthly on the second Monday')
+    )
 
     // Switching to weekly drops the rule rather than keeping one the service would refuse
     await userEvent.click(screen.getByLabelText('How often'))
     await userEvent.click(await screen.findByRole('option', { name: 'Weekly' }))
-    await waitFor(() => expect(document.querySelector('[data-preview="schedule"]')).toHaveTextContent('Weekly on Friday'))
+    await waitFor(() =>
+      expect(document.querySelector('[data-preview="schedule"]')).toHaveTextContent('Weekly on Friday')
+    )
     expect(screen.queryByLabelText('Week')).toBeNull()
   })
 
@@ -211,13 +277,22 @@ describe('the series dialog', () => {
     await userEvent.click(await screen.findByRole('option', { name: 'Transfer to: Visa' }))
     await userEvent.click(screen.getByRole('button', { name: 'Create' }))
 
-    await waitFor(() => expect(b.calls(RECURRING_CHANNELS.saveSeries)[0].input.template)
-      .toEqual({ amount: -50000, autoNumber: false, estimated: false, transferAccountId: 'v' }))
+    await waitFor(() =>
+      expect(b.calls(RECURRING_CHANNELS.saveSeries)[0].input.template).toEqual({
+        amount: -50000,
+        autoNumber: false,
+        estimated: false,
+        transferAccountId: 'v'
+      })
+    )
   })
 
   it('shows the plugin’s reason on the field it names, and stays open', async () => {
     const b = bridge({
-      [RECURRING_CHANNELS.saveSeries]: () => ({ ok: false, error: { code: 'ACCOUNT_CLOSED', message: '“Chequing” is closed.', field: 'accountId' } })
+      [RECURRING_CHANNELS.saveSeries]: () => ({
+        ok: false,
+        error: { code: 'ACCOUNT_CLOSED', message: '“Chequing” is closed.', field: 'accountId' }
+      })
     })
     const { close } = show()
     await userEvent.type(screen.getByLabelText('Amount'), '10.00')
@@ -242,10 +317,15 @@ describe('the series dialog', () => {
     expect(b.calls(RECURRING_CHANNELS.saveSeries)[0].input.template).toMatchObject({ amount: 0, estimated: true })
   })
 
-  it('starts from a register\'s transaction, saving through the path that records it', async () => {
-    const b = bridge({ [RECURRING_CHANNELS.createFromTransaction]: () => ({ ok: true, value: series({ id: 'made' }) }) })
+  it("starts from a register's transaction, saving through the path that records it", async () => {
+    const b = bridge({
+      [RECURRING_CHANNELS.createFromTransaction]: () => ({ ok: true, value: series({ id: 'made' }) })
+    })
     const { close } = show({
-      mode: 'fromTransaction', accountId: 'c', transactionId: 't1', sourceDate: '2026-11-01',
+      mode: 'fromTransaction',
+      accountId: 'c',
+      transactionId: 't1',
+      sourceDate: '2026-11-01',
       template: { amount: -120000, payee: 'Landlord', autoNumber: false, estimated: false },
       schedule: { frequency: 'monthly', interval: 1, startDate: '2026-11-01' }
     } as Partial<SeriesDialogInput>)
@@ -274,10 +354,13 @@ describe('the series dialog', () => {
     })
   })
 
-  it('keeps an edit made before confirming a transaction\'s series', async () => {
+  it("keeps an edit made before confirming a transaction's series", async () => {
     const b = bridge({ [RECURRING_CHANNELS.createFromTransaction]: () => ({ ok: true, value: series() }) })
     show({
-      mode: 'fromTransaction', accountId: 'c', transactionId: 't1', sourceDate: '2026-11-01',
+      mode: 'fromTransaction',
+      accountId: 'c',
+      transactionId: 't1',
+      sourceDate: '2026-11-01',
       template: { amount: -120000, payee: 'Landlord', autoNumber: false, estimated: false },
       schedule: { frequency: 'monthly', interval: 1, startDate: '2026-11-01' }
     } as Partial<SeriesDialogInput>)
@@ -286,7 +369,9 @@ describe('the series dialog', () => {
     await userEvent.type(screen.getByLabelText('Amount'), '1250.00')
     await userEvent.click(screen.getByRole('button', { name: 'Create' }))
 
-    await waitFor(() => expect(b.calls(RECURRING_CHANNELS.createFromTransaction)[0].input.template.amount).toBe(-125000))
+    await waitFor(() =>
+      expect(b.calls(RECURRING_CHANNELS.createFromTransaction)[0].input.template.amount).toBe(-125000)
+    )
   })
 
   it('says so when there is nowhere to put a recurring transaction', () => {

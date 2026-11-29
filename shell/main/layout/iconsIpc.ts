@@ -22,7 +22,9 @@ export function registerIconsIpc(
     return icons
   })
 
-  shell.subscriptions.push(shell.extensions.onDidChange(({ point }) => {
-    if (point === ICONS_EXTENSION_POINT) publish(ICONS_CHANGED)
-  }))
+  shell.subscriptions.push(
+    shell.extensions.onDidChange(({ point }) => {
+      if (point === ICONS_EXTENSION_POINT) publish(ICONS_CHANGED)
+    })
+  )
 }

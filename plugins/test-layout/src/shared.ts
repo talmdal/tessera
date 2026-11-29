@@ -13,7 +13,7 @@ export interface LayoutState {
   counts: Record<Border, number>
   total: number
   /** The most recent ping, if any. */
-  last?: { side: Border, at: number }
+  last?: { side: Border; at: number }
 }
 
 /** Requests, handled in the privileged half (`window.api.invoke`). */

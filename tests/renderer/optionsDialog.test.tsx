@@ -6,7 +6,7 @@ import { useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { ComponentType } from 'react'
 import type { OptionsPageProps } from '@tessera/types'
-import { OPTIONS_COMMANDS, OPTIONS_EXTENSION_POINT, OPTIONS_OPEN } from '../../shared/options/types'
+import { OPTIONS_COMMANDS, OPTIONS_EXTENSION_POINT } from '../../shared/options/types'
 import type { ShellOptionsValue } from '../../shared/options/types'
 import { DEFAULT_THEME, DEFAULT_THEME_ID, THEME_GET } from '../../shared/theme/types'
 import { registerShellOptions } from '../../shell/main/theme/appearanceOptions'
@@ -19,21 +19,29 @@ import type { ViewLoader } from '../../shell/renderer/views/ports'
 import { ShellThemeProvider } from '../../shell/renderer/theme/ShellThemeProvider'
 import { createLogger } from '../helpers/runtime'
 
-type Backup = { autoBackup: boolean, backup: { count: number } }
+type Backup = { autoBackup: boolean; backup: { count: number } }
 
 /** The book plugin's page: a checkbox and a count, edited through the draft it is given. */
 function BackupPage({ value, onChange, disabled }: OptionsPageProps<Backup>) {
   return (
     <>
       <label>
-        <input type="checkbox" disabled={disabled} checked={value.autoBackup}
-          onChange={event => onChange({ ...value, autoBackup: event.target.checked })} />
+        <input
+          type="checkbox"
+          disabled={disabled}
+          checked={value.autoBackup}
+          onChange={event => onChange({ ...value, autoBackup: event.target.checked })}
+        />
         Back up automatically
       </label>
       <label>
         How many to keep
-        <input type="number" disabled={disabled} value={value.backup.count}
-          onChange={event => onChange({ ...value, backup: { count: Number(event.target.value) } })} />
+        <input
+          type="number"
+          disabled={disabled}
+          value={value.backup.count}
+          onChange={event => onChange({ ...value, backup: { count: Number(event.target.value) } })}
+        />
       </label>
     </>
   )
@@ -50,7 +58,9 @@ function LedgerPage({ value, onChange }: OptionsPageProps<{ tidy: boolean }>) {
 
 /** A page whose editors hold something unusable from the start. */
 function InvalidPage({ onValidityChange }: OptionsPageProps<unknown>) {
-  useEffect(() => { onValidityChange(false) }, [onValidityChange])
+  useEffect(() => {
+    onValidityChange(false)
+  }, [onValidityChange])
   return <p>Nothing here is right.</p>
 }
 
@@ -84,10 +94,12 @@ function setup() {
   const book = createPluginContext('book', runtime).context
   const handle = book.options.register({
     defaults: BACKUP_DEFAULTS,
-    validate: value => value.backup.count >= 1 ? [] : ['Keep at least one backup']
+    validate: value => (value.backup.count >= 1 ? [] : ['Keep at least one backup'])
   })
   book.extensions.contribute('book', OPTIONS_EXTENSION_POINT, 'book.options', {
-    id: 'book.options', title: 'Backups', module: './BackupPage'
+    id: 'book.options',
+    title: 'Backups',
+    module: './BackupPage'
   })
 
   // The renderer's bridge is the real router, speaking as window 1; push events come from the real event hub.
@@ -102,7 +114,9 @@ function setup() {
     on: vi.fn((name: string, listener: (data: unknown) => void) => {
       if (!listeners.has(name)) listeners.set(name, new Set())
       listeners.get(name)!.add(listener)
-      return () => { listeners.get(name)!.delete(listener) }
+      return () => {
+        listeners.get(name)!.delete(listener)
+      }
     })
   } as never
 
@@ -123,7 +137,12 @@ function setup() {
   }
 
   const themeSnapshot = {
-    state: { windowId: 1, global: { theme: DEFAULT_THEME.id, mode: 'system' as const }, theme: DEFAULT_THEME.id, mode: 'light' as const },
+    state: {
+      windowId: 1,
+      global: { theme: DEFAULT_THEME.id, mode: 'system' as const },
+      theme: DEFAULT_THEME.id,
+      mode: 'light' as const
+    },
     themes: [DEFAULT_THEME],
     systemPrefersDark: false
   }
@@ -131,11 +150,14 @@ function setup() {
   render(
     <ShellThemeProvider bridge={bridge} initial={themeSnapshot}>
       <OptionsDialog bridge={bridge} loader={loader} />
-    </ShellThemeProvider>)
+    </ShellThemeProvider>
+  )
 
   /** Tools ▸ Options…, for real: the command mints the session and the event opens the dialog. */
   const openIt = async () => {
-    await act(async () => { await runtime.commands.execute(OPTIONS_COMMANDS.open) })
+    await act(async () => {
+      await runtime.commands.execute(OPTIONS_COMMANDS.open)
+    })
     await screen.findByRole('dialog', { name: 'Options' })
   }
 
@@ -152,7 +174,8 @@ function setup() {
 }
 
 const dialog = () => screen.getByRole('dialog', { name: 'Options' })
-const page = (name: string) => within(within(dialog()).getByRole('list', { name: 'Option pages' })).getByRole('button', { name })
+const page = (name: string) =>
+  within(within(dialog()).getByRole('list', { name: 'Option pages' })).getByRole('button', { name })
 const button = (name: string) => within(dialog()).getByRole('button', { name })
 const checkbox = () => within(dialog()).getByRole('checkbox', { name: 'Back up automatically' }) as HTMLInputElement
 const count = () => within(dialog()).getByRole('spinbutton', { name: /How many to keep/ }) as HTMLInputElement
@@ -166,7 +189,9 @@ describe('the options dialog: a page and its draft', () => {
     await waitFor(() => expect(checkbox().checked).toBe(false))
 
     await userEvent.click(page('Backups'))
-    expect((bridge as any).invoke.mock.calls.filter((call: unknown[]) => String(call[0]).endsWith('options.get'))).toHaveLength(1)
+    expect(
+      (bridge as any).invoke.mock.calls.filter((call: unknown[]) => String(call[0]).endsWith('options.get'))
+    ).toHaveLength(1)
   })
 
   it('keeps an edit while the user moves around the tree, marking the page dirty', async () => {
@@ -182,7 +207,7 @@ describe('the options dialog: a page and its draft', () => {
     await waitFor(() => within(dialog()).getByRole('checkbox', { name: 'Keep the ledger tidy' }))
     await userEvent.click(page('Backups •'))
 
-    expect(checkbox().checked).toBe(false)      // still pending, not forgotten and not saved
+    expect(checkbox().checked).toBe(false) // still pending, not forgotten and not saved
   })
 
   it('changes nothing in the application until the user applies', async () => {
@@ -217,7 +242,7 @@ describe('the options dialog: Apply, OK and Cancel', () => {
 
     await waitFor(() => expect(handle.get().autoBackup).toBe(false))
     expect(dialog()).toBeInTheDocument()
-    expect(page('Backups')).toBeInTheDocument()               // the dirty mark is gone: it is the baseline now
+    expect(page('Backups')).toBeInTheDocument() // the dirty mark is gone: it is the baseline now
     await waitFor(() => expect(button('Apply')).toBeDisabled())
   })
 
@@ -231,7 +256,9 @@ describe('the options dialog: Apply, OK and Cancel', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(handle.get().autoBackup).toBe(false)
-    const closed = (bridge as any).invoke.mock.calls.find((call: unknown[]) => String(call[0]).endsWith('options.closed'))
+    const closed = (bridge as any).invoke.mock.calls.find((call: unknown[]) =>
+      String(call[0]).endsWith('options.closed')
+    )
     expect(closed).toBeDefined()
   })
 
@@ -243,7 +270,9 @@ describe('the options dialog: Apply, OK and Cancel', () => {
     await userEvent.click(button('OK'))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect((bridge as any).invoke.mock.calls.some((call: unknown[]) => String(call[0]).endsWith('options.commit'))).toBe(false)
+    expect(
+      (bridge as any).invoke.mock.calls.some((call: unknown[]) => String(call[0]).endsWith('options.commit'))
+    ).toBe(false)
   })
 
   it('Cancel with nothing dirty closes without a word', async () => {
@@ -265,13 +294,15 @@ describe('the options dialog: Apply, OK and Cancel', () => {
     await userEvent.click(button('Cancel'))
     const confirm = screen.getByRole('dialog', { name: 'Discard your changes?' })
     await userEvent.click(within(confirm).getByRole('button', { name: 'Keep Editing' }))
-    expect(checkbox().checked).toBe(false)                    // the edit is still there
+    expect(checkbox().checked).toBe(false) // the edit is still there
 
     await userEvent.click(button('Cancel'))
-    await userEvent.click(within(screen.getByRole('dialog', { name: 'Discard your changes?' })).getByRole('button', { name: 'Discard' }))
+    await userEvent.click(
+      within(screen.getByRole('dialog', { name: 'Discard your changes?' })).getByRole('button', { name: 'Discard' })
+    )
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(handle.get().autoBackup).toBe(true)                // nothing was saved
+    expect(handle.get().autoBackup).toBe(true) // nothing was saved
   })
 
   it('a validation failure keeps the dialog open on the failing page while the rest still saves', async () => {
@@ -315,9 +346,9 @@ describe('the options dialog: Restore Defaults', () => {
     const confirm = screen.getByRole('dialog', { name: 'Restore the defaults?' })
     await userEvent.click(within(confirm).getByRole('button', { name: 'Restore' }))
 
-    expect(checkbox().checked).toBe(true)                     // the draft is the defaults again
+    expect(checkbox().checked).toBe(true) // the draft is the defaults again
     expect(count().value).toBe('5')
-    expect(handle.get().autoBackup).toBe(false)               // but nothing is saved yet
+    expect(handle.get().autoBackup).toBe(false) // but nothing is saved yet
     expect(button('Apply')).toBeEnabled()
 
     await userEvent.click(button('Apply'))
@@ -339,7 +370,7 @@ describe('the options dialog: pages that cannot behave', () => {
     addPlugin('frail', 'Frail', './InvalidPage')
     await openIt()
     await waitFor(() => checkbox())
-    await userEvent.click(checkbox())                          // something is dirty, so Apply would be enabled
+    await userEvent.click(checkbox()) // something is dirty, so Apply would be enabled
 
     await userEvent.click(page('Frail'))
     await within(dialog()).findByText('Nothing here is right.')
@@ -381,7 +412,7 @@ describe('the options dialog: the shell’s built-in Appearance page', () => {
     await userEvent.click(page('Appearance'))
     await userEvent.click(await within(dialog()).findByRole('button', { name: 'Dark' }))
 
-    expect(page('Appearance •')).toBeInTheDocument()            // pending, like any other option
+    expect(page('Appearance •')).toBeInTheDocument() // pending, like any other option
     await userEvent.click(button('OK'))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -397,33 +428,49 @@ describe('the options dialog: Restore Defaults asks first', () => {
     await waitFor(() => expect(checkbox().checked).toBe(false))
 
     await userEvent.click(button('Restore Defaults'))
-    await userEvent.click(within(screen.getByRole('dialog', { name: 'Restore the defaults?' })).getByRole('button', { name: 'Keep My Settings' }))
+    await userEvent.click(
+      within(screen.getByRole('dialog', { name: 'Restore the defaults?' })).getByRole('button', {
+        name: 'Keep My Settings'
+      })
+    )
 
-    expect(checkbox().checked).toBe(false)                    // untouched
-    expect(button('Apply')).toBeDisabled()                    // and nothing pending
+    expect(checkbox().checked).toBe(false) // untouched
+    expect(button('Apply')).toBeDisabled() // and nothing pending
   })
 })
 
 describe('the options dialog: search', () => {
   const search = () => within(dialog()).getByRole('textbox', { name: 'Search options' })
-  const treeTitles = () => within(within(dialog()).getByRole('list', { name: 'Option pages' }))
-    .getAllByRole('button').map(item => item.textContent)
+  const treeTitles = () =>
+    within(within(dialog()).getByRole('list', { name: 'Option pages' }))
+      .getAllByRole('button')
+      .map(item => item.textContent)
 
   it('filters the tree by title, keeping the ancestors of a match in sight', async () => {
     const { runtime, openIt, contributePage } = setup()
     createPluginContext('ledger', runtime).context.options.register({ defaults: { tidy: false } })
-    contributePage('ledger', { id: 'ledger.options', title: 'Ledger', module: './LedgerPage', parent: 'shell.options.general' })
+    contributePage('ledger', {
+      id: 'ledger.options',
+      title: 'Ledger',
+      module: './LedgerPage',
+      parent: 'shell.options.general'
+    })
     await openIt()
 
     await userEvent.type(search(), 'ledg')
 
-    expect(treeTitles()).toEqual(['General', 'Ledger'])       // the parent stays for context; Backups and Appearance are gone
+    expect(treeTitles()).toEqual(['General', 'Ledger']) // the parent stays for context; Backups and Appearance are gone
   })
 
   it('matches keywords as well as titles', async () => {
     const { runtime, openIt, contributePage } = setup()
     createPluginContext('ledger', runtime).context.options.register({ defaults: { tidy: false } })
-    contributePage('ledger', { id: 'ledger.options', title: 'Ledger', module: './LedgerPage', keywords: ['sweep', 'tidy'] })
+    contributePage('ledger', {
+      id: 'ledger.options',
+      title: 'Ledger',
+      module: './LedgerPage',
+      keywords: ['sweep', 'tidy']
+    })
     await openIt()
 
     await userEvent.type(search(), 'sweep')
@@ -434,7 +481,12 @@ describe('the options dialog: search', () => {
   it('shows everything under a matching category', async () => {
     const { runtime, openIt, contributePage } = setup()
     createPluginContext('ledger', runtime).context.options.register({ defaults: { tidy: false } })
-    contributePage('ledger', { id: 'ledger.options', title: 'Ledger', module: './LedgerPage', parent: 'shell.options.general' })
+    contributePage('ledger', {
+      id: 'ledger.options',
+      title: 'Ledger',
+      module: './LedgerPage',
+      parent: 'shell.options.general'
+    })
     await openIt()
 
     await userEvent.type(search(), 'general')
@@ -445,7 +497,7 @@ describe('the options dialog: search', () => {
   it('moves the selection to a page still in sight when the search hides the selected one', async () => {
     const { openIt } = setup()
     await openIt()
-    await waitFor(() => checkbox())                           // on Backups
+    await waitFor(() => checkbox()) // on Backups
 
     await userEvent.type(search(), 'appearance')
 
@@ -478,12 +530,15 @@ describe('the options dialog: search', () => {
 })
 
 describe('the options dialog: opening at a page', () => {
-  const item = (name: string) => within(within(dialog()).getByRole('list', { name: 'Option pages' })).getByRole('button', { name })
+  const item = (name: string) =>
+    within(within(dialog()).getByRole('list', { name: 'Option pages' })).getByRole('button', { name })
 
   it('starts on the page asked for', async () => {
     const { runtime, addPlugin } = setup()
     addPlugin('ledger', 'Ledger', './LedgerPage', { tidy: false })
-    await act(async () => { await runtime.commands.execute(OPTIONS_COMMANDS.open, { page: 'ledger.options' }) })
+    await act(async () => {
+      await runtime.commands.execute(OPTIONS_COMMANDS.open, { page: 'ledger.options' })
+    })
     await screen.findByRole('dialog', { name: 'Options' })
     await waitFor(() => expect(item('Ledger')).toHaveAttribute('aria-current', 'page'))
   })
@@ -491,7 +546,9 @@ describe('the options dialog: opening at a page', () => {
   it('starts where it always does when the page asked for is not there', async () => {
     const { runtime, addPlugin } = setup()
     addPlugin('ledger', 'Ledger', './LedgerPage', { tidy: false })
-    await act(async () => { await runtime.commands.execute(OPTIONS_COMMANDS.open, { page: 'nobody.options.missing' }) })
+    await act(async () => {
+      await runtime.commands.execute(OPTIONS_COMMANDS.open, { page: 'nobody.options.missing' })
+    })
     await screen.findByRole('dialog', { name: 'Options' })
     // The first page that shows something, as with no page asked for: here, the Backups test page
     await waitFor(() => expect(item('Backups')).toHaveAttribute('aria-current', 'page'))
@@ -500,18 +557,19 @@ describe('the options dialog: opening at a page', () => {
 })
 
 describe('the options dialog: keyboard navigation', () => {
-  const item = (name: string) => within(within(dialog()).getByRole('list', { name: 'Option pages' })).getByRole('button', { name })
+  const item = (name: string) =>
+    within(within(dialog()).getByRole('list', { name: 'Option pages' })).getByRole('button', { name })
   const search = () => within(dialog()).getByRole('textbox', { name: 'Search options' })
 
   it('opens with the search field focused, and the arrow keys work from there at once', async () => {
     const { openIt } = setup()
     await openIt()
     await waitFor(() => checkbox())
-    expect(search()).toHaveFocus()                            // where the dialog actually puts the user
+    expect(search()).toHaveFocus() // where the dialog actually puts the user
 
-    fireEvent.keyDown(search(), { key: 'ArrowUp' })            // Backups is second: up lands on General
+    fireEvent.keyDown(search(), { key: 'ArrowUp' }) // Backups is second: up lands on General
     await waitFor(() => expect(item('General')).toHaveAttribute('aria-current', 'page'))
-    expect(search()).toHaveFocus()                            // typing can carry on
+    expect(search()).toHaveFocus() // typing can carry on
 
     fireEvent.keyDown(search(), { key: 'ArrowDown' })
     await waitFor(() => expect(within(dialog()).getByRole('heading', { level: 3 })).toHaveTextContent('Backups'))
@@ -538,7 +596,7 @@ describe('the options dialog: keyboard navigation', () => {
 
     fireEvent.keyDown(search(), { key: 'End' })
     await waitFor(() => expect(within(dialog()).getByRole('heading', { level: 3 })).toHaveTextContent('Appearance'))
-    fireEvent.keyDown(search(), { key: 'ArrowDown' })          // already last: stays
+    fireEvent.keyDown(search(), { key: 'ArrowDown' }) // already last: stays
     expect(within(dialog()).getByRole('heading', { level: 3 })).toHaveTextContent('Appearance')
 
     fireEvent.keyDown(search(), { key: 'Home' })
@@ -548,7 +606,12 @@ describe('the options dialog: keyboard navigation', () => {
   it('searches and chooses in one gesture: type, then arrow onto the match', async () => {
     const { runtime, openIt, contributePage } = setup()
     createPluginContext('ledger', runtime).context.options.register({ defaults: { tidy: false } })
-    contributePage('ledger', { id: 'ledger.options', title: 'Ledger', module: './LedgerPage', parent: 'shell.options.general' })
+    contributePage('ledger', {
+      id: 'ledger.options',
+      title: 'Ledger',
+      module: './LedgerPage',
+      parent: 'shell.options.general'
+    })
     await openIt()
 
     await userEvent.type(search(), 'ledg')
@@ -563,7 +626,7 @@ describe('the options dialog: keyboard navigation', () => {
     await openIt()
     await waitFor(() => checkbox())
 
-    expect(item('Backups')).toHaveAttribute('tabindex', '0')   // the selected one
+    expect(item('Backups')).toHaveAttribute('tabindex', '0') // the selected one
     expect(item('General')).toHaveAttribute('tabindex', '-1')
     expect(item('Appearance')).toHaveAttribute('tabindex', '-1')
   })
@@ -621,9 +684,9 @@ describe('the options dialog: Enter is the default action', () => {
     await userEvent.keyboard('{Enter}')
 
     expect(screen.queryByRole('dialog', { name: 'Discard your changes?' })).toBeNull()
-    expect(dialog()).toBeInTheDocument()                      // still open, still editing
+    expect(dialog()).toBeInTheDocument() // still open, still editing
     expect(checkbox().checked).toBe(false)
-    expect(handle.get().autoBackup).toBe(true)                // and nothing was saved behind the question
+    expect(handle.get().autoBackup).toBe(true) // and nothing was saved behind the question
   })
 
   it('does nothing while a page says its editors hold something unusable', async () => {
@@ -664,7 +727,7 @@ describe('the options dialog: reporting a partial Apply', () => {
     await openIt()
 
     await waitFor(() => count())
-    fireEvent.change(count(), { target: { value: '0' } })      // the book page will fail validation
+    fireEvent.change(count(), { target: { value: '0' } }) // the book page will fail validation
     await userEvent.click(page('Ledger'))
     await userEvent.click(await within(dialog()).findByRole('checkbox', { name: 'Keep the ledger tidy' }))
     await userEvent.click(button('Apply'))
@@ -672,8 +735,8 @@ describe('the options dialog: reporting a partial Apply', () => {
     const summary = await within(dialog()).findByText(/could not be/)
     expect(summary.textContent).toContain('Your changes to Ledger were saved.')
     expect(summary.textContent).toContain('Your changes to Backups could not be')
-    expect(page('Backups ⚠ •')).toBeInTheDocument()            // failing and still unsaved
-    expect(page('Ledger')).toBeInTheDocument()                 // saved: no marks
+    expect(page('Backups ⚠ •')).toBeInTheDocument() // failing and still unsaved
+    expect(page('Ledger')).toBeInTheDocument() // saved: no marks
 
     // Putting it right clears the report with the next Apply.
     fireEvent.change(count(), { target: { value: '3' } })
@@ -697,7 +760,7 @@ describe('the options dialog: a failed save stops talking once the user acts', (
     fireEvent.change(count(), { target: { value: '2' } })
 
     expect(within(dialog()).queryByText('Keep at least one backup')).toBeNull()
-    expect(page('Backups •')).toBeInTheDocument()             // still unsaved, no longer complained about
+    expect(page('Backups •')).toBeInTheDocument() // still unsaved, no longer complained about
   })
 })
 
@@ -708,13 +771,13 @@ describe('the options dialog: asking for it again while it is open', () => {
     await waitFor(() => checkbox())
     await userEvent.click(checkbox())
 
-    await openIt()                                            // Tools ▸ Options… again, or Ctrl+, twice
+    await openIt() // Tools ▸ Options… again, or Ctrl+, twice
 
-    expect(checkbox().checked).toBe(false)                    // the edit survived
+    expect(checkbox().checked).toBe(false) // the edit survived
     expect(page('Backups •')).toBeInTheDocument()
     await userEvent.click(button('OK'))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(handle.get().autoBackup).toBe(false)               // the session was still good
+    expect(handle.get().autoBackup).toBe(false) // the session was still good
   })
 })

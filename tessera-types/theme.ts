@@ -15,8 +15,8 @@ export interface ThemeTokens {
   warning?: ThemeColor
   info?: ThemeColor
   success?: ThemeColor
-  background?: { default?: ThemeColor, paper?: ThemeColor }
-  text?: { primary?: ThemeColor, secondary?: ThemeColor }
+  background?: { default?: ThemeColor; paper?: ThemeColor }
+  text?: { primary?: ThemeColor; secondary?: ThemeColor }
   divider?: ThemeColor
 }
 

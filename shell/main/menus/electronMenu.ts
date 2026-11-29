@@ -6,12 +6,7 @@ import { Disposable } from '../../../core/ports'
 import type { Logger } from '@tessera/types'
 import { normalizeMenuNodes } from '../../../shared/menus/normalize'
 import { resolveMenus } from '../../../shared/menus/resolveMenus'
-import {
-  MENUS_EXTENSION_POINT,
-  MenuNode,
-  SubmenuNode,
-  isReservedTopLevelMenu
-} from '../../../shared/menus/types'
+import { MENUS_EXTENSION_POINT, MenuNode, SubmenuNode, isReservedTopLevelMenu } from '../../../shared/menus/types'
 
 /** Renders resolved menu bar entries as an Electron menu template. */
 type MenuLog = Pick<Logger, 'warn' | 'error'>
@@ -32,7 +27,11 @@ function toElectronItem(node: MenuNode, commands: CommandRegistry, log: MenuLog)
     case 'separator':
       return { type: 'separator' }
     case 'submenu':
-      return { id: node.id, label: node.label, submenu: node.children.map(child => toElectronItem(child, commands, log)) }
+      return {
+        id: node.id,
+        label: node.label,
+        submenu: node.children.map(child => toElectronItem(child, commands, log))
+      }
     case 'item':
       return {
         id: node.id,
@@ -42,8 +41,7 @@ function toElectronItem(node: MenuNode, commands: CommandRegistry, log: MenuLog)
         click: () => {
           // State can change while the menu is open; a now-disabled command is skipped, not an error.
           if (!commands.isEnabled(node.command)) return
-          commands.execute(node.command).catch(err =>
-            log.error(`[menus] Command "${node.command}" failed`, err))
+          commands.execute(node.command).catch(err => log.error(`[menus] Command "${node.command}" failed`, err))
         }
       }
   }
@@ -55,7 +53,11 @@ function toElectronItem(node: MenuNode, commands: CommandRegistry, log: MenuLog)
  * context keys change, each item's `enabled` flag is updated in place.
  * Dispose to stop tracking.
  */
-export function applyApplicationMenu(extensions: ExtensionRegistry, commands: CommandRegistry, log: MenuLog = console): Disposable {
+export function applyApplicationMenu(
+  extensions: ExtensionRegistry,
+  commands: CommandRegistry,
+  log: MenuLog = console
+): Disposable {
   const contributions = extensions.getContributions(MENUS_EXTENSION_POINT).map(c => c.impl)
   const { menus, diagnostics } = resolveMenus(contributions)
 
@@ -74,7 +76,7 @@ export function applyApplicationMenu(extensions: ExtensionRegistry, commands: Co
   })
 }
 
-function collectItems(node: MenuNode): { id: string, command: string }[] {
+function collectItems(node: MenuNode): { id: string; command: string }[] {
   if (node.type === 'item') return [{ id: node.id, command: node.command }]
   if (node.type === 'submenu') return node.children.flatMap(collectItems)
   return []

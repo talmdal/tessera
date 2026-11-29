@@ -39,7 +39,11 @@ describe('tokensFor', () => {
   it('returns every token, so a caller never meets a gap', () => {
     const tokens = tokensFor({ id: 'p.x', label: 'x', dark: {} }, 'dark')
 
-    expect(Object.values(tokens).flatMap(v => typeof v === 'object' ? Object.values(v) : [v]).every(v => typeof v === 'string' && v.length > 0)).toBe(true)
+    expect(
+      Object.values(tokens)
+        .flatMap(v => (typeof v === 'object' ? Object.values(v) : [v]))
+        .every(v => typeof v === 'string' && v.length > 0)
+    ).toBe(true)
   })
 })
 
@@ -60,7 +64,12 @@ describe('themeOf', () => {
 })
 
 describe('windowBackground', () => {
-  const themes = [DEFAULT_THEME, sunrise({ light: { background: { default: '#fff8e0' } } }), midnight(), sunrise({ id: 'p.rgb', light: { background: { default: 'rgb(255, 0, 0)' } } })]
+  const themes = [
+    DEFAULT_THEME,
+    sunrise({ light: { background: { default: '#fff8e0' } } }),
+    midnight(),
+    sunrise({ id: 'p.rgb', light: { background: { default: 'rgb(255, 0, 0)' } } })
+  ]
 
   it("paints with the theme's default background in the shown mode", () => {
     expect(windowBackground({ theme: DEFAULT_THEME_ID, mode: 'dark' }, themes)).toBe('#121212')

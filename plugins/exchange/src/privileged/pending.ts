@@ -4,8 +4,13 @@
 // user's own decisions (`PendingRow.userMatch`, `PendingRow.userPayee`) persist.
 import type { OverlayRow } from '@tessera/accounts-api'
 import {
-  DISPOSITION_LABELS, EXCHANGE_COMMANDS,
-  type Disposition, type ExchangeTransaction, type MatchedBy, type PendingRow, type PendingStatement
+  DISPOSITION_LABELS,
+  EXCHANGE_COMMANDS,
+  type Disposition,
+  type ExchangeTransaction,
+  type MatchedBy,
+  type PendingRow,
+  type PendingStatement
 } from '@tessera/exchange-api'
 import { matchStatement, type ExistingRow, type MatchOptions } from './matcher'
 import { payeeOf, type RuleOutcome } from './rules'
@@ -13,7 +18,7 @@ import { payeeOf, type RuleOutcome } from './rules'
 /** An overlay row's key: which statement, and which row of it. `:` cannot appear in either id. */
 export const overlayKey = (statementId: string, rowKey: string) => `${statementId}:${rowKey}`
 
-export function parseOverlayKey(key: unknown): { statementId: string, rowKey: string } | undefined {
+export function parseOverlayKey(key: unknown): { statementId: string; rowKey: string } | undefined {
   if (typeof key !== 'string') return undefined
   const at = key.indexOf(':')
   if (at <= 0 || at === key.length - 1) return undefined
@@ -29,13 +34,16 @@ export function parseOverlayKey(key: unknown): { statementId: string, rowKey: st
 export function dedupeRows(
   transactions: readonly ExchangeTransaction[],
   knownExternalIds: ReadonlySet<string>
-): { kept: ExchangeTransaction[], duplicates: number } {
+): { kept: ExchangeTransaction[]; duplicates: number } {
   const kept: ExchangeTransaction[] = []
   let duplicates = 0
   const seen = new Set<string>()
   for (const row of transactions) {
     const id = row.externalId
-    if (id !== undefined && (knownExternalIds.has(id) || seen.has(id))) { duplicates++; continue }
+    if (id !== undefined && (knownExternalIds.has(id) || seen.has(id))) {
+      duplicates++
+      continue
+    }
     if (id !== undefined) seen.add(id)
     kept.push(row)
   }
@@ -150,7 +158,9 @@ export function noteFor(entry: EffectiveRow, existingById: ReadonlyMap<string, E
   const matched = existingById.get(entry.matchedId)
   if (matched === undefined) return DISPOSITION_LABELS[entry.disposition]
   const date = new Date(`${matched.date}T00:00:00`)
-  const shown = isNaN(date.getTime()) ? matched.date : date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+  const shown = isNaN(date.getTime())
+    ? matched.date
+    : date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
   return `${DISPOSITION_LABELS[entry.disposition]} ${shown}`
 }
 

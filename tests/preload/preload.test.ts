@@ -35,7 +35,10 @@ describe('preload', () => {
     vi.mocked(electron.ipcRenderer.invoke).mockResolvedValueOnce({ ok: true, data: 'pong' })
 
     await expect(window.api.invoke('test-plugin:ping', { n: 1 })).resolves.toBe('pong')
-    expect(electron.ipcRenderer.invoke).toHaveBeenCalledWith('tessera:invoke', { channel: 'test-plugin:ping', data: { n: 1 } })
+    expect(electron.ipcRenderer.invoke).toHaveBeenCalledWith('tessera:invoke', {
+      channel: 'test-plugin:ping',
+      data: { n: 1 }
+    })
   })
 
   it('rejects with the error code and message on failure', async () => {
@@ -75,7 +78,9 @@ describe('preload push events', () => {
   it('ignores malformed messages, and a throwing listener does not stop the others', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     const after = vi.fn()
-    window.api.on('x:y', () => { throw new Error('boom') })
+    window.api.on('x:y', () => {
+      throw new Error('boom')
+    })
     window.api.on('x:y', after)
 
     push('not an event')

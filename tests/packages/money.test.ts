@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { amountToInput, currencyCodes, formatAmount, isCurrencyCode, minorDigits, parseAmount } from '@tessera/accounts-api'
+import {
+  amountToInput,
+  currencyCodes,
+  formatAmount,
+  isCurrencyCode,
+  minorDigits,
+  parseAmount
+} from '@tessera/accounts-api'
 
 const parse = (text: string, currency = 'CAD', locale = 'en-CA') => {
   const result = parseAmount(text, currency, locale)
@@ -21,7 +28,7 @@ describe('parseAmount', () => {
     expect(parse('-12')).toBe(-1200)
     expect(parse('(12.00)')).toBe(-1200)
     expect(parse('-$5')).toBe(-500)
-    expect(parse('−7')).toBe(-700)     // a typographic minus
+    expect(parse('−7')).toBe(-700) // a typographic minus
     expect(parse('-0')).toBe(0)
   })
 
@@ -32,7 +39,7 @@ describe('parseAmount', () => {
     expect(parse('9007199254740.99')).toBe(900719925474099)
   })
 
-  it('follows the currency\'s decimal places, refusing more rather than rounding', () => {
+  it("follows the currency's decimal places, refusing more rather than rounding", () => {
     expect(minorDigits('CAD')).toBe(2)
     expect(minorDigits('JPY')).toBe(0)
     expect(minorDigits('BHD')).toBe(3)
@@ -41,13 +48,13 @@ describe('parseAmount', () => {
     expect(parse('12.345')).toBe('Use at most 2 decimal places.')
   })
 
-  it('follows the locale\'s separators', () => {
+  it("follows the locale's separators", () => {
     expect(parse('1 234,56', 'CAD', 'fr-CA')).toBe(123456)
     expect(parse('1\u202f234,56', 'CAD', 'fr-CA')).toBe(123456)
     expect(parse('1.234,56', 'EUR', 'de-DE')).toBe(123456)
   })
 
-  it('says what is wrong with something it can\'t read', () => {
+  it("says what is wrong with something it can't read", () => {
     expect(parse('')).toBe('Enter an amount.')
     expect(parse('abc')).toBe('Enter a number, like 1234.56.')
     expect(parse('1.2.3')).toBe('Enter a number, like 1234.56.')
@@ -56,14 +63,20 @@ describe('parseAmount', () => {
 })
 
 describe('formatting amounts', () => {
-  it('shows balances signed (Money\'s way) and column amounts without a sign', () => {
+  it("shows balances signed (Money's way) and column amounts without a sign", () => {
     expect(formatAmount(-54000, 'CAD', { locale: 'en-CA' })).toBe('-$540.00')
     expect(formatAmount(-54000, 'CAD', { locale: 'en-CA', sign: 'never', currency: false })).toBe('540.00')
     expect(formatAmount(1200, 'JPY', { locale: 'en-US' })).toBe('¥1,200')
   })
 
   it('writes amounts back the way parseAmount reads them', () => {
-    for (const [minor, currency] of [[-54000, 'CAD'], [5, 'CAD'], [1200, 'JPY'], [5, 'BHD'], [0, 'CAD']] as const) {
+    for (const [minor, currency] of [
+      [-54000, 'CAD'],
+      [5, 'CAD'],
+      [1200, 'JPY'],
+      [5, 'BHD'],
+      [0, 'CAD']
+    ] as const) {
       const text = amountToInput(minor, currency, 'en-CA')
       expect(parseAmount(text, currency, 'en-CA'), text).toEqual({ ok: true, value: minor })
     }

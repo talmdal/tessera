@@ -17,8 +17,11 @@ export function registerViewsIpc(
 ) {
   shell.ipc.register(VIEWS_LIST_CHANNEL, () => {
     const { views, diagnostics } = resolveViews(
-      shell.extensions.getContributions(VIEWS_EXTENSION_POINT), remoteEntryFor, iconUrlFor,
-      isRegisteredIconIn(shell.extensions.getContributions(ICONS_EXTENSION_POINT), iconUrlFor))
+      shell.extensions.getContributions(VIEWS_EXTENSION_POINT),
+      remoteEntryFor,
+      iconUrlFor,
+      isRegisteredIconIn(shell.extensions.getContributions(ICONS_EXTENSION_POINT), iconUrlFor)
+    )
     for (const message of diagnostics) log.warn(`[views] ${message}`)
     return views
   })

@@ -39,8 +39,12 @@ describe('LayoutService: acting on a window', () => {
       layout.attach(1)
 
       const collapsed = layout.setAllCollapsed(1, true).bars
-      expect([collapsed.left.collapsed, collapsed.bottom.collapsed, collapsed.top.collapsed, collapsed.right.collapsed])
-        .toEqual([true, true, false, false])
+      expect([
+        collapsed.left.collapsed,
+        collapsed.bottom.collapsed,
+        collapsed.top.collapsed,
+        collapsed.right.collapsed
+      ]).toEqual([true, true, false, false])
 
       const expanded = layout.setAllCollapsed(1, false).bars
       expect(Object.values(expanded).map(bar => bar.collapsed)).toEqual([false, false, false, false])

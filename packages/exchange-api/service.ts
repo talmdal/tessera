@@ -9,8 +9,20 @@ import type { Event, Json } from '@tessera/types'
 import type { ExchangeConfirmation } from './errors'
 import type { ExchangeFormatDescriptor } from './format'
 import type {
-  AccountLink, ExchangeChange, ExchangeDocument, ExchangeStatement, ImportBatch, MatchingCandidate,
-  LinkPatch, NewPayeeRule, PayeeRule, PendingStatement, PendingSummary, RenamePreview, RowEdit, UndoResult
+  AccountLink,
+  ExchangeChange,
+  ExchangeDocument,
+  ExchangeStatement,
+  ImportBatch,
+  MatchingCandidate,
+  LinkPatch,
+  NewPayeeRule,
+  PayeeRule,
+  PendingStatement,
+  PendingSummary,
+  RenamePreview,
+  RowEdit,
+  UndoResult
 } from './model'
 
 export interface ReadOptions {
@@ -43,7 +55,7 @@ export interface FileResult {
 
 export interface FileOptions {
   /** Where the document came from: recorded on the pending statement and later on its batch. */
-  source: { fileName: string, fileHash: string, formatId: string, dialect?: string }
+  source: { fileName: string; fileHash: string; formatId: string; dialect?: string }
   /** Remember this source → account link, so the next import of it asks nothing. Default false. */
   remember?: boolean
   /** Payees in the file may be cut at this many characters: the document's `truncatedAt`. */
@@ -51,7 +63,7 @@ export interface FileOptions {
   /** The file's account names → the accounts chosen for them, for transfers between statements of one file. */
   accountMap?: Record<string, string>
   /** Accounts and categories reading this file created, for the batch's undo summary to name. */
-  created?: { accounts?: string[], categories?: string[] }
+  created?: { accounts?: string[]; categories?: string[] }
   /**
    * File it even though this file has been imported into this account before. Without it, a file whose bytes
    * match an earlier import is refused with `ALREADY_IMPORTED` so the caller can ask — a bank re-issuing a
@@ -86,11 +98,11 @@ export interface HistoryFilter {
 /** What to write out. */
 export interface ExportRequest {
   scope:
-    | { kind: 'account', accountId: string }
-    | { kind: 'subBook', subBookId: string, includeDescendants: boolean }
+    | { kind: 'account'; accountId: string }
+    | { kind: 'subBook'; subBookId: string; includeDescendants: boolean }
     | { kind: 'book' }
   /** Inclusive; absent means from the beginning / to the end. */
-  range?: { from?: string, to?: string }
+  range?: { from?: string; to?: string }
   formatId: string
   path: string
   /** Default false: voided transactions are excluded, as they are from every balance. */

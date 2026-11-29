@@ -2,15 +2,24 @@
 // group, the Statements to Read view, the dialogs the flow opens, the register's provisional rows, and the
 // navigator's "Statements to read" row with its live count.
 import {
-  DIALOGS_EXTENSION_POINT, OPTIONS_EXTENSION_POINT, type DialogContribution, type OptionsPageDescriptor
+  DIALOGS_EXTENSION_POINT,
+  OPTIONS_EXTENSION_POINT,
+  type DialogContribution,
+  type OptionsPageDescriptor
 } from '@tessera/types'
 import { BOOK_CONTEXT_KEYS } from '@tessera/book-api'
 import {
-  NAVIGATOR_ITEMS_POINT, REGISTER_OVERLAYS_POINT,
-  type NavigatorItemContribution, type RegisterOverlayContribution
+  NAVIGATOR_ITEMS_POINT,
+  REGISTER_OVERLAYS_POINT,
+  type NavigatorItemContribution,
+  type RegisterOverlayContribution
 } from '@tessera/accounts-api'
 import {
-  EXCHANGE_CHANNELS, EXCHANGE_COMMANDS as C, EXCHANGE_CONTEXT_KEYS as K, EXCHANGE_DIALOGS, EXCHANGE_EVENTS,
+  EXCHANGE_CHANNELS,
+  EXCHANGE_COMMANDS as C,
+  EXCHANGE_CONTEXT_KEYS as K,
+  EXCHANGE_DIALOGS,
+  EXCHANGE_EVENTS,
   EXCHANGE_VIEWS
 } from '@tessera/exchange-api'
 
@@ -46,31 +55,61 @@ export const CAN_UNDO = `${BOOK_CONTEXT_KEYS.isOpen} && !${BOOK_CONTEXT_KEYS.isR
 
 export const MENUS = [
   {
-    kind: 'item', id: 'exchange.menu.import', label: '&Import Transactions…',
-    parent: FILE_MENU, group: IMPORT_GROUP, command: C.import, order: 10
+    kind: 'item',
+    id: 'exchange.menu.import',
+    label: '&Import Transactions…',
+    parent: FILE_MENU,
+    group: IMPORT_GROUP,
+    command: C.import,
+    order: 10
   },
   {
-    kind: 'item', id: 'exchange.menu.export', label: '&Export Transactions…',
-    parent: FILE_MENU, group: IMPORT_GROUP, command: C.export, order: 15
+    kind: 'item',
+    id: 'exchange.menu.export',
+    label: '&Export Transactions…',
+    parent: FILE_MENU,
+    group: IMPORT_GROUP,
+    command: C.export,
+    order: 15
   },
   {
-    kind: 'item', id: 'exchange.menu.statements', label: 'Statements to &Read',
-    parent: FILE_MENU, group: IMPORT_GROUP, command: C.statements, order: 20,
+    kind: 'item',
+    id: 'exchange.menu.statements',
+    label: 'Statements to &Read',
+    parent: FILE_MENU,
+    group: IMPORT_GROUP,
+    command: C.statements,
+    order: 20,
     when: BOOK_CONTEXT_KEYS.isOpen
   },
   {
-    kind: 'item', id: 'exchange.menu.history', label: 'Import &History…',
-    parent: FILE_MENU, group: IMPORT_GROUP, command: C.history, order: 30,
+    kind: 'item',
+    id: 'exchange.menu.history',
+    label: 'Import &History…',
+    parent: FILE_MENU,
+    group: IMPORT_GROUP,
+    command: C.history,
+    order: 30,
     when: BOOK_CONTEXT_KEYS.isOpen
   },
   {
-    kind: 'item', id: 'exchange.menu.sources', label: 'Statement &Sources…',
-    parent: FILE_MENU, group: IMPORT_GROUP, command: C.sources, order: 35,
+    kind: 'item',
+    id: 'exchange.menu.sources',
+    label: 'Statement &Sources…',
+    parent: FILE_MENU,
+    group: IMPORT_GROUP,
+    command: C.sources,
+    order: 35,
     when: BOOK_CONTEXT_KEYS.isOpen
   },
   {
-    kind: 'item', id: 'exchange.menu.rules', label: '&Payee Rules…',
-    parent: FILE_MENU, group: IMPORT_GROUP, command: C.rules, order: 40,
+    kind: 'item',
+    id: 'exchange.menu.rules',
+    label: '&Payee Rules…',
+    parent: FILE_MENU,
+    group: IMPORT_GROUP,
+    command: C.rules,
+    order: 40,
     when: BOOK_CONTEXT_KEYS.isOpen
   }
 ] as const
@@ -138,7 +177,9 @@ export const OPTIONS_PAGES: OptionsPageDescriptor[] = [
 
 /** Every contribution, as `[point, id, impl]`. */
 export function contributions(): [string, string, unknown][] {
-  const as = (point: string) => (c: { id: string }): [string, string, unknown] => [point, c.id, c]
+  const as =
+    (point: string) =>
+    (c: { id: string }): [string, string, unknown] => [point, c.id, c]
   return [
     ...MENUS.map(as('shell.menus')),
     ...VIEWS.map(as('shell.views')),

@@ -19,7 +19,7 @@ export const OPTIONS_COMMANDS = {
 } as const
 
 /** Request (renderer → main): the resolved page tree. */
-export const OPTIONS_PAGES = shell('options.pages')          // → OptionsPageNode[]
+export const OPTIONS_PAGES = shell('options.pages') // → OptionsPageNode[]
 
 /**
  * Push event (main → renderer): open the options dialog in this window.
@@ -28,25 +28,40 @@ export const OPTIONS_PAGES = shell('options.pages')          // → OptionsPageN
  * written only while the user has the dialog open, through the dialog they opened. It dies when the dialog
  * closes, or when a newer one opens in the same window.
  */
-export const OPTIONS_OPEN = shell('options.open')            // OptionsOpen
-export interface OptionsOpen { windowId: number, session: string, /** The page to start on. */ page?: string }
+export const OPTIONS_OPEN = shell('options.open') // OptionsOpen
+export interface OptionsOpen {
+  windowId: number
+  session: string
+  /** The page to start on. */ page?: string
+}
 
 /** Request (renderer → main): a namespace's current value and defaults, to seed the dialog's draft. */
-export const OPTIONS_GET = shell('options.get')              // OptionsGet → OptionsValues | null
-export interface OptionsGet { session: string, namespace: string }
-export interface OptionsValues { value: unknown, defaults: unknown }
+export const OPTIONS_GET = shell('options.get') // OptionsGet → OptionsValues | null
+export interface OptionsGet {
+  session: string
+  namespace: string
+}
+export interface OptionsValues {
+  value: unknown
+  defaults: unknown
+}
 
 /**
  * Request (renderer → main): save the dirty namespaces. Each is validated and saved on its own, so one plugin's
  * validation failure costs nobody else their save. The answer maps each namespace to its validation messages:
  * an empty array means it was saved.
  */
-export const OPTIONS_COMMIT = shell('options.commit')        // OptionsCommit → Record<string, string[]>
-export interface OptionsCommit { session: string, changes: Record<string, unknown> }
+export const OPTIONS_COMMIT = shell('options.commit') // OptionsCommit → Record<string, string[]>
+export interface OptionsCommit {
+  session: string
+  changes: Record<string, unknown>
+}
 
 /** Request (renderer → main): the dialog closed; the session is dead. */
-export const OPTIONS_CLOSED = shell('options.closed')        // OptionsClosed
-export interface OptionsClosed { session: string }
+export const OPTIONS_CLOSED = shell('options.closed') // OptionsClosed
+export interface OptionsClosed {
+  session: string
+}
 
 /** The categories the shell contributes, so plugins always have somewhere to nest. */
 export const OPTIONS_CATEGORIES = {

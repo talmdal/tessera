@@ -4,15 +4,23 @@
 import path from 'node:path'
 import type { Database, Disposable, IpcMessage, PluginContext, ShellPrompts } from '@tessera/types'
 import {
-  BOOK_CHANNELS, BOOK_META, BookError, toResult,
-  type ArchiveDialogInput, type ArchiveOptionsStatus, type ArchiveOutcome, type ArchivePlan, type ArchiveRequest,
-  type BookArchiveOptions, type BookInfo
+  BOOK_CHANNELS,
+  BOOK_META,
+  BookError,
+  toResult,
+  type ArchiveDialogInput,
+  type ArchiveOptionsStatus,
+  type ArchiveOutcome,
+  type ArchivePlan,
+  type ArchiveRequest,
+  type BookArchiveOptions,
+  type BookInfo
 } from '@tessera/book-api'
 import type { Archiver } from './Archiver'
 import { humanDate, isIsoDate, isoDay, suggestedCutoff } from './naming'
 
 export interface ArchiveIpcDeps {
-  session: { readonly current: BookInfo | undefined, unscopedDatabase(): Database }
+  session: { readonly current: BookInfo | undefined; unscopedDatabase(): Database }
   archiver: Pick<Archiver, 'plan' | 'archive'>
   backups: { stale(book: BookInfo): Promise<boolean> }
   prompts: ShellPrompts
@@ -65,25 +73,33 @@ export function confirmationDetail(plan: ArchivePlan, bookName: string): string 
 export async function runArchive(
   deps: ArchiveIpcDeps & { backupNow?: () => Promise<unknown> },
   request: ArchiveRequest,
-  options: { folder?: string, backupFirst?: boolean } = {}
+  options: { folder?: string; backupFirst?: boolean } = {}
 ): Promise<ArchiveOutcome | undefined> {
   const book = openBook(deps)
   const plan = await deps.archiver.plan(request)
   if (plan.blocker !== undefined) throw new BookError('ARCHIVE_BLOCKED', plan.blocker)
   if (plan.documents === 0) {
-    await deps.prompts.message({ kind: 'info', message: `There is nothing to archive before ${humanDate(request.before)}.` })
+    await deps.prompts.message({
+      kind: 'info',
+      message: `There is nothing to archive before ${humanDate(request.before)}.`
+    })
     return undefined
   }
 
-  if (!(await deps.prompts.confirm({
-    message: `Archive “${book.name}” through ${humanDate(request.before)}?`,
-    detail: confirmationDetail(plan, book.name),
-    confirmLabel: 'Archive',
-    destructive: true
-  }))) return undefined
+  if (
+    !(await deps.prompts.confirm({
+      message: `Archive “${book.name}” through ${humanDate(request.before)}?`,
+      detail: confirmationDetail(plan, book.name),
+      confirmLabel: 'Archive',
+      destructive: true
+    }))
+  )
+    return undefined
 
   if (options.backupFirst && deps.backupNow) await deps.backupNow()
-  const outcome = await deps.archiver.archive(request, { ...(options.folder !== undefined && { folder: options.folder }) })
+  const outcome = await deps.archiver.archive(request, {
+    ...(options.folder !== undefined && { folder: options.folder })
+  })
   await deps.prompts.message({
     kind: 'info',
     message: `Archived “${book.name}” through ${humanDate(request.before)}.`,
@@ -97,27 +113,38 @@ export function registerArchiveIpc(
   deps: ArchiveIpcDeps & { backupNow: () => Promise<unknown> }
 ): Disposable[] {
   return [
-    context.ipc.register(BOOK_CHANNELS.archiveStatus, (): ArchiveOptionsStatus => ({ defaultFolder: deps.defaultFolder() })),
+    context.ipc.register(BOOK_CHANNELS.archiveStatus, (): ArchiveOptionsStatus => ({
+      defaultFolder: deps.defaultFolder()
+    })),
 
     context.ipc.register(BOOK_CHANNELS.archiveInput, () => toResult(() => archiveDialogInput(deps))),
 
-    context.ipc.register(BOOK_CHANNELS.archivePlan, (msg: IpcMessage<{ before?: unknown }>) => toResult(async () => {
-      const before = msg.data?.before
-      if (!isIsoDate(before)) throw new BookError('INVALID', 'Enter a date, as YYYY-MM-DD.')
-      const { removeReconciled, removeVoided } = deps.archiveOptions()
-      return deps.archiver.plan({ before, removeReconciled, removeVoided })
-    })),
-
-    context.ipc.register(BOOK_CHANNELS.archiveRun, (msg: IpcMessage<{ before?: unknown, folder?: unknown, backupFirst?: unknown }>) =>
+    context.ipc.register(BOOK_CHANNELS.archivePlan, (msg: IpcMessage<{ before?: unknown }>) =>
       toResult(async () => {
-        const { before, folder, backupFirst } = msg.data ?? {}
+        const before = msg.data?.before
         if (!isIsoDate(before)) throw new BookError('INVALID', 'Enter a date, as YYYY-MM-DD.')
         const { removeReconciled, removeVoided } = deps.archiveOptions()
-        const outcome = await runArchive(deps, { before, removeReconciled, removeVoided }, {
-          ...(typeof folder === 'string' && folder !== '' && { folder }),
-          backupFirst: backupFirst === true
+        return deps.archiver.plan({ before, removeReconciled, removeVoided })
+      })
+    ),
+
+    context.ipc.register(
+      BOOK_CHANNELS.archiveRun,
+      (msg: IpcMessage<{ before?: unknown; folder?: unknown; backupFirst?: unknown }>) =>
+        toResult(async () => {
+          const { before, folder, backupFirst } = msg.data ?? {}
+          if (!isIsoDate(before)) throw new BookError('INVALID', 'Enter a date, as YYYY-MM-DD.')
+          const { removeReconciled, removeVoided } = deps.archiveOptions()
+          const outcome = await runArchive(
+            deps,
+            { before, removeReconciled, removeVoided },
+            {
+              ...(typeof folder === 'string' && folder !== '' && { folder }),
+              backupFirst: backupFirst === true
+            }
+          )
+          return outcome ?? null // null: cancelled or nothing to do — the dialog stays open
         })
-        return outcome ?? null       // null: cancelled or nothing to do — the dialog stays open
-      }))
+    )
   ]
 }

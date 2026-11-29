@@ -7,10 +7,22 @@ import { monthly, setupRecurring, template, TODAY } from './harness'
 /** Series due before, on, and after today (2026-11-13, a Friday). */
 async function book() {
   const env = await setupRecurring()
-  const overdue = await env.create({ name: 'Hydro', schedule: monthly('2026-09-01') })          // Sep, Oct, Nov all due
-  const today = await env.create({ name: 'Rent', schedule: monthly(TODAY), template: template({ amount: -120000, payee: 'Landlord' }) })
-  const soon = await env.create({ name: 'Phone', schedule: monthly('2026-11-15'), template: template({ amount: -8000, payee: 'Telco' }) })
-  const later = await env.create({ name: 'Insurance', schedule: monthly('2026-12-20'), template: template({ amount: -30000, payee: 'Insurer' }) })
+  const overdue = await env.create({ name: 'Hydro', schedule: monthly('2026-09-01') }) // Sep, Oct, Nov all due
+  const today = await env.create({
+    name: 'Rent',
+    schedule: monthly(TODAY),
+    template: template({ amount: -120000, payee: 'Landlord' })
+  })
+  const soon = await env.create({
+    name: 'Phone',
+    schedule: monthly('2026-11-15'),
+    template: template({ amount: -8000, payee: 'Telco' })
+  })
+  const later = await env.create({
+    name: 'Insurance',
+    schedule: monthly('2026-12-20'),
+    template: template({ amount: -30000, payee: 'Insurer' })
+  })
   return { ...env, overdue, today, soon, later }
 }
 
@@ -52,9 +64,19 @@ describe('the snapshot', () => {
   it('totals what is outstanding, per currency, counting every missed occurrence', async () => {
     const { service, accounts, create } = await book()
     const euro = await accounts.createAccount({
-      name: 'Euro', type: 'chequing', subBookId: null, currency: 'EUR', openingDate: '2026-01-01', openingBalance: 0
+      name: 'Euro',
+      type: 'chequing',
+      subBookId: null,
+      currency: 'EUR',
+      openingDate: '2026-01-01',
+      openingBalance: 0
     })
-    await create({ name: 'Fee', accountId: euro.id, schedule: monthly('2026-10-02'), template: template({ amount: -2500, payee: 'Bank' }) })
+    await create({
+      name: 'Fee',
+      accountId: euro.id,
+      schedule: monthly('2026-10-02'),
+      template: template({ amount: -2500, payee: 'Bank' })
+    })
 
     const { summary } = await service.snapshot()
     expect(summary.overdueCount).toBe(2)
@@ -68,15 +90,23 @@ describe('the snapshot', () => {
   it('resolves what each row shows: the account, payee, category and schedule', async () => {
     const { create, service, accounts, chq, savings } = await setupRecurring()
     const rent = await accounts.categories.create('Housing : Rent', 'expense')
-    await create({ name: 'Rent', schedule: monthly('2026-11-20'), template: template({ payee: 'Landlord', categoryId: rent.id, amount: -120000 }) })
+    await create({
+      name: 'Rent',
+      schedule: monthly('2026-11-20'),
+      template: template({ payee: 'Landlord', categoryId: rent.id, amount: -120000 })
+    })
     await service.create({
-      accountId: chq.id, name: 'To savings', schedule: monthly('2026-11-21'),
+      accountId: chq.id,
+      name: 'To savings',
+      schedule: monthly('2026-11-21'),
       template: template({ payee: undefined, transferAccountId: savings.id, amount: -50000 })
     })
 
     const rows = (await service.snapshot()).rows
     expect(rows[0]).toMatchObject({
-      kind: 'payment', payeeName: 'Landlord', categoryLabel: 'Housing : Rent',
+      kind: 'payment',
+      payeeName: 'Landlord',
+      categoryLabel: 'Housing : Rent',
       scheduleLabel: 'Monthly on the 20th',
       account: { id: chq.id, name: 'Chequing', currency: 'CAD', closed: false }
     })
@@ -93,19 +123,28 @@ describe('the snapshot', () => {
     expect((await service.snapshot()).rows.map(r => r.series.name)).toEqual(['Live'])
     const shown = (await service.snapshot({ includePaused: true })).rows
     // A paused series sorts after the live ones, whatever its date
-    expect(shown.map(r => [r.series.name, r.state])).toEqual([['Live', 'upcoming'], ['Paused', 'paused']])
+    expect(shown.map(r => [r.series.name, r.state])).toEqual([
+      ['Live', 'upcoming'],
+      ['Paused', 'paused']
+    ])
     expect(shown.find(r => r.series.name === 'Paused')!.dueCount).toBe(0)
   })
 
   it('hides a finished series unless it is asked for, and sorts it last', async () => {
     const { create, service } = await setupRecurring()
-    const ended = await create({ name: 'Ended', schedule: monthly('2026-11-10', { end: { kind: 'afterCount', count: 1 } }) })
+    const ended = await create({
+      name: 'Ended',
+      schedule: monthly('2026-11-10', { end: { kind: 'afterCount', count: 1 } })
+    })
     await create({ name: 'Live', schedule: monthly('2026-11-20') })
     await service.skip([ended.id])
 
     expect((await service.snapshot()).rows.map(r => r.series.name)).toEqual(['Live'])
     const shown = (await service.snapshot({ includeEnded: true })).rows
-    expect(shown.map(r => [r.series.name, r.state])).toEqual([['Live', 'upcoming'], ['Ended', 'ended']])
+    expect(shown.map(r => [r.series.name, r.state])).toEqual([
+      ['Live', 'upcoming'],
+      ['Ended', 'ended']
+    ])
     expect(shown[1].occurrence).toBeUndefined()
   })
 })
@@ -128,7 +167,9 @@ describe('a series that cannot run', () => {
   it('says when the account it transfers to has closed', async () => {
     const { service, accounts, chq, savings } = await setupRecurring()
     const series = await service.create({
-      accountId: chq.id, name: 'Move', schedule: monthly('2026-11-20'),
+      accountId: chq.id,
+      name: 'Move',
+      schedule: monthly('2026-11-20'),
       template: template({ payee: undefined, transferAccountId: savings.id, amount: -50000 })
     })
     await accounts.closeAccount(savings.id, { confirm: ['closeWithBalance'] })
@@ -173,7 +214,9 @@ describe('following the account manager', () => {
   it('pauses rather than guesses when the account a series transfers to is deleted', async () => {
     const { service, accounts, chq, savings } = await setupRecurring()
     const series = await service.create({
-      accountId: chq.id, name: 'Move', schedule: monthly('2026-11-20'),
+      accountId: chq.id,
+      name: 'Move',
+      schedule: monthly('2026-11-20'),
       template: template({ payee: undefined, transferAccountId: savings.id, amount: -50000 })
     })
 
@@ -198,7 +241,11 @@ describe('the forecast', () => {
   it('gives every occurrence in a window, not just the next, ascending', async () => {
     const { create, service, chq } = await setupRecurring()
     await create({ name: 'Hydro', schedule: monthly('2026-11-15') })
-    await create({ name: 'Pay', schedule: { frequency: 'semiMonthly', interval: 1, startDate: '2026-11-01' }, template: template({ amount: 200000, payee: 'Employer' }) })
+    await create({
+      name: 'Pay',
+      schedule: { frequency: 'semiMonthly', interval: 1, startDate: '2026-11-01' },
+      template: template({ amount: 200000, payee: 'Employer' })
+    })
 
     const entries = await service.forecast({ from: '2026-11-14', to: '2026-12-31' })
     expect(entries.map(e => [e.date, e.name])).toEqual([
@@ -208,7 +255,13 @@ describe('the forecast', () => {
       ['2026-12-15', 'Hydro'],
       ['2026-12-31', 'Pay']
     ])
-    expect(entries[0]).toMatchObject({ accountId: chq.id, currency: 'CAD', kind: 'payment', amount: -14200, estimated: false })
+    expect(entries[0]).toMatchObject({
+      accountId: chq.id,
+      currency: 'CAD',
+      kind: 'payment',
+      amount: -14200,
+      estimated: false
+    })
     expect(entries[1].kind).toBe('deposit')
   })
 

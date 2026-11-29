@@ -13,27 +13,43 @@ function interpolate(text: string, keys: Record<string, unknown>) {
  * (the main process says so in the descriptor), and text follows the context
  * keys it names, so a status line updates without any request of its own.
  */
-export function ItemStrip({ side, items }: { side: Border, items: BorderItemDescriptor[] }) {
+export function ItemStrip({ side, items }: { side: Border; items: BorderItemDescriptor[] }) {
   const keys = useContextKeySnapshot()
   const { execute } = useLayoutActions()
 
   const draw = (item: BorderItemDescriptor) => {
     const text = item.kind === 'button' ? item.label : interpolate(item.text, keys)
-    const icon = item.icon ? <BarIcon icon={item.icon} title={item.kind === 'button' ? item.label : item.text} /> : undefined
+    const icon = item.icon ? (
+      <BarIcon icon={item.icon} title={item.kind === 'button' ? item.label : item.text} />
+    ) : undefined
 
     if (item.command === undefined) {
       return (
-        <Typography key={item.id} component="span" variant="body2" data-item={item.id} title={item.tooltip}
-          sx={{ display: 'inline-flex', gap: 0.5, alignItems: 'center' }}>
-          {icon}{text}
+        <Typography
+          key={item.id}
+          component="span"
+          variant="body2"
+          data-item={item.id}
+          title={item.tooltip}
+          sx={{ display: 'inline-flex', gap: 0.5, alignItems: 'center' }}
+        >
+          {icon}
+          {text}
         </Typography>
       )
     }
 
     const command = item.command
     return (
-      <Button key={item.id} data-item={item.id} title={item.tooltip} disabled={!item.enabled} startIcon={icon}
-        aria-label={item.kind === 'button' ? item.label : undefined} onClick={() => execute(command)}>
+      <Button
+        key={item.id}
+        data-item={item.id}
+        title={item.tooltip}
+        disabled={!item.enabled}
+        startIcon={icon}
+        aria-label={item.kind === 'button' ? item.label : undefined}
+        onClick={() => execute(command)}
+      >
         {text}
       </Button>
     )
@@ -43,8 +59,21 @@ export function ItemStrip({ side, items }: { side: Border, items: BorderItemDesc
   const end = items.filter(item => item.align === 'end')
 
   return (
-    <Toolbar variant="dense" disableGutters role="group" aria-label={`${side} bar items`}
-      sx={{ flex: 'none', gap: 1, px: 1, minHeight: 32, borderBottom: side === 'bottom' ? 0 : 1, borderTop: side === 'bottom' ? 1 : 0, borderColor: 'divider' }}>
+    <Toolbar
+      variant="dense"
+      disableGutters
+      role="group"
+      aria-label={`${side} bar items`}
+      sx={{
+        flex: 'none',
+        gap: 1,
+        px: 1,
+        minHeight: 32,
+        borderBottom: side === 'bottom' ? 0 : 1,
+        borderTop: side === 'bottom' ? 1 : 0,
+        borderColor: 'divider'
+      }}
+    >
       {start.map(draw)}
       <Box sx={{ flexGrow: 1 }} />
       {end.map(draw)}

@@ -1,9 +1,8 @@
 import {
   AppLifecycle,
-  AppPhase,
   ExtensionRegistry,
   EventHub,
-  Disposable, 
+  Disposable,
   CommandRegistry,
   ContextKeyService,
   Logger,
@@ -59,9 +58,9 @@ export interface PluginContext {
   readonly options: OptionsApi
   readonly lifecycle: AppLifecycle
   /** Disposed, last first, on deactivation. Plugins may push their own disposables. */
-  readonly subscriptions: Disposable[],
+  readonly subscriptions: Disposable[]
   /** Application datapath */
-  readonly paths: string,
+  readonly paths: string
   /** Shared logger */
   readonly logger: Logger
 }

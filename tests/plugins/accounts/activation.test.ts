@@ -5,8 +5,16 @@ import { KitStorageEngine, memoryDriver } from '@tessera/storage-kit'
 import { SHELL_FILES_SERVICE, SHELL_PROMPTS_SERVICE } from '@tessera/types'
 import { BOOK_COMMANDS, BOOK_CONTEXT_KEYS, BOOK_SESSION_SERVICE, type BookSession } from '@tessera/book-api'
 import {
-  ACCOUNTS_CHANNELS, ACCOUNTS_COMMANDS as C, ACCOUNTS_CONTEXT_KEYS as K, ACCOUNTS_DIALOGS, ACCOUNTS_EVENTS, ACCOUNTS_SERVICE,
-  ACCOUNTS_VIEWS, type AccountDialogInput, type AccountsService, type MoveDialogInput
+  ACCOUNTS_CHANNELS,
+  ACCOUNTS_COMMANDS as C,
+  ACCOUNTS_CONTEXT_KEYS as K,
+  ACCOUNTS_DIALOGS,
+  ACCOUNTS_EVENTS,
+  ACCOUNTS_SERVICE,
+  ACCOUNTS_VIEWS,
+  type AccountDialogInput,
+  type AccountsService,
+  type MoveDialogInput
 } from '@tessera/accounts-api'
 import { createPluginContext, createPluginRuntime } from '../../../core/plugins/PluginContext'
 import { resolveDialogs } from '../../../shared/dialogs/resolveDialogs'
@@ -31,11 +39,16 @@ async function setup() {
   runtime.services.provide('shell', SHELL_PROMPTS_SERVICE, prompts)
   const shell = createPluginContext('shell', runtime).context
   const reveals: string[] = []
-  shell.commands.register('shell.layout.reveal', (id: unknown) => { reveals.push(String(id)) })
-  const events: { name: string, data?: any }[] = []
+  shell.commands.register('shell.layout.reveal', (id: unknown) => {
+    reveals.push(String(id))
+  })
+  const events: { name: string; data?: any }[] = []
   runtime.events.subscribe(event => events.push(event))
 
-  await activateBook(createPluginContext('book', runtime).context, { disk: disk.disk, backupDisk: memoryBackupDisk().disk })
+  await activateBook(createPluginContext('book', runtime).context, {
+    disk: disk.disk,
+    backupDisk: memoryBackupDisk().disk
+  })
   await activateAccounts(createPluginContext('accounts', runtime).context)
 
   const session = runtime.services.get<BookSession>(BOOK_SESSION_SERVICE)
@@ -59,33 +72,69 @@ async function setup() {
 describe('the accounts plugin: contributions', () => {
   it('adds an Accounts menu, a View item, its views and three dialogs, all valid', async () => {
     const { runtime } = await setup()
-    const impls = (point: string) => runtime.extensions.getContributions(point).filter(c => c.contributor === 'accounts')
-    const menus = resolveMenus([{ kind: 'menu', id: 'shell.view', label: '&View' }, ...impls('shell.menus').map(c => c.impl)])
+    const impls = (point: string) =>
+      runtime.extensions.getContributions(point).filter(c => c.contributor === 'accounts')
+    const menus = resolveMenus([
+      { kind: 'menu', id: 'shell.view', label: '&View' },
+      ...impls('shell.menus').map(c => c.impl)
+    ])
     expect(menus.diagnostics).toEqual([])
     const accountsMenu = menus.menus.find(m => m.id === 'accounts.menu')!
-    expect(normalizeMenuNodes(accountsMenu.children).map(n => n.type === 'item' ? n.label : n.type)).toEqual([
-      '&New Account…', '&Edit Account…', '&Close Account…', '&Reopen Account', '&Delete Account…', 'separator',
-      'New &Sub-Book…', 'Re&name Sub-Book…', 'Delete Su&b-Book…', 'separator', '&Move To…', 'separator',
-      '&Open Register', 'New &Transaction', 'Reconcile with &Statement…'
+    expect(normalizeMenuNodes(accountsMenu.children).map(n => (n.type === 'item' ? n.label : n.type))).toEqual([
+      '&New Account…',
+      '&Edit Account…',
+      '&Close Account…',
+      '&Reopen Account',
+      '&Delete Account…',
+      'separator',
+      'New &Sub-Book…',
+      'Re&name Sub-Book…',
+      'Delete Su&b-Book…',
+      'separator',
+      '&Move To…',
+      'separator',
+      '&Open Register',
+      'New &Transaction',
+      'Reconcile with &Statement…'
     ])
     const views = resolveViews(impls('shell.views'), () => 'x')
     expect(views.diagnostics).toEqual([])
-    expect(impls('shell.views').map(c => c.id)).toEqual([ACCOUNTS_VIEWS.navigator, ACCOUNTS_VIEWS.register, ACCOUNTS_VIEWS.reconcile])
-    expect(resolveDialogs(impls('shell.dialogs'), () => 'x').dialogs.map(d => d.id))
-      .toEqual([ACCOUNTS_DIALOGS.account, ACCOUNTS_DIALOGS.move, ACCOUNTS_DIALOGS.reconcile])
+    expect(impls('shell.views').map(c => c.id)).toEqual([
+      ACCOUNTS_VIEWS.navigator,
+      ACCOUNTS_VIEWS.register,
+      ACCOUNTS_VIEWS.reconcile
+    ])
+    expect(resolveDialogs(impls('shell.dialogs'), () => 'x').dialogs.map(d => d.id)).toEqual([
+      ACCOUNTS_DIALOGS.account,
+      ACCOUNTS_DIALOGS.move,
+      ACCOUNTS_DIALOGS.reconcile
+    ])
   })
 
   it('provides exactly the AccountsService contract, and a migrator for book.schema', async () => {
     const { accounts, runtime } = await setup()
     expect(Object.keys(accounts).sort()).toEqual([
-      'balances', 'categories', 'chart', 'closeAccount', 'createAccount', 'deleteAccount', 'get', 'list', 'moveAccount',
-      'onDidChange', 'payees', 'reconciliation', 'reopenAccount', 'transactions', 'updateAccount'
+      'balances',
+      'categories',
+      'chart',
+      'closeAccount',
+      'createAccount',
+      'deleteAccount',
+      'get',
+      'list',
+      'moveAccount',
+      'onDidChange',
+      'payees',
+      'reconciliation',
+      'reopenAccount',
+      'transactions',
+      'updateAccount'
     ])
     expect(runtime.services.has('accounts.migrator')).toBe(true)
     expect(runtime.extensions.getContributions('book.schema').map(c => c.id)).toEqual(['accounts'])
   })
 
-  it('replaces the book\'s own panel with its navigator', async () => {
+  it("replaces the book's own panel with its navigator", async () => {
     const { key, open, reveals } = await setup()
     expect(key(BOOK_CONTEXT_KEYS.hasNavigator)).toBe(true)
     await open()
@@ -115,11 +164,16 @@ describe('the accounts plugin: commands and selection', () => {
     const a = await accounts.createAccount(chequing({ openingBalance: 0 }))
     await ask(ACCOUNTS_CHANNELS.select, { kind: 'account', id: a.id })
     expect([key(K.selectionKind), key(K.selectionId), key(K.selectionIsClosed)]).toEqual(['account', a.id, false])
-    expect([enabled(C.editAccount), enabled(C.closeAccount), enabled(C.reopenAccount), enabled(C.deleteAccount), enabled(C.move)])
-      .toEqual([true, true, false, true, true])
+    expect([
+      enabled(C.editAccount),
+      enabled(C.closeAccount),
+      enabled(C.reopenAccount),
+      enabled(C.deleteAccount),
+      enabled(C.move)
+    ]).toEqual([true, true, false, true, true])
 
     await accounts.closeAccount(a.id)
-    await new Promise(resolve => setTimeout(resolve, 0))      // the selection follows the change
+    await new Promise(resolve => setTimeout(resolve, 0)) // the selection follows the change
     expect(key(K.selectionIsClosed)).toBe(true)
     expect([enabled(C.editAccount), enabled(C.closeAccount), enabled(C.reopenAccount)]).toEqual([false, false, true])
   })
@@ -152,7 +206,7 @@ describe('the accounts plugin: commands and selection', () => {
     expect(dialog).toBe(ACCOUNTS_DIALOGS.account)
     expect(input).toMatchObject({ mode: 'create', subBookId: personal.id, bookName: 'Home', defaultCurrency: 'USD' })
     expect(input.subBooks.map(s => s.name)).toEqual(['Personal'])
-    expect(last(ACCOUNTS_EVENTS.selection)).toEqual({ kind: 'book' })    // 'new-id' doesn't exist, so the book
+    expect(last(ACCOUNTS_EVENTS.selection)).toEqual({ kind: 'book' }) // 'new-id' doesn't exist, so the book
   })
 
   it('New Account passes on the defaults it is given, and can leave the navigator alone', async () => {
@@ -160,7 +214,10 @@ describe('the accounts plugin: commands and selection', () => {
     await open()
     prompts.show.mockResolvedValueOnce({ id: 'new-id' })
     await run(C.newAccount, { defaults: { name: 'From the bank', accountNumber: '0099' }, reveal: false })
-    expect(prompts.show.mock.calls[0][1]).toMatchObject({ mode: 'create', defaults: { name: 'From the bank', accountNumber: '0099' } })
+    expect(prompts.show.mock.calls[0][1]).toMatchObject({
+      mode: 'create',
+      defaults: { name: 'From the bank', accountNumber: '0099' }
+    })
     expect(last(ACCOUNTS_EVENTS.selection)).not.toEqual({ kind: 'account', id: 'new-id' })
   })
 
@@ -177,7 +234,11 @@ describe('the accounts plugin: commands and selection', () => {
     const a = await accounts.createAccount(chequing({ openingBalance: 0 }))
     await ask(ACCOUNTS_CHANNELS.select, { kind: 'account', id: a.id })
     await run(C.editAccount, { id: a.id })
-    expect(prompts.show).toHaveBeenCalledWith(ACCOUNTS_DIALOGS.account, expect.objectContaining({ mode: 'edit', account: a }), { title: 'Edit Account' })
+    expect(prompts.show).toHaveBeenCalledWith(
+      ACCOUNTS_DIALOGS.account,
+      expect.objectContaining({ mode: 'edit', account: a }),
+      { title: 'Edit Account' }
+    )
 
     await run(C.closeAccount)
     expect(enabled(C.editAccount)).toBe(false)
@@ -192,9 +253,13 @@ describe('the accounts plugin: commands and selection', () => {
 
     answers.push(false)
     expect(await run(C.closeAccount, { id: visa.id })).toBe(false)
-    expect(prompts.confirm).toHaveBeenLastCalledWith(expect.objectContaining({
-      message: 'Close account “Visa”?', confirmLabel: 'Close Account', detail: expect.stringMatching(/^Its balance is .*540\.00, not zero\./)
-    }))
+    expect(prompts.confirm).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        message: 'Close account “Visa”?',
+        confirmLabel: 'Close Account',
+        detail: expect.stringMatching(/^Its balance is .*540\.00, not zero\./)
+      })
+    )
     expect((await accounts.get(visa.id))!.closed).toBe(false)
 
     expect(await run(C.closeAccount, { id: visa.id })).toBe(true)
@@ -209,7 +274,9 @@ describe('the accounts plugin: commands and selection', () => {
     const a = await accounts.createAccount(chequing())
     await ask(ACCOUNTS_CHANNELS.select, { kind: 'account', id: a.id })
     expect(await run(C.deleteAccount)).toBe(true)
-    expect(prompts.confirm).toHaveBeenLastCalledWith(expect.objectContaining({ message: 'Delete account “Chequing”?', destructive: true }))
+    expect(prompts.confirm).toHaveBeenLastCalledWith(
+      expect.objectContaining({ message: 'Delete account “Chequing”?', destructive: true })
+    )
     expect(await accounts.get(a.id)).toBeUndefined()
     expect(key(K.selectionKind)).toBe('book')
   })
@@ -226,7 +293,9 @@ describe('the accounts plugin: commands and selection', () => {
     await run(C.renameSubBook)
     expect(prompts.show).toHaveBeenLastCalledWith('book.dialog.rename', expect.objectContaining({ id: personal.id }))
     await run(C.deleteSubBook)
-    expect(prompts.confirm).toHaveBeenLastCalledWith(expect.objectContaining({ detail: 'Its 1 account will move to “Home”. Nothing in it is deleted.' }))
+    expect(prompts.confirm).toHaveBeenLastCalledWith(
+      expect.objectContaining({ detail: 'Its 1 account will move to “Home”. Nothing in it is deleted.' })
+    )
     expect((await accounts.list()).map(a => a.subBookId)).toEqual([null])
   })
 
@@ -260,19 +329,26 @@ describe('the accounts plugin: requests and events', () => {
     await open()
     const created = await ask(ACCOUNTS_CHANNELS.saveAccount, { input: chequing({ institution: 'TD' }) })
     expect(created).toMatchObject({ ok: true, value: { name: 'Chequing', institution: 'TD' } })
-    expect(await ask(ACCOUNTS_CHANNELS.saveAccount, { input: chequing({ name: 'chequing' }) }))
-      .toMatchObject({ ok: false, error: { code: 'DUPLICATE_NAME', field: 'name' } })
+    expect(await ask(ACCOUNTS_CHANNELS.saveAccount, { input: chequing({ name: 'chequing' }) })).toMatchObject({
+      ok: false,
+      error: { code: 'DUPLICATE_NAME', field: 'name' }
+    })
 
     // Editing sends the whole form: a field it leaves out was emptied
     const { institution: _dropped, ...form } = chequing({ name: 'Everyday' })
-    const edited = await ask(ACCOUNTS_CHANNELS.saveAccount, { id: created.value.id, input: form, expectedRev: created.value.rev })
+    const edited = await ask(ACCOUNTS_CHANNELS.saveAccount, {
+      id: created.value.id,
+      input: form,
+      expectedRev: created.value.rev
+    })
     expect(edited.value).toMatchObject({ name: 'Everyday' })
     expect(edited.value).not.toHaveProperty('institution')
-    expect(await ask(ACCOUNTS_CHANNELS.saveAccount, { id: created.value.id, input: form, expectedRev: created.value.rev }))
-      .toMatchObject({ ok: false, error: { code: 'CONFLICT' } })
+    expect(
+      await ask(ACCOUNTS_CHANNELS.saveAccount, { id: created.value.id, input: form, expectedRev: created.value.rev })
+    ).toMatchObject({ ok: false, error: { code: 'CONFLICT' } })
   })
 
-  it('moves accounts and sub-books for the dialog, turning the book\'s refusals into results', async () => {
+  it("moves accounts and sub-books for the dialog, turning the book's refusals into results", async () => {
     const { open, ask, session, accounts } = await setup()
     await open()
     const a = await session.createSubBook({ name: 'A', parentId: null })
@@ -280,7 +356,9 @@ describe('the accounts plugin: requests and events', () => {
     const account = await accounts.createAccount(chequing())
     expect(await ask(ACCOUNTS_CHANNELS.move, { kind: 'account', id: account.id, to: b.id })).toEqual({ ok: true })
     expect((await accounts.get(account.id))!.subBookId).toBe(b.id)
-    expect(await ask(ACCOUNTS_CHANNELS.move, { kind: 'subBook', id: a.id, to: b.id }))
-      .toMatchObject({ ok: false, error: { code: 'INVALID', field: 'to', message: expect.stringContaining('can’t be moved into itself') } })
+    expect(await ask(ACCOUNTS_CHANNELS.move, { kind: 'subBook', id: a.id, to: b.id })).toMatchObject({
+      ok: false,
+      error: { code: 'INVALID', field: 'to', message: expect.stringContaining('can’t be moved into itself') }
+    })
   })
 })

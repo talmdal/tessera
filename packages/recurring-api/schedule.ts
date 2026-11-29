@@ -6,7 +6,7 @@
 
 export const FREQUENCIES = ['daily', 'weekly', 'semiMonthly', 'monthly', 'yearly'] as const
 
-export type Frequency = typeof FREQUENCIES[number]
+export type Frequency = (typeof FREQUENCIES)[number]
 
 /** What a person calls each frequency, on its own (an interval of 1). */
 export const FREQUENCY_LABELS: Readonly<Record<Frequency, string>> = {
@@ -22,9 +22,9 @@ export type MonthDay = number | 'last'
 
 /** How a monthly or yearly schedule picks the day in its month. */
 export type MonthlyRule =
-  | { kind: 'dayOfMonth', day: MonthDay }
+  | { kind: 'dayOfMonth'; day: MonthDay }
   /** 'the second Tuesday'; with `week: -1`, 'the last Friday'. `weekday` is 0 for Sunday. */
-  | { kind: 'nthWeekday', week: 1 | 2 | 3 | 4 | -1, weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6 }
+  | { kind: 'nthWeekday'; week: 1 | 2 | 3 | 4 | -1; weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6 }
 
 /**
  * What to do when an occurrence lands on a day that is not a business day: a Saturday, a Sunday, or a holiday the
@@ -44,9 +44,9 @@ export interface BusinessCalendar {
 
 export type ScheduleEnd =
   | { kind: 'never' }
-  | { kind: 'onDate', date: string }
+  | { kind: 'onDate'; date: string }
   /** Stops after this many occurrences counted from the start date, whether they were entered or skipped. */
-  | { kind: 'afterCount', count: number }
+  | { kind: 'afterCount'; count: number }
 
 export interface Schedule {
   frequency: Frequency
@@ -81,7 +81,7 @@ export interface Occurrence {
 }
 
 /** The frequency and interval behind each choice the dialog offers, in the order it offers them. */
-export const FREQUENCY_CHOICES: readonly { label: string, frequency: Frequency, interval: number }[] = [
+export const FREQUENCY_CHOICES: readonly { label: string; frequency: Frequency; interval: number }[] = [
   { label: 'Daily', frequency: 'daily', interval: 1 },
   { label: 'Weekly', frequency: 'weekly', interval: 1 },
   { label: 'Every two weeks', frequency: 'weekly', interval: 2 },

@@ -11,9 +11,12 @@ const FOLDER = path.join(DIR, 'Documents', 'Tessera Archives')
 const BEFORE = '2026-01-01'
 
 const failure = async (work: Promise<unknown>) => {
-  const err = await work.then(() => undefined, e => e)
+  const err = await work.then(
+    () => undefined,
+    e => e
+  )
   expect(isBookError(err), String(err)).toBe(true)
-  return err as { code: string, message: string }
+  return err as { code: string; message: string }
 }
 
 /** A session with a book open, some data in it, and a writer over the same memory engine. */
@@ -23,7 +26,7 @@ async function setup(options: { folderExists?: boolean } = {}) {
   const book = await env.session.create(file('Home Finances.tessera'))
   if (!book) throw new Error('not created')
 
-  const things = env.session.database('accounts').collection<{ name: string, amount: number }>('accounts.things')
+  const things = env.session.database('accounts').collection<{ name: string; amount: number }>('accounts.things')
   for (let n = 0; n < 5; n++) await things.insert({ name: `thing ${n}`, amount: n * 100 })
 
   const folders = memoryBackupDisk()
@@ -34,15 +37,26 @@ async function setup(options: { folderExists?: boolean } = {}) {
     renameWithSideFiles: vi.fn(env.disk.disk.renameWithSideFiles),
     removeWithSideFiles: vi.fn(env.disk.disk.removeWithSideFiles)
   }
-  const probe = vi.fn(async (f: string) => { await env.session.exclusive(inside => inside.probe(f)) })
+  const probe = vi.fn(async (f: string) => {
+    await env.session.exclusive(inside => inside.probe(f))
+  })
   const log = logger()
   const writer = new ArchiveWriter({
-    engine: env.engine, bookDisk, folders: folders.disk, probe, log,
-    now: () => new Date('2026-11-20T10:14:02.771Z'), app: 'book 0.1.0'
+    engine: env.engine,
+    bookDisk,
+    folders: folders.disk,
+    probe,
+    log,
+    now: () => new Date('2026-11-20T10:14:02.771Z'),
+    app: 'book 0.1.0'
   })
 
-  const write = (patch: Partial<{ before: string, folder: string, createFolder: boolean }> = {}) =>
-    writer.write(env.session.unscopedDatabase(), env.session.current as BookInfo, { before: BEFORE, folder: FOLDER, ...patch })
+  const write = (patch: Partial<{ before: string; folder: string; createFolder: boolean }> = {}) =>
+    writer.write(env.session.unscopedDatabase(), env.session.current as BookInfo, {
+      before: BEFORE,
+      folder: FOLDER,
+      ...patch
+    })
 
   /** Everything in a stored "file", for comparing a book before and after. */
   const stored = (f: string) => structuredClone(env.driver.databases.get(f))
@@ -59,7 +73,11 @@ describe('writing an archive', () => {
 
     expect(outcome.file).toBe(path.join(FOLDER, 'Home Finances Archive through 2026-01-01.tessera'))
     expect(outcome.marker).toEqual({
-      of: env.book.id, ofName: 'Home Finances', takenAt: '2026-11-20T10:14:02.771Z', through: BEFORE, app: 'book 0.1.0'
+      of: env.book.id,
+      ofName: 'Home Finances',
+      takenAt: '2026-11-20T10:14:02.771Z',
+      through: BEFORE,
+      app: 'book 0.1.0'
     })
     expect(outcome.documents).toBe(5)
 

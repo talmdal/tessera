@@ -10,9 +10,14 @@ describe('suggestedPath', () => {
     files: { documentsPath: () => '/home/ada/Documents', showSaveDialog: vi.fn() },
     session: { current: { name: 'Household' } } as never
   }
-  const accounts = [{ id: 'a1', name: 'Chequing' }, { id: 'a2', name: 'RRSP: Mine' }]
+  const accounts = [
+    { id: 'a1', name: 'Chequing' },
+    { id: 'a2', name: 'RRSP: Mine' }
+  ]
   const settled = (over: Partial<ExportDialogResult> = {}): ExportDialogResult => ({
-    scope: { kind: 'account', accountId: 'a1' }, formatId: 'exchange-qif.qif', ...over
+    scope: { kind: 'account', accountId: 'a1' },
+    formatId: 'exchange-qif.qif',
+    ...over
   })
 
   it('names the file after the account and the format', () => {
@@ -30,10 +35,17 @@ describe('suggestedPath', () => {
   })
 
   it('names the book when the scope is wider than one account', () => {
-    expect(suggestedPath(deps, settled({ scope: { kind: 'book' } }), accounts, 'qif'))
-      .toBe('/home/ada/Documents/Household.qif')
-    expect(suggestedPath(deps, settled({ scope: { kind: 'subBook', subBookId: 's1', includeDescendants: true } }), accounts, 'qif'))
-      .toBe('/home/ada/Documents/Household.qif')
+    expect(suggestedPath(deps, settled({ scope: { kind: 'book' } }), accounts, 'qif')).toBe(
+      '/home/ada/Documents/Household.qif'
+    )
+    expect(
+      suggestedPath(
+        deps,
+        settled({ scope: { kind: 'subBook', subBookId: 's1', includeDescendants: true } }),
+        accounts,
+        'qif'
+      )
+    ).toBe('/home/ada/Documents/Household.qif')
   })
 
   it('strips what a file name cannot hold, because an account may be called “RRSP: Mine”', () => {
@@ -46,4 +58,3 @@ describe('suggestedPath', () => {
     expect(suggestedPath(deps, request, accounts, 'qif')).toBe('/home/ada/Documents/Transactions.qif')
   })
 })
-

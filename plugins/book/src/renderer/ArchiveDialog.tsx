@@ -5,11 +5,30 @@ import { useEffect, useMemo, useState } from 'react'
 import type { DialogProps } from '@tessera/types'
 import {
   BOOK_CHANNELS,
-  type ArchiveDialogInput, type ArchiveOutcome, type ArchivePlan, type Result
+  type ArchiveDialogInput,
+  type ArchiveOutcome,
+  type ArchivePlan,
+  type Result
 } from '@tessera/book-api'
 import {
-  Alert, Box, Button, Checkbox, CircularProgress, Collapse, DialogActions, DialogContent, Divider, FormControlLabel,
-  Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography
+  Alert,
+  Box,
+  Button,
+  Checkbox,
+  CircularProgress,
+  Collapse,
+  DialogActions,
+  DialogContent,
+  Divider,
+  FormControlLabel,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  TextField,
+  Typography
 } from '@tessera/ui'
 
 /** `2026-01-01` → `1 Jan 2026` (locale-dependent), read as a local date so it is never a day out. */
@@ -20,7 +39,10 @@ export function dateText(iso: string): string {
 }
 
 /** Why a cut-off can't be used, or undefined when it can. The same checks the main process makes, said early. */
-export function dateProblem(before: string, input: Pick<ArchiveDialogInput, 'today' | 'lastArchivedThrough'>): string | undefined {
+export function dateProblem(
+  before: string,
+  input: Pick<ArchiveDialogInput, 'today' | 'lastArchivedThrough'>
+): string | undefined {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(before)) return 'Enter a date.'
   if (before > input.today) return 'This date is in the future. Archive up to today at most.'
   if (input.lastArchivedThrough !== undefined && before <= input.lastArchivedThrough) {
@@ -46,23 +68,42 @@ export default function ArchiveDialog({ input, close, setBusy }: DialogProps<Arc
 
   // The plan follows the date; an answer for a date the user has moved on from is dropped
   useEffect(() => {
-    if (problem !== undefined) { setPlan(undefined); return }
+    if (problem !== undefined) {
+      setPlan(undefined)
+      return
+    }
     let live = true
     setPlanning(true)
     window.api.invoke<Result<ArchivePlan>>(BOOK_CHANNELS.archivePlan, { before }).then(
       result => {
         if (!live) return
         setPlanning(false)
-        if (result.ok) { setPlan(result.value); setError(undefined) }
-        else { setPlan(undefined); setError(result.error.message) }
+        if (result.ok) {
+          setPlan(result.value)
+          setError(undefined)
+        } else {
+          setPlan(undefined)
+          setError(result.error.message)
+        }
       },
-      err => { if (live) { setPlanning(false); setPlan(undefined); setError(err instanceof Error ? err.message : String(err)) } })
-    return () => { live = false }
+      err => {
+        if (live) {
+          setPlanning(false)
+          setPlan(undefined)
+          setError(err instanceof Error ? err.message : String(err))
+        }
+      }
+    )
+    return () => {
+      live = false
+    }
   }, [before, problem])
 
   const browse = async () => {
     const chosen = await window.api.invoke<string | undefined>(BOOK_CHANNELS.chooseFolder, {
-      current: folder, defaultPath: folder, title: 'Choose Archive Folder'
+      current: folder,
+      defaultPath: folder,
+      title: 'Choose Archive Folder'
     })
     if (chosen !== undefined) setFolder(chosen)
   }
@@ -72,9 +113,13 @@ export default function ArchiveDialog({ input, close, setBusy }: DialogProps<Arc
     setBusy(true)
     setError(undefined)
     try {
-      const result = await window.api.invoke<Result<ArchiveOutcome | null>>(BOOK_CHANNELS.archiveRun, { before, folder, backupFirst })
+      const result = await window.api.invoke<Result<ArchiveOutcome | null>>(BOOK_CHANNELS.archiveRun, {
+        before,
+        folder,
+        backupFirst
+      })
       if (!result.ok) setError(result.error.message)
-      else if (result.value !== null) close(result.value)      // null: cancelled at the confirmation — stay open
+      else if (result.value !== null) close(result.value) // null: cancelled at the confirmation — stay open
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
     } finally {
@@ -83,46 +128,81 @@ export default function ArchiveDialog({ input, close, setBusy }: DialogProps<Arc
     }
   }
 
-  const ready = problem === undefined && plan !== undefined && plan.blocker === undefined && plan.documents > 0 && !running
+  const ready =
+    problem === undefined && plan !== undefined && plan.blocker === undefined && plan.documents > 0 && !running
 
   return (
     <>
       <DialogContent>
         <Stack sx={{ gap: 2, pt: 0.5 }}>
           <TextField
-            size="small" type="date" label="Archive data before" value={before}
+            size="small"
+            type="date"
+            label="Archive data before"
+            value={before}
             onChange={event => setBefore(event.target.value)}
-            error={problem !== undefined} helperText={problem ?? 'Transactions before this date that are reconciled or voided are removed and kept in the archive.'}
-            slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: input.today, 'data-testid': 'archive-before' } }}
+            error={problem !== undefined}
+            helperText={
+              problem ??
+              'Transactions before this date that are reconciled or voided are removed and kept in the archive.'
+            }
+            slotProps={{
+              inputLabel: { shrink: true },
+              htmlInput: { max: input.today, 'data-testid': 'archive-before' }
+            }}
           />
 
           <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
             <Typography variant="body2" sx={{ flex: 1, wordBreak: 'break-all' }} data-testid="archive-file">
               “{suggestedName(input.book.name, before)}” in {folder}
             </Typography>
-            <Button size="small" variant="outlined" onClick={() => { void browse() }}>Browse…</Button>
+            <Button
+              size="small"
+              variant="outlined"
+              onClick={() => {
+                void browse()
+              }}
+            >
+              Browse…
+            </Button>
           </Stack>
 
           <Divider />
 
           {error && <Alert severity="error">{error}</Alert>}
-          {plan?.blocker !== undefined && <Alert severity="warning" data-testid="archive-blocker">{plan.blocker}</Alert>}
+          {plan?.blocker !== undefined && (
+            <Alert severity="warning" data-testid="archive-blocker">
+              {plan.blocker}
+            </Alert>
+          )}
 
-          {planning
-            ? <Stack sx={{ alignItems: 'center', p: 1 }}><CircularProgress size={24} aria-label="Working out what would be removed" /></Stack>
-            : plan && plan.blocker === undefined && (
+          {planning ? (
+            <Stack sx={{ alignItems: 'center', p: 1 }}>
+              <CircularProgress size={24} aria-label="Working out what would be removed" />
+            </Stack>
+          ) : (
+            plan &&
+            plan.blocker === undefined && (
               <Stack sx={{ gap: 1 }} data-testid="archive-plan">
-                {plan.documents === 0
-                  ? <Typography variant="body2" color="text.secondary">
-                      There is nothing to archive before {dateText(before)}: everything is either recent or not yet reconciled.
-                    </Typography>
-                  : <Typography variant="body2">
-                      {plan.parts.filter(part => part.documents > 0).map(part => part.describe).join(', ')} will be removed
-                      and kept in the archive. <strong>No account’s balance changes.</strong>
-                    </Typography>}
+                {plan.documents === 0 ? (
+                  <Typography variant="body2" color="text.secondary">
+                    There is nothing to archive before {dateText(before)}: everything is either recent or not yet
+                    reconciled.
+                  </Typography>
+                ) : (
+                  <Typography variant="body2">
+                    {plan.parts
+                      .filter(part => part.documents > 0)
+                      .map(part => part.describe)
+                      .join(', ')}{' '}
+                    will be removed and kept in the archive. <strong>No account’s balance changes.</strong>
+                  </Typography>
+                )}
 
                 {plan.warnings.map((warning, at) => (
-                  <Alert key={at} severity="warning" sx={{ py: 0 }}>{warning.message}</Alert>
+                  <Alert key={at} severity="warning" sx={{ py: 0 }}>
+                    {warning.message}
+                  </Alert>
                 ))}
 
                 {plan.rows.length > 0 && (
@@ -153,7 +233,8 @@ export default function ArchiveDialog({ input, close, setBusy }: DialogProps<Arc
                   </Box>
                 )}
               </Stack>
-            )}
+            )
+          )}
 
           {input.backupStale && (
             <FormControlLabel
@@ -165,7 +246,14 @@ export default function ArchiveDialog({ input, close, setBusy }: DialogProps<Arc
       </DialogContent>
       <DialogActions>
         <Button onClick={() => close()}>Cancel</Button>
-        <Button variant="contained" color="error" disabled={!ready} onClick={() => { void run() }}>
+        <Button
+          variant="contained"
+          color="error"
+          disabled={!ready}
+          onClick={() => {
+            void run()
+          }}
+        >
           {running ? 'Archiving…' : 'Archive'}
         </Button>
       </DialogActions>

@@ -13,15 +13,29 @@ const bytes = (...values: number[]) => new Uint8Array(values)
 /** An OFX 1.x file around a body, with the header a bank writes. */
 const sgml = (body: string, header: Record<string, string> = {}) => {
   const fields = {
-    OFXHEADER: '100', DATA: 'OFXSGML', VERSION: '102', SECURITY: 'NONE',
-    ENCODING: 'USASCII', CHARSET: '1252', COMPRESSION: 'NONE', OLDFILEUID: 'NONE', NEWFILEUID: 'NONE',
+    OFXHEADER: '100',
+    DATA: 'OFXSGML',
+    VERSION: '102',
+    SECURITY: 'NONE',
+    ENCODING: 'USASCII',
+    CHARSET: '1252',
+    COMPRESSION: 'NONE',
+    OLDFILEUID: 'NONE',
+    NEWFILEUID: 'NONE',
     ...header
   }
-  return Object.entries(fields).map(([k, v]) => `${k}:${v}`).join('\r\n') + '\r\n\r\n' + body
+  return (
+    Object.entries(fields)
+      .map(([k, v]) => `${k}:${v}`)
+      .join('\r\n') +
+    '\r\n\r\n' +
+    body
+  )
 }
 
 /** A whole bank statement around a list of `<STMTTRN>` blocks. */
-const statement = (rows: string, options: { currency?: string, balance?: string } = {}) => sgml(`<OFX>
+const statement = (rows: string, options: { currency?: string; balance?: string } = {}) =>
+  sgml(`<OFX>
 <BANKMSGSRSV1><STMTTRNRS><STMTRS>
 <CURDEF>${options.currency ?? 'CAD'}
 <BANKACCTFROM><BANKID>021000021<ACCTID>00412-1234567<ACCTTYPE>CHECKING</BANKACCTFROM>
@@ -110,7 +124,9 @@ describe('encodings', () => {
   })
 
   it('reads a UTF-8 body when the header says so', () => {
-    const document = parse(utf8(statement(basic().replace('Hydro', 'Café'), {}).replace('ENCODING:USASCII', 'ENCODING:UTF-8')))
+    const document = parse(
+      utf8(statement(basic().replace('Hydro', 'Café'), {}).replace('ENCODING:USASCII', 'ENCODING:UTF-8'))
+    )
     expect(document.statements[0].transactions[0].payee).toBe('Café')
   })
 
@@ -146,7 +162,8 @@ describe('encodings', () => {
   })
 
   it('reads an XML file that declares Windows-1252', () => {
-    const body = '<?xml version="1.0" encoding="windows-1252"?>\n' + statement(basic().replace('Hydro', 'é')).split('\r\n\r\n')[1]
+    const body =
+      '<?xml version="1.0" encoding="windows-1252"?>\n' + statement(basic().replace('Hydro', 'é')).split('\r\n\r\n')[1]
     const document = parse(new Uint8Array(Buffer.from(body, 'latin1')))
     expect(document.statements[0].transactions[0].payee).toBe('é')
   })
@@ -239,12 +256,20 @@ describe('dates', () => {
 
 describe('one transaction', () => {
   it('reads every field a statement row carries', () => {
-    const read = only(row(
-      '<TRNTYPE>CHECK<DTPOSTED>20261003<TRNAMT>-142.00<FITID>FIT-1<CHECKNUM>0144' +
-      '<NAME>Ridgeview Landscaping<MEMO>Autumn clear-up'))
+    const read = only(
+      row(
+        '<TRNTYPE>CHECK<DTPOSTED>20261003<TRNAMT>-142.00<FITID>FIT-1<CHECKNUM>0144' +
+          '<NAME>Ridgeview Landscaping<MEMO>Autumn clear-up'
+      )
+    )
     expect(read).toMatchObject({
-      date: '2026-10-03', amount: -14_200, externalId: 'FIT-1', number: '0144',
-      payee: 'Ridgeview Landscaping', memo: 'Autumn clear-up', kind: 'CHECK'
+      date: '2026-10-03',
+      amount: -14_200,
+      externalId: 'FIT-1',
+      number: '0144',
+      payee: 'Ridgeview Landscaping',
+      memo: 'Autumn clear-up',
+      kind: 'CHECK'
     })
     expect(read.source).toMatchObject({ record: 1 })
   })
@@ -255,9 +280,14 @@ describe('one transaction', () => {
   })
 
   it('prefers the structured payee block, and counts the address lines it cannot keep', () => {
-    const document = parse(statement(row(
-      '<DTPOSTED>20261003<TRNAMT>-10.00<FITID>A1<NAME>ignored' +
-      '<PAYEE><NAME>Bytown Auto<ADDR1>12 Main St<CITY>Ottawa<POSTALCODE>K1A0B1</PAYEE>')))
+    const document = parse(
+      statement(
+        row(
+          '<DTPOSTED>20261003<TRNAMT>-10.00<FITID>A1<NAME>ignored' +
+            '<PAYEE><NAME>Bytown Auto<ADDR1>12 Main St<CITY>Ottawa<POSTALCODE>K1A0B1</PAYEE>'
+        )
+      )
+    )
     expect(document.statements[0].transactions[0].payee).toBe('Bytown Auto')
     expect(document.unsupported).toEqual([
       { kind: 'payeeAddress', count: 3, detail: expect.stringContaining('addresses') }
@@ -265,10 +295,14 @@ describe('one transaction', () => {
   })
 
   it('reads a correction as pointing at the row it corrects', () => {
-    expect(only(basic('<CORRECTFITID>OLD-1<CORRECTACTION>REPLACE')).corrects)
-      .toEqual({ externalId: 'OLD-1', action: 'replace' })
-    expect(only(basic('<CORRECTFITID>OLD-1<CORRECTACTION>DELETE')).corrects)
-      .toEqual({ externalId: 'OLD-1', action: 'delete' })
+    expect(only(basic('<CORRECTFITID>OLD-1<CORRECTACTION>REPLACE')).corrects).toEqual({
+      externalId: 'OLD-1',
+      action: 'replace'
+    })
+    expect(only(basic('<CORRECTFITID>OLD-1<CORRECTACTION>DELETE')).corrects).toEqual({
+      externalId: 'OLD-1',
+      action: 'delete'
+    })
     // A correction with no action named is a replacement
     expect(only(basic('<CORRECTFITID>OLD-1')).corrects).toEqual({ externalId: 'OLD-1', action: 'replace' })
   })
@@ -276,17 +310,24 @@ describe('one transaction', () => {
 
 describe('currencies', () => {
   it('imports a row the bank converted, and notes what it was originally', () => {
-    const read = only(row(
-      '<DTPOSTED>20261003<TRNAMT>-62.75<FITID>A1<NAME>Hotel Lisboa' +
-      '<ORIGCURRENCY><CURRATE>0.680000<CURSYM>EUR</ORIGCURRENCY>'))
+    const read = only(
+      row(
+        '<DTPOSTED>20261003<TRNAMT>-62.75<FITID>A1<NAME>Hotel Lisboa' +
+          '<ORIGCURRENCY><CURRATE>0.680000<CURSYM>EUR</ORIGCURRENCY>'
+      )
+    )
     expect(read.amount).toBe(-6_275)
     expect(read.currency).toBeUndefined()
     expect(read.originalAmount).toEqual({ amount: 4_267, currency: 'EUR' })
   })
 
   it('counts a row in a currency of its own rather than adding it to a balance', () => {
-    const document = parse(statement(
-      basic() + row('<DTPOSTED>20261004<TRNAMT>-50.00<FITID>A2<NAME>Berlin<CURRENCY><CURRATE>1.5<CURSYM>EUR</CURRENCY>')))
+    const document = parse(
+      statement(
+        basic() +
+          row('<DTPOSTED>20261004<TRNAMT>-50.00<FITID>A2<NAME>Berlin<CURRENCY><CURRATE>1.5<CURSYM>EUR</CURRENCY>')
+      )
+    )
     expect(document.statements[0].transactions).toHaveLength(1)
     expect(document.unsupported).toEqual([
       { kind: 'foreignCurrency', count: 1, detail: expect.stringContaining('EUR') }
@@ -294,8 +335,9 @@ describe('currencies', () => {
   })
 
   it('reads a statement in a currency with no minor units', () => {
-    const document = parse(statement(
-      row('<DTPOSTED>20261003<TRNAMT>-1200<FITID>A1<NAME>Tokyo'), { currency: 'JPY', balance: '5000' }))
+    const document = parse(
+      statement(row('<DTPOSTED>20261003<TRNAMT>-1200<FITID>A1<NAME>Tokyo'), { currency: 'JPY', balance: '5000' })
+    )
     expect(document.statements[0].transactions[0].amount).toBe(-1_200)
     expect(document.statements[0].balances?.ledger?.amount).toBe(5_000)
   })
@@ -304,21 +346,27 @@ describe('currencies', () => {
 describe('sign conventions', () => {
   const file = statement(
     row('<TRNTYPE>DEBIT<DTPOSTED>20261001<TRNAMT>-10.00<FITID>A1<NAME>Out') +
-    row('<TRNTYPE>CREDIT<DTPOSTED>20261002<TRNAMT>25.00<FITID>A2<NAME>In'))
+      row('<TRNTYPE>CREDIT<DTPOSTED>20261002<TRNAMT>25.00<FITID>A2<NAME>In')
+  )
 
   it('takes the file’s signs as given by default', () => {
     expect(parse(file).statements[0].transactions.map(r => r.amount)).toEqual([-1_000, 2_500])
   })
 
   it('inverts a whole file for an issuer that writes charges positive', () => {
-    expect(parse(file, OFX_FORMATS.ofx, 'invert').statements[0].transactions.map(r => r.amount)).toEqual([1_000, -2_500])
+    expect(parse(file, OFX_FORMATS.ofx, 'invert').statements[0].transactions.map(r => r.amount)).toEqual([
+      1_000, -2_500
+    ])
   })
 
   it('takes the direction from the type word for an exporter that signs nothing', () => {
     const positive = statement(
       row('<TRNTYPE>DEBIT<DTPOSTED>20261001<TRNAMT>10.00<FITID>A1<NAME>Out') +
-      row('<TRNTYPE>CREDIT<DTPOSTED>20261002<TRNAMT>25.00<FITID>A2<NAME>In'))
-    expect(parse(positive, OFX_FORMATS.ofx, 'fromType').statements[0].transactions.map(r => r.amount)).toEqual([-1_000, 2_500])
+        row('<TRNTYPE>CREDIT<DTPOSTED>20261002<TRNAMT>25.00<FITID>A2<NAME>In')
+    )
+    expect(parse(positive, OFX_FORMATS.ofx, 'fromType').statements[0].transactions.map(r => r.amount)).toEqual([
+      -1_000, 2_500
+    ])
   })
 
   it('maps each type word the way a statement means it', () => {
@@ -331,8 +379,11 @@ describe('sign conventions', () => {
   })
 
   it('says when every row goes the same way, so the review can offer the flip', () => {
-    const allOut = statement([1, 2, 3, 4, 5].map(n =>
-      row(`<TRNTYPE>DEBIT<DTPOSTED>2026100${n}<TRNAMT>-1${n}.00<FITID>A${n}<NAME>Out`)).join(''))
+    const allOut = statement(
+      [1, 2, 3, 4, 5]
+        .map(n => row(`<TRNTYPE>DEBIT<DTPOSTED>2026100${n}<TRNAMT>-1${n}.00<FITID>A${n}<NAME>Out`))
+        .join('')
+    )
     const warning = parse(allOut).warnings.find(w => w.code === 'signs.uniform')
     expect(warning?.message).toMatch(/takes money out/)
     // And not once the user has already settled it
@@ -346,7 +397,8 @@ describe('sign conventions', () => {
 
 describe('what the file holds besides a bank statement', () => {
   it('counts investment transactions rather than dropping them', () => {
-    const document = parse(sgml(`<OFX>
+    const document = parse(
+      sgml(`<OFX>
 <INVSTMTMSGSRSV1><INVSTMTTRNRS><INVSTMTRS>
 <INVTRANLIST><DTSTART>20261001<DTEND>20261031
 <BUYSTOCK><INVBUY><UNITS>10</INVBUY></BUYSTOCK>
@@ -357,30 +409,39 @@ describe('what the file holds besides a bank statement', () => {
 <BANKACCTFROM><BANKID>1<ACCTID>2<ACCTTYPE>CHECKING</BANKACCTFROM>
 <BANKTRANLIST>${basic()}</BANKTRANLIST>
 </STMTRS></STMTTRNRS></BANKMSGSRSV1>
-</OFX>`))
+</OFX>`)
+    )
     expect(document.statements[0].transactions).toHaveLength(1)
-    expect(document.unsupported).toContainEqual(
-      { kind: 'investment', count: 2, detail: expect.stringContaining('investment accounts') })
+    expect(document.unsupported).toContainEqual({
+      kind: 'investment',
+      count: 2,
+      detail: expect.stringContaining('investment accounts')
+    })
   })
 
   it('reads a file holding both a bank account and a credit card', () => {
-    const document = parse(sgml(`<OFX>
+    const document = parse(
+      sgml(`<OFX>
 <BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>CAD
 <BANKACCTFROM><BANKID>1<ACCTID>111<ACCTTYPE>SAVINGS</BANKACCTFROM>
 <BANKTRANLIST>${basic()}</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1>
 <CREDITCARDMSGSRSV1><CCSTMTTRNRS><CCSTMTRS><CURDEF>CAD
 <CCACCTFROM><ACCTID>4510220011889043</CCACCTFROM>
 <BANKTRANLIST>${basic()}</BANKTRANLIST></CCSTMTRS></CCSTMTTRNRS></CREDITCARDMSGSRSV1>
-</OFX>`))
+</OFX>`)
+    )
     expect(document.statements).toHaveLength(2)
     expect(document.statements[0].account).toMatchObject({ number: '111', type: 'savings' })
     expect(document.statements[1].account).toMatchObject({ number: '4510220011889043', type: 'creditCard' })
   })
 
   it('maps each account type the specification names', () => {
-    const typed = (acctType: string) => parse(sgml(`<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>CAD
+    const typed = (acctType: string) =>
+      parse(
+        sgml(`<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>CAD
 <BANKACCTFROM><BANKID>1<ACCTID>2<ACCTTYPE>${acctType}</BANKACCTFROM>
-<BANKTRANLIST>${basic()}</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>`)).statements[0].account
+<BANKTRANLIST>${basic()}</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>`)
+      ).statements[0].account
 
     expect(typed('CHECKING').type).toBe('chequing')
     expect(typed('SAVINGS').type).toBe('savings')
@@ -405,7 +466,9 @@ describe('refusing a file', () => {
   })
 
   it('says a file with a signon but no statement holds none', () => {
-    const empty = sgml('<OFX><SIGNONMSGSRSV1><SONRS><STATUS><CODE>0<SEVERITY>INFO</STATUS></SONRS></SIGNONMSGSRSV1></OFX>')
+    const empty = sgml(
+      '<OFX><SIGNONMSGSRSV1><SONRS><STATUS><CODE>0<SEVERITY>INFO</STATUS></SONRS></SIGNONMSGSRSV1></OFX>'
+    )
     expect(() => parse(empty)).toThrow(/holds no statement/)
   })
 
@@ -447,7 +510,9 @@ describe('an empty field with no closing tag (SGML)', () => {
   // `<NAME>` followed straight by the next field used to be taken as an element, adopting every field after it:
   // the transaction lost its amount and reference and was dropped as unreadable.
   it('is an empty leaf, and the fields after it stay the transaction’s own', () => {
-    const { root, problems } = tokenize('<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261001<NAME>\n<TRNAMT>-5.00<FITID>1</STMTTRN>')
+    const { root, problems } = tokenize(
+      '<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261001<NAME>\n<TRNAMT>-5.00<FITID>1</STMTTRN>'
+    )
     const trn = find(root, 'STMTTRN')!
     // An empty leaf, as `text` reports any empty value: absent. What matters is that it has no children.
     expect(find(trn, 'NAME')?.children).toEqual([])
@@ -459,8 +524,16 @@ describe('an empty field with no closing tag (SGML)', () => {
 
   it('is read as a transaction with no payee, rather than dropped', async () => {
     const sgml = [
-      'OFXHEADER:100', 'DATA:OFXSGML', 'VERSION:102', 'SECURITY:NONE', 'ENCODING:USASCII', 'CHARSET:1252',
-      'COMPRESSION:NONE', 'OLDFILEUID:NONE', 'NEWFILEUID:NONE', '',
+      'OFXHEADER:100',
+      'DATA:OFXSGML',
+      'VERSION:102',
+      'SECURITY:NONE',
+      'ENCODING:USASCII',
+      'CHARSET:1252',
+      'COMPRESSION:NONE',
+      'OLDFILEUID:NONE',
+      'NEWFILEUID:NONE',
+      '',
       '<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>CAD',
       '<BANKACCTFROM><BANKID>1<ACCTID>123<ACCTTYPE>CHECKING</BANKACCTFROM>',
       '<BANKTRANLIST><DTSTART>20261001<DTEND>20261031',

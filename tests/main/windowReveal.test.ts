@@ -10,20 +10,28 @@ import { createLogger } from '../helpers/runtime'
 function fakeWindow(id = 1) {
   const handlers = new Map<string, () => void>()
   let destroyed = false
-  const window: RevealableWindow & { fire(event: string): void, destroy(): void, show: Mock<() => void> } = {
+  const window: RevealableWindow & { fire(event: string): void; destroy(): void; show: Mock<() => void> } = {
     id,
     isDestroyed: () => destroyed,
     show: vi.fn(),
-    once: (event, listener) => { handlers.set(event, listener) },
+    once: (event, listener) => {
+      handlers.set(event, listener)
+    },
     fire: event => handlers.get(event)?.(),
-    destroy() { destroyed = true }
+    destroy() {
+      destroyed = true
+    }
   }
   return window
 }
 
 describe('createWindowReveal', () => {
-  beforeEach(() => { vi.useFakeTimers() })
-  afterEach(() => { vi.useRealTimers() })
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
 
   it('keeps a window hidden until its page and its renderer are both ready', () => {
     const reveal = createWindowReveal(createLogger())

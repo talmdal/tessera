@@ -37,12 +37,13 @@ describe('osShutdownSources', () => {
     const sources = osShutdownSources(window(handle))
     expect(sources).toHaveLength(2)
     expect(shutdownHandler.setWindowHandle).toHaveBeenCalledWith(handle)
-    expect(shutdownHandler.on).not.toHaveBeenCalled()    // the native hook needs the handle first
+    expect(shutdownHandler.on).not.toHaveBeenCalled() // the native hook needs the handle first
 
     sources[1](vi.fn())
     expect(shutdownHandler.on).toHaveBeenCalledWith('shutdown', expect.any(Function))
-    expect(vi.mocked(shutdownHandler.setWindowHandle).mock.invocationCallOrder[0])
-      .toBeLessThan(vi.mocked(shutdownHandler.on).mock.invocationCallOrder[0])
+    expect(vi.mocked(shutdownHandler.setWindowHandle).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(shutdownHandler.on).mock.invocationCallOrder[0]
+    )
   })
 
   it('on Windows, delaying the shutdown blocks it with a reason', () => {

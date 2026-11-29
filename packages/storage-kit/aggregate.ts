@@ -10,7 +10,17 @@ const unsupported = (message: string) => new StorageError('UNSUPPORTED_QUERY', m
 const argument = (message: string) => new StorageError('INVALID_ARGUMENT', message)
 
 const EXPRESSION_OPERATORS = new Set([
-  '$substr', '$concat', '$add', '$subtract', '$multiply', '$divide', '$abs', '$ifNull', '$cond', '$year', '$month'
+  '$substr',
+  '$concat',
+  '$add',
+  '$subtract',
+  '$multiply',
+  '$divide',
+  '$abs',
+  '$ifNull',
+  '$cond',
+  '$year',
+  '$month'
 ])
 const ACCUMULATORS = new Set(['$sum', '$avg', '$min', '$max', '$count', '$first', '$last', '$push'])
 
@@ -20,7 +30,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 const matchers = new WeakMap<object, Matcher>()
 const matcherFor = (filter: Filter) => {
   let matcher = matchers.get(filter)
-  if (!matcher) matchers.set(filter, matcher = compileFilter(filter))
+  if (!matcher) matchers.set(filter, (matcher = compileFilter(filter)))
   return matcher
 }
 
@@ -32,7 +42,8 @@ export function evaluate(expr: unknown, doc: JsonObject): Json | undefined {
 
   const keys = Object.keys(expr)
   if (keys.some(k => k.startsWith('$'))) {
-    if (keys.length !== 1 || !EXPRESSION_OPERATORS.has(keys[0])) throw unsupported(`unsupported expression operator ${keys.find(k => k.startsWith('$'))}`)
+    if (keys.length !== 1 || !EXPRESSION_OPERATORS.has(keys[0]))
+      throw unsupported(`unsupported expression operator ${keys.find(k => k.startsWith('$'))}`)
     return operator(keys[0], expr[keys[0]], doc)
   }
   const result: JsonObject = {}
@@ -46,7 +57,7 @@ export function evaluate(expr: unknown, doc: JsonObject): Json | undefined {
 const numbers = (args: unknown, doc: JsonObject, op: string): number[] | undefined => {
   if (!Array.isArray(args)) throw argument(`${op} takes an array`)
   const values = args.map(a => evaluate(a, doc))
-  return values.every(v => typeof v === 'number') ? values as number[] : undefined
+  return values.every(v => typeof v === 'number') ? (values as number[]) : undefined
 }
 
 const datePart = (value: Json | undefined, from: number, to: number) => {
@@ -67,22 +78,39 @@ function operator(op: string, args: unknown, doc: JsonObject): Json | undefined 
       const parts = args.map(a => evaluate(a, doc))
       return parts.every(p => typeof p === 'string') ? parts.join('') : null
     }
-    case '$add': { const n = numbers(args, doc, op); return n ? n.reduce((a, b) => a + b, 0) : null }
-    case '$multiply': { const n = numbers(args, doc, op); return n ? n.reduce((a, b) => a * b, 1) : null }
-    case '$subtract': { const n = numbers(args, doc, op); return n && n.length === 2 ? n[0] - n[1] : null }
-    case '$divide': { const n = numbers(args, doc, op); return n && n.length === 2 && n[1] !== 0 ? n[0] / n[1] : null }
-    case '$abs': { const v = evaluate(args, doc); return typeof v === 'number' ? Math.abs(v) : null }
+    case '$add': {
+      const n = numbers(args, doc, op)
+      return n ? n.reduce((a, b) => a + b, 0) : null
+    }
+    case '$multiply': {
+      const n = numbers(args, doc, op)
+      return n ? n.reduce((a, b) => a * b, 1) : null
+    }
+    case '$subtract': {
+      const n = numbers(args, doc, op)
+      return n && n.length === 2 ? n[0] - n[1] : null
+    }
+    case '$divide': {
+      const n = numbers(args, doc, op)
+      return n && n.length === 2 && n[1] !== 0 ? n[0] / n[1] : null
+    }
+    case '$abs': {
+      const v = evaluate(args, doc)
+      return typeof v === 'number' ? Math.abs(v) : null
+    }
     case '$ifNull': {
       if (!Array.isArray(args) || args.length !== 2) throw argument('$ifNull takes [expression, fallback]')
       const v = evaluate(args[0], doc)
-      return v === undefined || v === null ? evaluate(args[1], doc) ?? null : v
+      return v === undefined || v === null ? (evaluate(args[1], doc) ?? null) : v
     }
     case '$cond': {
       if (!Array.isArray(args) || args.length !== 3) throw argument('$cond takes [filter, then, else]')
       return evaluate(matcherFor(args[0] as Filter)(doc) ? args[1] : args[2], doc)
     }
-    case '$year': return datePart(evaluate(args, doc), 0, 4)
-    case '$month': return datePart(evaluate(args, doc), 5, 7)
+    case '$year':
+      return datePart(evaluate(args, doc), 0, 4)
+    case '$month':
+      return datePart(evaluate(args, doc), 5, 7)
   }
   throw unsupported(`unsupported expression operator ${op}`)
 }
@@ -99,13 +127,20 @@ function accumulate(spec: unknown, rows: JsonObject[]): Json {
   const defined = values.filter((v): v is Json => v !== undefined && v !== null)
   const nums = values.filter((v): v is number => typeof v === 'number')
   switch (op) {
-    case '$sum': return nums.reduce((a, b) => a + b, 0)
-    case '$avg': return nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : null
-    case '$min': return defined.length ? defined.reduce((a, b) => compare(b, a) < 0 ? b : a) : null
-    case '$max': return defined.length ? defined.reduce((a, b) => compare(b, a) > 0 ? b : a) : null
-    case '$first': return values.length ? values[0] ?? null : null
-    case '$last': return values.length ? values[values.length - 1] ?? null : null
-    default: return values.filter((v): v is Json => v !== undefined)   // $push
+    case '$sum':
+      return nums.reduce((a, b) => a + b, 0)
+    case '$avg':
+      return nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : null
+    case '$min':
+      return defined.length ? defined.reduce((a, b) => (compare(b, a) < 0 ? b : a)) : null
+    case '$max':
+      return defined.length ? defined.reduce((a, b) => (compare(b, a) > 0 ? b : a)) : null
+    case '$first':
+      return values.length ? (values[0] ?? null) : null
+    case '$last':
+      return values.length ? (values[values.length - 1] ?? null) : null
+    default:
+      return values.filter((v): v is Json => v !== undefined) // $push
   }
 }
 
@@ -117,7 +152,11 @@ function project(docs: JsonObject[], spec: Record<string, unknown>): JsonObject[
 
   // All exclusions, or inclusions where only `id` / `_id` may be excluded.
   if (excludes.length > 0 && excludes.length === entries.length) {
-    return docs.map(doc => { const copy = clone(doc); for (const path of excludes) unsetPath(copy, path); return copy })
+    return docs.map(doc => {
+      const copy = clone(doc)
+      for (const path of excludes) unsetPath(copy, path)
+      return copy
+    })
   }
   if (excludes.some(k => k !== 'id' && k !== '_id')) {
     throw argument("$project can't mix exclusions with inclusions or expressions")
@@ -138,16 +177,16 @@ function project(docs: JsonObject[], spec: Record<string, unknown>): JsonObject[
 
 function group(docs: JsonObject[], spec: Record<string, unknown>): JsonObject[] {
   if (!('_id' in spec)) throw argument('$group needs an _id')
-  const buckets = new Map<string, { id: Json, rows: JsonObject[] }>()
+  const buckets = new Map<string, { id: Json; rows: JsonObject[] }>()
   for (const doc of docs) {
-    const id = spec._id === null ? null : evaluate(spec._id, doc) ?? null
+    const id = spec._id === null ? null : (evaluate(spec._id, doc) ?? null)
     const key = stableStringify(id)
     const bucket = buckets.get(key)
     if (bucket) bucket.rows.push(doc)
     else buckets.set(key, { id, rows: [doc] })
   }
   const outputs = Object.entries(spec).filter(([k]) => k !== '_id')
-  for (const [, accumulator] of outputs) accumulate(accumulator, [])   // reject bad specs even with no input
+  for (const [, accumulator] of outputs) accumulate(accumulator, []) // reject bad specs even with no input
   return [...buckets.values()].map(({ id, rows }) => {
     const out: JsonObject = { _id: id }
     for (const [name, accumulator] of outputs) out[name] = accumulate(accumulator, rows)
@@ -167,23 +206,38 @@ function runStage(docs: JsonObject[], stage: Stage, lookup: Lookup): JsonObject[
   const spec = (stage as Record<string, unknown>)[op]
 
   switch (op) {
-    case '$match': { const m = compileFilter(spec as Filter); return docs.filter(m) }
-    case '$project': return project(docs, spec as Record<string, unknown>)
-    case '$group': return group(docs, spec as Record<string, unknown>)
-    case '$sort': { const key = sortKey(spec as never); return [...docs].sort((a, b) => compareBy(key, a, b)) }
-    case '$skip': return docs.slice(count(spec, op))
-    case '$limit': return docs.slice(0, count(spec, op))
+    case '$match': {
+      const m = compileFilter(spec as Filter)
+      return docs.filter(m)
+    }
+    case '$project':
+      return project(docs, spec as Record<string, unknown>)
+    case '$group':
+      return group(docs, spec as Record<string, unknown>)
+    case '$sort': {
+      const key = sortKey(spec as never)
+      return [...docs].sort((a, b) => compareBy(key, a, b))
+    }
+    case '$skip':
+      return docs.slice(count(spec, op))
+    case '$limit':
+      return docs.slice(0, count(spec, op))
     case '$count': {
       if (typeof spec !== 'string' || !spec) throw argument('$count takes an output field name')
       return [{ [spec]: docs.length }]
     }
     case '$unwind': {
-      if (typeof spec !== 'string' || !spec.startsWith('$')) throw argument("$unwind takes a field reference like '$items'")
+      if (typeof spec !== 'string' || !spec.startsWith('$'))
+        throw argument("$unwind takes a field reference like '$items'")
       const path = spec.slice(1)
       return docs.flatMap(doc => {
         const list = getPath(doc, path)
         if (!Array.isArray(list)) return []
-        return list.map(item => { const copy = clone(doc); setPath(copy, path, item); return copy })
+        return list.map(item => {
+          const copy = clone(doc)
+          setPath(copy, path, item)
+          return copy
+        })
       })
     }
     case '$lookup': {

@@ -7,7 +7,14 @@ import type { DatabaseSnapshot } from '@tessera/types'
 
 const SNAPSHOT: DatabaseSnapshot = {
   collections: [
-    { name: 'a', indexes: [{ name: 'k', fields: ['k'], unique: true }], docs: [{ id: 'a1', rev: 3, k: 1 }, { id: 'a2', rev: 1, k: 2 }] },
+    {
+      name: 'a',
+      indexes: [{ name: 'k', fields: ['k'], unique: true }],
+      docs: [
+        { id: 'a1', rev: 3, k: 1 },
+        { id: 'a2', rev: 1, k: 2 }
+      ]
+    },
     { name: 'b', indexes: [], docs: [{ id: 'b1', rev: 1 }] }
   ],
   meta: { version: 2 }
@@ -33,7 +40,14 @@ describe('Database.load', () => {
     await db.load(SNAPSHOT)
 
     expect(backend.batches).toHaveLength(1)
-    expect(backend.batches[0].map(change => change.type)).toEqual(['collection', 'put', 'put', 'collection', 'put', 'meta'])
+    expect(backend.batches[0].map(change => change.type)).toEqual([
+      'collection',
+      'put',
+      'put',
+      'collection',
+      'put',
+      'meta'
+    ])
     expect(await (await open(backend)).snapshot()).toEqual(SNAPSHOT)
   })
 

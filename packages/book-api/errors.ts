@@ -43,9 +43,7 @@ export interface ResultError<C extends string = string> {
 }
 
 /** The reply to a request whose failure the user should see. Shared by every Finance plugin's IPC. */
-export type Result<T, C extends string = string> =
-  | { ok: true, value: T }
-  | { ok: false, error: ResultError<C> }
+export type Result<T, C extends string = string> = { ok: true; value: T } | { ok: false; error: ResultError<C> }
 
 /**
  * What `book.session` throws for something the user caused. Each plugin bundles its own copy of this package, so
@@ -54,7 +52,11 @@ export type Result<T, C extends string = string> =
 export class BookError extends Error {
   override readonly name = 'BookError'
 
-  constructor(readonly code: BookErrorCode, message: string, readonly field?: string) {
+  constructor(
+    readonly code: BookErrorCode,
+    message: string,
+    readonly field?: string
+  ) {
     super(message)
   }
 }
@@ -68,8 +70,10 @@ export function isBookError(err: unknown): err is BookError {
 
 export const ok = <T>(value: T): Result<T, never> => ({ ok: true, value })
 
-export const fail = <C extends string>(code: C, message: string, field?: string): Result<never, C> =>
-  ({ ok: false, error: field === undefined ? { code, message } : { code, message, field } })
+export const fail = <C extends string>(code: C, message: string, field?: string): Result<never, C> => ({
+  ok: false,
+  error: field === undefined ? { code, message } : { code, message, field }
+})
 
 /**
  * Runs `work` and turns a `BookError` into a failed `Result`, for IPC handlers whose view shows the error.

@@ -56,12 +56,13 @@ interface WindowEntry extends Prefs {
 
 const defaultPrefs = (): Prefs => ({
   main: {},
-  bars: Object.fromEntries(
-    BAR_SIDES.map(side => [side, { collapsed: false, size: DEFAULT_BAR_SIZE[side] }])
-  ) as Record<Border, BarPrefs>
+  bars: Object.fromEntries(BAR_SIDES.map(side => [side, { collapsed: false, size: DEFAULT_BAR_SIZE[side] }])) as Record<
+    Border,
+    BarPrefs
+  >
 })
 
-const describe = (err: unknown) => err instanceof Error ? err.message : String(err)
+const describe = (err: unknown) => (err instanceof Error ? err.message : String(err))
 const isString = (value: unknown): value is string => typeof value === 'string' && value.length > 0
 
 /** What is kept of a window's preferences. Without `activeView` keys that are unset. */
@@ -86,7 +87,8 @@ export function sanitizePrefs(raw: unknown): Prefs {
     const saved = bars?.[side]
     if (typeof saved !== 'object' || saved === null) continue
     if (typeof saved.collapsed === 'boolean') prefs.bars[side].collapsed = saved.collapsed
-    if (typeof saved.size === 'number' && Number.isFinite(saved.size)) prefs.bars[side].size = Math.max(MIN_BAR_SIZE, Math.round(saved.size))
+    if (typeof saved.size === 'number' && Number.isFinite(saved.size))
+      prefs.bars[side].size = Math.max(MIN_BAR_SIZE, Math.round(saved.size))
     if (isString(saved.activeView)) prefs.bars[side].activeView = saved.activeView
   }
   return prefs
@@ -132,7 +134,7 @@ export class LayoutService {
   private writes: Promise<void> = Promise.resolve()
 
   /** Every valid view and item, present or not. */
-  private catalogue: { views: ViewDescriptor[], items: BorderItemInfo[] } = { views: [], items: [] }
+  private catalogue: { views: ViewDescriptor[]; items: BorderItemInfo[] } = { views: [], items: [] }
   /** The part of the catalogue whose `when` currently holds. */
   private views: ViewDescriptor[] = []
   private items: BorderItemInfo[] = []
@@ -155,7 +157,8 @@ export class LayoutService {
     this.resolve()
     this.subscriptions = [
       extensions.onDidChange(({ point }) => {
-        if (point === VIEWS_EXTENSION_POINT || point === BAR_ITEMS_EXTENSION_POINT || point === ICONS_EXTENSION_POINT) this.refresh()
+        if (point === VIEWS_EXTENSION_POINT || point === BAR_ITEMS_EXTENSION_POINT || point === ICONS_EXTENSION_POINT)
+          this.refresh()
       }),
       contextKeys.onDidChange(() => this.refilter())
     ]
@@ -188,7 +191,8 @@ export class LayoutService {
    */
   attach(windowId: number, key?: string, initial?: PersistedLayout): LayoutState {
     if (this.windows.has(windowId)) throw new Error(`Window ${windowId} is already attached`)
-    if (key !== undefined && this.windowIdOf(key) !== undefined) throw new Error(`Layout key "${key}" is already in use`)
+    if (key !== undefined && this.windowIdOf(key) !== undefined)
+      throw new Error(`Layout key "${key}" is already in use`)
 
     const prefs = initial ? sanitizePrefs(initial) : defaultPrefs()
     this.windows.set(windowId, { ...prefs, key, published: '', saved: JSON.stringify(toPersisted(prefs)) })
@@ -211,7 +215,7 @@ export class LayoutService {
 
   /** Stops tracking a window, writing its preferences first if they changed. Resolves once written. */
   detach(windowId: number): Promise<void> {
-    const written = this.save(windowId)       // reads the window's preferences before it is dropped
+    const written = this.save(windowId) // reads the window's preferences before it is dropped
     this.windows.delete(windowId)
     return written
   }
@@ -267,7 +271,8 @@ export class LayoutService {
     if (typeof slot !== 'string') throw new Error('A slot is required')
     if (activeView !== undefined && typeof activeView !== 'string') throw new Error('activeView must be a view id')
     if (collapsed !== undefined && typeof collapsed !== 'boolean') throw new Error('collapsed must be true or false')
-    if (size !== undefined && (typeof size !== 'number' || !Number.isFinite(size))) throw new Error('size must be a number')
+    if (size !== undefined && (typeof size !== 'number' || !Number.isFinite(size)))
+      throw new Error('size must be a number')
 
     const side = sideOfSlot(slot)
     if (slot !== MAIN_SLOT && !side) throw new Error(`Unknown slot: ${slot}`)
@@ -293,7 +298,9 @@ export class LayoutService {
 
   /** Collapses the bar if it is expanded and expands it if it is collapsed. */
   toggle(windowId: number, side: Border): LayoutState {
-    return this.change(windowId, prefs => { prefs.bars[side].collapsed = !prefs.bars[side].collapsed })
+    return this.change(windowId, prefs => {
+      prefs.bars[side].collapsed = !prefs.bars[side].collapsed
+    })
   }
 
   /** Collapses or expands every bar that has content. */
@@ -349,8 +356,14 @@ export class LayoutService {
       ? isRegisteredIconIn(this.extensions.getContributions(ICONS_EXTENSION_POINT), iconUrlFor)
       : undefined
     this.catalogue = {
-      views: resolveViews(this.extensions.getContributions(VIEWS_EXTENSION_POINT), remoteEntryFor, iconUrlFor, isRegisteredIcon).views,
-      items: resolveBarItems(this.extensions.getContributions(BAR_ITEMS_EXTENSION_POINT), iconUrlFor, isRegisteredIcon).items
+      views: resolveViews(
+        this.extensions.getContributions(VIEWS_EXTENSION_POINT),
+        remoteEntryFor,
+        iconUrlFor,
+        isRegisteredIcon
+      ).views,
+      items: resolveBarItems(this.extensions.getContributions(BAR_ITEMS_EXTENSION_POINT), iconUrlFor, isRegisteredIcon)
+        .items
     }
     this.filter()
   }
@@ -359,7 +372,7 @@ export class LayoutService {
     const holds = (when?: string) => {
       if (when === undefined) return true
       let expression = this.whens.get(when)
-      if (!expression) this.whens.set(when, expression = parseWhen(when))     // validated when resolved
+      if (!expression) this.whens.set(when, (expression = parseWhen(when))) // validated when resolved
       return evaluateWhen(expression, key => this.contextKeys.get(key))
     }
     this.views = this.catalogue.views.filter(view => holds(view.when))
@@ -435,7 +448,9 @@ export class LayoutService {
     const entry = this.windows.get(windowId)
     if (!entry || !this.persistence || entry.key === undefined) return
     clearTimeout(entry.saveTimer)
-    entry.saveTimer = setTimeout(() => { void this.save(windowId) }, this.saveDelayMs)
+    entry.saveTimer = setTimeout(() => {
+      void this.save(windowId)
+    }, this.saveDelayMs)
   }
 
   /** Writes a window's preferences if they differ from what was last saved. Writes never overlap. */
@@ -461,6 +476,6 @@ export class LayoutService {
         this.log?.warn(`[layout] Could not save the layout of "${key}": ${describe(err)}`)
       }
     }
-    return this.writes = this.writes.then(write)
+    return (this.writes = this.writes.then(write))
   }
 }

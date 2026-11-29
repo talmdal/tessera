@@ -86,7 +86,7 @@ describe('the mapping question', () => {
   it('is asked once, with the first rows as a sample and the guess as the suggestion', async () => {
     const { request } = await readAccepting(fixture('business-tax-2026-10.csv'), 'business-tax-2026-10.csv')
     expect(request).toHaveBeenCalledTimes(1)
-    const question = request.mock.calls[0][0] as { kind: string, id: string, sample: string[][], suggested: CsvProfile }
+    const question = request.mock.calls[0][0] as { kind: string; id: string; sample: string[][]; suggested: CsvProfile }
     expect(question.kind).toBe('csvProfile')
     expect(question.id).toMatch(/^exchange-csv\.profile:[0-9a-f]{8}$/)
     expect(question.sample[0]).toContain('Transaction Date')
@@ -97,7 +97,9 @@ describe('the mapping question', () => {
     const data = fixture('business-tax-2026-10.csv')
     const { text, encoding } = decodeCsv(data)
     const guess = guessProfile(text, encoding)
-    const request = vi.fn(async () => { throw new Error('should not ask') })
+    const request = vi.fn(async () => {
+      throw new Error('should not ask')
+    })
 
     const document = await readCsv(data, {
       formatId: CSV_FORMAT,
@@ -120,18 +122,27 @@ describe('the mapping question', () => {
   })
 
   it('refuses an answer that is not a usable mapping rather than reading the file wrongly', async () => {
-    await expect(readCsv(fixture('business-tax-2026-10.csv'), {
-      formatId: CSV_FORMAT,
-      fileName: 'x.csv',
-      request: async () => ({ delimiter: ',', columns: {} } as never)
-    })).rejects.toThrow(/date/i)
+    await expect(
+      readCsv(fixture('business-tax-2026-10.csv'), {
+        formatId: CSV_FORMAT,
+        fileName: 'x.csv',
+        request: async () => ({ delimiter: ',', columns: {} }) as never
+      })
+    ).rejects.toThrow(/date/i)
   })
 })
 
 describe('rows the reader cannot use', () => {
   const profile: CsvProfile = {
-    name: 'test', delimiter: ',', quote: '"', skip: 0, header: true, encoding: 'utf-8',
-    columns: { date: 'Date', payee: 'Payee', amount: 'Amount' }, dateFormat: 'ISO', decimal: '.'
+    name: 'test',
+    delimiter: ',',
+    quote: '"',
+    skip: 0,
+    header: true,
+    encoding: 'utf-8',
+    columns: { date: 'Date', payee: 'Payee', amount: 'Amount' },
+    dateFormat: 'ISO',
+    decimal: '.'
   }
   const read = (text: string) => {
     const warnings: ExchangeWarning[] = []
@@ -183,8 +194,14 @@ describe('a file with no header', () => {
 
 describe('an empty file', () => {
   it('reads as no statements rather than throwing, and asks nothing', async () => {
-    const request = vi.fn(async () => { throw new Error('should not ask') })
-    const document = await readCsv(new TextEncoder().encode('   \r\n'), { formatId: CSV_FORMAT, fileName: 'empty.csv', request })
+    const request = vi.fn(async () => {
+      throw new Error('should not ask')
+    })
+    const document = await readCsv(new TextEncoder().encode('   \r\n'), {
+      formatId: CSV_FORMAT,
+      fileName: 'empty.csv',
+      request
+    })
     expect(document.statements).toEqual([])
     expect(request).not.toHaveBeenCalled()
   })
@@ -192,22 +209,45 @@ describe('an empty file', () => {
 
 describe('the closing balance', () => {
   const profile: CsvProfile = {
-    name: 'x', delimiter: ',', quote: '"', skip: 0, header: true, encoding: 'utf-8',
-    columns: { date: 'Date', payee: 'Payee', amount: 'Amount', balance: 'Balance' }, dateFormat: 'ISO', decimal: '.'
+    name: 'x',
+    delimiter: ',',
+    quote: '"',
+    skip: 0,
+    header: true,
+    encoding: 'utf-8',
+    columns: { date: 'Date', payee: 'Payee', amount: 'Amount', balance: 'Balance' },
+    dateFormat: 'ISO',
+    decimal: '.'
   }
   const closing = (text: string) => readRows(text, profile, []).closingBalance
 
   it('is the latest row’s, oldest first', () => {
-    expect(closing('Date,Payee,Amount,Balance\n2026-10-01,A,-1.00,97.00\n2026-10-02,B,-1.00,96.00\n2026-10-03,C,-1.00,95.00\n')).toBe(9500)
+    expect(
+      closing(
+        'Date,Payee,Amount,Balance\n2026-10-01,A,-1.00,97.00\n2026-10-02,B,-1.00,96.00\n2026-10-03,C,-1.00,95.00\n'
+      )
+    ).toBe(9500)
   })
 
   it('is still the latest row’s when the bank lists newest first', () => {
     // Taking the last line here reported 97.00 — the oldest balance — against the newest date.
-    expect(closing('Date,Payee,Amount,Balance\n2026-10-03,C,-1.00,95.00\n2026-10-02,B,-1.00,96.00\n2026-10-01,A,-1.00,97.00\n')).toBe(9500)
+    expect(
+      closing(
+        'Date,Payee,Amount,Balance\n2026-10-03,C,-1.00,95.00\n2026-10-02,B,-1.00,96.00\n2026-10-01,A,-1.00,97.00\n'
+      )
+    ).toBe(9500)
   })
 
   it('takes the file’s own last row of the day, in either direction', () => {
-    expect(closing('Date,Payee,Amount,Balance\n2026-10-03,C,-1.00,95.00\n2026-10-03,D,-1.00,94.00\n2026-10-01,A,-1.00,97.00\n')).toBe(9500)
-    expect(closing('Date,Payee,Amount,Balance\n2026-10-01,A,-1.00,97.00\n2026-10-03,C,-1.00,95.00\n2026-10-03,D,-1.00,94.00\n')).toBe(9400)
+    expect(
+      closing(
+        'Date,Payee,Amount,Balance\n2026-10-03,C,-1.00,95.00\n2026-10-03,D,-1.00,94.00\n2026-10-01,A,-1.00,97.00\n'
+      )
+    ).toBe(9500)
+    expect(
+      closing(
+        'Date,Payee,Amount,Balance\n2026-10-01,A,-1.00,97.00\n2026-10-03,C,-1.00,95.00\n2026-10-03,D,-1.00,94.00\n'
+      )
+    ).toBe(9400)
   })
 })

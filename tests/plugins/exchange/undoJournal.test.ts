@@ -16,13 +16,17 @@ function faults(env: Env) {
   const failing = new Set<string>()
   const accounts = env.accounts as AccountsService & { transactions: (id: string) => TransactionManager }
   const real = accounts.transactions.bind(accounts)
-  accounts.transactions = (id: string) => new Proxy(real(id), {
-    get(target, name, receiver) {
-      if (typeof name === 'string' && failing.has(name)) return async () => { throw new Error(`${name} failed: the disk is full`) }
-      const value = Reflect.get(target, name, receiver)
-      return typeof value === 'function' ? value.bind(target) : value
-    }
-  })
+  accounts.transactions = (id: string) =>
+    new Proxy(real(id), {
+      get(target, name, receiver) {
+        if (typeof name === 'string' && failing.has(name))
+          return async () => {
+            throw new Error(`${name} failed: the disk is full`)
+          }
+        const value = Reflect.get(target, name, receiver)
+        return typeof value === 'function' ? value.bind(target) : value
+      }
+    })
   return failing
 }
 
@@ -31,15 +35,21 @@ function faults(env: Env) {
  * the batch has a merge to restore and a creation to delete.
  */
 async function mergedAndCreated(env: Env) {
-  const typed = await env.accounts.transactions(env.chq.id).create({ date: '2026-11-01', amount: -14200, payee: 'Hydro' })
-  await env.fileOf(document({
-    statements: [statement({
-      transactions: [
-        row({ date: '2026-11-03', amount: -14200, payee: 'Hydro', externalId: 'A' }),
-        row({ date: '2026-11-04', amount: -2500, payee: 'Coffee', externalId: 'B' })
+  const typed = await env.accounts
+    .transactions(env.chq.id)
+    .create({ date: '2026-11-01', amount: -14200, payee: 'Hydro' })
+  await env.fileOf(
+    document({
+      statements: [
+        statement({
+          transactions: [
+            row({ date: '2026-11-03', amount: -14200, payee: 'Hydro', externalId: 'A' }),
+            row({ date: '2026-11-04', amount: -2500, payee: 'Coffee', externalId: 'B' })
+          ]
+        })
       ]
-    })]
-  }))
+    })
+  )
   for (let i = 0; i < 2; i += 1) {
     const [waiting] = await env.service.pendingFor(env.chq.id)
     await env.service.accept(env.chq.id, waiting.id, waiting.rows[0].key)
@@ -51,7 +61,11 @@ async function mergedAndCreated(env: Env) {
 /** The register in comparable terms, so before and after can be compared. */
 const book = async (env: Env) =>
   (await registerOf(env.accounts, env.chq.id)).map(r => ({
-    date: r.date, amount: r.amount, payee: r.payee, status: r.status, externalId: r.externalId
+    date: r.date,
+    amount: r.amount,
+    payee: r.payee,
+    status: r.status,
+    externalId: r.externalId
   }))
 
 describe('an undo whose last step fails', () => {
@@ -62,7 +76,7 @@ describe('an undo whose last step fails', () => {
     const [batch] = await env.service.history()
 
     const failing = faults(env)
-    failing.add('delete')       // the merge is restored first, then deleting the created row fails
+    failing.add('delete') // the merge is restored first, then deleting the created row fails
     await expect(env.service.undo(batch.id)).rejects.toThrow(/disk is full/)
 
     // The merged transaction is back as the import had it, not as it was before the import.
@@ -103,16 +117,18 @@ describe('an undo that fails after deleting created rows', () => {
     // deleted row really is gone when undo has to put it back.
     const accounts = env.accounts as AccountsService & { transactions: (id: string) => TransactionManager }
     const real = accounts.transactions
-    accounts.transactions = (id: string) => new Proxy(real(id), {
-      get(target, name, receiver) {
-        if (name === 'delete') return async (ids: string[], options?: object) => {
-          await target.delete(ids, options as never)
-          throw new Error('the connection dropped after the delete')
+    accounts.transactions = (id: string) =>
+      new Proxy(real(id), {
+        get(target, name, receiver) {
+          if (name === 'delete')
+            return async (ids: string[], options?: object) => {
+              await target.delete(ids, options as never)
+              throw new Error('the connection dropped after the delete')
+            }
+          const value = Reflect.get(target, name, receiver)
+          return typeof value === 'function' ? value.bind(target) : value
         }
-        const value = Reflect.get(target, name, receiver)
-        return typeof value === 'function' ? value.bind(target) : value
-      }
-    })
+      })
     await expect(env.service.undo(batch.id)).rejects.toThrow(/connection dropped/)
     accounts.transactions = real
 
@@ -139,17 +155,19 @@ describe('an undo that never finished', () => {
     const accounts = env.accounts as AccountsService & { transactions: (id: string) => TransactionManager }
     const faulty = accounts.transactions
     let updates = 0
-    accounts.transactions = (id: string) => new Proxy(faulty(id), {
-      get(target, name, receiver) {
-        // The first update is the undo's own restore; the second is the back-out putting it back
-        if (name === 'update') return async (...args: unknown[]) => {
-          updates += 1
-          if (updates === 2) throw new Error('the back-out failed too')
-          return (target.update as (...a: unknown[]) => Promise<unknown>)(...args)
+    accounts.transactions = (id: string) =>
+      new Proxy(faulty(id), {
+        get(target, name, receiver) {
+          // The first update is the undo's own restore; the second is the back-out putting it back
+          if (name === 'update')
+            return async (...args: unknown[]) => {
+              updates += 1
+              if (updates === 2) throw new Error('the back-out failed too')
+              return (target.update as (...a: unknown[]) => Promise<unknown>)(...args)
+            }
+          return Reflect.get(target, name, receiver)
         }
-        return Reflect.get(target, name, receiver)
-      }
-    })
+      })
     await expect(env.service.undo(batch.id)).rejects.toThrow(/back-out failed/)
 
     // Left half-reversed — and the journal says so.

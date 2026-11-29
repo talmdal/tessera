@@ -1,7 +1,13 @@
 // core/dialogs/DialogService.ts
 import type { EventHub, ExtensionRegistry, Logger, ShowDialogOptions } from '@tessera/types'
 import { resolveDialogs } from '../../shared/dialogs/resolveDialogs'
-import { DIALOGS_EXTENSION_POINT, DIALOG_OPEN, DialogClose, DialogDescriptor, DialogOpen } from '../../shared/dialogs/types'
+import {
+  DIALOGS_EXTENSION_POINT,
+  DIALOG_OPEN,
+  DialogClose,
+  DialogDescriptor,
+  DialogOpen
+} from '../../shared/dialogs/types'
 
 export interface DialogServiceOptions {
   /** A plugin's renderer remote entry URL, or undefined when it has no renderer. */
@@ -37,7 +43,10 @@ export class DialogService {
 
   /** Every valid dialog contribution, resolved now, so it reflects plugins that activated since. */
   list(): DialogDescriptor[] {
-    const { dialogs, diagnostics } = resolveDialogs(this.extensions.getContributions(DIALOGS_EXTENSION_POINT), this.options.remoteEntryFor)
+    const { dialogs, diagnostics } = resolveDialogs(
+      this.extensions.getContributions(DIALOGS_EXTENSION_POINT),
+      this.options.remoteEntryFor
+    )
     for (const message of diagnostics) this.options.log.warn(`[dialogs] ${message}`)
     return dialogs
   }
@@ -51,7 +60,10 @@ export class DialogService {
 
     const requestId = `dialog-${++this.sequence}`
     const message: DialogOpen = {
-      windowId, requestId, dialog, title: options.title ?? dialog.title,
+      windowId,
+      requestId,
+      dialog,
+      title: options.title ?? dialog.title,
       ...(input !== undefined && { input })
     }
     return new Promise(resolve => {
@@ -64,11 +76,14 @@ export class DialogService {
   close(windowId: number | undefined, closed: DialogClose) {
     const entry = typeof closed?.requestId === 'string' ? this.pending.get(closed.requestId) : undefined
     if (!entry) throw new Error(`Unknown dialog request: ${String(closed?.requestId)}`)
-    if (entry.message.windowId !== windowId) throw new Error(`Dialog request ${closed.requestId} belongs to another window`)
+    if (entry.message.windowId !== windowId)
+      throw new Error(`Dialog request ${closed.requestId} belongs to another window`)
 
     this.pending.delete(closed.requestId)
     if ('error' in closed) {
-      this.options.log.warn(`[dialogs] Dialog "${entry.message.dialog.id}" could not be shown in window ${windowId}: ${closed.error}`)
+      this.options.log.warn(
+        `[dialogs] Dialog "${entry.message.dialog.id}" could not be shown in window ${windowId}: ${closed.error}`
+      )
       entry.resolve(undefined)
     } else {
       entry.resolve(closed.result)

@@ -13,14 +13,17 @@ const checkPath = (path: string) => {
 
 /** Checks the shape of an update without a document, so a bad update fails even when nothing matches. */
 export function validateUpdate(update: Update): void {
-  if (typeof update !== 'object' || update === null || Array.isArray(update)) throw invalid('an update must be an object')
+  if (typeof update !== 'object' || update === null || Array.isArray(update))
+    throw invalid('an update must be an object')
   const keys = Object.keys(update)
   if (keys.length === 0) throw invalid('an update needs at least one operator')
   for (const key of keys) {
     if (!UPDATE_OPERATORS.includes(key)) {
-      throw invalid(key.startsWith('$')
-        ? `unknown update operator ${key}`
-        : `"${key}" is not an update operator; use $set to patch fields or replace() to replace the document`)
+      throw invalid(
+        key.startsWith('$')
+          ? `unknown update operator ${key}`
+          : `"${key}" is not an update operator; use $set to patch fields or replace() to replace the document`
+      )
     }
     const spec = (update as Record<string, unknown>)[key]
     if (typeof spec !== 'object' || spec === null || Array.isArray(spec)) throw invalid(`${key} takes an object`)
@@ -46,14 +49,19 @@ export function applyUpdate(doc: JsonObject, update: Update): JsonObject {
   for (const [path, item] of Object.entries(update.$push ?? {})) {
     const current = getPath(next, path)
     if (current !== undefined && !Array.isArray(current)) throw fail(path, '$push on a field that is not an array')
-    const list: Json[] = current === undefined ? [] : current as Json[]
-    if (!setPath(next, path, [...list, normalize(item, path)])) throw fail(path, 'a parent of this path is not an object')
+    const list: Json[] = current === undefined ? [] : (current as Json[])
+    if (!setPath(next, path, [...list, normalize(item, path)]))
+      throw fail(path, 'a parent of this path is not an object')
   }
   for (const [path, item] of Object.entries(update.$pull ?? {})) {
     const current = getPath(next, path)
     if (current === undefined) continue
     if (!Array.isArray(current)) throw fail(path, '$pull on a field that is not an array')
-    setPath(next, path, current.filter(entry => !equals(entry, item as Json)))
+    setPath(
+      next,
+      path,
+      current.filter(entry => !equals(entry, item as Json))
+    )
   }
   return next
 }

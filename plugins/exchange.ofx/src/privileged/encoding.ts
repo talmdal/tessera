@@ -86,7 +86,7 @@ export function readXmlHeader(head: string): OfxHeader {
 
 /** Whether these bytes look like the XML syntax: a declaration, a `<?OFX` instruction, or a bare `<OFX` tag. */
 export function looksLikeXml(head: string): boolean {
-  const start = head.replace(/^﻿/, '').trimStart()
+  const start = head.replace(/^\uFEFF/, '').trimStart()
   if (start.startsWith('<?xml') || start.startsWith('<?OFX')) return true
   // No `KEY:VALUE` header at all, but a tree: a 2.x file whose declaration was stripped
   return start.startsWith('<OFX') && !/^[A-Z]+:/m.test(head.slice(0, 200))
@@ -102,16 +102,17 @@ export function decode(data: Uint8Array): DecodeResult {
   const probe = asLatin1(bytes.subarray(0, 2048))
 
   const header = looksLikeXml(probe) ? readXmlHeader(probe) : readSgmlHeader(bytes)
-  const codec = header.syntax === 'xml'
-    ? normaliseXmlCodec(header.encoding)
-    : codecFor(header.encoding, header.charset)
+  const codec = header.syntax === 'xml' ? normaliseXmlCodec(header.encoding) : codecFor(header.encoding, header.charset)
 
   const body = bytes.subarray(header.bodyAt)
   let text: string
   try {
     text = new TextDecoder(codec).decode(body)
   } catch {
-    warnings.push({ code: 'encoding.unknown', message: `This file declares the encoding “${codec}”, which Tessera does not know. It was read as Windows-1252.` })
+    warnings.push({
+      code: 'encoding.unknown',
+      message: `This file declares the encoding “${codec}”, which Tessera does not know. It was read as Windows-1252.`
+    })
     text = new TextDecoder('windows-1252').decode(body)
   }
 
@@ -126,8 +127,7 @@ export function decode(data: Uint8Array): DecodeResult {
   return { text, header, warnings }
 }
 
-export const startsWithBom = (data: Uint8Array) =>
-  data.length >= 3 && BOM.every((byte, at) => data[at] === byte)
+export const startsWithBom = (data: Uint8Array) => data.length >= 3 && BOM.every((byte, at) => data[at] === byte)
 
 export function normaliseXmlCodec(encoding: string | undefined): string {
   const declared = (encoding ?? 'utf-8').toLowerCase().replace(/[^a-z0-9]/g, '')

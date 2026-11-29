@@ -7,7 +7,7 @@ export const MAX_ICON_BYTES = 100_000
 
 type Fetcher = (url: string) => Promise<Response>
 
-const sources = new Map<string, string>()          // url → object URL, for icons that loaded
+const sources = new Map<string, string>() // url → object URL, for icons that loaded
 const inflight = new Map<string, Promise<string | undefined>>()
 const failed = new Set<string>()
 
@@ -62,18 +62,28 @@ export function resetIconSources() {
 
 /** The source of the icon at `url`, loading it on first use. Undefined while it loads, and if it can't. */
 export function useIconSource(url: string | undefined): string | undefined {
-  const [source, setSource] = useState(() => url === undefined ? undefined : peekIconSource(url))
+  const [source, setSource] = useState(() => (url === undefined ? undefined : peekIconSource(url)))
 
   useEffect(() => {
-    if (url === undefined) { setSource(undefined); return }
+    if (url === undefined) {
+      setSource(undefined)
+      return
+    }
     const cached = peekIconSource(url)
-    if (cached) { setSource(cached); return }
+    if (cached) {
+      setSource(cached)
+      return
+    }
 
     setSource(undefined)
     let live = true
-    loadIconSource(url).then(loaded => { if (live) setSource(loaded) })
-    return () => { live = false }
+    loadIconSource(url).then(loaded => {
+      if (live) setSource(loaded)
+    })
+    return () => {
+      live = false
+    }
   }, [url])
 
-  return url === undefined ? undefined : source ?? peekIconSource(url)
+  return url === undefined ? undefined : (source ?? peekIconSource(url))
 }

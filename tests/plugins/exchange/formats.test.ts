@@ -1,11 +1,16 @@
 // @vitest-environment node
 // The `exchange.formats` extension point: which contributions are usable, and which format reads a given file.
 import { describe, expect, it, vi } from 'vitest'
-import { FORMATS_POINT, validateFormat, type ExchangeFormat, type ExchangeFormatContribution } from '@tessera/exchange-api'
+import {
+  FORMATS_POINT,
+  validateFormat,
+  type ExchangeFormat,
+  type ExchangeFormatContribution
+} from '@tessera/exchange-api'
 import { ExtensionRegistryImpl } from '../../../core/extensions/ExtensionRegistry'
 import { ServiceRegistryImpl } from '../../../core/services/ServiceRegistry'
 import { FormatRegistry } from '../../../plugins/exchange/src/privileged/formats'
-import { rejection, spyLogger } from './harness'
+import { spyLogger } from './harness'
 
 const bytes = (text: string) => new TextEncoder().encode(text)
 
@@ -24,8 +29,11 @@ function setup() {
   }
 
   const contribution = (over: Partial<ExchangeFormatContribution> & { id: string }): ExchangeFormatContribution => ({
-    label: 'A format', extensions: ['x'], service: `${over.id.split('.')[0]}.format`,
-    capabilities: { read: true }, ...over
+    label: 'A format',
+    extensions: ['x'],
+    service: `${over.id.split('.')[0]}.format`,
+    capabilities: { read: true },
+    ...over
   })
 
   return { extensions, services, log, registry, install, contribution }
@@ -33,7 +41,11 @@ function setup() {
 
 describe('validating a contribution', () => {
   const ok: ExchangeFormatContribution = {
-    id: 'mine.qif', label: 'QIF', extensions: ['qif'], service: 'mine.format', capabilities: { read: true }
+    id: 'mine.qif',
+    label: 'QIF',
+    extensions: ['qif'],
+    service: 'mine.format',
+    capabilities: { read: true }
   }
 
   it('accepts a complete one', () => {
@@ -88,7 +100,11 @@ describe('collecting the installed formats', () => {
   it('drops a format whose service nothing provides, rather than failing later at read time', () => {
     const { registry, extensions, log } = setup()
     extensions.contribute('ghost', FORMATS_POINT, 'ghost.one', {
-      id: 'ghost.one', label: 'Ghost', extensions: ['g'], service: 'ghost.format', capabilities: { read: true }
+      id: 'ghost.one',
+      label: 'Ghost',
+      extensions: ['g'],
+      service: 'ghost.format',
+      capabilities: { read: true }
     })
     expect(registry.all()).toEqual([])
     expect(log.warn.mock.calls[0][0]).toMatch(/which nothing provides/)
@@ -122,7 +138,9 @@ describe('choosing the format for a file', () => {
 
   it('asks the content when the extension is unknown', () => {
     const { registry, install, contribution } = setup()
-    install(contribution({ id: 'a.ofx', extensions: ['ofx'] }), { sniff: head => new TextDecoder().decode(head).startsWith('OFXHEADER') ? 1 : 0 })
+    install(contribution({ id: 'a.ofx', extensions: ['ofx'] }), {
+      sniff: head => (new TextDecoder().decode(head).startsWith('OFXHEADER') ? 1 : 0)
+    })
     install(contribution({ id: 'b.csv', extensions: ['csv'] }), { sniff: () => 0.2 })
 
     expect(registry.choose('download.txt', bytes('OFXHEADER:100')).id).toBe('a.ofx')
@@ -161,7 +179,11 @@ describe('choosing the format for a file', () => {
 
   it('treats a format that throws while sniffing as having declined, and warns', () => {
     const { registry, install, contribution, log } = setup()
-    install(contribution({ id: 'a.bad', extensions: ['bad'] }), { sniff: () => { throw new Error('boom') } })
+    install(contribution({ id: 'a.bad', extensions: ['bad'] }), {
+      sniff: () => {
+        throw new Error('boom')
+      }
+    })
     install(contribution({ id: 'b.good', extensions: ['good'] }), { sniff: () => 0.5 })
 
     expect(registry.choose('x.unknown', bytes('?')).id).toBe('b.good')

@@ -2,7 +2,7 @@
 // The archiver with the real accounts *and* recurring participants: the ids flow from the accounts survey into the
 // recurring prune, the ordering holds, and the pruned book still balances. See docs/archive-design.md.
 import path from 'node:path'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { BOOK_SCHEMA_POINT, type ArchiveRequest } from '@tessera/book-api'
 import { RECURRING_MIGRATOR_SERVICE, SOURCE_POSTING_INDEX } from '@tessera/recurring-api'
 import { ArchiveWriter } from '../../../../plugins/book/src/privileged/archive/ArchiveWriter'
@@ -26,20 +26,31 @@ async function setup() {
 
   const log = logger()
   const recurring = new RecurringServiceImpl({
-    session: env.session, accounts: accountsPublic(env.service), log,
-    today: () => TODAY, now: () => `${TODAY}T09:00:00.000Z`
+    session: env.session,
+    accounts: accountsPublic(env.service),
+    log,
+    today: () => TODAY,
+    now: () => `${TODAY}T09:00:00.000Z`
   })
   // As the plugins register: recurring before accounts
   env.session.participateInArchive('recurring', recurring.archiveParticipant, { before: ['accounts'] })
   env.session.participateInArchive('accounts', env.service.archiveParticipant)
 
   const writer = new ArchiveWriter({
-    engine: env.engine, bookDisk: env.disk.disk, folders: memoryBackupDisk().disk,
-    probe: file => env.session.probeFile(file), log, now: () => new Date(2026, 10, 13)
+    engine: env.engine,
+    bookDisk: env.disk.disk,
+    folders: memoryBackupDisk().disk,
+    probe: file => env.session.probeFile(file),
+    log,
+    now: () => new Date(2026, 10, 13)
   })
   const archiver = new Archiver({
-    session: env.session, participants: env.session.archiveParticipants, writer,
-    folder: () => FOLDER, log, now: () => new Date(2026, 10, 13)
+    session: env.session,
+    participants: env.session.archiveParticipants,
+    writer,
+    folder: () => FOLDER,
+    log,
+    now: () => new Date(2026, 10, 13)
   })
   const rc = () => recurringCollections(env.session.database('recurring'))
   return { ...env, recurring, archiver, rc }
@@ -58,7 +69,11 @@ describe('archiving a book with recurring series in it', () => {
     for (let n = 0; n < 5; n++) await env.recurring.enter([{ seriesId: series.id }])
     const transactions = env.service.transactions(account.id)
     const all = await transactions.list()
-    await transactions.setStatus(all.map(t => t.id), 'reconciled', { confirm: ['reconciled'] })
+    await transactions.setStatus(
+      all.map(t => t.id),
+      'reconciled',
+      { confirm: ['reconciled'] }
+    )
     const before = await env.service.balances(account.id)
 
     const outcome = await env.archiver.archive(REQUEST)
@@ -84,7 +99,8 @@ describe('archiving a book with recurring series in it', () => {
     const account = await env.service.createAccount(chequing({ openingDate: '2025-12-01', openingBalance: 100000 }))
     // Never entered: due since February. Give accounts something to remove too, so the run has work
     await env.recurring.create({
-      accountId: account.id, name: 'Rent',
+      accountId: account.id,
+      name: 'Rent',
       template: { amount: -50000, payee: 'Landlord', autoNumber: false, estimated: false },
       schedule: { frequency: 'monthly', interval: 1, startDate: '2026-02-01' }
     })
@@ -93,7 +109,7 @@ describe('archiving a book with recurring series in it', () => {
 
     const outcome = await env.archiver.archive(REQUEST)
 
-    expect(outcome.documents).toBe(1)        // the transaction; skipped postings are additions, not removals
+    expect(outcome.documents).toBe(1) // the transaction; skipped postings are additions, not removals
     const rent = (await env.recurring.list())[0]
     expect(rent.nextDate).toBe('2026-06-01')
     expect(rent.skippedCount).toBe(4)

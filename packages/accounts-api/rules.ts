@@ -27,10 +27,12 @@ export const ACCOUNT_TYPE_LABELS: Readonly<Record<AccountType, string>> = {
 /** Types that can have a credit limit. */
 export const CREDIT_LIMIT_TYPES: readonly AccountType[] = ['creditCard', 'lineOfCredit']
 
-export const isAccountType = (value: unknown): value is AccountType => (ACCOUNT_TYPES as readonly unknown[]).includes(value)
+export const isAccountType = (value: unknown): value is AccountType =>
+  (ACCOUNT_TYPES as readonly unknown[]).includes(value)
 
 export const isLiability = (type: AccountType) => ACCOUNT_CLASS[type] === 'liability'
 
+// eslint-disable-next-line no-control-regex -- this intentionally rejects control characters in names
 const CONTROL = /[\u0000-\u001f\u007f]/
 
 /** Why a name can't be used, or undefined. Names are trimmed first, and unique in a book ignoring case. */
@@ -75,7 +77,9 @@ export function maskAccountNumber(number: string | undefined): string {
 export { isCurrencyCode }
 
 /** Types that can require a minimum balance: asset accounts (a bank's minimum on chequing or savings, say). */
-export const MINIMUM_BALANCE_TYPES: readonly AccountType[] = ACCOUNT_TYPES.filter(type => ACCOUNT_CLASS[type] === 'asset')
+export const MINIMUM_BALANCE_TYPES: readonly AccountType[] = ACCOUNT_TYPES.filter(
+  type => ACCOUNT_CLASS[type] === 'asset'
+)
 
 // ---- Transactions
 
@@ -91,11 +95,18 @@ export const EXTERNAL_ID_MAX_LENGTH = 255
 export const CATEGORY_SEPARATOR = ' : '
 
 /** "Food : Groceries" for a category, from the list of all of them; undefined for an unknown id. */
-export function categoryLabel(categories: readonly { id: string, parentId: string | null, name: string }[], id: string | undefined): string | undefined {
+export function categoryLabel(
+  categories: readonly { id: string; parentId: string | null; name: string }[],
+  id: string | undefined
+): string | undefined {
   if (id === undefined) return undefined
   const byId = new Map(categories.map(c => [c.id, c]))
   const names: string[] = []
-  for (let at = byId.get(id); at && names.length <= categories.length; at = at.parentId === null ? undefined : byId.get(at.parentId)) {
+  for (
+    let at = byId.get(id);
+    at && names.length <= categories.length;
+    at = at.parentId === null ? undefined : byId.get(at.parentId)
+  ) {
     names.unshift(at.name)
   }
   return names.length === 0 ? undefined : names.join(CATEGORY_SEPARATOR)

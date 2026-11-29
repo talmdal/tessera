@@ -2,7 +2,10 @@
 // Declared from phase 0 so the collections exist before the service that fills them.
 import type { Migrator, SchemaContribution } from '@tessera/book-api'
 import {
-  RECURRING_COLLECTIONS, RECURRING_MIGRATOR_SERVICE, RECURRING_PLUGIN_ID, RECURRING_SCHEMA_VERSION
+  RECURRING_COLLECTIONS,
+  RECURRING_MIGRATOR_SERVICE,
+  RECURRING_PLUGIN_ID,
+  RECURRING_SCHEMA_VERSION
 } from '@tessera/recurring-api'
 
 export const RECURRING_SCHEMA: SchemaContribution = {
