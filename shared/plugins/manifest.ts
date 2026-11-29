@@ -10,7 +10,7 @@ export interface PluginManifest {
   }
   renderer?: {
     entry: string // e.g. "renderer/remoteEntry.js"
-    /** Build time only (scripts/build-plugins.ts): module name to source file. Dropped from the built manifest. */
+    /** Build time only (scripts/build-plugins.mts): module name to source file. Dropped from the built manifest. */
     expose?: Record<string, string>
   }
   services?: {

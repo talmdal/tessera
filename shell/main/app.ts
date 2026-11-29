@@ -74,7 +74,7 @@ const shellOptions = registerShellOptions(options)
 
 const runtime = createPluginRuntime(app.getPath('userData'), log, options)
 
-// Bundled plugins are built from plugins/ into modules/ (see scripts/build-plugins.ts).
+// Bundled plugins are built from plugins/ into modules/ (see scripts/build-plugins.mts).
 // They are listed first, so a user plugin can't replace a bundled one.
 const bundledPluginsDir = app.isPackaged
   ? path.join(process.resourcesPath, 'modules')

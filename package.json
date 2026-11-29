@@ -4,6 +4,7 @@
   "private": true,
   "main": "dist/app.js",
   "scripts": {
+    "build:plugins": "ts-node-esm --transpile-only scripts/build-plugins.mts",
     "dev:main": "vite build --watch --config shell/main/vite.config.ts",
     "dev:preload": "vite build --watch --config shell/preload/vite.config.ts",
     "dev:renderer": "vite dev --config shell/renderer/vite.config.ts",

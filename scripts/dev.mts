@@ -38,6 +38,21 @@ function buildBundledPlugins() {
   })
 }
 
+function buildBrandingAssets() {
+  return new Promise<void>((resolve, reject) => {
+    const p = spawn('node', [
+      path.resolve('node_modules/ts-node/dist/bin.js'),
+      '--transpile-only',
+      path.resolve('scripts/generate-icons.mts')
+    ], { stdio: 'inherit' })
+
+    p.on('exit', (code: any) => {
+      if (code === 0) resolve()
+      else reject(new Error('Building branding assets failed'))
+    })
+  })
+}
+
 function startRendererDevServer() {
   return spawn('node', [
     path.resolve('node_modules/vite/bin/vite.js'),
@@ -68,6 +83,9 @@ function startElectron(renderer: ReturnType<typeof startRendererDevServer>) {
 }
 
 async function main() {
+  console.log('[DEV] Building branding assets...')
+  await buildBrandingAssets()
+
   console.log('[DEV] Building main...')
   await runViteBuild(path.resolve('shell/main/vite.config.ts'))
 

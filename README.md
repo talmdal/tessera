@@ -204,9 +204,13 @@ try.
 
 | Script | What it does |
 |---|---|
-| `npm run dev` | Build main, preload and bundled plugins, start the renderer dev server, launch Electron |
+| `npm run dev` | Generate branding assets, build main, preload and bundled plugins, start the renderer dev server, launch Electron |
 | `npm run build:plugins` | Build `plugins/<id>/` into `modules/<id>/` |
+| `npm run build:branding` | Generate the Linux, macOS, Windows and web branding assets |
 | `npm run seed:book` | Build the “Household” test book (four years, five accounts, reconciled) and the bank files that go with it |
+| `npm run bench:backup` | Benchmark backup and restore, including shutdown timing |
+| `npm run archive:book` | Archive a Tessera book |
+| `npm run anonymize` | Anonymise a real statement into a safe test fixture, or verify fixtures |
 | `npm test` | Run the test suite once (Vitest) |
 | `npm run test:watch` | Run tests in watch mode |
 | `npm run test:ui` | Vitest UI |
@@ -232,22 +236,23 @@ shared/               Cross-process contracts
 shell/main/           Electron main process: composition root and adapters
 shell/preload/        window.api bridge
 shell/renderer/       React host and view loading
-scripts/dev.mts       Development launcher used by npm run dev
-scripts/build-plugins.mts  Builds bundled plugins from plugins/ into modules/
+scripts/              Command entry points and implementation:
+                      dev.mts, build-plugins.mts, generate-icons.mts,
+                      seed-book.mts, bench-backup.mts, archive-book.mts,
+                      and anonymize-statement.mts
 tests/                Vitest suites, mirroring the source folders, plus
                       architecture boundary tests and fixtures
 docs/                 Plugin guide, design notes and open-work list
-packages/             Libraries plugins bundle: storage-kit (the shared half
-                      of every storage backend), and the Finance plugins'
-                      published contracts, book-api and accounts-api
+packages/             Published plugin contracts and shared libraries:
+                      accounts-api, book-api, exchange-api,
+                      recurring-api and storage-kit
 plugins/              Source of bundled (built-in) plugins, one folder each:
-                      accounts (accounts and the navigator), app-state
-                      (application state), book (book files
-                      and sub-books), storage-sqlite (the default
-                      storage engine), storage-loki (LokiJS storage
-                      engine) and test-layout (exercises every layout
-                      slot)
-modules/              Build output of plugins/ (gitignored); loaded at startup
+                      accounts, app.state, book, exchange, exchange.csv,
+                      exchange.ofx, exchange.qif, recurring, storage.loki,
+                      storage.sqlite and test-layout
+modules/              Built plugin output loaded at startup
+assets/               Source branding assets
+dist/                 Generated application bundles (gitignored)
 ```
 
 ## Documentation
