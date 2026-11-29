@@ -48,7 +48,12 @@ export const MAX_NAME_ATTEMPTS = 100
 
 export function nodeBackupDisk(): BackupDisk {
   const exists = async (file: string) => {
-    try { await fs.promises.access(file); return true } catch { return false }
+    try {
+      await fs.promises.access(file)
+      return true
+    } catch {
+      return false
+    }
   }
 
   const filesIn = async (folder: string, wanted: (name: string) => boolean): Promise<BackupFileInfo[]> => {
@@ -63,15 +68,21 @@ export function nodeBackupDisk(): BackupDisk {
         // Removed between listing and looking: it is simply not there
       }
     }
-    return found.sort((a, b) => a.file < b.file ? -1 : a.file > b.file ? 1 : 0)
+    return found.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0))
   }
 
   /** Makes a rename durable where the platform allows it; Windows can't open a folder, and doesn't need to. */
   const syncFolder = async (folder: string) => {
     try {
       const handle = await fs.promises.open(folder, 'r')
-      try { await handle.sync() } finally { await handle.close() }
-    } catch { /* best effort */ }
+      try {
+        await handle.sync()
+      } finally {
+        await handle.close()
+      }
+    } catch {
+      /* best effort */
+    }
   }
 
   /**
@@ -99,7 +110,11 @@ export function nodeBackupDisk(): BackupDisk {
 
   return {
     async folderExists(folder) {
-      try { return (await fs.promises.stat(folder)).isDirectory() } catch { return false }
+      try {
+        return (await fs.promises.stat(folder)).isDirectory()
+      } catch {
+        return false
+      }
     },
 
     async makeFolder(folder) {
@@ -145,9 +160,13 @@ export function nodeBackupDisk(): BackupDisk {
 
     list: folder => filesIn(folder, isBackupFileName),
     async listArchives(folder) {
-      return filesIn(folder, name => !name.startsWith('.') &&
-        name.toLowerCase().endsWith('.tessera') &&
-        !name.toLowerCase().endsWith('.tessera-backup'))
+      return filesIn(
+        folder,
+        name =>
+          !name.startsWith('.') &&
+          name.toLowerCase().endsWith('.tessera') &&
+          !name.toLowerCase().endsWith('.tessera-backup')
+      )
     },
 
     partials: folder => filesIn(folder, entry => entry.endsWith(PARTIAL_SUFFIX)),

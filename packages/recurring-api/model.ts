@@ -125,7 +125,10 @@ export const LATE_STATES: readonly DueState[] = ['overdue', 'dueToday']
  * Where a series stands against a date. Paused and ended win over the dates: a paused series is never overdue,
  * which is the point of pausing one.
  */
-export function dueStateOf(series: Pick<Series, 'paused' | 'nextDate' | 'endedOn' | 'remindDays'>, today: string): DueState {
+export function dueStateOf(
+  series: Pick<Series, 'paused' | 'nextDate' | 'endedOn' | 'remindDays'>,
+  today: string
+): DueState {
   if (series.paused) return 'paused'
   if (series.nextDate === null || series.endedOn !== undefined) return 'ended'
   if (series.nextDate < today) return 'overdue'
@@ -142,7 +145,7 @@ export interface RecurringRow {
   state: DueState
   /** Occurrences due on or before today: 1 when it is due today, 3 when two were also missed. */
   dueCount: number
-  account: { id: string, name: string, type: AccountType, currency: string, closed: boolean, openingDate: string }
+  account: { id: string; name: string; type: AccountType; currency: string; closed: boolean; openingDate: string }
   payeeName?: string
   /** `Parent : Child`, or `Transfer to: Savings`, as the register shows it. */
   categoryLabel?: string

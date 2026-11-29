@@ -9,7 +9,10 @@ function setup(focused: unknown = { id: 1 }) {
   const platform = {
     dialog: {
       showOpenDialog: vi.fn(async (..._args: any[]) => ({ canceled: false, filePaths: ['/home/me/Home.tessera'] })),
-      showSaveDialog: vi.fn(async (..._args: any[]): Promise<{ canceled: boolean, filePath?: string }> => ({ canceled: false, filePath: '/home/me/New.tessera' }))
+      showSaveDialog: vi.fn(async (..._args: any[]): Promise<{ canceled: boolean; filePath?: string }> => ({
+        canceled: false,
+        filePath: '/home/me/New.tessera'
+      }))
     },
     shell: { trashItem: vi.fn(async () => {}) },
     app: { getPath: vi.fn(() => '/home/me/Documents') },
@@ -23,10 +26,19 @@ const filters = [{ name: 'Tessera book', extensions: ['tessera'] }]
 describe('shell.files', () => {
   it('opens one file, modal to the focused window, with the filters and labels given', async () => {
     const { files, platform } = setup()
-    await expect(files.showOpenDialog({ title: 'Open Book', filters, defaultPath: '/home/me', buttonLabel: 'Open' })).resolves.toBe('/home/me/Home.tessera')
-    expect(platform.dialog.showOpenDialog).toHaveBeenCalledWith({ id: 1 }, {
-      title: 'Open Book', defaultPath: '/home/me', buttonLabel: 'Open', filters, properties: ['openFile']
-    })
+    await expect(
+      files.showOpenDialog({ title: 'Open Book', filters, defaultPath: '/home/me', buttonLabel: 'Open' })
+    ).resolves.toBe('/home/me/Home.tessera')
+    expect(platform.dialog.showOpenDialog).toHaveBeenCalledWith(
+      { id: 1 },
+      {
+        title: 'Open Book',
+        defaultPath: '/home/me',
+        buttonLabel: 'Open',
+        filters,
+        properties: ['openFile']
+      }
+    )
   })
 
   it('resolves undefined when any dialog is cancelled', async () => {
@@ -41,18 +53,30 @@ describe('shell.files', () => {
 
   it('picks one folder, which the user may create from the dialog, modal to the focused window', async () => {
     const { files, platform } = setup()
-    platform.dialog.showOpenDialog.mockResolvedValueOnce({ canceled: false, filePaths: ['/home/me/Documents/Tessera Backups'] })
-    await expect(files.showFolderDialog({ title: 'Backup Folder', defaultPath: '/home/me/Documents', buttonLabel: 'Choose' }))
-      .resolves.toBe('/home/me/Documents/Tessera Backups')
-    expect(platform.dialog.showOpenDialog).toHaveBeenCalledWith({ id: 1 }, {
-      title: 'Backup Folder', defaultPath: '/home/me/Documents', buttonLabel: 'Choose', properties: ['openDirectory', 'createDirectory']
+    platform.dialog.showOpenDialog.mockResolvedValueOnce({
+      canceled: false,
+      filePaths: ['/home/me/Documents/Tessera Backups']
     })
+    await expect(
+      files.showFolderDialog({ title: 'Backup Folder', defaultPath: '/home/me/Documents', buttonLabel: 'Choose' })
+    ).resolves.toBe('/home/me/Documents/Tessera Backups')
+    expect(platform.dialog.showOpenDialog).toHaveBeenCalledWith(
+      { id: 1 },
+      {
+        title: 'Backup Folder',
+        defaultPath: '/home/me/Documents',
+        buttonLabel: 'Choose',
+        properties: ['openDirectory', 'createDirectory']
+      }
+    )
   })
 
   it('picks a folder unparented when there is no window, and in the window asked for when there is', async () => {
     const unparented = setup(null)
     await unparented.files.showFolderDialog()
-    expect(unparented.platform.dialog.showOpenDialog).toHaveBeenCalledWith({ properties: ['openDirectory', 'createDirectory'] })
+    expect(unparented.platform.dialog.showOpenDialog).toHaveBeenCalledWith({
+      properties: ['openDirectory', 'createDirectory']
+    })
 
     const { files, platform } = setup()
     await files.showFolderDialog({ windowId: 9 })
@@ -73,9 +97,13 @@ describe('shell.files', () => {
 
   it('saves with the platform asking before replacing a file, unparented when there is no window', async () => {
     const { files, platform } = setup(null)
-    await expect(files.showSaveDialog({ defaultPath: '/home/me/Documents/My Finances.tessera', filters })).resolves.toBe('/home/me/New.tessera')
+    await expect(
+      files.showSaveDialog({ defaultPath: '/home/me/Documents/My Finances.tessera', filters })
+    ).resolves.toBe('/home/me/New.tessera')
     expect(platform.dialog.showSaveDialog).toHaveBeenCalledWith({
-      defaultPath: '/home/me/Documents/My Finances.tessera', filters, properties: ['showOverwriteConfirmation', 'createDirectory']
+      defaultPath: '/home/me/Documents/My Finances.tessera',
+      filters,
+      properties: ['showOverwriteConfirmation', 'createDirectory']
     })
   })
 

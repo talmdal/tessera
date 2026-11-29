@@ -12,19 +12,19 @@
 
 export type LayoutToken =
   /** One `KEY:VALUE` line of an OFX 1.x header, without its line ending. */
-  | { kind: 'header', key: string, value: string, raw: string }
+  | { kind: 'header'; key: string; value: string; raw: string }
   /** `<?xml …?>`, `<?OFX …?>`, a comment, a DOCTYPE: kept as written. */
-  | { kind: 'prolog', raw: string }
+  | { kind: 'prolog'; raw: string }
   /** `<TAG>`, `<TAG attr="x">` or `<TAG/>`. */
-  | { kind: 'open', tag: string, raw: string, selfClosing: boolean }
+  | { kind: 'open'; tag: string; raw: string; selfClosing: boolean }
   /** `</TAG>`. */
-  | { kind: 'close', tag: string, raw: string }
+  | { kind: 'close'; tag: string; raw: string }
   /** A leaf's text as written — entities not decoded, surrounding whitespace in the neighbouring `space` tokens. */
-  | { kind: 'value', tag: string, path: string[], raw: string }
+  | { kind: 'value'; tag: string; path: string[]; raw: string }
   /** Text between tags that is not a leaf's value: a stray character, text after a closing tag. */
-  | { kind: 'stray', raw: string }
+  | { kind: 'stray'; raw: string }
   /** Whitespace and line endings. */
-  | { kind: 'space', raw: string }
+  | { kind: 'space'; raw: string }
 
 /** The tag name of `<NAME attr="x">` or `</NAME>`: up to the first space, slash or `>`, upper-cased. */
 function nameOf(source: string, from: number): string {
@@ -35,7 +35,9 @@ function nameOf(source: string, from: number): string {
 
 export function tokenizeLayout(source: string): LayoutToken[] {
   const tokens: LayoutToken[] = []
-  const space = (raw: string) => { if (raw !== '') tokens.push({ kind: 'space', raw }) }
+  const space = (raw: string) => {
+    if (raw !== '') tokens.push({ kind: 'space', raw })
+  }
 
   // ---- the header: `KEY:VALUE` lines before the first tag (OFX 1.x), or nothing (2.x)
   const firstTag = source.indexOf('<')
@@ -61,7 +63,7 @@ export function tokenizeLayout(source: string): LayoutToken[] {
   if (firstTag === -1) return tokens
 
   // ---- the tree
-  const stack: { tag: string, leaf: boolean }[] = []
+  const stack: { tag: string; leaf: boolean }[] = []
   /** A leaf stays on the stack only until the next tag; an element until its closing tag. */
   const closeOpenLeaf = () => {
     const top = stack[stack.length - 1]
@@ -74,7 +76,10 @@ export function tokenizeLayout(source: string): LayoutToken[] {
     const text = source.slice(from, to)
     const leading = text.length - text.trimStart().length
     const trailing = text.length - text.trimEnd().length
-    if (text.trim() === '') { space(text); return }
+    if (text.trim() === '') {
+      space(text)
+      return
+    }
     space(text.slice(0, leading))
     const body = text.slice(leading, text.length - trailing)
     if (asValueOf !== undefined) tokens.push({ kind: 'value', tag: asValueOf, path: pathNow(), raw: body })

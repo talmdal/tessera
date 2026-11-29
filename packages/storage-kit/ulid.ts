@@ -16,7 +16,10 @@ export function ulid(now = Date.now()): string {
     // Same millisecond (or a clock step back): count up so ids stay increasing.
     time = lastTime
     for (let i = lastRandom.length - 1; i >= 0; i--) {
-      if (lastRandom[i] < 31) { lastRandom[i]++; break }
+      if (lastRandom[i] < 31) {
+        lastRandom[i]++
+        break
+      }
       lastRandom[i] = 0
     }
   } else {
@@ -26,5 +29,11 @@ export function ulid(now = Date.now()): string {
 
   let head = ''
   for (let t = time, i = 0; i < 10; i++, t = Math.floor(t / 32)) head = ALPHABET[t % 32] + head
-  return head + lastRandom.slice(0, 16).map(d => ALPHABET[d]).join('')
+  return (
+    head +
+    lastRandom
+      .slice(0, 16)
+      .map(d => ALPHABET[d])
+      .join('')
+  )
 }

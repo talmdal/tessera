@@ -118,7 +118,8 @@ export function validateFormat(raw: unknown, contributor: string): string | unde
   if (typeof f.capabilities !== 'object' || f.capabilities === null) return `Format “${id}” needs its capabilities`
   const caps = f.capabilities as Record<string, unknown>
   for (const key of ['read', 'write', 'multiAccount', 'transactionIds']) {
-    if (caps[key] !== undefined && typeof caps[key] !== 'boolean') return `Format “${id}” has an invalid “${key}” capability`
+    if (caps[key] !== undefined && typeof caps[key] !== 'boolean')
+      return `Format “${id}” has an invalid “${key}” capability`
   }
   if (caps.read !== true && caps.write !== true) return `Format “${id}” can neither read nor write`
   if (f.order !== undefined && (typeof f.order !== 'number' || !Number.isFinite(f.order))) {

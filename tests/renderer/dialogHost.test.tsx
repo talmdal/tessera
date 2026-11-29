@@ -22,32 +22,60 @@ function Rename({ input, close, setBusy }: DialogProps<{ name: string }, { name:
     <>
       <p>Renaming {input.name}</p>
       <button onClick={() => close({ name: `${input.name}!` })}>Save</button>
-      <button onClick={() => { close({ name: 'first' }); close({ name: 'second' }) }}>Save twice</button>
+      <button
+        onClick={() => {
+          close({ name: 'first' })
+          close({ name: 'second' })
+        }}
+      >
+        Save twice
+      </button>
       <button onClick={() => setBusy(true)}>Start saving</button>
       <button onClick={() => close()}>Cancel</button>
     </>
   )
 }
-function Broken(): never { throw new Error('broken dialog') }
+function Broken(): never {
+  throw new Error('broken dialog')
+}
 
-function setup(loader: ViewLoader = { load: vi.fn(async (m: { module: string }) => (m.module === './Broken' ? Broken : Rename) as ComponentType<any>) }) {
+function setup(
+  loader: ViewLoader = {
+    load: vi.fn(async (m: { module: string }) => (m.module === './Broken' ? Broken : Rename) as ComponentType<any>)
+  }
+) {
   const remote = createFakeRemote({ [THEME_GET]: () => theme, [DIALOG_CLOSE]: () => undefined })
   render(
     <ShellThemeProvider bridge={remote.bridge} initial={theme}>
       <DialogHost bridge={remote.bridge} loader={loader} />
-    </ShellThemeProvider>)
+    </ShellThemeProvider>
+  )
 
   let sequence = 0
   const open = async (over: Partial<DialogOpen> = {}, dialog: Partial<DialogOpen['dialog']> = {}) => {
     const message: DialogOpen = {
-      windowId: 1, requestId: `r${++sequence}`, title: 'Rename Sub-Book', input: { name: 'Business' },
-      dialog: { id: 'book.dialog.rename', title: 'Rename', module: './Rename', size: 'xs', pluginId: 'book', remoteEntry: 'tessera-plugin://book/remoteEntry.js', ...dialog },
+      windowId: 1,
+      requestId: `r${++sequence}`,
+      title: 'Rename Sub-Book',
+      input: { name: 'Business' },
+      dialog: {
+        id: 'book.dialog.rename',
+        title: 'Rename',
+        module: './Rename',
+        size: 'xs',
+        pluginId: 'book',
+        remoteEntry: 'tessera-plugin://book/remoteEntry.js',
+        ...dialog
+      },
       ...over
     }
-    await act(async () => { remote.emit(DIALOG_OPEN, message) })
+    await act(async () => {
+      remote.emit(DIALOG_OPEN, message)
+    })
     return message
   }
-  const closes = () => remote.bridge.invoke.mock.calls.filter((c: unknown[]) => c[0] === DIALOG_CLOSE).map((c: any[]) => c[1])
+  const closes = () =>
+    remote.bridge.invoke.mock.calls.filter((c: unknown[]) => c[0] === DIALOG_CLOSE).map((c: any[]) => c[1])
   return { ...remote, loader, open, closes }
 }
 
@@ -60,7 +88,12 @@ describe('the dialog host', () => {
 
     const shown = await dialog()
     expect(within(shown).getByText('Renaming Business')).toBeInTheDocument()
-    expect(loader.load).toHaveBeenCalledWith({ id: 'book.dialog.rename', pluginId: 'book', module: './Rename', remoteEntry: 'tessera-plugin://book/remoteEntry.js' })
+    expect(loader.load).toHaveBeenCalledWith({
+      id: 'book.dialog.rename',
+      pluginId: 'book',
+      module: './Rename',
+      remoteEntry: 'tessera-plugin://book/remoteEntry.js'
+    })
 
     await userEvent.click(within(shown).getByRole('button', { name: 'Save' }))
 
@@ -107,7 +140,7 @@ describe('the dialog host', () => {
     const { open, closes } = setup()
     const first = await open({ title: 'First' })
     const second = await open({ title: 'Second' })
-    await open({ ...first })                      // sent again after a reload: not shown twice
+    await open({ ...first }) // sent again after a reload: not shown twice
 
     await userEvent.click(within(await dialog('First')).getByRole('button', { name: 'Cancel' }))
     await userEvent.click(within(await dialog('Second')).getByRole('button', { name: 'Cancel' }))
@@ -130,7 +163,11 @@ describe('the dialog host', () => {
 
   it('reports a module that fails to load', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const { open, closes } = setup({ load: vi.fn(async () => { throw new Error('remote entry not found') }) })
+    const { open, closes } = setup({
+      load: vi.fn(async () => {
+        throw new Error('remote entry not found')
+      })
+    })
     const request = await open()
     await within(await dialog()).findByText('This dialog could not be displayed.')
     await userEvent.keyboard('{Escape}')
@@ -139,9 +176,14 @@ describe('the dialog host', () => {
 })
 
 describe("the shell's prompt dialog", () => {
-  const openPrompt = async (host: ReturnType<typeof setup>, input: object) => host.open(
-    { title: 'New Sub-Book', input: { message: 'Name of the sub-book', confirmLabel: 'Create', required: true, ...input } },
-    { id: PROMPT_DIALOG, module: PROMPT_DIALOG_MODULE, pluginId: 'shell', remoteEntry: undefined })
+  const openPrompt = async (host: ReturnType<typeof setup>, input: object) =>
+    host.open(
+      {
+        title: 'New Sub-Book',
+        input: { message: 'Name of the sub-book', confirmLabel: 'Create', required: true, ...input }
+      },
+      { id: PROMPT_DIALOG, module: PROMPT_DIALOG_MODULE, pluginId: 'shell', remoteEntry: undefined }
+    )
 
   it('is built in, asks for a required answer, and returns it trimmed', async () => {
     const host = setup()
@@ -168,13 +210,20 @@ describe("the shell's prompt dialog", () => {
 describe('a dialog from a real plugin remote', () => {
   // Built once by tests/setup/buildUiFixture.ts
   const remoteEntry = inject('themedRemoteEntry')
-  beforeEach(() => { URL.createObjectURL = vi.fn(() => 'blob:x'); URL.revokeObjectURL = vi.fn() })
-  afterEach(() => { vi.unstubAllGlobals() })
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => 'blob:x')
+    URL.revokeObjectURL = vi.fn()
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
 
   it("loads through module federation, shares the shell's @tessera/ui, and returns what the user entered", async () => {
     const host = setup(createFederationViewLoader())
-    const request = await host.open({ title: 'Name it', input: { name: 'Home' } },
-      { id: 'themed.name', module: './NameDialog', pluginId: 'themed', remoteEntry })
+    const request = await host.open(
+      { title: 'Name it', input: { name: 'Home' } },
+      { id: 'themed.name', module: './NameDialog', pluginId: 'themed', remoteEntry }
+    )
 
     const shown = await dialog('Name it')
     const field = await within(shown).findByRole('textbox', { name: 'Name' }, { timeout: 5_000 })

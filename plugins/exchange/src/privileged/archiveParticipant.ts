@@ -6,7 +6,12 @@
 // going is answered by the surveys' published ids, which is why surveys run in two passes.
 import type { Doc, Transaction as StorageTransaction } from '@tessera/types'
 import type {
-  ArchiveContext, ArchiveParticipant, ArchiveRequest, ArchiveResult, ArchiveSurvey, ArchiveWarning
+  ArchiveContext,
+  ArchiveParticipant,
+  ArchiveRequest,
+  ArchiveResult,
+  ArchiveSurvey,
+  ArchiveWarning
 } from '@tessera/book-api'
 import { collectionsOf, type Collections, type StoredBatch } from './store'
 
@@ -48,7 +53,10 @@ export function exchangeArchiveParticipant(deps: { collections: () => Collection
       for (const batch of batches) {
         if (batch.closedAt !== undefined) continue
         if (!batchTransactionIds(batch).some(id => published.has(id))) continue
-        warnings.push({ kind: 'openImport', message: `One import of “${batch.fileName}” is still open. Its batch is kept.` })
+        warnings.push({
+          kind: 'openImport',
+          message: `One import of “${batch.fileName}” is still open. Its batch is kept.`
+        })
       }
       // A statement read but not yet reviewed, reaching into the archived period
       for (const pending of await c.pending.find({})) {

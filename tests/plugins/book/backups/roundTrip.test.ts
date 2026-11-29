@@ -10,7 +10,11 @@ import type { StorageEngine } from '@tessera/types'
 import { sqliteDriver } from '../../../../plugins/storage.sqlite/src/privileged/SqliteDriver'
 import { lokiDriver } from '../../../../plugins/storage.loki/src/privileged/LokiDriver'
 import {
-  backupHeader, readBackup, readBackupHeader, verifyBackup, writeBackup
+  backupHeader,
+  readBackup,
+  readBackupHeader,
+  verifyBackup,
+  writeBackup
 } from '../../../../plugins/book/src/privileged/backups/backupFile'
 import { nodeBackupDisk } from '../../../../plugins/book/src/privileged/backups/BackupDisk'
 import { backupFileName } from '../../../../plugins/book/src/privileged/backups/naming'
@@ -22,11 +26,16 @@ const tempDir = () => {
   dirs.push(dir)
   return dir
 }
-afterEach(() => { for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true }) })
+afterEach(() => {
+  for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true })
+})
 
 /** Each engine, over storage that outlives the engine object, so a fresh one is a restart. */
 const ENGINES: Record<string, (directory: string) => () => StorageEngine> = {
-  memory: () => { const driver = memoryDriver(); return () => new KitStorageEngine(driver) },
+  memory: () => {
+    const driver = memoryDriver()
+    return () => new KitStorageEngine(driver)
+  },
   sqlite: directory => () => new KitStorageEngine(sqliteDriver({ directory })),
   loki: directory => () => new KitStorageEngine(lokiDriver({ directory, saveDelay: 10 }))
 }
@@ -44,8 +53,11 @@ describe('a backup restores into any engine', () => {
         const book = await source.open({ path: path.join(tempDir(), 'Home Finances.tessera') })
         const original = await bookSnapshot(book)
         const header = backupHeader({ ...SOURCE, engine: source.id }, original)
-        const file = await disk.create(folder, n => backupFileName('Home Finances', SOURCE.takenAt, 'auto', n),
-          out => writeBackup(out, header, original).then(() => undefined))
+        const file = await disk.create(
+          folder,
+          n => backupFileName('Home Finances', SOURCE.takenAt, 'auto', n),
+          out => writeBackup(out, header, original).then(() => undefined)
+        )
         await source.closeAll()
 
         // What the restore dialog and the restorer would read
@@ -65,8 +77,12 @@ describe('a backup restores into any engine', () => {
         const restored = await reopened.open({ path: target })
         expect(await restored.snapshot()).toEqual(original)
         // Live, not just equal: the unique index holds and edits carry on from the stored revisions
-        await expect(restored.collection('accounts.accounts').insert({ code: 'CHQ' })).rejects.toMatchObject({ code: 'UNIQUE_VIOLATION' })
-        expect((await restored.collection('accounts.accounts').updateOne({ id: 'chq' }, { $set: { name: 'x' } })).modified).toBe(1)
+        await expect(restored.collection('accounts.accounts').insert({ code: 'CHQ' })).rejects.toMatchObject({
+          code: 'UNIQUE_VIOLATION'
+        })
+        expect(
+          (await restored.collection('accounts.accounts').updateOne({ id: 'chq' }, { $set: { name: 'x' } })).modified
+        ).toBe(1)
         expect((await restored.collection('accounts.accounts').get('chq'))?.rev).toBe(3)
         await reopened.closeAll()
       })

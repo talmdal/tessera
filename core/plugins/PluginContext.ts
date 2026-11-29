@@ -3,11 +3,12 @@ import { channelFor } from '../../tessera-types'
 import { ContextKeyServiceImpl } from '../context/ContextKeyService'
 import {
   Disposable,
+  Logger,
   OptionsRegistrar,
-  PluginRuntime,
   PluginContext,
+  PluginRuntime,
   PluginScope,
-  Logger
+  ServiceRegistry
 } from '@tessera/types'
 import { ServiceRegistryImpl } from '../services/ServiceRegistry'
 import { IpcRouterImpl } from '@core/ipc/IpcRouter'
@@ -49,7 +50,11 @@ export interface PluginContextOptions {
   provides?: readonly string[]
 }
 
-export function createPluginContext(pluginId: string, runtime: PluginRuntime, options: PluginContextOptions = {}): PluginScope {
+export function createPluginContext(
+  pluginId: string,
+  runtime: PluginRuntime,
+  options: PluginContextOptions = {}
+): PluginScope {
   const subscriptions: Disposable[] = []
 
   const track = (disposable: Disposable) => {
@@ -59,8 +64,25 @@ export function createPluginContext(pluginId: string, runtime: PluginRuntime, op
 
   const assertOwned = (kind: string, id: unknown) => {
     if (typeof id !== 'string' || !isOwnedId(pluginId, id)) {
-      throw new Error(`Plugin "${pluginId}" cannot register ${kind} "${String(id)}": ids must start with "${pluginId}."`)
+      throw new Error(
+        `Plugin "${pluginId}" cannot register ${kind} "${String(id)}": ids must start with "${pluginId}."`
+      )
     }
+  }
+
+  const services: ServiceRegistry = {
+    provide: (provider, id, impl) => {
+      if (provider !== pluginId) {
+        throw new Error(`Plugin "${pluginId}" cannot provide service as "${provider}".`)
+      }
+      if (options.provides !== undefined && !options.provides.includes(id)) {
+        throw new Error(`Plugin "${pluginId}" cannot provide undeclared service "${id}".`)
+      }
+      return runtime.services.provide(provider, id, impl)
+    },
+    has: id => runtime.services.has(id),
+    get: id => runtime.services.get(id),
+    providerOf: id => runtime.services.providerOf(id)
   }
 
   const context: PluginContext = {
@@ -78,7 +100,7 @@ export function createPluginContext(pluginId: string, runtime: PluginRuntime, op
     },
     extensions: runtime.extensions,
     contextKeys: runtime.contextKeys,
-    services: runtime.services,
+    services,
     lifecycle: runtime.lifecycle,
     events: {
       emit: (event, data) => {

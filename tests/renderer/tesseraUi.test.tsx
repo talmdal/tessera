@@ -32,15 +32,25 @@ describe('a plugin view using @tessera/ui', () => {
     vi.unstubAllGlobals()
   })
 
-  const load = () => createFederationViewLoader().load({
-    id: 'themed.view', title: 'Themed', slot: 'shell.main', module: './ThemedView', pluginId: 'themed', remoteEntry
-  })
+  const load = () =>
+    createFederationViewLoader().load({
+      id: 'themed.view',
+      title: 'Themed',
+      slot: 'shell.main',
+      module: './ThemedView',
+      pluginId: 'themed',
+      remoteEntry
+    })
 
   it("sees the shell's theme, in its palette and as data", async () => {
     const ThemedView = await load()
     const { bridge } = createFakeRemote({ [THEME_GET]: () => snapshot(red, 'dark') })
 
-    render(<ShellThemeProvider bridge={bridge} initial={snapshot(red, 'dark')}><ThemedView /></ShellThemeProvider>)
+    render(
+      <ShellThemeProvider bridge={bridge} initial={snapshot(red, 'dark')}>
+        <ThemedView />
+      </ShellThemeProvider>
+    )
 
     expect(screen.getByTestId('primary')).toHaveTextContent('#aa0000')
     expect(screen.getByTestId('mode')).toHaveTextContent('dark')
@@ -51,7 +61,11 @@ describe('a plugin view using @tessera/ui', () => {
   it('follows a theme change without reloading the plugin', async () => {
     const ThemedView = await load()
     const { bridge, emit } = createFakeRemote({ [THEME_GET]: () => snapshot(red, 'light') })
-    render(<ShellThemeProvider bridge={bridge} initial={snapshot(red, 'light')}><ThemedView /></ShellThemeProvider>)
+    render(
+      <ShellThemeProvider bridge={bridge} initial={snapshot(red, 'light')}>
+        <ThemedView />
+      </ShellThemeProvider>
+    )
     await waitFor(() => expect(bridge.invoke).toHaveBeenCalled())
     expect(screen.getByTestId('primary')).toHaveTextContent('#ff0000')
 
@@ -61,7 +75,7 @@ describe('a plugin view using @tessera/ui', () => {
     expect(screen.getByTestId('mode')).toHaveTextContent('light')
   })
 
-  it('draws a standard icon, and an icon its own plugin registered, with the shell\'s registry', async () => {
+  it("draws a standard icon, and an icon its own plugin registered, with the shell's registry", async () => {
     const ThemedView = await load()
     const fetchMock = vi.fn(async () => new Response('<svg xmlns="http://www.w3.org/2000/svg"></svg>'))
     vi.stubGlobal('fetch', fetchMock)
@@ -70,8 +84,11 @@ describe('a plugin view using @tessera/ui', () => {
 
     const { container } = render(
       <ShellThemeProvider bridge={bridge} initial={snapshot(red, 'light')}>
-        <IconRegistryProvider icons={[logo]}><ThemedView /></IconRegistryProvider>
-      </ShellThemeProvider>)
+        <IconRegistryProvider icons={[logo]}>
+          <ThemedView />
+        </IconRegistryProvider>
+      </ShellThemeProvider>
+    )
 
     // The Save icon is the shell's component; the plugin's own is fetched, from the registry the plugin cannot see
     expect(container.querySelector('svg[data-icon="Save"]')).toBeInTheDocument()
@@ -83,7 +100,11 @@ describe('a plugin view using @tessera/ui', () => {
     const ThemedView = await load()
     const { bridge } = createFakeRemote({ [THEME_GET]: () => snapshot(red, 'light') })
 
-    const { container } = render(<ShellThemeProvider bridge={bridge} initial={snapshot(red, 'light')}><ThemedView /></ShellThemeProvider>)
+    const { container } = render(
+      <ShellThemeProvider bridge={bridge} initial={snapshot(red, 'light')}>
+        <ThemedView />
+      </ShellThemeProvider>
+    )
 
     expect(container.querySelector('.MuiButton-root')).toBeInTheDocument()
   })

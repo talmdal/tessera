@@ -11,17 +11,21 @@ import { document, rejection, row, setupExchange, statement } from './harness'
  */
 async function postedLate(env: Awaited<ReturnType<typeof setupExchange>>) {
   const typed = await env.accounts.transactions(env.chq.id).create({
-    date: '2026-11-01', amount: -7550, payee: 'Telus'
+    date: '2026-11-01',
+    amount: -7550,
+    payee: 'Telus'
   })
-  await env.fileOf(document({
-    statements: [statement({ transactions: [row({ date: '2026-11-08', amount: -7550, payee: 'Telus' })] })]
-  }), { remember: true })
+  await env.fileOf(
+    document({
+      statements: [statement({ transactions: [row({ date: '2026-11-08', amount: -7550, payee: 'Telus' })] })]
+    }),
+    { remember: true }
+  )
   const [link] = await env.service.links()
   return { typed, link }
 }
 
-const overlay = async (env: Awaited<ReturnType<typeof setupExchange>>) =>
-  (await env.service.overlayRows(env.chq.id))[0]
+const overlay = async (env: Awaited<ReturnType<typeof setupExchange>>) => (await env.service.overlayRows(env.chq.id))[0]
 
 describe('without a window of its own', () => {
   it('a source uses the option, and a week-late posting does not match', async () => {
@@ -60,9 +64,12 @@ describe('with a window of its own', () => {
   it('can be tighter than the option too: 0 means the same day only', async () => {
     const env = await setupExchange()
     await env.accounts.transactions(env.chq.id).create({ date: '2026-11-01', amount: -7550, payee: 'Telus' })
-    await env.fileOf(document({
-      statements: [statement({ transactions: [row({ date: '2026-11-02', amount: -7550, payee: 'Telus' })] })]
-    }), { remember: true })
+    await env.fileOf(
+      document({
+        statements: [statement({ transactions: [row({ date: '2026-11-02', amount: -7550, payee: 'Telus' })] })]
+      }),
+      { remember: true }
+    )
     // One day late: inside the option's 3, so it matches…
     expect((await overlay(env)).matchedId).toBeDefined()
 
@@ -90,12 +97,17 @@ describe('with a window of its own', () => {
 
     // A different source — another account number — filed into the same register, also a week late.
     await env.accounts.transactions(env.chq.id).create({ date: '2026-11-10', amount: -1200, payee: 'Netflix' })
-    await env.fileOf(document({
-      statements: [statement({
-        account: { number: '5550009999', currency: 'CAD' },
-        transactions: [row({ date: '2026-11-17', amount: -1200, payee: 'Netflix', externalId: 'NF-1' })]
-      })]
-    }), { path: '/in/december.fake' })
+    await env.fileOf(
+      document({
+        statements: [
+          statement({
+            account: { number: '5550009999', currency: 'CAD' },
+            transactions: [row({ date: '2026-11-17', amount: -1200, payee: 'Netflix', externalId: 'NF-1' })]
+          })
+        ]
+      }),
+      { path: '/in/december.fake' }
+    )
 
     const rows = await env.service.overlayRows(env.chq.id)
     const netflix = rows.find(r => r.payee === 'Netflix')!
@@ -111,16 +123,20 @@ describe('with a window of its own', () => {
 
     // The same source's file, put in the savings account instead of the one it is linked to.
     await env.accounts.transactions(env.savings.id).create({ date: '2026-11-01', amount: -7550, payee: 'Telus' })
-    const read = await env.readOf(document({
-      statements: [statement({ transactions: [row({ date: '2026-11-08', amount: -7550, payee: 'Telus', externalId: 'T-SAV' })] })]
-    }), '/in/january.fake')
+    const read = await env.readOf(
+      document({
+        statements: [
+          statement({ transactions: [row({ date: '2026-11-08', amount: -7550, payee: 'Telus', externalId: 'T-SAV' })] })
+        ]
+      }),
+      '/in/january.fake'
+    )
     await env.service.file(read.document.statements[0], env.savings.id, {
       source: { fileName: read.fileName, fileHash: read.fileHash, formatId: read.document.formatId }
     })
 
     expect((await env.service.overlayRows(env.savings.id))[0].matchedId).toBeUndefined()
   })
-
 })
 
 describe('updateLink', () => {
@@ -130,9 +146,14 @@ describe('updateLink', () => {
     await env.service.updateLink(link.id, { dateWindow: 7 })
 
     // Next month's file from the same source, remembered again: the link is refreshed, not reset.
-    await env.fileOf(document({
-      statements: [statement({ transactions: [row({ date: '2026-12-08', amount: -7550, payee: 'Telus', externalId: 'T-DEC' })] })]
-    }), { remember: true, path: '/in/december.fake' })
+    await env.fileOf(
+      document({
+        statements: [
+          statement({ transactions: [row({ date: '2026-12-08', amount: -7550, payee: 'Telus', externalId: 'T-DEC' })] })
+        ]
+      }),
+      { remember: true, path: '/in/december.fake' }
+    )
 
     const [again] = await env.service.links()
     expect(again.dateWindow).toBe(7)
@@ -167,7 +188,7 @@ describe('updateLink', () => {
   it('tells the register to redraw, since the source’s waiting statements re-match at once', async () => {
     const env = await setupExchange()
     const { link } = await postedLate(env)
-    const changes: { pending: string[], links: boolean }[] = []
+    const changes: { pending: string[]; links: boolean }[] = []
     env.service.onDidChange(change => changes.push(change))
 
     await env.service.updateLink(link.id, { dateWindow: 7 })

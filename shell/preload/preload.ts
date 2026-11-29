@@ -41,9 +41,11 @@ const api: ShellBridge = {
 
   on: (name: string, listener: (data: any) => void) => {
     let set = listeners.get(name)
-    if (!set) listeners.set(name, set = new Set())
+    if (!set) listeners.set(name, (set = new Set()))
     set.add(listener)
-    return () => { set.delete(listener) }
+    return () => {
+      set.delete(listener)
+    }
   }
 }
 

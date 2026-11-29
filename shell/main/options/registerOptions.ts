@@ -5,8 +5,19 @@ import type { OptionsService } from '../../../core/options/OptionsService'
 import { MENUS_EXTENSION_POINT, MenuContribution, TOOLS_MENU } from '../../../shared/menus/types'
 import { resolveOptionPages } from '../../../shared/options/resolveOptionPages'
 import {
-  OPTIONS_CATEGORIES, OPTIONS_CLOSED, OPTIONS_COMMIT, OPTIONS_COMMANDS, OPTIONS_EXTENSION_POINT, OPTIONS_GET,
-  OPTIONS_OPEN, OPTIONS_PAGES, OptionsClosed, OptionsCommit, OptionsGet, OptionsOpen, OptionsValues
+  OPTIONS_CATEGORIES,
+  OPTIONS_CLOSED,
+  OPTIONS_COMMIT,
+  OPTIONS_COMMANDS,
+  OPTIONS_EXTENSION_POINT,
+  OPTIONS_GET,
+  OPTIONS_OPEN,
+  OPTIONS_PAGES,
+  OptionsClosed,
+  OptionsCommit,
+  OptionsGet,
+  OptionsOpen,
+  OptionsValues
 } from '../../../shared/options/types'
 import { SHELL_GROUP_ORDER } from '../menus/coreMenus'
 
@@ -82,7 +93,11 @@ export function registerOptions(shell: PluginContext, runtime: PluginRuntime, de
     const existing = [...sessions].find(([, owner]) => owner === windowId)?.[0]
     const session = existing ?? newSessionId()
     sessions.set(session, windowId)
-    runtime.events.publish(OPTIONS_OPEN, { windowId, session, ...(page !== undefined && { page }) } satisfies OptionsOpen)
+    runtime.events.publish(OPTIONS_OPEN, {
+      windowId,
+      session,
+      ...(page !== undefined && { page })
+    } satisfies OptionsOpen)
   })
 
   for (const contribution of optionsMenus) {
@@ -97,10 +112,13 @@ export function registerOptions(shell: PluginContext, runtime: PluginRuntime, de
     // Only a real window may ask. This is the weaker half of the ownership rules: within one window a plugin's
     // remote shares the page with the dialog, so what keeps a plugin out of another's options is the
     // namespace-bound `context.options`, not this. See docs/options-framework-design.md.
-    if (msg.sender?.windowId === undefined || msg.sender.windowId < 0) throw new Error('Options can only be read by a window')
+    if (msg.sender?.windowId === undefined || msg.sender.windowId < 0)
+      throw new Error('Options can only be read by a window')
 
     const { pages, diagnostics } = resolveOptionPages(
-      shell.extensions.getContributions(OPTIONS_EXTENSION_POINT), remoteEntryFor)
+      shell.extensions.getContributions(OPTIONS_EXTENSION_POINT),
+      remoteEntryFor
+    )
     for (const message of diagnostics) log.warn(`[options] ${message}`)
     return pages
   })

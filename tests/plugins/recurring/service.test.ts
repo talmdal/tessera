@@ -11,8 +11,15 @@ describe('creating a series', () => {
     const series = await create({ schedule: monthly('2026-11-15') })
 
     expect(series).toMatchObject({
-      accountId: chq.id, name: 'Hydro', nextIndex: 0, nextDate: '2026-11-15',
-      enteredCount: 0, skippedCount: 0, paused: false, remindDays: DEFAULT_REMIND_DAYS, autoEnter: false
+      accountId: chq.id,
+      name: 'Hydro',
+      nextIndex: 0,
+      nextDate: '2026-11-15',
+      enteredCount: 0,
+      skippedCount: 0,
+      paused: false,
+      remindDays: DEFAULT_REMIND_DAYS,
+      autoEnter: false
     })
     expect(series.endedOn).toBeUndefined()
     expect(changes.at(-1)).toMatchObject({ created: [series.id], snapshot: true })
@@ -24,13 +31,16 @@ describe('creating a series', () => {
     expect((await create({ name: 'Hydro bill' })).name).toBe('Hydro bill')
 
     const transfer = await service.create({
-      accountId: chq.id, schedule: monthly('2026-12-01'),
+      accountId: chq.id,
+      schedule: monthly('2026-12-01'),
       template: template({ payee: undefined, transferAccountId: savings.id, amount: -50000 })
     })
     expect(transfer.name).toBe('Transfer to Savings')
 
     const bare = await service.create({
-      accountId: chq.id, schedule: monthly('2026-12-02'), template: template({ payee: undefined, amount: -100 })
+      accountId: chq.id,
+      schedule: monthly('2026-12-02'),
+      template: template({ payee: undefined, amount: -100 })
     })
     expect(bare.name).toBe('Recurring in Chequing')
   })
@@ -55,33 +65,57 @@ describe('creating a series', () => {
 
   it('refuses a transfer that cannot be made', async () => {
     const { create, service, accounts, chq, savings } = await setupRecurring()
-    expect((await rejection(create({ template: template({ transferAccountId: 'gone' }) }))).code).toBe('TRANSFER_UNAVAILABLE')
+    expect((await rejection(create({ template: template({ transferAccountId: 'gone' }) }))).code).toBe(
+      'TRANSFER_UNAVAILABLE'
+    )
     expect((await rejection(create({ template: template({ transferAccountId: chq.id }) }))).message).toMatch(/itself/)
 
     const euro = await accounts.createAccount({
-      name: 'Euro', type: 'savings', subBookId: null, currency: 'EUR', openingDate: '2026-01-01', openingBalance: 0
+      name: 'Euro',
+      type: 'savings',
+      subBookId: null,
+      currency: 'EUR',
+      openingDate: '2026-01-01',
+      openingBalance: 0
     })
     expect((await rejection(create({ template: template({ transferAccountId: euro.id }) }))).message).toMatch(/EUR/)
 
     await accounts.closeAccount(savings.id, { confirm: ['closeWithBalance'] })
-    expect((await rejection(create({ template: template({ transferAccountId: savings.id }) }))).message).toMatch(/closed/)
+    expect((await rejection(create({ template: template({ transferAccountId: savings.id }) }))).message).toMatch(
+      /closed/
+    )
 
     // A transfer to an open account in the same currency is fine
     const other = await accounts.createAccount(chequing2())
-    await expect(service.create({ accountId: chq.id, schedule: monthly('2026-12-01'), template: template({ transferAccountId: other.id }) }))
-      .resolves.toMatchObject({ name: 'Hydro' })
+    await expect(
+      service.create({
+        accountId: chq.id,
+        schedule: monthly('2026-12-01'),
+        template: template({ transferAccountId: other.id })
+      })
+    ).resolves.toMatchObject({ name: 'Hydro' })
   })
 
-  const chequing2 = () => ({ name: 'Second', type: 'chequing' as const, subBookId: null, currency: 'CAD', openingDate: '2026-01-01', openingBalance: 0 })
+  const chequing2 = () => ({
+    name: 'Second',
+    type: 'chequing' as const,
+    subBookId: null,
+    currency: 'CAD',
+    openingDate: '2026-01-01',
+    openingBalance: 0
+  })
 
-  it('checks the template\'s fields', async () => {
+  it("checks the template's fields", async () => {
     const { create } = await setupRecurring()
-    const why = async (over: object) => (await rejection(create({ template: { ...template(), ...over } as never }))).field
+    const why = async (over: object) =>
+      (await rejection(create({ template: { ...template(), ...over } as never }))).field
 
     expect(await why({ amount: 'lots' })).toBe('amount')
     expect(await why({ amount: 0 })).toBe('amount')
     // Zero is allowed when the amount varies: it is an estimate nobody has made yet
-    await expect(create({ template: template({ amount: 0, estimated: true }) })).resolves.toMatchObject({ nextIndex: 0 })
+    await expect(create({ template: template({ amount: 0, estimated: true }) })).resolves.toMatchObject({
+      nextIndex: 0
+    })
     expect(await why({ categoryId: 'c', transferAccountId: 'a' })).toBe('categoryId')
     expect(await why({ payee: 'x'.repeat(200) })).toBe('payee')
     expect(await why({ memo: 'x'.repeat(2000) })).toBe('memo')
@@ -96,7 +130,9 @@ describe('creating a series', () => {
     expect((await rejection(create({ remindDays: -1 }))).field).toBe('remindDays')
     expect((await rejection(create({ remindDays: 500 }))).field).toBe('remindDays')
 
-    const badSchedule = await rejection(create({ schedule: { frequency: 'monthly', interval: 0, startDate: '2026-11-15' } }))
+    const badSchedule = await rejection(
+      create({ schedule: { frequency: 'monthly', interval: 0, startDate: '2026-11-15' } })
+    )
     expect(badSchedule.field).toBe('schedule')
     expect(badSchedule.message).toMatch(/1 or more/)
   })
@@ -114,7 +150,10 @@ describe('listing series', () => {
     const { create, service } = await setupRecurring()
     const live = await create({ name: 'Live' })
     const paused = await create({ name: 'Paused', schedule: monthly('2026-12-01') })
-    const ended = await create({ name: 'Ended', schedule: monthly('2026-11-15', { end: { kind: 'afterCount', count: 1 } }) })
+    const ended = await create({
+      name: 'Ended',
+      schedule: monthly('2026-11-15', { end: { kind: 'afterCount', count: 1 } })
+    })
     await service.setPaused([paused.id], true)
     await service.skip([ended.id])
 
@@ -129,13 +168,20 @@ describe('listing series', () => {
   it('filters by what a series does with money', async () => {
     const { create, chq, savings, service } = await setupRecurring()
     await create({ name: 'Bill' })
-    await create({ name: 'Pay', template: template({ amount: 300000, payee: 'Employer' }), schedule: monthly('2026-11-20') })
+    await create({
+      name: 'Pay',
+      template: template({ amount: 300000, payee: 'Employer' }),
+      schedule: monthly('2026-11-20')
+    })
     await service.create({
-      accountId: chq.id, name: 'Move', schedule: monthly('2026-11-25'),
+      accountId: chq.id,
+      name: 'Move',
+      schedule: monthly('2026-11-25'),
       template: template({ transferAccountId: savings.id, payee: undefined, amount: -50000 })
     })
 
-    const named = async (kind: 'payment' | 'deposit' | 'transfer') => (await service.list({ kinds: [kind] })).map(s => s.name)
+    const named = async (kind: 'payment' | 'deposit' | 'transfer') =>
+      (await service.list({ kinds: [kind] })).map(s => s.name)
     expect(await named('payment')).toEqual(['Bill'])
     expect(await named('deposit')).toEqual(['Pay'])
     expect(await named('transfer')).toEqual(['Move'])
@@ -169,12 +215,14 @@ describe('changing a series', () => {
   it('places the next occurrence again when the schedule changes, after everything already dealt with', async () => {
     const { create, service } = await setupRecurring()
     const series = await create({ schedule: monthly('2026-09-15') })
-    await service.skip([series.id], { count: 2 })      // September and October are passed over
+    await service.skip([series.id], { count: 2 }) // September and October are passed over
     expect((await service.get(series.id))!.nextDate).toBe('2026-11-15')
 
     // Move it to the 1st: the next one is 1 November, the first the new rule produces after 15 October — the
     // last date dealt with. 1 November has passed, so it is now overdue, which is the truth: it was never paid
-    const changed = await service.update(series.id, { schedule: monthly('2026-09-01', { monthlyRule: { kind: 'dayOfMonth', day: 1 } }) })
+    const changed = await service.update(series.id, {
+      schedule: monthly('2026-09-01', { monthlyRule: { kind: 'dayOfMonth', day: 1 } })
+    })
     expect(changed).toMatchObject({ nextDate: '2026-11-01' })
   })
 
@@ -189,7 +237,9 @@ describe('changing a series', () => {
     const { create, service, today } = await setupRecurring()
     const series = await create({ schedule: monthly('2026-09-15') })
     await service.skip([series.id], { count: 2 })
-    const changed = await service.update(series.id, { schedule: monthly('2026-09-15', { end: { kind: 'onDate', date: '2026-10-20' } }) })
+    const changed = await service.update(series.id, {
+      schedule: monthly('2026-09-15', { end: { kind: 'onDate', date: '2026-10-20' } })
+    })
     expect(changed.nextDate).toBeNull()
     expect(changed.endedOn).toBe(today)
   })

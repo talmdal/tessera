@@ -1,12 +1,5 @@
 // core/ipc/IpcRouter.ts
-import { 
-  IpcResponse, 
-  IpcRouter, 
-  IpcHandler,
-  IpcSender,
-  Disposable, 
-  Logger
-} from '../../tessera-types'
+import { IpcResponse, IpcRouter, IpcHandler, IpcSender, Disposable, Logger } from '../../tessera-types'
 import { isIpcRequest } from '../../shared/ipc'
 
 /**
@@ -36,7 +29,7 @@ export class IpcRouterImpl implements IpcRouter {
     return this.handlers.has(channel)
   }
 
-  async dispatch(request: unknown, sender?: IpcSender):Promise<IpcResponse> {
+  async dispatch(request: unknown, sender?: IpcSender): Promise<IpcResponse> {
     if (!isIpcRequest(request)) {
       return { ok: false, error: { code: 'BAD_REQUEST', message: 'Malformed IPC request' } }
     }

@@ -3,7 +3,12 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-  PROBLEMS_CHANGED, PROBLEMS_CLEAR, PROBLEMS_DIALOG_MODULE, PROBLEMS_LIST, PROBLEMS_REPORT, type ProblemEntry
+  PROBLEMS_CHANGED,
+  PROBLEMS_CLEAR,
+  PROBLEMS_DIALOG_MODULE,
+  PROBLEMS_LIST,
+  PROBLEMS_REPORT,
+  type ProblemEntry
 } from '../../shared/problems/types'
 import { BUILT_IN_DIALOGS } from '../../shell/renderer/dialogs/builtIns'
 import { asText, ProblemsDialog } from '../../shell/renderer/dialogs/ProblemsDialog'
@@ -11,23 +16,39 @@ import { reportCaught, reportWindowErrors } from '../../shell/renderer/problems/
 import { createFakeRemote } from '../helpers/fakeBridge'
 
 const problem = (over: Partial<ProblemEntry> = {}): ProblemEntry => ({
-  id: 1, time: '2026-11-17T10:00:00.000Z', level: 'warning', source: 'plugins',
-  message: 'Skipping "budget": requires service "ledger.session", which no plugin provides', count: 1, ...over
+  id: 1,
+  time: '2026-11-17T10:00:00.000Z',
+  level: 'warning',
+  source: 'plugins',
+  message: 'Skipping "budget": requires service "ledger.session", which no plugin provides',
+  count: 1,
+  ...over
 })
 
-afterEach(() => { delete (window as any).api; vi.restoreAllMocks() })
+afterEach(() => {
+  delete (window as any).api
+  vi.restoreAllMocks()
+})
 
 describe('the Problems dialog', () => {
   function setup(listed: ProblemEntry[]) {
     let current = listed
     const remote = createFakeRemote({
       [PROBLEMS_LIST]: () => current,
-      [PROBLEMS_CLEAR]: () => { current = [] }
+      [PROBLEMS_CLEAR]: () => {
+        current = []
+      }
     })
     ;(window as any).api = remote.bridge
     const close = vi.fn()
     render(<ProblemsDialog input={undefined} close={close} setBusy={() => {}} />)
-    return { ...remote, close, set: (next: ProblemEntry[]) => { current = next } }
+    return {
+      ...remote,
+      close,
+      set: (next: ProblemEntry[]) => {
+        current = next
+      }
+    }
   }
 
   it('is one of the shell’s own dialogs', () => {
@@ -35,7 +56,10 @@ describe('the Problems dialog', () => {
   })
 
   it('lists what was reported, newest first, with who reported it', async () => {
-    setup([problem({ id: 1, message: 'older' }), problem({ id: 2, level: 'error', source: 'exchange', message: 'newer' })])
+    setup([
+      problem({ id: 1, message: 'older' }),
+      problem({ id: 2, level: 'error', source: 'exchange', message: 'newer' })
+    ])
     await screen.findByText('newer')
     const shown = [...document.querySelectorAll('[data-problem]')]
     expect(shown.map(el => el.getAttribute('data-problem'))).toEqual(['error', 'warning'])
@@ -69,8 +93,9 @@ describe('the Problems dialog', () => {
   })
 
   it('writes a problem out as one would paste it into a bug report', () => {
-    expect(asText(problem({ count: 3, detail: 'stack' })))
-      .toBe('2026-11-17T10:00:00.000Z WARNING [plugins] Skipping "budget": requires service "ledger.session", which no plugin provides (×3)\nstack')
+    expect(asText(problem({ count: 3, detail: 'stack' }))).toBe(
+      '2026-11-17T10:00:00.000Z WARNING [plugins] Skipping "budget": requires service "ledger.session", which no plugin provides (×3)\nstack'
+    )
   })
 })
 
@@ -88,9 +113,17 @@ describe('a window’s own errors', () => {
       fire('error', { error: new Error('x is undefined'), message: 'x is undefined' })
       fire('unhandledrejection', { reason: new Error('no reply') })
       await waitFor(() => expect(invoke).toHaveBeenCalledTimes(2))
-      expect(invoke).toHaveBeenCalledWith(PROBLEMS_REPORT, expect.objectContaining({ level: 'error', message: 'Uncaught error: x is undefined' }))
-      expect(invoke).toHaveBeenCalledWith(PROBLEMS_REPORT, expect.objectContaining({ message: 'Unhandled rejection: no reply' }))
-    } finally { stop() }
+      expect(invoke).toHaveBeenCalledWith(
+        PROBLEMS_REPORT,
+        expect.objectContaining({ level: 'error', message: 'Uncaught error: x is undefined' })
+      )
+      expect(invoke).toHaveBeenCalledWith(
+        PROBLEMS_REPORT,
+        expect.objectContaining({ message: 'Unhandled rejection: no reply' })
+      )
+    } finally {
+      stop()
+    }
   })
 
   it('stops after a burst, so an error thrown on every frame cannot flood the log', async () => {
@@ -101,7 +134,9 @@ describe('a window’s own errors', () => {
       await waitFor(() => expect(invoke).toHaveBeenCalledTimes(20))
       await new Promise(resolve => setTimeout(resolve, 10))
       expect(invoke).toHaveBeenCalledTimes(20)
-    } finally { stop() }
+    } finally {
+      stop()
+    }
   })
 
   it('stops listening when asked', async () => {
@@ -116,13 +151,24 @@ describe('a window’s own errors', () => {
     const invoke = vi.fn(async () => undefined) as any
     ;(window as any).api = { invoke }
     reportCaught('View "Import" could not be displayed', new Error('bad render'), '\n    in ReviewView')
-    await waitFor(() => expect(invoke).toHaveBeenCalledWith(PROBLEMS_REPORT, expect.objectContaining({
-      level: 'error', message: 'View "Import" could not be displayed: bad render', detail: expect.stringContaining('in ReviewView')
-    })))
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith(
+        PROBLEMS_REPORT,
+        expect.objectContaining({
+          level: 'error',
+          message: 'View "Import" could not be displayed: bad render',
+          detail: expect.stringContaining('in ReviewView')
+        })
+      )
+    )
   })
 
   it('does not throw when the bridge cannot take the report', () => {
-    ;(window as any).api = { invoke: () => { throw new Error('gone') } }
+    ;(window as any).api = {
+      invoke: () => {
+        throw new Error('gone')
+      }
+    }
     expect(() => reportCaught('x', new Error('y'))).not.toThrow()
   })
 })

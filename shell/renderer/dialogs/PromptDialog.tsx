@@ -18,7 +18,9 @@ export function PromptDialog({ input, close }: DialogProps<PromptInput, string>)
   return (
     <form onSubmit={submit} noValidate>
       <DialogContent>
-        <Typography id={messageId} sx={{ mb: 1 }}>{input.message}</Typography>
+        <Typography id={messageId} sx={{ mb: 1 }}>
+          {input.message}
+        </Typography>
         <TextField
           autoFocus
           fullWidth
@@ -38,7 +40,9 @@ export function PromptDialog({ input, close }: DialogProps<PromptInput, string>)
       </DialogContent>
       <DialogActions>
         <Button onClick={() => close()}>Cancel</Button>
-        <Button type="submit" variant="contained" disabled={invalid}>{input.confirmLabel}</Button>
+        <Button type="submit" variant="contained" disabled={invalid}>
+          {input.confirmLabel}
+        </Button>
       </DialogActions>
     </form>
   )

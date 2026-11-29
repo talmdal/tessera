@@ -5,7 +5,7 @@ import { LayoutState } from '../shared'
 /** The plugin's state. Lives in the main process; views get snapshots. */
 export class PluginCommandHandler {
   private counts!: Record<Border, number>
-  private last?: { side: Border, at: number }
+  private last?: { side: Border; at: number }
 
   constructor(private readonly now: () => number = Date.now) {
     this.reset()

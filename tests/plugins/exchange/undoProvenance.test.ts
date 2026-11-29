@@ -10,14 +10,18 @@ import { document, registerOf, rejection, row, setupExchange, statement } from '
 
 /** A statement of two new rows, filed against the chequing account. */
 async function twoRows(env: Awaited<ReturnType<typeof setupExchange>>) {
-  await env.fileOf(document({
-    statements: [statement({
-      transactions: [
-        row({ date: '2026-11-03', amount: -14200, payee: 'Hydro', externalId: 'A' }),
-        row({ date: '2026-11-04', amount: -2500, payee: 'Coffee', externalId: 'B' })
+  await env.fileOf(
+    document({
+      statements: [
+        statement({
+          transactions: [
+            row({ date: '2026-11-03', amount: -14200, payee: 'Hydro', externalId: 'A' }),
+            row({ date: '2026-11-04', amount: -2500, payee: 'Coffee', externalId: 'B' })
+          ]
+        })
       ]
-    })]
-  }))
+    })
+  )
   return (await env.service.pendingFor(env.chq.id))[0]
 }
 
@@ -134,16 +138,22 @@ describe('a merged row', () => {
     const env = await setupExchange()
     // A transaction the user typed, which the statement's row will merge into.
     const typed = await env.accounts.transactions(env.chq.id).create({
-      date: '2026-11-03', amount: -14200, payee: 'Hydro'
+      date: '2026-11-03',
+      amount: -14200,
+      payee: 'Hydro'
     })
-    await env.fileOf(document({
-      statements: [statement({
-        transactions: [
-          row({ date: '2026-11-03', amount: -14200, payee: 'Hydro', externalId: 'A' }),
-          row({ date: '2026-11-04', amount: -2500, payee: 'Coffee', externalId: 'B' })
+    await env.fileOf(
+      document({
+        statements: [
+          statement({
+            transactions: [
+              row({ date: '2026-11-03', amount: -14200, payee: 'Hydro', externalId: 'A' }),
+              row({ date: '2026-11-04', amount: -2500, payee: 'Coffee', externalId: 'B' })
+            ]
+          })
         ]
-      })]
-    }))
+      })
+    )
 
     await acceptFirst(env)
     const [batch] = await env.service.history()
@@ -161,10 +171,7 @@ describe('a merged row', () => {
 describe('trimming the history', () => {
   /** Reads and fully accepts a one-row statement from `path`, closing its batch. */
   const importOne = async (env: Awaited<ReturnType<typeof setupExchange>>, path: string, externalId: string) => {
-    await env.fileOf(
-      document({ statements: [statement({ transactions: [row({ externalId })] })] }),
-      { path }
-    )
+    await env.fileOf(document({ statements: [statement({ transactions: [row({ externalId })] })] }), { path })
     const [waiting] = await env.service.pendingFor(env.chq.id)
     await env.service.accept(env.chq.id, waiting.id, waiting.rows[0].key)
   }
@@ -197,11 +204,16 @@ describe('trimming the history', () => {
     await importOne(env, '/in/statement.fake', 'A')
 
     // A second statement, only half accepted: its batch is open, so nothing is trimmed yet.
-    await env.fileOf(document({
-      statements: [statement({
-        transactions: [row({ externalId: 'B' }), row({ externalId: 'C', amount: -999 })]
-      })]
-    }), { path: '/in/december.fake' })
+    await env.fileOf(
+      document({
+        statements: [
+          statement({
+            transactions: [row({ externalId: 'B' }), row({ externalId: 'C', amount: -999 })]
+          })
+        ]
+      }),
+      { path: '/in/december.fake' }
+    )
     const [waiting] = await env.service.pendingFor(env.chq.id)
     await env.service.accept(env.chq.id, waiting.id, waiting.rows[0].key)
 

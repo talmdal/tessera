@@ -26,27 +26,56 @@ function setup() {
   const engine = new KitStorageEngine(sqliteDriver({ directory: path.join(dir, 'storage') }))
   const log = logger()
   const files = {
-    showOpenDialog: vi.fn(async () => undefined), showFolderDialog: vi.fn(async () => undefined), showSaveDialog: vi.fn(async () => undefined),
+    showOpenDialog: vi.fn(async () => undefined),
+    showFolderDialog: vi.fn(async () => undefined),
+    showSaveDialog: vi.fn(async () => undefined),
     exists: async (f: string) => fs.existsSync(f),
     // The OS trash, as a folder: the file is moved, never deleted
-    trash: vi.fn(async (f: string) => { fs.mkdirSync(trash, { recursive: true }); fs.renameSync(f, path.join(trash, path.basename(f))) }),
+    trash: vi.fn(async (f: string) => {
+      fs.mkdirSync(trash, { recursive: true })
+      fs.renameSync(f, path.join(trash, path.basename(f)))
+    }),
     documentsPath: () => dir
   }
   const schema = new SchemaRegistry(new ExtensionRegistryImpl(), new ServiceRegistryImpl(), log)
   const session = new BookSessionImpl({
-    engine, files, prompts: fakePrompts().prompts, recent: new RecentBooks(memoryAppState()), schema, disk: nodeDisk(), log, trashName: 'Trash'
+    engine,
+    files,
+    prompts: fakePrompts().prompts,
+    recent: new RecentBooks(memoryAppState()),
+    schema,
+    disk: nodeDisk(),
+    log,
+    trashName: 'Trash'
   })
   const backupDisk = nodeBackupDisk()
   const backups = new Backups({
-    disk: backupDisk, ledger: new BackupLedger(memoryAppState()), files, engineId: engine.id, log,
+    disk: backupDisk,
+    ledger: new BackupLedger(memoryAppState()),
+    files,
+    engineId: engine.id,
+    log,
     options: () => BOOK_OPTIONS_DEFAULTS.backups
   })
   backups.attach(session)
-  const restorer = new Restorer({ session, engine, backupDisk, bookDisk: nodeDisk(), backups, contributions: () => schema.contributions(), log, trashName: 'Trash' })
+  const restorer = new Restorer({
+    session,
+    engine,
+    backupDisk,
+    bookDisk: nodeDisk(),
+    backups,
+    contributions: () => schema.contributions(),
+    log,
+    trashName: 'Trash'
+  })
   const at = (name: string) => path.join(dir, name)
   const names = async () => (await session.tree()).subBooks.map(s => s.name).sort()
   /** Everything in a folder except the backups folder, so leftovers (staging, side files) show. */
-  const listing = (folder: string) => fs.readdirSync(folder).filter(f => f !== 'Tessera Backups' && f !== 'storage').sort()
+  const listing = (folder: string) =>
+    fs
+      .readdirSync(folder)
+      .filter(f => f !== 'Tessera Backups' && f !== 'storage')
+      .sort()
   return { dir, trash, session, backups, restorer, at, names, listing }
 }
 
@@ -108,7 +137,12 @@ describe('renaming a closed book with its side files', () => {
   it('moves every side file with it, and deletes nothing', async () => {
     const dir = createTempModulesDir()
     const from = path.join(dir, '.Home.restoring-x.tessera')
-    for (const [suffix, text] of [['', 'db'], ['-wal', 'log'], ['-shm', 'shm']]) fs.writeFileSync(from + suffix, text)
+    for (const [suffix, text] of [
+      ['', 'db'],
+      ['-wal', 'log'],
+      ['-shm', 'shm']
+    ])
+      fs.writeFileSync(from + suffix, text)
     await nodeDisk().renameWithSideFiles(from, path.join(dir, 'Home.tessera'))
     expect(fs.readdirSync(dir).sort()).toEqual(['Home.tessera', 'Home.tessera-shm', 'Home.tessera-wal'])
     expect(fs.readFileSync(path.join(dir, 'Home.tessera-wal'), 'utf8')).toBe('log')

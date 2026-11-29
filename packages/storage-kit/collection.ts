@@ -1,6 +1,22 @@
 import type {
-  Collection, DeleteResult, Doc, Filter, FindOptions, IndexDefinition, JsonObject, NewDoc, Page, PageOptions,
-  QueryPlan, ReplaceOptions, Sort, Stage, Update, UpdateOptions, UpdateResult, WriteOptions
+  Collection,
+  DeleteResult,
+  Doc,
+  Filter,
+  FindOptions,
+  IndexDefinition,
+  JsonObject,
+  NewDoc,
+  Page,
+  PageOptions,
+  QueryPlan,
+  ReplaceOptions,
+  Sort,
+  Stage,
+  Update,
+  UpdateOptions,
+  UpdateResult,
+  WriteOptions
 } from '@tessera/types'
 import { runPipeline } from './aggregate'
 import { StorageError } from './errors'
@@ -15,7 +31,7 @@ export interface CollectionContext {
   /** The visible state, or undefined if the collection doesn't exist yet. Throws UNKNOWN_COLLECTION if it may not. */
   read(name: string): CollectionState | undefined
   /** Runs `compute` against the visible state (an empty one if the collection doesn't exist yet) and commits its changes. */
-  write<R>(name: string, compute: (state: CollectionState) => { result: R, changes: Change[] }): Promise<R>
+  write<R>(name: string, compute: (state: CollectionState) => { result: R; changes: Change[] }): Promise<R>
   changeIndexes(name: string, change: (state: CollectionState) => void): Promise<void>
   newId(): string
 }
@@ -30,31 +46,41 @@ const wholeCount = (value: number | undefined, what: string, min = 0) => {
   return value
 }
 
-const byId = (a: Doc, b: Doc) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+const byId = (a: Doc, b: Doc) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 
 /** Strips `id` and `rev`, which the engine owns, from what a caller wrote. */
 function content(doc: unknown): JsonObject {
   const copy = normalize(doc) as JsonObject
-  if (typeof copy !== 'object' || copy === null || Array.isArray(copy)) throw new StorageError('INVALID_DOCUMENT', 'a document must be an object')
+  if (typeof copy !== 'object' || copy === null || Array.isArray(copy))
+    throw new StorageError('INVALID_DOCUMENT', 'a document must be an object')
   delete copy.rev
   return copy
 }
 
-const bareContent = (doc: JsonObject) => { const { id, rev, ...rest } = doc; return rest as JsonObject }
+const bareContent = (doc: JsonObject) => {
+  const { id, rev, ...rest } = doc
+  return rest as JsonObject
+}
 
 function checkId(id: unknown): string {
-  if (typeof id !== 'string' || id === '') throw new StorageError('INVALID_DOCUMENT', 'a document id must be a non-empty string')
+  if (typeof id !== 'string' || id === '')
+    throw new StorageError('INVALID_DOCUMENT', 'a document id must be a non-empty string')
   return id
 }
 
 /** The one implementation of every Collection method, over any CollectionContext. */
 export class KitCollection<T extends object = JsonObject> implements Collection<T> {
-  constructor(readonly name: string, private readonly ctx: CollectionContext) {}
+  constructor(
+    readonly name: string,
+    private readonly ctx: CollectionContext
+  ) {}
 
-  private state() { return this.ctx.read(this.name) ?? EMPTY }
+  private state() {
+    return this.ctx.read(this.name) ?? EMPTY
+  }
 
   /** Documents that may match: by id or unique index when the filter pins them, else all. */
-  private candidates(state: CollectionState, filter: Filter | undefined): { docs: Iterable<Doc>, plan: QueryPlan } {
+  private candidates(state: CollectionState, filter: Filter | undefined): { docs: Iterable<Doc>; plan: QueryPlan } {
     const pinned = equalities(filter)
     if (typeof pinned.id === 'string') {
       const doc = state.get(pinned.id)
@@ -89,12 +115,15 @@ export class KitCollection<T extends object = JsonObject> implements Collection<
 
   async get(id: string) {
     const doc = this.state().get(id)
-    return doc && clone(doc as JsonObject) as Doc<T>
+    return doc && (clone(doc as JsonObject) as Doc<T>)
   }
 
   async getMany(ids: string[]) {
     const state = this.state()
-    return ids.flatMap(id => { const doc = state.get(id); return doc ? [clone(doc as JsonObject) as Doc<T>] : [] })
+    return ids.flatMap(id => {
+      const doc = state.get(id)
+      return doc ? [clone(doc as JsonObject) as Doc<T>] : []
+    })
   }
 
   async findOne(filter?: Filter, options: { sort?: Sort } = {}) {
@@ -123,12 +152,15 @@ export class KitCollection<T extends object = JsonObject> implements Collection<
     return page
   }
 
-  async count(filter?: Filter) { return this.matching(filter).length }
+  async count(filter?: Filter) {
+    return this.matching(filter).length
+  }
 
   async *scan(filter?: Filter, options: { batchSize?: number } = {}) {
     const size = wholeCount(options.batchSize, 'batchSize', 1) ?? 500
-    const rows = this.ordered(filter)   // a snapshot: stored documents are never mutated
-    for (let i = 0; i < rows.length; i += size) yield rows.slice(i, i + size).map(doc => clone(doc as JsonObject) as Doc<T>)
+    const rows = this.ordered(filter) // a snapshot: stored documents are never mutated
+    for (let i = 0; i < rows.length; i += size)
+      yield rows.slice(i, i + size).map(doc => clone(doc as JsonObject) as Doc<T>)
   }
 
   async aggregate<R = JsonObject>(pipeline: Stage[]) {
@@ -144,7 +176,9 @@ export class KitCollection<T extends object = JsonObject> implements Collection<
 
   // ---- writes
 
-  async insert(doc: NewDoc<T>) { return (await this.insertMany([doc]))[0] }
+  async insert(doc: NewDoc<T>) {
+    return (await this.insertMany([doc]))[0]
+  }
 
   async insertMany(docs: NewDoc<T>[]) {
     const prepared = docs.map(input => {
@@ -155,11 +189,15 @@ export class KitCollection<T extends object = JsonObject> implements Collection<
     return this.ctx.write(this.name, state => {
       const seen = new Set<string>()
       for (const doc of prepared) {
-        if (state.get(doc.id) || seen.has(doc.id)) throw new StorageError('DUPLICATE_ID', `"${this.name}" already has a document with id "${doc.id}"`)
+        if (state.get(doc.id) || seen.has(doc.id))
+          throw new StorageError('DUPLICATE_ID', `"${this.name}" already has a document with id "${doc.id}"`)
         seen.add(doc.id)
       }
       state.check(prepared.map(after => ({ after })))
-      return { result: prepared.map(doc => clone(doc as JsonObject) as Doc<T>), changes: prepared.map(after => ({ after })) }
+      return {
+        result: prepared.map(doc => clone(doc as JsonObject) as Doc<T>),
+        changes: prepared.map(after => ({ after }))
+      }
     })
   }
 
@@ -176,7 +214,8 @@ export class KitCollection<T extends object = JsonObject> implements Collection<
         return { result: clone(after as JsonObject) as Doc<T>, changes }
       }
       expectRev(before, options)
-      if (equals(bareContent(before), bareContent(body))) return { result: clone(before as JsonObject) as Doc<T>, changes: [] }
+      if (equals(bareContent(before), bareContent(body)))
+        return { result: clone(before as JsonObject) as Doc<T>, changes: [] }
       const after = { ...body, id, rev: before.rev + 1 } as Doc
       const changes = [{ before, after }]
       state.check(changes)
@@ -184,7 +223,12 @@ export class KitCollection<T extends object = JsonObject> implements Collection<
     })
   }
 
-  private async modify(filter: Filter, update: Update, many: boolean, options: UpdateOptions = {}): Promise<UpdateResult> {
+  private async modify(
+    filter: Filter,
+    update: Update,
+    many: boolean,
+    options: UpdateOptions = {}
+  ): Promise<UpdateResult> {
     validateUpdate(update)
     const matcher = compileFilter(filter)
     return this.ctx.write<UpdateResult>(this.name, state => {
@@ -216,9 +260,12 @@ export class KitCollection<T extends object = JsonObject> implements Collection<
     })
   }
 
-
-  updateOne(filter: Filter, update: Update, options?: UpdateOptions) { return this.modify(filter, update, false, options) }
-  updateMany(filter: Filter, update: Update) { return this.modify(filter, update, true) }
+  updateOne(filter: Filter, update: Update, options?: UpdateOptions) {
+    return this.modify(filter, update, false, options)
+  }
+  updateMany(filter: Filter, update: Update) {
+    return this.modify(filter, update, true)
+  }
 
   private async remove(filter: Filter | undefined, many: boolean, options: WriteOptions = {}): Promise<DeleteResult> {
     const matcher = compileFilter(filter)
@@ -232,8 +279,12 @@ export class KitCollection<T extends object = JsonObject> implements Collection<
     })
   }
 
-  deleteOne(filter: Filter, options?: WriteOptions) { return this.remove(filter, false, options) }
-  deleteMany(filter?: Filter) { return this.remove(filter, true) }
+  deleteOne(filter: Filter, options?: WriteOptions) {
+    return this.remove(filter, false, options)
+  }
+  deleteMany(filter?: Filter) {
+    return this.remove(filter, true)
+  }
 
   // ---- indexes
 
@@ -243,9 +294,13 @@ export class KitCollection<T extends object = JsonObject> implements Collection<
     return spec.name
   }
 
-  async dropIndex(name: string) { await this.ctx.changeIndexes(this.name, state => state.removeIndex(name)) }
+  async dropIndex(name: string) {
+    await this.ctx.changeIndexes(this.name, state => state.removeIndex(name))
+  }
 
-  async indexes() { return [...this.state().indexes.values()].map(index => ({ ...index, fields: [...index.fields] })) }
+  async indexes() {
+    return [...this.state().indexes.values()].map(index => ({ ...index, fields: [...index.fields] }))
+  }
 }
 
 function expectRev(doc: Doc, options: WriteOptions) {
@@ -253,4 +308,3 @@ function expectRev(doc: Doc, options: WriteOptions) {
     throw new StorageError('CONFLICT', `document "${doc.id}" is at revision ${doc.rev}, not ${options.expectedRev}`)
   }
 }
-

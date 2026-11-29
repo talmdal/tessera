@@ -6,34 +6,21 @@
       "format": "exchange-ofx.ofx",
       "source": "Bank 1, chequing: a plain OFX 1.0.2 download under Microsoft Money's old .aso extension; CRLF; an empty <ACCTTYPE>; a <USERKEY> credential and <MESSAGE> lines the policy drops; FITIDs that are long digit runs",
       "rows": 4,
-      "quirks": [
-        "emptyLeaf",
-        "userKey",
-        "numericFitid",
-        "dtstartDateOnly"
-      ]
+      "quirks": ["emptyLeaf", "userKey", "numericFitid", "dtstartDateOnly"]
     },
     {
       "file": "bank1-chequing.qfx",
       "format": "exchange-ofx.qfx",
       "source": "Bank 1, chequing: the same statement as Quicken Web Connect, with <INTU.BID>",
       "rows": 4,
-      "quirks": [
-        "intuBid",
-        "userKey",
-        "numericFitid"
-      ]
+      "quirks": ["intuBid", "userKey", "numericFitid"]
     },
     {
       "file": "bank1-chequing.qbo",
       "format": "exchange-ofx.qbo",
       "source": "Bank 1, chequing: the same statement as QuickBooks Web Connect (byte-identical to the QFX)",
       "rows": 4,
-      "quirks": [
-        "intuBid",
-        "userKey",
-        "numericFitid"
-      ]
+      "quirks": ["intuBid", "userKey", "numericFitid"]
     },
     {
       "file": "bank2-chequing.qfx",
@@ -54,55 +41,23 @@
       "format": "exchange-ofx.qbo",
       "source": "Bank 2, chequing: the same statement as QuickBooks Web Connect (byte-identical to the QFX)",
       "rows": 63,
-      "quirks": [
-        "lfEndings",
-        "blankLineInRecord",
-        "dtstartAfterDtend",
-        "memoPerRow"
-      ]
+      "quirks": ["lfEndings", "blankLineInRecord", "dtstartAfterDtend", "memoPerRow"]
     },
     {
       "file": "bank1-chequing.csv",
       "format": "exchange-csv.csv",
       "source": "Bank 1, chequing: no header row, every cell quoted, LF endings, ISO dates, separate debit and credit columns written as magnitudes, a running balance",
       "rows": 4,
-      "columns": [
-        "date",
-        "payee",
-        "debit",
-        "credit",
-        "balance"
-      ],
-      "quirks": [
-        "noHeader",
-        "allQuoted",
-        "lfEndings",
-        "debitCreditColumns",
-        "runningBalance"
-      ]
+      "columns": ["date", "payee", "debit", "credit", "balance"],
+      "quirks": ["noHeader", "allQuoted", "lfEndings", "debitCreditColumns", "runningBalance"]
     },
     {
       "file": "bank2-chequing.csv",
       "format": "exchange-csv.csv",
       "source": "Bank 2, chequing: a UTF-8 BOM, CRLF, a 7-column header whose first column is a filter description filled only on the first row, a type column (Debit/Credit), one signed amount column and a running balance",
       "rows": 63,
-      "columns": [
-        "Filter",
-        "Date",
-        "Description",
-        "Sub-description",
-        "Type of Transaction",
-        "Amount",
-        "Balance"
-      ],
-      "quirks": [
-        "bom",
-        "crlf",
-        "leadingFilterColumn",
-        "typeColumn",
-        "signedAmount",
-        "runningBalance"
-      ]
+      "columns": ["Filter", "Date", "Description", "Sub-description", "Type of Transaction", "Amount", "Balance"],
+      "quirks": ["bom", "crlf", "leadingFilterColumn", "typeColumn", "signedAmount", "runningBalance"]
     },
     {
       "file": "money-chequing-loose.qif",

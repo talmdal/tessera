@@ -11,14 +11,36 @@ const document = (): ExchangeDocument => ({
     {
       account: { name: 'Chequing', type: 'chequing' },
       transactions: [
-        { date: '2026-10-03', amount: -14200, payee: 'Hydro Ottawa Electricity Co', memo: 'November bill', number: '1042', category: 'Utilities : Electricity', cleared: 'cleared' },
+        {
+          date: '2026-10-03',
+          amount: -14200,
+          payee: 'Hydro Ottawa Electricity Co',
+          memo: 'November bill',
+          number: '1042',
+          category: 'Utilities : Electricity',
+          cleared: 'cleared'
+        },
         { date: '2026-10-10', amount: -50000, payee: 'Transfer', transferAccount: 'Savings' },
-        { date: '2026-10-20', amount: -125000, payee: 'Rideau Property', splits: [{ amount: -120000, category: 'Housing : Rent', memo: 'Rent' }, { amount: -5000, category: 'Housing : Parking' }] }
+        {
+          date: '2026-10-20',
+          amount: -125000,
+          payee: 'Rideau Property',
+          splits: [
+            { amount: -120000, category: 'Housing : Rent', memo: 'Rent' },
+            { amount: -5000, category: 'Housing : Parking' }
+          ]
+        }
       ]
     },
-    { account: { name: 'Savings', type: 'savings' }, transactions: [{ date: '2026-10-10', amount: 50000, transferAccount: 'Chequing', cleared: 'reconciled' }] }
+    {
+      account: { name: 'Savings', type: 'savings' },
+      transactions: [{ date: '2026-10-10', amount: 50000, transferAccount: 'Chequing', cleared: 'reconciled' }]
+    }
   ],
-  categories: [{ path: 'Utilities : Electricity', kind: 'expense' }, { path: 'Salary', kind: 'income' }],
+  categories: [
+    { path: 'Utilities : Electricity', kind: 'expense' },
+    { path: 'Salary', kind: 'income' }
+  ],
   unsupported: [],
   warnings: []
 })
@@ -36,7 +58,11 @@ describe('writing QIF', () => {
 
   it('writes the whole-book form: the category list, an !Account block per account, transfers as [Account]', () => {
     const out = text(writeQif(document(), 'microsoft'))
-    expect(out.startsWith('!Type:Cat\r\nNUtilities:Electricity\r\nE\r\n^\r\nNSalary\r\nI\r\n^\r\n!Account\r\nNChequing\r\nTBank\r\n^\r\n!Type:Bank\r\n')).toBe(true)
+    expect(
+      out.startsWith(
+        '!Type:Cat\r\nNUtilities:Electricity\r\nE\r\n^\r\nNSalary\r\nI\r\n^\r\n!Account\r\nNChequing\r\nTBank\r\n^\r\n!Type:Bank\r\n'
+      )
+    ).toBe(true)
     expect(out).toContain('\r\nL[Savings]\r\n')
     expect(out).toContain('\r\n!Account\r\nNSavings\r\nTBank\r\n^\r\n!Type:Bank\r\n')
     expect(out).toContain('\r\nPHydro Ottawa Electricity Co\r\n')
@@ -50,12 +76,17 @@ describe('writing QIF', () => {
     const out = text(writeQif(document(), 'standard'))
     expect(out).toContain("\r\nD10/3'26\r\n")
     expect(out).toContain('\r\nPHydro Ottawa El\r\n')
-    expect(out).toContain('\r\nLUtilities:Electricity\r\n')   // each segment within fifteen already
+    expect(out).toContain('\r\nLUtilities:Electricity\r\n') // each segment within fifteen already
     for (const line of out.split('\r\n').filter(l => /^[PME]/.test(l))) expect(line.length - 1).toBeLessThanOrEqual(15)
   })
 
   it('writes a single unnamed statement as a bare !Type list', () => {
-    const bare: ExchangeDocument = { formatId: QIF_FORMAT, statements: [{ account: {}, transactions: [{ date: '2026-10-03', amount: -100 }] }], unsupported: [], warnings: [] }
+    const bare: ExchangeDocument = {
+      formatId: QIF_FORMAT,
+      statements: [{ account: {}, transactions: [{ date: '2026-10-03', amount: -100 }] }],
+      unsupported: [],
+      warnings: []
+    }
     expect(text(writeQif(bare)).startsWith('!Type:Bank\r\nD10/3/2026\r\n')).toBe(true)
   })
 
@@ -67,13 +98,23 @@ describe('writing QIF', () => {
       expect(back.statements[0].transactions[1].transferAccount).toBe('Savings')
       expect(back.statements[0].transactions[2].splits).toHaveLength(2)
       expect(back.statements[0].transactions[0].cleared).toBe('cleared')
-      expect(back.categories).toEqual([{ path: 'Utilities : Electricity', kind: 'expense' }, { path: 'Salary', kind: 'income' }])
-      expect(back.statements[0].transactions[0].payee).toBe(flavour === 'standard' ? 'Hydro Ottawa El' : 'Hydro Ottawa Electricity Co')
+      expect(back.categories).toEqual([
+        { path: 'Utilities : Electricity', kind: 'expense' },
+        { path: 'Salary', kind: 'income' }
+      ])
+      expect(back.statements[0].transactions[0].payee).toBe(
+        flavour === 'standard' ? 'Hydro Ottawa El' : 'Hydro Ottawa Electricity Co'
+      )
     }
   })
 
   it('writes Windows-1252, with a question mark for what the page cannot hold', () => {
-    const doc: ExchangeDocument = { formatId: QIF_FORMAT, statements: [{ account: {}, transactions: [{ date: '2026-10-03', amount: -100, payee: 'Café 漢' }] }], unsupported: [], warnings: [] }
+    const doc: ExchangeDocument = {
+      formatId: QIF_FORMAT,
+      statements: [{ account: {}, transactions: [{ date: '2026-10-03', amount: -100, payee: 'Café 漢' }] }],
+      unsupported: [],
+      warnings: []
+    }
     const bytes = writeQif(doc)
     expect([...bytes.subarray(bytes.indexOf(0x50))].slice(0, 7)).toEqual([0x50, 0x43, 0x61, 0x66, 0xe9, 0x20, 0x3f])
   })
@@ -83,8 +124,15 @@ describe('values the writer must keep on one line', () => {
   // A QIF record is one field per line: a line break in a value used to end the field and start new ones.
   it('flattens a line break in a payee or memo, so it cannot end the record early', () => {
     const doc = {
-      formatId: 'exchange-qif.qif', unsupported: [], warnings: [],
-      statements: [{ account: {}, transactions: [{ date: '2026-10-15', amount: -100, payee: 'A\nT-999.00\n^', memo: 'two\r\nlines' }] }]
+      formatId: 'exchange-qif.qif',
+      unsupported: [],
+      warnings: [],
+      statements: [
+        {
+          account: {},
+          transactions: [{ date: '2026-10-15', amount: -100, payee: 'A\nT-999.00\n^', memo: 'two\r\nlines' }]
+        }
+      ]
     }
     const text = new TextDecoder('windows-1252').decode(writeQif(doc, 'microsoft'))
     expect(text).toContain('PA T-999.00 ^')
@@ -96,7 +144,7 @@ describe('values the writer must keep on one line', () => {
 describe('years the two-digit forms cannot say', () => {
   it('writes a year before 1950 in full in the standard flavour, so it is not read back as 20xx', () => {
     expect(qifDate('1949-05-01', 'standard')).toBe('5/1/1949')
-    expect(qifDate('1950-05-01', 'standard')).toBe("5/1/50")
+    expect(qifDate('1950-05-01', 'standard')).toBe('5/1/50')
     expect(qifDate('2026-05-01', 'standard')).toBe("5/1'26")
     expect(qifDate('2100-05-01', 'standard')).toBe('5/1/2100')
   })

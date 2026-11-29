@@ -29,7 +29,11 @@ export interface JsonOptionsStoreOptions {
  * starting. Writes replace the whole document through a temporary file, so a crash mid-write cannot leave half
  * of it; they are coalesced and settled by `flush`, which the shell calls while shutting down.
  */
-export function createJsonOptionsStore(userDataDir: string, log: Logger, options: JsonOptionsStoreOptions = {}): OptionsStore {
+export function createJsonOptionsStore(
+  userDataDir: string,
+  log: Logger,
+  options: JsonOptionsStoreOptions = {}
+): OptionsStore {
   const { delayMs = 250 } = options
   const file = optionsFilePath(userDataDir)
 
@@ -52,7 +56,9 @@ export function createJsonOptionsStore(userDataDir: string, log: Logger, options
       text = fs.readFileSync(file, 'utf8')
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
-        log.warn(`[options] Could not read ${file}: ${err instanceof Error ? err.message : err}. The defaults will be used.`)
+        log.warn(
+          `[options] Could not read ${file}: ${err instanceof Error ? err.message : err}. The defaults will be used.`
+        )
       }
       return {}
     }
@@ -81,7 +87,11 @@ export function createJsonOptionsStore(userDataDir: string, log: Logger, options
     } catch (err) {
       // Never thrown on: a failed save must not take down a commit or block the shutdown sequence.
       log.error(`[options] Could not save ${file}`, err)
-      try { fs.rmSync(temporary, { force: true }) } catch { /* nothing more to do */ }
+      try {
+        fs.rmSync(temporary, { force: true })
+      } catch {
+        /* nothing more to do */
+      }
     }
   }
 

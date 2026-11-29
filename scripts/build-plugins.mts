@@ -17,11 +17,7 @@ export interface BuildResult {
   error?: string
 }
 
-const SOURCE_CANDIDATES = [
-  'src/privileged/index.ts',
-  'src/privileged/index.js',
-  'src/privileged/index.mjs'
-]
+const SOURCE_CANDIDATES = ['src/privileged/index.ts', 'src/privileged/index.js', 'src/privileged/index.mjs']
 
 /**
  * The React range views accept: the shell's own, from package.json, so the two can't drift apart. (The shell
@@ -47,8 +43,10 @@ const sharedUiRange = () => {
  * in both halves, since they hold no state. Resolved against the working directory, like the other aliases.
  */
 const API_PACKAGES = ['book-api', 'accounts-api', 'recurring-api', 'exchange-api']
-const API_PACKAGE_ALIASES = (): Record<string, string> => Object.fromEntries(
-  API_PACKAGES.map(name => [`@tessera/${name}`, path.resolve(process.cwd(), 'packages', name, 'index.ts')]))
+const API_PACKAGE_ALIASES = (): Record<string, string> =>
+  Object.fromEntries(
+    API_PACKAGES.map(name => [`@tessera/${name}`, path.resolve(process.cwd(), 'packages', name, 'index.ts')])
+  )
 
 /** Libraries a plugin must reach through `@tessera/ui`, never directly: a second copy would ignore the shell's theme. */
 const PRIVATE_UI_LIBRARIES = /^@(mui|emotion)\//
@@ -61,7 +59,9 @@ function forbidPrivateUiImports(srcDir: string) {
     enforce: 'pre' as const,
     resolveId(this: { error(message: string): never }, source: string, importer?: string) {
       if (!importer || !path.resolve(importer).startsWith(root) || !PRIVATE_UI_LIBRARIES.test(source)) return null
-      this.error(`"${source}" is the shell's private dependency; import components from "${SHARED_UI_MODULE}" instead (${path.relative(root, importer)})`)
+      this.error(
+        `"${source}" is the shell's private dependency; import components from "${SHARED_UI_MODULE}" instead (${path.relative(root, importer)})`
+      )
     }
   }
 }
@@ -69,7 +69,8 @@ function forbidPrivateUiImports(srcDir: string) {
 export async function buildPlugins({ pluginsDir, outDir, only, log = () => {} }: BuildOptions): Promise<BuildResult[]> {
   if (!fs.existsSync(pluginsDir)) return []
 
-  const folders = fs.readdirSync(pluginsDir, { withFileTypes: true })
+  const folders = fs
+    .readdirSync(pluginsDir, { withFileTypes: true })
     .filter(d => d.isDirectory() && fs.existsSync(path.join(pluginsDir, d.name, 'manifest.json')))
     .map(d => d.name)
     .filter(name => !only?.length || only.includes(name))
@@ -141,10 +142,7 @@ async function buildPlugin(srcDir: string, outDir: string): Promise<string> {
     target: 'node20',
     sourcemap: true,
     packages: 'external',
-    external: [
-      'lokijs',
-      'lokijs/src/loki-fs-sync-adapter.js'
-    ],
+    external: ['lokijs', 'lokijs/src/loki-fs-sync-adapter.js'],
     alias: {
       '@core': path.resolve(process.cwd(), 'core'),
       '@shared': path.resolve(process.cwd(), 'shared'),
@@ -162,9 +160,7 @@ async function buildPlugin(srcDir: string, outDir: string): Promise<string> {
   fs.writeFileSync(path.join(pluginOut, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n')
 
   if (expose !== undefined) {
-    await withoutTestEnv(() =>
-      buildRenderer(srcDir, id, path.resolve(pluginOut, rendererEntry), expose)
-    )
+    await withoutTestEnv(() => buildRenderer(srcDir, id, path.resolve(pluginOut, rendererEntry), expose))
   } else if (fs.existsSync(staticRenderer)) {
     fs.cpSync(staticRenderer, path.join(pluginOut, 'renderer'), { recursive: true })
   }
@@ -214,21 +210,16 @@ async function buildRenderer(srcDir: string, id: string, entryOut: string, expos
       forbidPrivateUiImports(srcDir),
       {
         name: 'tessera-stub-entry',
-        resolveId: source => source === 'tessera-stub-entry' ? stub : null,
-        load: source => source === stub ? 'export {}' : null
+        resolveId: source => (source === 'tessera-stub-entry' ? stub : null),
+        load: source => (source === stub ? 'export {}' : null)
       },
       federation({
         name: id.replace(/[^A-Za-z0-9_$]/g, '_'),
         filename: path.basename(entryOut),
-        exposes: Object.fromEntries(
-          Object.entries(expose).map(([name, file]) => [name, path.resolve(srcDir, file)])
-        ),
+        exposes: Object.fromEntries(Object.entries(expose).map(([name, file]) => [name, path.resolve(srcDir, file)])),
         shared: {
           ...Object.fromEntries(
-            SHARED_MODULES.map(name => [
-              name,
-              { singleton: true, requiredVersion: sharedReactRange(), import: false }
-            ])
+            SHARED_MODULES.map(name => [name, { singleton: true, requiredVersion: sharedReactRange(), import: false }])
           ),
           [SHARED_UI_MODULE]: { singleton: true, requiredVersion: sharedUiRange(), import: false }
         },
@@ -240,7 +231,9 @@ async function buildRenderer(srcDir: string, id: string, entryOut: string, expos
     // Deliberately no alias for `@tessera/ui`: an alias resolves it before the federation plugin sees the import, and it
     // would be bundled rather than shared. The shell's copy is used at run time; types come from tsconfig paths.
     // The API packages are types and constants, so bundling a copy into each plugin is right.
-    resolve: { alias: { '@tessera/types': path.resolve(process.cwd(), 'tessera-types/index.ts'), ...API_PACKAGE_ALIASES() } },
+    resolve: {
+      alias: { '@tessera/types': path.resolve(process.cwd(), 'tessera-types/index.ts'), ...API_PACKAGE_ALIASES() }
+    },
     build: {
       target: 'esnext',
       outDir: path.dirname(entryOut),

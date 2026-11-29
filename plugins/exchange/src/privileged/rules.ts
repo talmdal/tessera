@@ -16,32 +16,38 @@ export interface RuleOutcome {
   payee?: string
   categoryId?: string
   /** The rule that fired, and what it fired on. */
-  applied?: { id: string, from: string }
+  applied?: { id: string; from: string }
 }
 
 /** A regex rule's pattern, or undefined when it does not compile. A bad pattern never throws into an import. */
 function patternOf(rule: PayeeRule): RegExp | undefined {
   try {
     return new RegExp(rule.match.value, rule.match.ignoreCase === false ? '' : 'i')
-  } catch { return undefined }
+  } catch {
+    return undefined
+  }
 }
 
-function matches(rule: PayeeRule, text: string): { hit: boolean, groups?: RegExpMatchArray } {
+function matches(rule: PayeeRule, text: string): { hit: boolean; groups?: RegExpMatchArray } {
   const ignoreCase = rule.match.ignoreCase !== false
   const subject = ignoreCase ? text.toLowerCase() : text
   const value = ignoreCase ? rule.match.value.toLowerCase() : rule.match.value
 
   switch (rule.match.kind) {
-    case 'equals': return { hit: subject.trim() === value.trim() }
-    case 'startsWith': return { hit: subject.startsWith(value) }
-    case 'contains': return { hit: subject.includes(value) }
+    case 'equals':
+      return { hit: subject.trim() === value.trim() }
+    case 'startsWith':
+      return { hit: subject.startsWith(value) }
+    case 'contains':
+      return { hit: subject.includes(value) }
     case 'regex': {
       const pattern = patternOf(rule)
       if (pattern === undefined) return { hit: false }
       const found = text.match(pattern)
       return found === null ? { hit: false } : { hit: true, groups: found }
     }
-    default: return { hit: false }
+    default:
+      return { hit: false }
   }
 }
 
@@ -49,7 +55,8 @@ function matches(rule: PayeeRule, text: string): { hit: boolean, groups?: RegExp
 function substitute(replacement: string, groups: RegExpMatchArray | undefined): string {
   if (groups === undefined) return replacement
   return replacement.replace(/\$(\d|&)/g, (whole, token: string) =>
-    token === '&' ? groups[0] : groups[Number(token)] ?? whole)
+    token === '&' ? groups[0] : (groups[Number(token)] ?? whole)
+  )
 }
 
 /**
@@ -106,10 +113,10 @@ export function resolveRename(
 
   const fromRules = options.applyRules
     ? applyPayeeRules(options.rules, {
-      accountId,
-      ...(incoming.payee !== undefined && { payee: incoming.payee }),
-      ...(incoming.memo !== undefined && { memo: incoming.memo })
-    })
+        accountId,
+        ...(incoming.payee !== undefined && { payee: incoming.payee }),
+        ...(incoming.memo !== undefined && { memo: incoming.memo })
+      })
     : {}
   // A category the user picked still wins, even when the payee came from a rule.
   return { ...fromRules, ...chosen }
@@ -128,12 +135,19 @@ export const payeeOf = (rename: RuleOutcome, incoming: { payee?: string }): stri
  * merchant's name with the store number, date or terminal id stripped — so next month's
  * `SQ *THE DAILY GRIND 4472` fires the same rule as this month's `4471`.
  */
-export function learnedRuleFrom(original: string, payee: string, options: { accountId?: string, order?: number } = {}): NewPayeeRule | undefined {
+export function learnedRuleFrom(
+  original: string,
+  payee: string,
+  options: { accountId?: string; order?: number } = {}
+): NewPayeeRule | undefined {
   const source = original.trim()
   const wanted = payee.trim()
   if (source === '' || wanted === '') return undefined
 
-  const stem = (source.match(/^[^0-9]*/)?.[0] ?? '').trim().replace(/[\s*#:,\-/]+$/, '').trim()
+  const stem = (source.match(/^[^0-9]*/)?.[0] ?? '')
+    .trim()
+    .replace(/[\s*#:,\-/]+$/, '')
+    .trim()
   // Too short a stem would rename half the register; fall back to the whole string, matched exactly
   const useStem = stem.length >= 4 && stem.length < source.length
 

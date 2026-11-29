@@ -41,7 +41,12 @@ The archive is named "<Book> Archive through <date>.tessera" and opens with File
 }
 
 export function parseArgs(argv: string[], today = new Date()): Options | undefined {
-  const options: Partial<Options> = { before: suggestedCutoff('startOfThisYear' as ArchiveSuggestion, today), engine: 'sqlite', factor: 1, prune: false }
+  const options: Partial<Options> = {
+    before: suggestedCutoff('startOfThisYear' as ArchiveSuggestion, today),
+    engine: 'sqlite',
+    factor: 1,
+    prune: false
+  }
   for (let at = 0; at < argv.length; at += 1) {
     const arg = argv[at]
     const value = () => argv[++at]
@@ -49,30 +54,27 @@ export function parseArgs(argv: string[], today = new Date()): Options | undefin
       const book = value()
       if (!book) throw new Error('--book needs a path')
       options.book = path.resolve(book)
-    }
-    else if (arg === '--before') {
+    } else if (arg === '--before') {
       const before = value()
       if (!isIsoDate(before)) throw new Error(`--before needs a date as YYYY-MM-DD, not "${before ?? ''}"`)
       options.before = before
-    }
-    else if (arg === '--folder') {
+    } else if (arg === '--folder') {
       const folder = value()
       if (!folder) throw new Error('--folder needs a path')
       options.folder = path.resolve(folder)
-    }
-    else if (arg === '--engine') {
+    } else if (arg === '--engine') {
       const engine = value() ?? ''
       if (!ENGINES[engine]) throw new Error(`Unknown engine "${engine}": use ${Object.keys(ENGINES).join(' or ')}`)
       options.engine = engine
-    }
-    else if (arg === '--prune') options.prune = true
+    } else if (arg === '--prune') options.prune = true
     else if (arg === '--factor') {
       const factor = Number(value())
       if (!Number.isInteger(factor) || factor < 1) throw new Error('--factor must be a whole number of at least 1')
       options.factor = factor
-    }
-    else if (arg === '--help' || arg === '-h') { usage(); return undefined }
-    else throw new Error(`Unknown option "${arg}". Try --help.`)
+    } else if (arg === '--help' || arg === '-h') {
+      usage()
+      return undefined
+    } else throw new Error(`Unknown option "${arg}". Try --help.`)
   }
   if (!options.book) throw new Error('--book is required. Try --help.')
   return options as Options
@@ -101,7 +103,11 @@ export async function main(argv: string[]) {
     folders: nodeBackupDisk(),
     // The session's probe is not here; the writer's own verification reads the whole file back
     probe: async () => {},
-    log: { info: message => console.log(message), warn: message => console.warn(message), error: message => console.error(message) }
+    log: {
+      info: message => console.log(message),
+      warn: message => console.warn(message),
+      error: message => console.error(message)
+    }
   })
 
   // With a factor, time against an inflated temporary copy; the user's own file is only ever read
@@ -112,12 +118,18 @@ export async function main(argv: string[]) {
     timedPath = path.join(folder, `.archive-bench-${Date.now()}.tessera`)
     await (await engine.open({ path: timedPath })).load(grown)
     timed = await engine.open({ path: timedPath })
-    console.log(`Timing against a copy with the transactions repeated ${options.factor}×: ${documentCount(grown)} documents`)
+    console.log(
+      `Timing against a copy with the transactions repeated ${options.factor}×: ${documentCount(grown)} documents`
+    )
   }
   const timedBook: BookInfo = { ...book, path: timedPath, readOnly: false }
 
   const planStart = Date.now()
-  const plan = await planAccountsArchive(collectionsOf(timed), { before: options.before, removeReconciled: true, removeVoided: true })
+  const plan = await planAccountsArchive(collectionsOf(timed), {
+    before: options.before,
+    removeReconciled: true,
+    removeVoided: true
+  })
   const planMs = Date.now() - planStart
 
   const started = Date.now()
@@ -135,26 +147,44 @@ export async function main(argv: string[]) {
       target = await engine.open({ path: targetPath })
     }
     const participant = accountsArchiveParticipant({ collections: () => collectionsOf(target) })
-    const survey = await participant.survey({ before: options.before, removeReconciled: true, removeVoided: true }, new Set())
+    const survey = await participant.survey(
+      { before: options.before, removeReconciled: true, removeVoided: true },
+      new Set()
+    )
     const pruneStart = Date.now()
-    await target.transaction(tx => participant.prune(scopedTransaction(tx, 'accounts'), {
-      request: { before: options.before, removeReconciled: true, removeVoided: true },
-      removedIds: new Set(survey.removesIds)
-    }))
+    await target.transaction(tx =>
+      participant.prune(scopedTransaction(tx, 'accounts'), {
+        request: { before: options.before, removeReconciled: true, removeVoided: true },
+        removedIds: new Set(survey.removesIds)
+      })
+    )
     pruneMs = Date.now() - pruneStart
     await target.flush()
-    if (targetPath !== timedPath) { await target.close(); fs.rmSync(targetPath, { force: true }); fs.rmSync(`${targetPath}-wal`, { force: true }); fs.rmSync(`${targetPath}-shm`, { force: true }) }
+    if (targetPath !== timedPath) {
+      await target.close()
+      fs.rmSync(targetPath, { force: true })
+      fs.rmSync(`${targetPath}-wal`, { force: true })
+      fs.rmSync(`${targetPath}-shm`, { force: true })
+    }
   }
 
   const after = await db.snapshot()
   await engine.closeAll()
-  if (timedPath !== options.book) { fs.rmSync(timedPath, { force: true }); fs.rmSync(`${timedPath}-wal`, { force: true }); fs.rmSync(`${timedPath}-shm`, { force: true }) }
+  if (timedPath !== options.book) {
+    fs.rmSync(timedPath, { force: true })
+    fs.rmSync(`${timedPath}-wal`, { force: true })
+    fs.rmSync(`${timedPath}-shm`, { force: true })
+  }
 
   const unchanged = JSON.stringify(after) === JSON.stringify(before)
   console.log(`Archived “${book.name}” through ${options.before}`)
   console.log(`  ${outcome.file}`)
-  console.log(`  ${outcome.documents} documents in ${outcome.collections} collections, ${fs.statSync(outcome.file).size} bytes`)
-  console.log(`  plan ${planMs} ms · write+verify ${writeMs} ms${pruneMs !== undefined ? ` · prune ${pruneMs} ms (${plan.transactionIds.length} transactions)` : ''}`)
+  console.log(
+    `  ${outcome.documents} documents in ${outcome.collections} collections, ${fs.statSync(outcome.file).size} bytes`
+  )
+  console.log(
+    `  plan ${planMs} ms · write+verify ${writeMs} ms${pruneMs !== undefined ? ` · prune ${pruneMs} ms (${plan.transactionIds.length} transactions)` : ''}`
+  )
   console.log(`  the book itself: ${unchanged ? 'unchanged' : 'CHANGED — that is a bug'}`)
   if (!unchanged) process.exitCode = 1
 }

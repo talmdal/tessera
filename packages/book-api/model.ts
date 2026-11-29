@@ -21,7 +21,9 @@ export interface ArchiveMarker {
 export function isArchiveMarker(value: unknown): value is ArchiveMarker {
   if (typeof value !== 'object' || value === null) return false
   const marker = value as Record<string, unknown>
-  return ['of', 'ofName', 'takenAt', 'through', 'app'].every(key => typeof marker[key] === 'string' && marker[key] !== '')
+  return ['of', 'ofName', 'takenAt', 'through', 'app'].every(
+    key => typeof marker[key] === 'string' && marker[key] !== ''
+  )
 }
 
 /** The open book file. */
@@ -64,10 +66,10 @@ export interface BookTree {
 
 export type BookChange =
   /** `migrated`: opening ran migrations, so the data changed before anyone could see it change. */
-  | { type: 'opened', book: BookInfo, created: boolean, migrated: boolean }
-  | { type: 'closed', book: BookInfo }
+  | { type: 'opened'; book: BookInfo; created: boolean; migrated: boolean }
+  | { type: 'closed'; book: BookInfo }
   /** Archiving removed a large part of the open book: rebuild whatever was read from it. `through` is the cut-off. */
-  | { type: 'pruned', book: BookInfo, through: string }
+  | { type: 'pruned'; book: BookInfo; through: string }
 
 /** A book in the recent list (kept in `app.state`). */
 export interface RecentBook {
@@ -99,7 +101,7 @@ export type BackupTrigger = 'auto' | 'manual' | 'pre-restore' | 'archive'
  */
 export interface BackupStatus {
   /** The open book, or the most recently opened one when none is open; absent when there is neither. */
-  book?: { id?: string, name: string }
+  book?: { id?: string; name: string }
   /** ISO time of the book's last successful backup on this machine. */
   lastBackupAt?: string
   /** Its path. */
@@ -138,7 +140,7 @@ export interface BackupInfo {
 /** What the Restore dialog is shown with. */
 export interface RestoreDialogInput {
   /** The open book, which "Replace the open book" would replace; absent when none is open. */
-  open?: { id: string, name: string, readOnly: boolean }
+  open?: { id: string; name: string; readOnly: boolean }
   /** The backup folder the list starts in. */
   folder: string
   /** The archive folder whose archive files are also listed. */
@@ -152,7 +154,7 @@ export interface RestoreDialogResult {
 }
 
 /** Where a restore goes: over the open book, or into a new book file at `path`. */
-export type RestoreTarget = { kind: 'replace' } | { kind: 'new', path: string }
+export type RestoreTarget = { kind: 'replace' } | { kind: 'new'; path: string }
 
 /** What the Archive dialog is shown with. */
 export interface ArchiveDialogInput {

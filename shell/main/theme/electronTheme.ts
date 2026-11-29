@@ -34,7 +34,7 @@ export function createElectronThemePort(nativeTheme: NativeThemeLike): ThemePort
     },
 
     setSource(mode) {
-      read()   // before a forced mode hides the OS's value
+      read() // before a forced mode hides the OS's value
       nativeTheme.themeSource = mode
       read()
     },
@@ -46,7 +46,9 @@ export function createElectronThemePort(nativeTheme: NativeThemeLike): ThemePort
         listener()
       }
       nativeTheme.on('updated', onUpdated)
-      return () => { nativeTheme.removeListener('updated', onUpdated) }
+      return () => {
+        nativeTheme.removeListener('updated', onUpdated)
+      }
     }
   }
 }

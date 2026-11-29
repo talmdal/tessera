@@ -14,7 +14,9 @@ const tempDir = () => {
   dirs.push(dir)
   return dir
 }
-afterEach(() => { for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true }) })
+afterEach(() => {
+  for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true })
+})
 
 const engineFor = (directory: string) => new KitStorageEngine(sqliteDriver({ directory }))
 
@@ -28,7 +30,9 @@ describeStorageEngine('sqlite', async () => {
       engine = engineFor(directory)
       return engine
     },
-    async dispose() { await engine.closeAll().catch(() => {}) }
+    async dispose() {
+      await engine.closeAll().catch(() => {})
+    }
   }
 })
 
@@ -54,7 +58,9 @@ describe('sqlite files', () => {
     await engine.closeAll()
 
     const raw = new DatabaseSync(path.join(directory, 'app.sqlite'), { readOnly: true })
-    const tables = (raw.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map(t => t.name).sort()
+    const tables = (raw.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[])
+      .map(t => t.name)
+      .sort()
     raw.close()
     expect(tables).toEqual(['tessera_collections', 'tessera_documents', 'tessera_meta'])
   })

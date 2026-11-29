@@ -19,7 +19,7 @@ async function book() {
 /** Every transfer is two transactions, in two accounts, with opposite amounts and the same date. */
 async function expectTransfersWhole(env: Awaited<ReturnType<typeof book>>) {
   const all: Transaction[] = []
-  for (const account of await env.service.list()) all.push(...await env.t(account.id).list())
+  for (const account of await env.service.list()) all.push(...(await env.t(account.id).list()))
   const byTransfer = new Map<string, Transaction[]>()
   for (const t of all) if (t.transferId) byTransfer.set(t.transferId, [...(byTransfer.get(t.transferId) ?? []), t])
   for (const [id, pair] of byTransfer) {
@@ -37,7 +37,9 @@ describe('a new book', () => {
     const { service } = await setupAccounts()
     const categories = await service.categories.list()
     const labels = categories.map(c => categoryLabel(categories, c.id))
-    expect(labels).toEqual(expect.arrayContaining(['Salary', 'Food : Groceries', 'Housing : Rent', 'Utilities : Internet']))
+    expect(labels).toEqual(
+      expect.arrayContaining(['Salary', 'Food : Groceries', 'Housing : Rent', 'Utilities : Internet'])
+    )
     expect(categories.find(c => c.name === 'Salary')!.kind).toBe('income')
   })
 })
@@ -63,17 +65,34 @@ describe('transactions', () => {
 
   it('are created with their payee (made on first use, then reused ignoring case) and category', async () => {
     const { t, chq, groceries, service } = await book()
-    const first = await t(chq.id).create({ date: '2026-10-02', amount: -5025, payee: 'Metro', categoryId: groceries.id, number: ' 101 ', memo: ' weekly ' })
+    const first = await t(chq.id).create({
+      date: '2026-10-02',
+      amount: -5025,
+      payee: 'Metro',
+      categoryId: groceries.id,
+      number: ' 101 ',
+      memo: ' weekly '
+    })
     const second = await t(chq.id).create({ date: '2026-10-09', amount: -3000, payee: 'metro' })
 
-    expect(first).toMatchObject({ accountId: chq.id, date: '2026-10-02', amount: -5025, number: '101', memo: 'weekly', status: 'uncleared', voided: false, categoryId: groceries.id })
+    expect(first).toMatchObject({
+      accountId: chq.id,
+      date: '2026-10-02',
+      amount: -5025,
+      number: '101',
+      memo: 'weekly',
+      status: 'uncleared',
+      voided: false,
+      categoryId: groceries.id
+    })
     expect(second.payeeId).toBe(first.payeeId)
     expect((await service.payees.search('ME')).map(p => p.name)).toEqual(['Metro'])
   })
 
   it('name the field at fault', async () => {
     const { t, chq, salary } = await book()
-    const fieldOf = async (draft: object) => (await rejection(t(chq.id).create({ date: '2026-10-02', amount: 100, ...draft } as never))).field
+    const fieldOf = async (draft: object) =>
+      (await rejection(t(chq.id).create({ date: '2026-10-02', amount: 100, ...draft } as never))).field
     expect(await fieldOf({ date: '2026-13-01' })).toBe('date')
     expect(await fieldOf({ amount: 1.5 })).toBe('amount')
     expect(await fieldOf({ number: 'x'.repeat(21) })).toBe('number')
@@ -93,7 +112,13 @@ describe('transactions', () => {
 
   it('edit in place, clearing optional fields given as null, and detect changes made elsewhere', async () => {
     const { t, chq, groceries } = await book()
-    const a = await t(chq.id).create({ date: '2026-10-02', amount: -5025, payee: 'Metro', categoryId: groceries.id, memo: 'x' })
+    const a = await t(chq.id).create({
+      date: '2026-10-02',
+      amount: -5025,
+      payee: 'Metro',
+      categoryId: groceries.id,
+      memo: 'x'
+    })
     const edited = await t(chq.id).update(a.id, { amount: -6000, memo: null, payee: null }, { expectedRev: a.rev })
     expect(edited).toMatchObject({ amount: -6000, categoryId: groceries.id })
     expect(edited).not.toHaveProperty('memo')
@@ -111,7 +136,11 @@ describe('transactions', () => {
     await t(chq.id).setStatus([reconciled.id], 'reconciled', { confirm: ['reconciled'] })
 
     expect(await service.balances(chq.id)).toEqual({
-      current: 100000 - 10000 - 2000 + 50000, available: 138000, cleared: 138000, reconciled: 150000, transactionCount: 4
+      current: 100000 - 10000 - 2000 + 50000,
+      available: 138000,
+      cleared: 138000,
+      reconciled: 150000,
+      transactionCount: 4
     })
     expect((await service.chart()).totals).toEqual({ CAD: 138000 - 54000 })
   })
@@ -126,10 +155,15 @@ describe('transactions', () => {
     // Without a minimum, the available running balance is the balance
     expect(rows.every(r => r.available === r.balance)).toBe(true)
     expect(rows.map(r => [r.payeeName, r.categoryLabel, r.balance])).toEqual([
-      ['Early', 'Food : Groceries', 99800], ['Late', undefined, 99700], ['Late too', 'Transfer to: Savings', 99400]
+      ['Early', 'Food : Groceries', 99800],
+      ['Late', undefined, 99700],
+      ['Late too', 'Transfer to: Savings', 99400]
     ])
     expect(balances.current).toBe(99400)
-    expect((await t(sav.id).register()).rows[0]).toMatchObject({ categoryLabel: 'Transfer from: Chequing', balance: 300 })
+    expect((await t(sav.id).register()).rows[0]).toMatchObject({
+      categoryLabel: 'Transfer from: Chequing',
+      balance: 300
+    })
     expect((await t(chq.id).list({ from: '2026-10-02', to: '2026-10-05' })).map(x => x.amount)).toEqual([-100, -300])
   })
 
@@ -146,10 +180,27 @@ describe('transactions', () => {
 describe('transfers', () => {
   it('are two transactions, one in each account, with opposite amounts', async () => {
     const env = await book()
-    const out = await env.t(env.chq.id).create({ date: '2026-10-02', amount: -25000, payee: 'Me', memo: 'rainy day', number: '7', transferAccountId: env.sav.id })
+    // prettier-ignore
+    const out = await env
+      .t(env.chq.id)
+      .create({
+        date: '2026-10-02',
+        amount: -25000,
+        payee: 'Me',
+        memo: 'rainy day',
+        number: '7',
+        transferAccountId: env.sav.id
+      })
     const [other] = await env.t(env.sav.id).list()
     expect(out).toMatchObject({ transferAccountId: env.sav.id, amount: -25000 })
-    expect(other).toMatchObject({ accountId: env.sav.id, amount: 25000, transferAccountId: env.chq.id, payeeId: out.payeeId, memo: 'rainy day', status: 'uncleared' })
+    expect(other).toMatchObject({
+      accountId: env.sav.id,
+      amount: 25000,
+      transferAccountId: env.chq.id,
+      payeeId: out.payeeId,
+      memo: 'rainy day',
+      status: 'uncleared'
+    })
     expect(other).not.toHaveProperty('number')
     expect(env.changes.at(-1)).toMatchObject({ transactions: expect.arrayContaining([env.chq.id, env.sav.id]) })
     await expectTransfersWhole(env)
@@ -160,7 +211,9 @@ describe('transfers', () => {
     const out = await env.t(env.chq.id).create({ date: '2026-10-02', amount: -25000, transferAccountId: env.sav.id })
     const [other] = await env.t(env.sav.id).list()
     await env.t(env.sav.id).setStatus([other.id], 'cleared')
-    await env.t(env.chq.id).update(out.id, { amount: -30000, date: '2026-10-03', payee: 'Me', memo: 'more', number: '8' })
+    await env
+      .t(env.chq.id)
+      .update(out.id, { amount: -30000, date: '2026-10-03', payee: 'Me', memo: 'more', number: '8' })
 
     const [mirrored] = await env.t(env.sav.id).list()
     expect(mirrored).toMatchObject({ amount: 30000, date: '2026-10-03', memo: 'more', status: 'cleared' })
@@ -181,7 +234,7 @@ describe('transfers', () => {
     expect(await env.t(env.visa.id).list()).toEqual([])
 
     await env.t(env.chq.id).update(out.id, { transferAccountId: env.sav.id })
-    expect((await env.t(env.chq.id).get(out.id))).not.toHaveProperty('categoryId')
+    expect(await env.t(env.chq.id).get(out.id)).not.toHaveProperty('categoryId')
     expect(await env.t(env.sav.id).list()).toHaveLength(1)
     await expectTransfersWhole(env)
   })
@@ -204,9 +257,18 @@ describe('transfers', () => {
     const old = await env.service.createAccount(chequing({ name: 'Old', openingBalance: 0 }))
     await env.service.closeAccount(old.id)
     const t = env.t(env.chq.id)
-    expect(await rejection(t.create({ date: '2026-10-02', amount: -1, transferAccountId: usd.id }))).toMatchObject({ code: 'CURRENCY_MISMATCH', field: 'category' })
-    expect(await rejection(t.create({ date: '2026-10-02', amount: -1, transferAccountId: old.id }))).toMatchObject({ code: 'ACCOUNT_CLOSED', field: 'category' })
-    expect(await rejection(t.create({ date: '2026-10-02', amount: -1, transferAccountId: env.chq.id }))).toMatchObject({ code: 'INVALID', field: 'category' })
+    expect(await rejection(t.create({ date: '2026-10-02', amount: -1, transferAccountId: usd.id }))).toMatchObject({
+      code: 'CURRENCY_MISMATCH',
+      field: 'category'
+    })
+    expect(await rejection(t.create({ date: '2026-10-02', amount: -1, transferAccountId: old.id }))).toMatchObject({
+      code: 'ACCOUNT_CLOSED',
+      field: 'category'
+    })
+    expect(await rejection(t.create({ date: '2026-10-02', amount: -1, transferAccountId: env.chq.id }))).toMatchObject({
+      code: 'INVALID',
+      field: 'category'
+    })
   })
 })
 
@@ -228,7 +290,9 @@ describe('reconciled transactions', () => {
     expect(await needs(t(chq.id).delete([a.id]))).toEqual(['reconciled'])
     // …but not for what doesn't: the memo, the payee
     await expect(t(chq.id).update(a.id, { memo: 'y', payee: 'Shop' })).resolves.toMatchObject({ memo: 'y' })
-    await expect(t(chq.id).update(a.id, { amount: -1 }, { confirm: ['reconciled'] })).resolves.toMatchObject({ amount: -1 })
+    await expect(t(chq.id).update(a.id, { amount: -1 }, { confirm: ['reconciled'] })).resolves.toMatchObject({
+      amount: -1
+    })
   })
 
   it('need it too when the change reaches a reconciled other side of a transfer', async () => {
@@ -238,7 +302,9 @@ describe('reconciled transactions', () => {
     await env.t(env.sav.id).setStatus([other.id], 'reconciled', { confirm: ['reconciled'] })
     expect((await rejection(env.t(env.chq.id).update(out.id, { amount: -1 }))).code).toBe('CONFIRMATION_REQUIRED')
     expect((await rejection(env.t(env.chq.id).delete([out.id]))).code).toBe('CONFIRMATION_REQUIRED')
-    expect((await rejection(env.t(env.chq.id).update(out.id, { categoryId: env.groceries.id }))).code).toBe('CONFIRMATION_REQUIRED')
+    expect((await rejection(env.t(env.chq.id).update(out.id, { categoryId: env.groceries.id }))).code).toBe(
+      'CONFIRMATION_REQUIRED'
+    )
     await expect(env.t(env.chq.id).update(out.id, { memo: 'fine' })).resolves.toBeTruthy()
   })
 
@@ -253,7 +319,9 @@ describe('deleting an account with transactions', () => {
   it('deletes its transactions and unlinks the other sides of its transfers, leaving other balances as they were', async () => {
     const env = await book()
     await env.t(env.chq.id).create({ date: '2026-10-01', amount: -1000 })
-    await env.t(env.chq.id).create({ date: '2026-10-02', amount: -25000, transferAccountId: env.sav.id, memo: 'top up' })
+    await env
+      .t(env.chq.id)
+      .create({ date: '2026-10-02', amount: -25000, transferAccountId: env.sav.id, memo: 'top up' })
     const before = await env.service.balances(env.sav.id)
 
     await env.service.deleteAccount(env.chq.id)
@@ -262,13 +330,19 @@ describe('deleting an account with transactions', () => {
     expect(kept).toMatchObject({ amount: 25000, memo: 'top up (transfer with deleted account “Chequing”)' })
     expect(kept).not.toHaveProperty('transferId')
     expect(await env.service.balances(env.sav.id)).toEqual(before)
-    expect(env.changes.at(-1)).toMatchObject({ deleted: [env.chq.id], transactions: expect.arrayContaining([env.chq.id, env.sav.id]) })
+    expect(env.changes.at(-1)).toMatchObject({
+      deleted: [env.chq.id],
+      transactions: expect.arrayContaining([env.chq.id, env.sav.id])
+    })
   })
 
   it('locks the currency once transactions exist', async () => {
     const { t, chq, service } = await book()
     await t(chq.id).create({ date: '2026-10-01', amount: -1 })
-    expect(await rejection(service.updateAccount(chq.id, { currency: 'USD' }))).toMatchObject({ code: 'INVALID', field: 'currency' })
+    expect(await rejection(service.updateAccount(chq.id, { currency: 'USD' }))).toMatchObject({
+      code: 'INVALID',
+      field: 'currency'
+    })
   })
 })
 
@@ -280,7 +354,8 @@ describe('payees and categories', () => {
     await t(chq.id).create({ date: '2026-10-06', amount: -20000, payee: 'Me', transferAccountId: sav.id })
     const found = await service.payees.search('me')
     expect(found.map(p => [p.name, p.lastAmount, p.lastCategoryId, p.lastTransferAccountId])).toEqual([
-      ['Me', -20000, undefined, sav.id], ['Metro', -1500, groceries.id, undefined]
+      ['Me', -20000, undefined, sav.id],
+      ['Metro', -1500, groceries.id, undefined]
     ])
     expect(await service.payees.search('zz')).toEqual([])
   })
@@ -301,7 +376,15 @@ describe('payees and categories', () => {
 describe('minimum balances', () => {
   it('make the available balance, shown when the account asks for it', async () => {
     const { service, t } = await book()
-    const savings = await service.createAccount(chequing({ name: 'High Interest', type: 'savings', openingBalance: 300000, minimumBalance: 100000, showAvailableBalance: true }))
+    const savings = await service.createAccount(
+      chequing({
+        name: 'High Interest',
+        type: 'savings',
+        openingBalance: 300000,
+        minimumBalance: 100000,
+        showAvailableBalance: true
+      })
+    )
     await t(savings.id).create({ date: '2026-10-01', amount: -50000 })
     expect(await service.balances(savings.id)).toMatchObject({ current: 250000, available: 150000 })
     // …and each register row's running balance, above the minimum too
@@ -312,7 +395,8 @@ describe('minimum balances', () => {
 
   it('are for asset accounts, not negative, and needed before the balance above them can be shown', async () => {
     const { service } = await book()
-    const field = async (input: object) => (await rejection(service.createAccount(chequing({ name: 'X', ...input })))).field
+    const field = async (input: object) =>
+      (await rejection(service.createAccount(chequing({ name: 'X', ...input })))).field
     expect(await field({ type: 'creditCard', minimumBalance: 100 })).toBe('minimumBalance')
     expect(await field({ minimumBalance: -1 })).toBe('minimumBalance')
     expect(await field({ showAvailableBalance: true })).toBe('minimumBalance')
@@ -324,7 +408,10 @@ describe('minimum balances', () => {
     const loan = await service.updateAccount(a.id, { type: 'loan' })
     expect(loan).not.toHaveProperty('minimumBalance')
     expect(loan).not.toHaveProperty('showAvailableBalance')
-    const b = await service.updateAccount((await service.createAccount(chequing({ name: 'Y', minimumBalance: 100, showAvailableBalance: true }))).id, { minimumBalance: null })
+    const b = await service.updateAccount(
+      (await service.createAccount(chequing({ name: 'Y', minimumBalance: 100, showAvailableBalance: true }))).id,
+      { minimumBalance: null }
+    )
     expect(b).not.toHaveProperty('showAvailableBalance')
   })
 })

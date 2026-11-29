@@ -18,13 +18,20 @@ const MARKER: ArchiveMarker = {
 }
 
 const failure = async (work: Promise<unknown>) => {
-  const err = await work.then(() => undefined, e => e)
+  const err = await work.then(
+    () => undefined,
+    e => e
+  )
   expect(isBookError(err), String(err)).toBe(true)
-  return err as { code: string, message: string }
+  return err as { code: string; message: string }
 }
 
 /** Creates a book, closes it, and stamps it read-only (an archive when `marker` is given; `null` for the flag alone). */
-async function frozen(env: ReturnType<typeof setupSession>, marker: ArchiveMarker | null = MARKER, name = 'Old.tessera') {
+async function frozen(
+  env: ReturnType<typeof setupSession>,
+  marker: ArchiveMarker | null = MARKER,
+  name = 'Old.tessera'
+) {
   const book = await env.session.create(file(name))
   if (!book) throw new Error('not created')
   await env.session.close()
@@ -42,7 +49,10 @@ describe('opening a book that declares itself read-only', () => {
     const book = await env.session.open(target)
 
     expect(book).toMatchObject({ path: target, name: 'Old', readOnly: true, archive: MARKER })
-    const err = await env.session.createSubBook({ name: 'Rental', parentId: null }).then(() => undefined, e => e)
+    const err = await env.session.createSubBook({ name: 'Rental', parentId: null }).then(
+      () => undefined,
+      e => e
+    )
     expect(String(err)).toMatch(/read-only/i)
     expect((await env.session.tree()).subBooks).toEqual([])
   })
@@ -136,7 +146,11 @@ describe('what the shell is told about an archive', () => {
     const env = setupSession()
     const keys = new Map<string, unknown>()
     const context = {
-      contextKeys: { set: (key: string, value: unknown) => { keys.set(key, value) } },
+      contextKeys: {
+        set: (key: string, value: unknown) => {
+          keys.set(key, value)
+        }
+      },
       events: { emit: vi.fn() },
       logger: { ...logger(), log: vi.fn(), debug: vi.fn() }
     }
@@ -155,7 +169,11 @@ describe('what the shell is told about an archive', () => {
     const env = setupSession()
     const keys = new Map<string, unknown>()
     const context = {
-      contextKeys: { set: (key: string, value: unknown) => { keys.set(key, value) } },
+      contextKeys: {
+        set: (key: string, value: unknown) => {
+          keys.set(key, value)
+        }
+      },
       events: { emit: vi.fn() },
       logger: logger()
     }
@@ -178,7 +196,7 @@ describe('what the shell is told about an archive', () => {
 describe('an archive and automatic backups', () => {
   it('never takes one, even though the book has never been backed up', async () => {
     const env = setupSession()
-    const target = await frozen(env)        // made before backups attach, so making it takes no backup
+    const target = await frozen(env) // made before backups attach, so making it takes no backup
     const backupDisk = memoryBackupDisk()
     const state = memoryAppState()
     const backups = new Backups({

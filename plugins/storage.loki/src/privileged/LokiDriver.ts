@@ -2,8 +2,14 @@ import fs from 'node:fs'
 import path from 'node:path'
 import Loki from 'lokijs'
 import {
-  checkDatabaseName, ioError, StorageError,
-  type BackendDriver, type IndexSpec, type LoadedDatabase, type StorageBackend, type StorageChange
+  checkDatabaseName,
+  ioError,
+  StorageError,
+  type BackendDriver,
+  type IndexSpec,
+  type LoadedDatabase,
+  type StorageBackend,
+  type StorageChange
 } from '@tessera/storage-kit'
 import type { DatabaseTarget, Doc, Json } from '@tessera/types'
 
@@ -26,7 +32,10 @@ export interface LokiDriverOptions {
   log?: { error(message: string, ...rest: unknown[]): void }
 }
 
-interface Envelope { id: string, doc: Doc }
+interface Envelope {
+  id: string
+  doc: Doc
+}
 
 /**
  * One Loki instance per database. Each user collection is a Loki collection of envelopes `{ id, doc }`, so
@@ -56,7 +65,9 @@ class LokiBackend implements StorageBackend {
       throttledSaves: true
     })
     await new Promise<void>((resolve, reject) => {
-      db.loadDatabase({}, (err?: unknown) => err ? reject(err instanceof Error ? err : new Error(String(err))) : resolve())
+      db.loadDatabase({}, (err?: unknown) =>
+        err ? reject(err instanceof Error ? err : new Error(String(err))) : resolve()
+      )
     })
     return new LokiBackend(db, file, readOnly, options.saveDelay ?? 500, options.log ?? console)
   }
@@ -69,11 +80,13 @@ class LokiBackend implements StorageBackend {
   }
 
   async load(): Promise<LoadedDatabase> {
-    const collections = (this.db.getCollection(COLLECTIONS)?.find() ?? []).map((entry: { name: string, indexes: IndexSpec[] }) => ({
-      name: entry.name,
-      indexes: entry.indexes,
-      docs: (this.db.getCollection(entry.name)?.find() ?? []).map((e: Envelope) => e.doc)
-    }))
+    const collections = (this.db.getCollection(COLLECTIONS)?.find() ?? []).map(
+      (entry: { name: string; indexes: IndexSpec[] }) => ({
+        name: entry.name,
+        indexes: entry.indexes,
+        docs: (this.db.getCollection(entry.name)?.find() ?? []).map((e: Envelope) => e.doc)
+      })
+    )
     const meta: Record<string, Json> = {}
     for (const entry of this.db.getCollection(META)?.find() ?? []) meta[entry.key] = entry.value
     return { collections, meta }
@@ -86,8 +99,10 @@ class LokiBackend implements StorageBackend {
         case 'collection': {
           const catalogue = this.reserved(COLLECTIONS, 'name')
           const entry = catalogue.by('name', change.name)
-          if (entry) { entry.indexes = change.indexes; catalogue.update(entry) }
-          else catalogue.insert({ name: change.name, indexes: change.indexes })
+          if (entry) {
+            entry.indexes = change.indexes
+            catalogue.update(entry)
+          } else catalogue.insert({ name: change.name, indexes: change.indexes })
           this.collectionOf(change.name)
           break
         }
@@ -102,14 +117,19 @@ class LokiBackend implements StorageBackend {
           if (this.db.getCollection(change.from)) this.db.renameCollection(change.from, change.to)
           const catalogue = this.reserved(COLLECTIONS, 'name')
           const entry = catalogue.by('name', change.from)
-          if (entry) { entry.name = change.to; catalogue.update(entry) }
+          if (entry) {
+            entry.name = change.to
+            catalogue.update(entry)
+          }
           break
         }
         case 'put': {
           const collection = this.collectionOf(change.collection)
           const existing = collection.by('id', change.doc.id)
-          if (existing) { existing.doc = change.doc; collection.update(existing) }
-          else collection.insert({ id: change.doc.id, doc: change.doc })
+          if (existing) {
+            existing.doc = change.doc
+            collection.update(existing)
+          } else collection.insert({ id: change.doc.id, doc: change.doc })
           break
         }
         case 'delete': {
@@ -121,9 +141,12 @@ class LokiBackend implements StorageBackend {
         case 'meta': {
           const meta = this.reserved(META, 'key')
           const entry = meta.by('key', change.key)
-          if (change.value === undefined) { if (entry) meta.remove(entry) }
-          else if (entry) { entry.value = change.value; meta.update(entry) }
-          else meta.insert({ key: change.key, value: change.value })
+          if (change.value === undefined) {
+            if (entry) meta.remove(entry)
+          } else if (entry) {
+            entry.value = change.value
+            meta.update(entry)
+          } else meta.insert({ key: change.key, value: change.value })
         }
       }
     }
@@ -142,15 +165,18 @@ class LokiBackend implements StorageBackend {
 
   /** Saves if there is anything unsaved; saves never overlap. A failure leaves the data marked dirty. */
   private save(): Promise<void> {
-    const next = this.saving.then(() => new Promise<void>((resolve, reject) => {
-      if (!this.dirty) return resolve()
-      this.dirty = false
-      this.db.saveDatabase((err?: unknown) => {
-        if (!err) return resolve()
-        this.dirty = true
-        reject(ioError(`could not write ${this.file}`, err))
-      })
-    }))
+    const next = this.saving.then(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          if (!this.dirty) return resolve()
+          this.dirty = false
+          this.db.saveDatabase((err?: unknown) => {
+            if (!err) return resolve()
+            this.dirty = true
+            reject(ioError(`could not write ${this.file}`, err))
+          })
+        })
+    )
     this.saving = next.catch(() => {})
     return next
   }
@@ -169,15 +195,24 @@ class LokiBackend implements StorageBackend {
 
 export function lokiDriver(options: LokiDriverOptions): BackendDriver {
   const fileOf = (target: DatabaseTarget) =>
-    'name' in target ? path.join(options.directory, checkDatabaseName(target.name) + EXTENSION) : path.resolve(target.path)
+    'name' in target
+      ? path.join(options.directory, checkDatabaseName(target.name) + EXTENSION)
+      : path.resolve(target.path)
 
   return {
     id: 'storage-loki',
-    capabilities: { transactions: true, aggregate: 'emulated', regex: 'emulated', textSearch: 'emulated', durability: 'buffered' },
+    capabilities: {
+      transactions: true,
+      aggregate: 'emulated',
+      regex: 'emulated',
+      textSearch: 'emulated',
+      durability: 'buffered'
+    },
     open: (target, { readOnly }) => LokiBackend.open(fileOf(target), options, readOnly),
     async list() {
       if (!fs.existsSync(options.directory)) return []
-      return fs.readdirSync(options.directory)
+      return fs
+        .readdirSync(options.directory)
         .filter(file => file.endsWith(EXTENSION))
         .map(file => file.slice(0, -EXTENSION.length))
         .sort()

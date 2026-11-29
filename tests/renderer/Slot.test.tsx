@@ -5,8 +5,14 @@ import type { ViewDescriptor } from '../../shared/views/types'
 import type { ViewLoader, ViewSource } from '../../shell/renderer/views/ports'
 import { Slot, ViewsProvider } from '../../shell/renderer/views/ViewsProvider'
 
-const view = (id: string, slot = 'shell.main'): ViewDescriptor =>
-  ({ id, title: `Title ${id}`, slot, module: './V', pluginId: 'p', remoteEntry: 'x' })
+const view = (id: string, slot = 'shell.main'): ViewDescriptor => ({
+  id,
+  title: `Title ${id}`,
+  slot,
+  module: './V',
+  pluginId: 'p',
+  remoteEntry: 'x'
+})
 
 const sourceOf = (views: ViewDescriptor[]): ViewSource => ({ listViews: async () => views })
 
@@ -33,7 +39,7 @@ describe('Slot', () => {
     expect(await screen.findByText('Nothing here')).toBeInTheDocument()
   })
 
-  it('renders the slot\'s views in order and does not load views for other slots', async () => {
+  it("renders the slot's views in order and does not load views for other slots", async () => {
     const loader = loaderOf({ a: () => <p>View A</p>, b: () => <p>View B</p> })
     const load = vi.spyOn(loader, 'load')
 
@@ -48,9 +54,14 @@ describe('Slot', () => {
 
   it('isolates a view that fails to load or render', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const Broken = () => { throw new Error('render failure') }
+    const Broken = () => {
+      throw new Error('render failure')
+    }
 
-    renderSlot(sourceOf([view('missing'), view('broken'), view('ok')]), loaderOf({ broken: Broken, ok: () => <p>Still here</p> }))
+    renderSlot(
+      sourceOf([view('missing'), view('broken'), view('ok')]),
+      loaderOf({ broken: Broken, ok: () => <p>Still here</p> })
+    )
 
     expect(await screen.findByText('Still here')).toBeInTheDocument()
     expect(await screen.findByText('Title missing could not be displayed.')).toBeInTheDocument()

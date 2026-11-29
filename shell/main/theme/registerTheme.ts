@@ -1,5 +1,14 @@
 // shell/main/theme/registerTheme.ts
-import type { Disposable, IpcMessage, Logger, PluginContext, PluginRuntime, ThemeDescriptor, ThemeSelection, ThemeSnapshot, ThemeState } from '@tessera/types'
+import type {
+  Disposable,
+  IpcMessage,
+  PluginContext,
+  PluginRuntime,
+  ThemeDescriptor,
+  ThemeSelection,
+  ThemeSnapshot,
+  ThemeState
+} from '@tessera/types'
 import { ThemeService } from '../../../core/theme/ThemeService'
 import { PRIMARY_WINDOW_KEY } from '../../../shared/layout/types'
 import { MENUS_EXTENSION_POINT } from '../../../shared/menus/types'
@@ -37,7 +46,11 @@ export interface ThemeHost {
  * could send it. Changes go through the commands, which any privileged code
  * can already run like every other command.
  */
-export function registerTheme(shell: PluginContext, runtime: PluginRuntime, theme: ThemeService, log: Logger): ThemeHost {
+export function registerTheme(
+  shell: PluginContext,
+  runtime: PluginRuntime,
+  theme: ThemeService
+): ThemeHost {
   let focused: number | undefined
 
   /** The window theme commands act on: the focused one, else the primary window, else the oldest. */
@@ -57,7 +70,11 @@ export function registerTheme(shell: PluginContext, runtime: PluginRuntime, them
     return windowId
   }
 
-  const snapshot = (state: ThemeState): ThemeSnapshot => ({ state, themes: theme.list(), systemPrefersDark: theme.systemPrefersDark })
+  const snapshot = (state: ThemeState): ThemeSnapshot => ({
+    state,
+    themes: theme.list(),
+    systemPrefersDark: theme.systemPrefersDark
+  })
 
   shell.ipc.register(THEME_GET, (msg: IpcMessage) => snapshot(theme.getState(windowOf(msg))))
 
@@ -81,8 +98,12 @@ export function registerTheme(shell: PluginContext, runtime: PluginRuntime, them
     for (const [key, descriptor] of wanted) {
       if (picker.has(key)) continue
       picker.set(key, [
-        shell.commands.register(themeWindowUseCommand(descriptor.id), () => { useThemeInWindow(descriptor.id) }),
-        ...themePickerItems(descriptor).map(item => shell.extensions.contribute(shell.pluginId, MENUS_EXTENSION_POINT, item.id, item))
+        shell.commands.register(themeWindowUseCommand(descriptor.id), () => {
+          useThemeInWindow(descriptor.id)
+        }),
+        ...themePickerItems(descriptor).map(item =>
+          shell.extensions.contribute(shell.pluginId, MENUS_EXTENSION_POINT, item.id, item)
+        )
       ])
     }
   }
@@ -94,7 +115,10 @@ export function registerTheme(shell: PluginContext, runtime: PluginRuntime, them
     const shown = windowId === undefined ? theme.resolveGlobal() : theme.getState(windowId)
     runtime.contextKeys.set(themeKey.mode, shown.mode)
     runtime.contextKeys.set(themeKey.id, shown.theme)
-    runtime.contextKeys.set(themeKey.overridden, windowId !== undefined && theme.getState(windowId).override !== undefined)
+    runtime.contextKeys.set(
+      themeKey.overridden,
+      windowId !== undefined && theme.getState(windowId).override !== undefined
+    )
   }
   syncKeys()
 
@@ -105,7 +129,12 @@ export function registerTheme(shell: PluginContext, runtime: PluginRuntime, them
       syncKeys()
     }),
     theme.onDidChangeThemes(syncPicker),
-    { dispose: () => { for (const disposables of picker.values()) for (const d of disposables) d.dispose(); picker.clear() } },
+    {
+      dispose: () => {
+        for (const disposables of picker.values()) for (const d of disposables) d.dispose()
+        picker.clear()
+      }
+    },
     runtime.lifecycle.onShuttingDown(() => theme.flush())
   )
 
@@ -127,7 +156,7 @@ export function registerTheme(shell: PluginContext, runtime: PluginRuntime, them
       focused = windowId
       syncKeys()
     },
-    snapshotFor: windowId => theme.isAttached(windowId) ? snapshot(theme.getState(windowId)) : undefined
+    snapshotFor: windowId => (theme.isAttached(windowId) ? snapshot(theme.getState(windowId)) : undefined)
   }
 }
 
@@ -145,9 +174,16 @@ function registerThemeCommands(shell: PluginContext, theme: ThemeService, target
     theme.setOverride(windowId, selectionFor(descriptorOf(themeId), mode))
   }
 
-  shell.commands.register(THEME_COMMANDS.setForWindow, selection => { theme.setOverride(target(), selection as ThemeSelection) })
-  shell.commands.register(THEME_COMMANDS.clearWindowOverride, () => { theme.setOverride(target(), undefined) },
-    { enablement: themeKey.overridden })
+  shell.commands.register(THEME_COMMANDS.setForWindow, selection => {
+    theme.setOverride(target(), selection as ThemeSelection)
+  })
+  shell.commands.register(
+    THEME_COMMANDS.clearWindowOverride,
+    () => {
+      theme.setOverride(target(), undefined)
+    },
+    { enablement: themeKey.overridden }
+  )
 
   return { useThemeInWindow }
 }

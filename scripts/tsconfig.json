@@ -5,34 +5,20 @@
     "allowImportingTsExtensions": true,
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "types": [
-      "node"
-    ],
+    "types": ["node"],
     "esModuleInterop": true,
     "skipLibCheck": true,
     "paths": {
-      "@tessera/types": [
-        "../tessera-types/index.ts"
-      ],
-      "@tessera/storage-kit": [
-        "../packages/storage-kit/index.ts"
-      ],
-      "@tessera/book-api": [
-        "../packages/book-api/index.ts"
-      ],
-      "@tessera/accounts-api": [
-        "../packages/accounts-api/index.ts"
-      ],
-      "@tessera/exchange-api": [
-        "../packages/exchange-api/index.ts"
-      ]
+      "@tessera/types": ["../tessera-types/index.ts"],
+      "@tessera/storage-kit": ["../packages/storage-kit/index.ts"],
+      "@tessera/book-api": ["../packages/book-api/index.ts"],
+      "@tessera/accounts-api": ["../packages/accounts-api/index.ts"],
+      "@tessera/exchange-api": ["../packages/exchange-api/index.ts"]
     },
     "baseUrl": ".",
     "strict": true,
     "target": "ESNext",
-    "lib": [
-      "ESNext"
-    ]
+    "lib": ["ESNext"]
   },
   "include": [
     "dev.mts",

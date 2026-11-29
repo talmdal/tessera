@@ -57,7 +57,7 @@ export function isAccountsError(err: unknown): err is AccountsError {
 /** An accounts reply: as `Result`, and for CONFIRMATION_REQUIRED, the confirmations needed. */
 export type AccountsResult<T> =
   | Extract<Result<T, AccountsErrorCode>, { ok: true }>
-  | { ok: false, error: { code: AccountsErrorCode, message: string, field?: string, reasons?: Confirmation[] } }
+  | { ok: false; error: { code: AccountsErrorCode; message: string; field?: string; reasons?: Confirmation[] } }
 
 /** Runs `work`, turning an `AccountsError` into a failed result for a view; anything else (a bug) is rethrown. */
 export async function toAccountsResult<T>(work: () => Promise<T>): Promise<AccountsResult<T>> {
@@ -68,7 +68,8 @@ export async function toAccountsResult<T>(work: () => Promise<T>): Promise<Accou
     return {
       ok: false,
       error: {
-        code: err.code, message: err.message,
+        code: err.code,
+        message: err.message,
         ...(err.field !== undefined && { field: err.field }),
         ...(err.reasons !== undefined && { reasons: err.reasons })
       }

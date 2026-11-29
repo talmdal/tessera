@@ -1,15 +1,30 @@
 import { describe, it, expect } from 'vitest'
 import { ICON_NAMES, isIconName, isIconUrl, resolveIcon } from '../../shared/layout/icons'
 import { resolveBarItems } from '../../shared/layout/resolveBarItems'
-import { BAR_SIDES, DEFAULT_BAR_SIZE, MIN_BAR_SIZE, SLOT_FOR_SIDE, barHasContent, layoutKey, maxBarSize, sideOfSlot } from '../../shared/layout/types'
+import {
+  BAR_SIDES,
+  DEFAULT_BAR_SIZE,
+  MIN_BAR_SIZE,
+  SLOT_FOR_SIDE,
+  barHasContent,
+  layoutKey,
+  maxBarSize,
+  sideOfSlot
+} from '../../shared/layout/types'
 import { resolveMenus } from '../../shared/menus/resolveMenus'
 import { FILE_MENU, HELP_MENU, TOOLS_MENU, VIEW_MENU } from '../../shared/menus/types'
 
-const iconUrlFor = (plugin: string, file: string) => plugin === 'headless' ? undefined : `tessera-plugin://${plugin}/${file}`
+const iconUrlFor = (plugin: string, file: string) =>
+  plugin === 'headless' ? undefined : `tessera-plugin://${plugin}/${file}`
 
 describe('slots and sizes', () => {
   it('names a slot for each side and finds the side of a slot', () => {
-    expect(BAR_SIDES.map(side => SLOT_FOR_SIDE[side])).toEqual(['shell.top', 'shell.left', 'shell.right', 'shell.bottom'])
+    expect(BAR_SIDES.map(side => SLOT_FOR_SIDE[side])).toEqual([
+      'shell.top',
+      'shell.left',
+      'shell.right',
+      'shell.bottom'
+    ])
     expect(BAR_SIDES.map(side => sideOfSlot(SLOT_FOR_SIDE[side]))).toEqual(BAR_SIDES)
     expect(sideOfSlot('shell.main')).toBeUndefined()
     expect(sideOfSlot('shell.nowhere')).toBeUndefined()
@@ -43,15 +58,23 @@ describe('resolveIcon', () => {
     expect(ICON_NAMES.every(isIconName)).toBe(true)
   })
 
-  it('turns a file in the plugin\'s renderer folder into its URL', () => {
+  it("turns a file in the plugin's renderer folder into its URL", () => {
     expect(resolveIcon('./icons/a.svg', 'p', iconUrlFor)).toEqual({ icon: 'tessera-plugin://p/icons/a.svg' })
   })
 
   it.each([
     ['an unknown name', 'Nope', 'unknown icon "Nope"'],
     ['a file with no renderer to serve it', './a.svg', 'icon "./a.svg" needs a plugin with a renderer entry'],
-    ['a path that leaves the folder', './../secret.svg', 'icon "./../secret.svg" must be a file inside the plugin\'s renderer folder'],
-    ['a nested path that leaves the folder', './a/../../b.svg', 'icon "./a/../../b.svg" must be a file inside the plugin\'s renderer folder'],
+    [
+      'a path that leaves the folder',
+      './../secret.svg',
+      'icon "./../secret.svg" must be a file inside the plugin\'s renderer folder'
+    ],
+    [
+      'a nested path that leaves the folder',
+      './a/../../b.svg',
+      'icon "./a/../../b.svg" must be a file inside the plugin\'s renderer folder'
+    ],
     ['a backslash path', './a\\b.svg', 'icon "./a\\b.svg" must be a file inside the plugin\'s renderer folder'],
     ['an empty path', './', 'icon "./" must be a file inside the plugin\'s renderer folder']
   ])('rejects %s', (_name, icon, problem) => {
@@ -59,7 +82,9 @@ describe('resolveIcon', () => {
   })
 
   it('rejects a file icon for a plugin without a renderer', () => {
-    expect(resolveIcon('./a.svg', 'headless', iconUrlFor)).toEqual({ problem: 'icon "./a.svg" needs a plugin with a renderer entry' })
+    expect(resolveIcon('./a.svg', 'headless', iconUrlFor)).toEqual({
+      problem: 'icon "./a.svg" needs a plugin with a renderer entry'
+    })
   })
 
   it('tells a URL from a name', () => {
@@ -69,10 +94,14 @@ describe('resolveIcon', () => {
 })
 
 describe('resolveBarItems', () => {
-  const button = (id: string, extra: Record<string, unknown> = {}) =>
-    ({ contributor: 'p', impl: { kind: 'button', id, slot: 'shell.top', label: id, command: 'p.run', ...extra } })
-  const text = (id: string, extra: Record<string, unknown> = {}) =>
-    ({ contributor: 'p', impl: { kind: 'text', id, slot: 'shell.bottom', text: id, ...extra } })
+  const button = (id: string, extra: Record<string, unknown> = {}) => ({
+    contributor: 'p',
+    impl: { kind: 'button', id, slot: 'shell.top', label: id, command: 'p.run', ...extra }
+  })
+  const text = (id: string, extra: Record<string, unknown> = {}) => ({
+    contributor: 'p',
+    impl: { kind: 'text', id, slot: 'shell.bottom', text: id, ...extra }
+  })
 
   it('attaches the plugin id and sorts by order, then registration', () => {
     const { items, diagnostics } = resolveBarItems([button('late', { order: 5 }), button('a'), text('b')])
@@ -83,7 +112,10 @@ describe('resolveBarItems', () => {
   })
 
   it('resolves icons, and keeps unnamed ones unset', () => {
-    const { items } = resolveBarItems([button('file', { icon: './i.svg' }), button('named', { icon: 'Save' }), button('none')], iconUrlFor)
+    const { items } = resolveBarItems(
+      [button('file', { icon: './i.svg' }), button('named', { icon: 'Save' }), button('none')],
+      iconUrlFor
+    )
 
     expect(items.map(i => i.icon)).toEqual(['tessera-plugin://p/i.svg', 'Save', undefined])
     expect(items[2]).not.toHaveProperty('icon')
@@ -102,18 +134,54 @@ describe('resolveBarItems', () => {
   it.each([
     ['a non-object', null, 'Bar item contribution is not an object'],
     ['a missing id', { kind: 'text', slot: 'shell.top', text: 'x' }, 'Bar item contribution is missing an id'],
-    ['the main slot', { kind: 'text', id: 'x', slot: 'shell.main', text: 'x' }, 'Bar item "x" must target a bar slot, not "shell.main"'],
+    [
+      'the main slot',
+      { kind: 'text', id: 'x', slot: 'shell.main', text: 'x' },
+      'Bar item "x" must target a bar slot, not "shell.main"'
+    ],
     ['a missing slot', { kind: 'text', id: 'x', text: 'x' }, 'Bar item "x" must target a bar slot, not "undefined"'],
     ['an unknown kind', { kind: 'link', id: 'x', slot: 'shell.top' }, 'Bar item "x" has unknown kind "link"'],
-    ['a button without a label', { kind: 'button', id: 'x', slot: 'shell.top', command: 'c' }, 'Bar item "x" is missing a label'],
-    ['a button without a command', { kind: 'button', id: 'x', slot: 'shell.top', label: 'X' }, 'Bar item "x" is missing a command'],
+    [
+      'a button without a label',
+      { kind: 'button', id: 'x', slot: 'shell.top', command: 'c' },
+      'Bar item "x" is missing a label'
+    ],
+    [
+      'a button without a command',
+      { kind: 'button', id: 'x', slot: 'shell.top', label: 'X' },
+      'Bar item "x" is missing a command'
+    ],
     ['text without text', { kind: 'text', id: 'x', slot: 'shell.top' }, 'Bar item "x" is missing its text'],
-    ['text with a bad command', { kind: 'text', id: 'x', slot: 'shell.top', text: 'x', command: 4 }, 'Bar item "x" has an invalid command'],
-    ['a bad icon type', { kind: 'text', id: 'x', slot: 'shell.top', text: 'x', icon: 4 }, 'Bar item "x" has an invalid icon'],
-    ['a bad tooltip', { kind: 'text', id: 'x', slot: 'shell.top', text: 'x', tooltip: 4 }, 'Bar item "x" has an invalid tooltip'],
-    ['a bad align', { kind: 'text', id: 'x', slot: 'shell.top', text: 'x', align: 'middle' }, 'Bar item "x" has an invalid align'],
-    ['a bad order', { kind: 'text', id: 'x', slot: 'shell.top', text: 'x', order: NaN }, 'Bar item "x" has an invalid order'],
-    ['a bad when type', { kind: 'text', id: 'x', slot: 'shell.top', text: 'x', when: 4 }, 'Bar item "x" has an invalid when expression']
+    [
+      'text with a bad command',
+      { kind: 'text', id: 'x', slot: 'shell.top', text: 'x', command: 4 },
+      'Bar item "x" has an invalid command'
+    ],
+    [
+      'a bad icon type',
+      { kind: 'text', id: 'x', slot: 'shell.top', text: 'x', icon: 4 },
+      'Bar item "x" has an invalid icon'
+    ],
+    [
+      'a bad tooltip',
+      { kind: 'text', id: 'x', slot: 'shell.top', text: 'x', tooltip: 4 },
+      'Bar item "x" has an invalid tooltip'
+    ],
+    [
+      'a bad align',
+      { kind: 'text', id: 'x', slot: 'shell.top', text: 'x', align: 'middle' },
+      'Bar item "x" has an invalid align'
+    ],
+    [
+      'a bad order',
+      { kind: 'text', id: 'x', slot: 'shell.top', text: 'x', order: NaN },
+      'Bar item "x" has an invalid order'
+    ],
+    [
+      'a bad when type',
+      { kind: 'text', id: 'x', slot: 'shell.top', text: 'x', when: 4 },
+      'Bar item "x" has an invalid when expression'
+    ]
   ])('skips %s', (_name, impl, problem) => {
     const { items, diagnostics } = resolveBarItems([{ contributor: 'p', impl }])
 
@@ -163,7 +231,11 @@ describe('the View menu', () => {
   })
 
   it('must be on the menu bar', () => {
-    const { menus, diagnostics } = resolveMenus([...core, { kind: 'menu', id: VIEW_MENU + '-x', label: 'X' }, { kind: 'menu', id: VIEW_MENU, label: 'Again', parent: FILE_MENU }])
+    const { menus, diagnostics } = resolveMenus([
+      ...core,
+      { kind: 'menu', id: VIEW_MENU + '-x', label: 'X' },
+      { kind: 'menu', id: VIEW_MENU, label: 'Again', parent: FILE_MENU }
+    ])
 
     expect(menus.map(m => m.id)).toContain(VIEW_MENU)
     expect(diagnostics).toEqual(expect.arrayContaining([expect.stringContaining('Duplicate menu id "shell.view"')]))

@@ -1,12 +1,16 @@
 // core/events.ts
-import { Disposable, Event } from '@tessera/types'
+import { Event } from '@tessera/types'
 
 export class Emitter<T> {
   private listeners = new Set<(value: T) => void>()
 
   readonly event: Event<T> = listener => {
     this.listeners.add(listener)
-    return { dispose: () => { this.listeners.delete(listener) } }
+    return {
+      dispose: () => {
+        this.listeners.delete(listener)
+      }
+    }
   }
 
   fire(value: T) {

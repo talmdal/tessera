@@ -25,7 +25,7 @@ export interface OptionsServiceOptions {
   log?: Logger
 }
 
-const describe = (err: unknown) => err instanceof Error ? err.message : String(err)
+const describe = (err: unknown) => (err instanceof Error ? err.message : String(err))
 
 /** A stored entry, or undefined when the namespace is absent or its entry is malformed. */
 function parseEntry(raw: Json | undefined): OptionsEntry | undefined {
@@ -54,7 +54,10 @@ export class OptionsService {
   private readonly document: Record<string, Json>
   private readonly log?: Logger
 
-  constructor(private readonly store: OptionsStore, options: OptionsServiceOptions = {}) {
+  constructor(
+    private readonly store: OptionsStore,
+    options: OptionsServiceOptions = {}
+  ) {
     this.log = options.log
     this.document = { ...store.read() }
   }
@@ -71,7 +74,9 @@ export class OptionsService {
     const stored = this.document[namespace]
     const entry = parseEntry(stored)
     if (stored !== undefined && entry === undefined) {
-      this.log?.warn(`[options] Ignoring the stored options for "${namespace}": the entry is malformed. Using the defaults.`)
+      this.log?.warn(
+        `[options] Ignoring the stored options for "${namespace}": the entry is malformed. Using the defaults.`
+      )
     }
 
     let overrides: Json = {}
@@ -84,18 +89,22 @@ export class OptionsService {
         // rewrite it on the plugin's behalf.
         fromNewerVersion = true
         overrides = entry.values
-        this.log?.warn(`[options] The stored options for "${namespace}" were written by version ${entry.version}, newer than this plugin's ${version}. They will be used but not rewritten.`)
+        this.log?.warn(
+          `[options] The stored options for "${namespace}" were written by version ${entry.version}, newer than this plugin's ${version}. They will be used but not rewritten.`
+        )
       } else if (entry.version < version && spec.migrate) {
         try {
           overrides = spec.migrate(cloneValue(entry.values), entry.version)
           migrated = true
         } catch (err) {
-          this.log?.warn(`[options] Could not migrate the options for "${namespace}" from version ${entry.version}: ${describe(err)}. Using the defaults.`)
+          this.log?.warn(
+            `[options] Could not migrate the options for "${namespace}" from version ${entry.version}: ${describe(err)}. Using the defaults.`
+          )
           overrides = {}
         }
       } else {
         overrides = entry.values
-        migrated = entry.version < version      // no migrate function: the values carry over as they are
+        migrated = entry.version < version // no migrate function: the values carry over as they are
       }
     }
 
@@ -105,7 +114,9 @@ export class OptionsService {
     if (problems.length > 0) {
       // The file is left exactly as it is: the user's values are not thrown away, they are just not used this
       // session. Committing from the dialog replaces them.
-      this.log?.warn(`[options] The stored options for "${namespace}" are not valid (${problems.join('; ')}). Using the defaults for this session.`)
+      this.log?.warn(
+        `[options] The stored options for "${namespace}" are not valid (${problems.join('; ')}). Using the defaults for this session.`
+      )
       value = defaults
       migrated = false
     }
@@ -154,13 +165,13 @@ export class OptionsService {
   /** The current complete value, or undefined when nothing has registered the namespace. */
   get<T = Json>(namespace: string): T | undefined {
     const registration = this.registrations.get(namespace)
-    return registration && cloneValue(registration.value) as unknown as T
+    return registration && (cloneValue(registration.value) as unknown as T)
   }
 
   /** The registered defaults, or undefined when nothing has registered the namespace. */
   defaults<T = Json>(namespace: string): T | undefined {
     const registration = this.registrations.get(namespace)
-    return registration && cloneValue(registration.defaults) as unknown as T
+    return registration && (cloneValue(registration.defaults) as unknown as T)
   }
 
   /**
@@ -175,7 +186,9 @@ export class OptionsService {
     if (problems.length > 0) return problems
 
     if (registration.fromNewerVersion) {
-      this.log?.warn(`[options] Replacing the options for "${namespace}" that a newer version of the plugin wrote, because the user saved this page.`)
+      this.log?.warn(
+        `[options] Replacing the options for "${namespace}" that a newer version of the plugin wrote, because the user saved this page.`
+      )
       registration.fromNewerVersion = false
     }
 
@@ -208,7 +221,12 @@ export class OptionsService {
   }
 
   /** Runs a plugin's `validate`. A `validate` that throws is a failure, not a crash. */
-  private check(validate: ((value: never) => string[]) | undefined, value: Json, namespace: string, subject: string): string[] {
+  private check(
+    validate: ((value: never) => string[]) | undefined,
+    value: Json,
+    namespace: string,
+    subject: string
+  ): string[] {
     if (!validate) return []
     try {
       const problems = validate(value as never)
@@ -234,7 +252,11 @@ export class OptionsService {
 
   private listen(registration: Registration, listener: Listener): Disposable {
     registration.listeners.add(listener)
-    return { dispose: () => { registration.listeners.delete(listener) } }
+    return {
+      dispose: () => {
+        registration.listeners.delete(listener)
+      }
+    }
   }
 
   /** A listener that throws is logged, and the others still run. */

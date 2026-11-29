@@ -7,10 +7,20 @@ import type { ContextKeyService, Disposable, IpcMessage, PluginContext } from '@
 import type { BookSession } from '@tessera/book-api'
 import type { OverlayRow } from '@tessera/accounts-api'
 import {
-  EXCHANGE_CHANNELS, EXCHANGE_CONTEXT_KEYS as K, EXCHANGE_PLUGIN_ID,
-  ExchangeError, isExchangeError, toExchangeResult,
-  type AccountLink, type ExchangeFormatDescriptor, type HistoryFilter,
-  type ImportBatch, type PayeeRule, type PendingSummary, type RenamePreviewRequest, type UndoRequest
+  EXCHANGE_CHANNELS,
+  EXCHANGE_CONTEXT_KEYS as K,
+  EXCHANGE_PLUGIN_ID,
+  ExchangeError,
+  isExchangeError,
+  toExchangeResult,
+  type AccountLink,
+  type ExchangeFormatDescriptor,
+  type HistoryFilter,
+  type ImportBatch,
+  type PayeeRule,
+  type PendingSummary,
+  type RenamePreviewRequest,
+  type UndoRequest
 } from '@tessera/exchange-api'
 import type { ExchangeServiceImpl } from './ExchangeServiceImpl'
 import type { FormatRegistry } from './formats'
@@ -35,7 +45,7 @@ async function unlessClosed<T, N>(session: BookSession, work: () => Promise<T>, 
  * greys out on its own. `pending.count` is the navigator badge: unset when nothing is waiting.
  */
 export async function publishKeys(
-  context: { contextKeys: Pick<ContextKeyService, 'set'>, logger: Pick<PluginContext['logger'], 'error'> },
+  context: { contextKeys: Pick<ContextKeyService, 'set'>; logger: Pick<PluginContext['logger'], 'error'> },
   service: ExchangeServiceImpl,
   formats: FormatRegistry,
   session: BookSession
@@ -59,19 +69,27 @@ const requireText = (value: unknown, field: string, what: string): string => {
   return value
 }
 
-export function registerIpc(context: PluginContext, service: ExchangeServiceImpl, formats: FormatRegistry, session: BookSession): Disposable[] {
+export function registerIpc(
+  context: PluginContext,
+  service: ExchangeServiceImpl,
+  formats: FormatRegistry,
+  session: BookSession
+): Disposable[] {
   return [
-    context.ipc.register(EXCHANGE_CHANNELS.formats, async (): Promise<ExchangeFormatDescriptor[]> =>
-      formats.all()),
+    context.ipc.register(EXCHANGE_CHANNELS.formats, async (): Promise<ExchangeFormatDescriptor[]> => formats.all()),
 
     context.ipc.register(EXCHANGE_CHANNELS.pendingSummary, async (): Promise<PendingSummary[]> =>
-      unlessClosed(session, () => service.pendingSummary(), [])),
+      unlessClosed(session, () => service.pendingSummary(), [])
+    ),
 
-    context.ipc.register(EXCHANGE_CHANNELS.pendingRows, async (msg: IpcMessage<{ accountId?: string }>): Promise<OverlayRow[]> => {
-      const accountId = msg.data?.accountId
-      if (typeof accountId !== 'string') return []
-      return unlessClosed(session, () => service.overlayRows(accountId), [])
-    }),
+    context.ipc.register(
+      EXCHANGE_CHANNELS.pendingRows,
+      async (msg: IpcMessage<{ accountId?: string }>): Promise<OverlayRow[]> => {
+        const accountId = msg.data?.accountId
+        if (typeof accountId !== 'string') return []
+        return unlessClosed(session, () => service.overlayRows(accountId), [])
+      }
+    ),
 
     context.ipc.register(EXCHANGE_CHANNELS.renamePreview, async (msg: IpcMessage<RenamePreviewRequest>) =>
       toExchangeResult(async () => {
@@ -80,7 +98,8 @@ export function registerIpc(context: PluginContext, service: ExchangeServiceImpl
         const rowKey = requireText(msg.data?.rowKey, 'rowKey', 'Which line?')
         const payee = msg.data?.payee
         return service.previewRename(accountId, statementId, rowKey, typeof payee === 'string' ? payee : null)
-      })),
+      })
+    ),
 
     context.ipc.register(EXCHANGE_CHANNELS.undo, async (msg: IpcMessage<UndoRequest>) =>
       toExchangeResult(async () => {
@@ -90,25 +109,31 @@ export function registerIpc(context: PluginContext, service: ExchangeServiceImpl
         })
         await publishKeys(context, service, formats, session)
         return result
-      })),
+      })
+    ),
 
     context.ipc.register(EXCHANGE_CHANNELS.history, async (msg: IpcMessage<HistoryFilter>): Promise<ImportBatch[]> =>
-      unlessClosed(session, () => service.history(msg.data ?? {}), [])),
+      unlessClosed(session, () => service.history(msg.data ?? {}), [])
+    ),
 
     context.ipc.register(EXCHANGE_CHANNELS.links, async (): Promise<AccountLink[]> =>
-      unlessClosed(session, () => service.links(), [])),
+      unlessClosed(session, () => service.links(), [])
+    ),
 
     context.ipc.register(EXCHANGE_CHANNELS.removeLink, async (msg: IpcMessage<{ id?: string }>) =>
-      toExchangeResult(() => service.removeLink(requireText(msg.data?.id, 'id', 'Choose the account to forget.')))),
+      toExchangeResult(() => service.removeLink(requireText(msg.data?.id, 'id', 'Choose the account to forget.')))
+    ),
 
     context.ipc.register(EXCHANGE_CHANNELS.rules, async (): Promise<PayeeRule[]> =>
-      unlessClosed(session, () => service.payeeRules.list(), [])),
+      unlessClosed(session, () => service.payeeRules.list(), [])
+    ),
 
     context.ipc.register(EXCHANGE_CHANNELS.saveRules, async (msg: IpcMessage<{ rules?: PayeeRule[] }>) =>
       toExchangeResult(() => {
         const rules = msg.data?.rules
         if (!Array.isArray(rules)) throw new ExchangeError('INVALID', 'There are no rules to save.', 'rules')
         return service.payeeRules.replace(rules)
-      }))
+      })
+    )
   ]
 }

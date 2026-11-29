@@ -16,8 +16,12 @@ export interface Verification {
 }
 
 /** Countries that issue IBANs, so a hex reference starting with two letters is not mistaken for one. */
-const IBAN_COUNTRIES = new Set(('AD AE AL AT AZ BA BE BG BH BR BY CH CR CY CZ DE DK DO EE EG ES FI FO FR GB GE GI GL GR GT HR HU IE IL IQ IS ' +
-  'IT JO KW KZ LB LC LI LT LU LV MC MD ME MK MR MT MU NL NO PK PL PS PT QA RO RS SA SC SE SI SK SM ST SV TL TN TR UA VA VG XK').split(' '))
+const IBAN_COUNTRIES = new Set(
+  (
+    'AD AE AL AT AZ BA BE BG BH BR BY CH CR CY CZ DE DK DO EE EG ES FI FO FR GB GE GI GL GR GT HR HU IE IL IQ IS ' +
+    'IT JO KW KZ LB LC LI LT LU LV MC MD ME MK MR MT MU NL NO PK PL PS PT QA RO RS SA SC SE SI SK SM ST SV TL TN TR UA VA VG XK'
+  ).split(' ')
+)
 
 /** An IBAN: a registered country, and the mod-97 check the standard defines. */
 export function ibanValid(candidate: string): boolean {
@@ -34,13 +38,16 @@ export function ibanValid(candidate: string): boolean {
 /** A 14-digit run that reads as `YYYYMMDDHHMMSS`: an OFX timestamp, which passes Luhn one time in ten by chance. */
 export function looksLikeTimestamp(run: string): boolean {
   if (run.length !== 14 || !/^(19|20)\d{2}/.test(run)) return false
-  const month = Number(run.slice(4, 6)), day = Number(run.slice(6, 8))
-  const hour = Number(run.slice(8, 10)), minute = Number(run.slice(10, 12)), second = Number(run.slice(12, 14))
+  const month = Number(run.slice(4, 6)),
+    day = Number(run.slice(6, 8))
+  const hour = Number(run.slice(8, 10)),
+    minute = Number(run.slice(10, 12)),
+    second = Number(run.slice(12, 14))
   return month >= 1 && month <= 12 && day >= 1 && day <= 31 && hour < 24 && minute < 60 && second < 60
 }
 
 /** Shapes that identify a person whether or not the input held them. Each is named, never shown. */
-export const PATTERNS: { name: string, test: (text: string) => number }[] = [
+export const PATTERNS: { name: string; test: (text: string) => number }[] = [
   {
     name: 'a Luhn-valid 13–19 digit run (a card number)',
     test: text => (text.match(/\d{13,19}/g) ?? []).filter(run => !looksLikeTimestamp(run) && luhnValid(run)).length
@@ -48,20 +55,40 @@ export const PATTERNS: { name: string, test: (text: string) => number }[] = [
   {
     name: 'an email address',
     // Addresses at the domains RFC 2606 reserves for examples identify nobody, and the seeded fixtures use one
-    test: text => (text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) ?? [])
-      .filter(address => !/@(?:[a-z0-9-]+\.)*(?:example\.(?:com|net|org)|[a-z0-9-]+\.(?:invalid|test|example))$/i.test(address)).length
+    test: text =>
+      (text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) ?? []).filter(
+        address =>
+          !/@(?:[a-z0-9-]+\.)*(?:example\.(?:com|net|org)|[a-z0-9-]+\.(?:invalid|test|example))$/i.test(address)
+      ).length
   },
-  { name: 'an international phone number', test: text => (text.match(/\+\d{1,3}[\s.-]?\(?\d{2,4}\)?[\s.-]?\d{3}[\s.-]?\d{3,4}\b/g) ?? []).length },
-  { name: 'a Canadian postal code', test: text => (text.match(/\b[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z][ -]?\d[ABCEGHJ-NPRSTV-Z]\d\b/g) ?? []).length },
+  {
+    name: 'an international phone number',
+    test: text => (text.match(/\+\d{1,3}[\s.-]?\(?\d{2,4}\)?[\s.-]?\d{3}[\s.-]?\d{3,4}\b/g) ?? []).length
+  },
+  {
+    name: 'a Canadian postal code',
+    test: text => (text.match(/\b[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z][ -]?\d[ABCEGHJ-NPRSTV-Z]\d\b/g) ?? []).length
+  },
   { name: 'a US ZIP+4 code', test: text => (text.match(/\b\d{5}-\d{4}\b/g) ?? []).length },
   { name: 'an IBAN', test: text => (text.match(/\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/g) ?? []).filter(ibanValid).length },
-  { name: 'a SIN or SSN', test: text => (text.match(/\b\d{3}[- ]\d{3}[- ]\d{3}\b|\b\d{3}-\d{2}-\d{4}\b/g) ?? []).length },
-  { name: 'a street address', test: text => (text.match(/\b\d{1,6}\s+[A-Z][a-z]+(\s[A-Z][a-z]+)?\s(Street|St|Avenue|Ave|Road|Rd|Drive|Dr|Boulevard|Blvd|Lane|Ln|Crescent|Cres|Court|Ct|Way|Place|Pl)\b\.?/g) ?? []).length },
+  {
+    name: 'a SIN or SSN',
+    test: text => (text.match(/\b\d{3}[- ]\d{3}[- ]\d{3}\b|\b\d{3}-\d{2}-\d{4}\b/g) ?? []).length
+  },
+  {
+    name: 'a street address',
+    test: text =>
+      (
+        text.match(
+          /\b\d{1,6}\s+[A-Z][a-z]+(\s[A-Z][a-z]+)?\s(Street|St|Avenue|Ave|Road|Rd|Drive|Dr|Boulevard|Blvd|Lane|Ln|Crescent|Cres|Court|Ct|Way|Place|Pl)\b\.?/g
+        ) ?? []
+      ).length
+  },
   { name: 'a URL with a query string', test: text => (text.match(/https?:\/\/\S+\?\S+/g) ?? []).length }
 ]
 
 /** Patterns over a text, as counts by name — no values. */
-export function patternMatches(text: string): { name: string, count: number }[] {
+export function patternMatches(text: string): { name: string; count: number }[] {
   return PATTERNS.map(p => ({ name: p.name, count: p.test(text) })).filter(p => p.count > 0)
 }
 
@@ -101,7 +128,9 @@ function survivors(outputText: string, sensitive: ReadonlySet<string>, tags?: Re
     const reformatted = !exact && identifierLike(value) && squashed.includes(squash(value))
     if (!exact && !reformatted) continue
     const tag = tags?.get(value)
-    found.push(`${tag === undefined ? 'a value' : `a <${tag}> value`} of ${value.length} characters, shaped “${shapeOf(value).slice(0, 40)}”`)
+    found.push(
+      `${tag === undefined ? 'a value' : `a <${tag}> value`} of ${value.length} characters, shaped “${shapeOf(value).slice(0, 40)}”`
+    )
   }
   return found
 }
@@ -129,7 +158,9 @@ export function verifyOutput(args: {
   const survived = survivors(args.outputText, args.sensitive, args.sensitiveTags)
   const substringMatches = survived.length
   if (substringMatches > 0) {
-    problems.push(`${substringMatches} value${substringMatches === 1 ? '' : 's'} from the input survived into the output`)
+    problems.push(
+      `${substringMatches} value${substringMatches === 1 ? '' : 's'} from the input survived into the output`
+    )
     for (const line of survived.slice(0, 10)) problems.push(`  ${line}`)
   }
 
@@ -146,7 +177,10 @@ export function verifyOutput(args: {
     parsed = true
     const rows = (doc: typeof after) => doc.statements.reduce((n, s) => n + s.transactions.length, 0)
     structureMatched = before.statements.length === after.statements.length && rows(before) === rows(after)
-    if (!structureMatched) problems.push(`the output has ${after.statements.length} statements and ${rows(after)} rows; the input had ${before.statements.length} and ${rows(before)}`)
+    if (!structureMatched)
+      problems.push(
+        `the output has ${after.statements.length} statements and ${rows(after)} rows; the input had ${before.statements.length} and ${rows(before)}`
+      )
     for (const [tag, count] of args.structure.inputTags) {
       const kept = args.structure.outputTags.get(tag) ?? 0
       if (kept !== count && !args.structure.dropped.has(tag)) {
@@ -162,7 +196,7 @@ export function verifyOutput(args: {
 }
 
 /** The checks that need no input: over a file already committed. */
-export function checkFile(data: Uint8Array, formatId: string): { ok: boolean, problems: string[] } {
+export function checkFile(data: Uint8Array, formatId: string): { ok: boolean; problems: string[] } {
   const problems: string[] = []
   const text = new TextDecoder('latin1').decode(data)
   for (const p of patternMatches(text)) problems.push(`contains ${p.name} (${p.count})`)
@@ -187,21 +221,30 @@ export function verifyCsvOutput(args: {
   const survived = survivors(args.outputText, args.sensitive, args.sensitiveTags)
   const substringMatches = survived.length
   if (substringMatches > 0) {
-    problems.push(`${substringMatches} value${substringMatches === 1 ? '' : 's'} from the input survived into the output`)
+    problems.push(
+      `${substringMatches} value${substringMatches === 1 ? '' : 's'} from the input survived into the output`
+    )
     for (const line of survived.slice(0, 10)) problems.push(`  ${line}`)
   }
   const patterns = patternMatches(args.outputText)
   for (const p of patterns) problems.push(`the output contains ${p.name} (${p.count})`)
   const before = csvShape(args.input)
   const after = csvShape(args.output)
-  const structureMatched = before.rows === after.rows && before.header === after.header &&
-    before.fields.every((n, i) => after.fields[i] === n)
-  if (!structureMatched) problems.push(`the output has ${after.rows} rows; the input had ${before.rows}, or a row's fields differ`)
-  return { substringMatches, patternMatches: patterns.reduce((n, p) => n + p.count, 0), parsed: after.rows > 0, structureMatched, problems }
+  const structureMatched =
+    before.rows === after.rows && before.header === after.header && before.fields.every((n, i) => after.fields[i] === n)
+  if (!structureMatched)
+    problems.push(`the output has ${after.rows} rows; the input had ${before.rows}, or a row's fields differ`)
+  return {
+    substringMatches,
+    patternMatches: patterns.reduce((n, p) => n + p.count, 0),
+    parsed: after.rows > 0,
+    structureMatched,
+    problems
+  }
 }
 
 /** `--check` for a CSV: patterns, and that it still reads as rows. */
-export function checkCsvFile(data: Uint8Array): { ok: boolean, problems: string[] } {
+export function checkCsvFile(data: Uint8Array): { ok: boolean; problems: string[] } {
   const problems: string[] = []
   const text = new TextDecoder('utf-8').decode(data)
   for (const p of patternMatches(text)) problems.push(`contains ${p.name} (${p.count})`)
@@ -217,29 +260,41 @@ export function verifyQifOutput(args: {
   sensitive: ReadonlySet<string>
   sensitiveTags?: ReadonlyMap<string, string>
   /** What the anonymiser could not place, so a record that lost those codes is still the same record. */
-  unrecognised: readonly { tag: string, count: number }[]
+  unrecognised: readonly { tag: string; count: number }[]
 }): Verification {
   const problems: string[] = []
   const survived = survivors(args.outputText, args.sensitive, args.sensitiveTags)
   const substringMatches = survived.length
   if (substringMatches > 0) {
-    problems.push(`${substringMatches} value${substringMatches === 1 ? '' : 's'} from the input survived into the output`)
+    problems.push(
+      `${substringMatches} value${substringMatches === 1 ? '' : 's'} from the input survived into the output`
+    )
     for (const line of survived.slice(0, 10)) problems.push(`  ${line}`)
   }
   const patterns = patternMatches(args.outputText)
   for (const p of patterns) problems.push(`the output contains ${p.name} (${p.count})`)
   let inputText: string
-  try { inputText = new TextDecoder('utf-8', { fatal: true }).decode(args.input) } catch { inputText = new TextDecoder('windows-1252').decode(args.input) }
+  try {
+    inputText = new TextDecoder('utf-8', { fatal: true }).decode(args.input)
+  } catch {
+    inputText = new TextDecoder('windows-1252').decode(args.input)
+  }
   const before: QifShape = qifShape(inputText)
   const after = qifShape(args.outputText)
   const structure = sameQifStructure(before, after, args.unrecognised)
   problems.push(...structure)
   const records = after.blocks.reduce((n, b) => n + b.length, 0)
-  return { substringMatches, patternMatches: patterns.reduce((n, p) => n + p.count, 0), parsed: records > 0, structureMatched: structure.length === 0, problems }
+  return {
+    substringMatches,
+    patternMatches: patterns.reduce((n, p) => n + p.count, 0),
+    parsed: records > 0,
+    structureMatched: structure.length === 0,
+    problems
+  }
 }
 
 /** `--check` for a QIF: patterns, and that it still reads as records. */
-export function checkQifFile(data: Uint8Array): { ok: boolean, problems: string[] } {
+export function checkQifFile(data: Uint8Array): { ok: boolean; problems: string[] } {
   const problems: string[] = []
   const text = new TextDecoder('windows-1252').decode(data)
   for (const p of patternMatches(text)) problems.push(`contains ${p.name} (${p.count})`)

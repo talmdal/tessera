@@ -18,7 +18,8 @@ export class ArchiveParticipants {
   private readonly entries = new Map<string, RegisteredParticipant>()
 
   add(contributor: string, participant: ArchiveParticipant, options: { before?: string[] } = {}): Disposable {
-    if (typeof contributor !== 'string' || contributor === '') throw new Error('An archive participant needs a contributor id')
+    if (typeof contributor !== 'string' || contributor === '')
+      throw new Error('An archive participant needs a contributor id')
     if (typeof participant?.survey !== 'function' || typeof participant.prune !== 'function') {
       throw new Error(`The archive participant of "${contributor}" needs survey and prune`)
     }
@@ -26,17 +27,26 @@ export class ArchiveParticipants {
     if (!Array.isArray(before) || before.some(id => typeof id !== 'string' || id === '')) {
       throw new Error(`The archive participant of "${contributor}" has an invalid "before"`)
     }
-    if (before.includes(contributor)) throw new Error(`The archive participant of "${contributor}" can't run before itself`)
+    if (before.includes(contributor))
+      throw new Error(`The archive participant of "${contributor}" can't run before itself`)
     if (this.entries.has(contributor)) throw new Error(`"${contributor}" already takes part in archiving`)
 
     const entry: RegisteredParticipant = { contributor, participant, before: [...before] }
     this.entries.set(contributor, entry)
-    return { dispose: () => { if (this.entries.get(contributor) === entry) this.entries.delete(contributor) } }
+    return {
+      dispose: () => {
+        if (this.entries.get(contributor) === entry) this.entries.delete(contributor)
+      }
+    }
   }
 
-  get size() { return this.entries.size }
+  get size() {
+    return this.entries.size
+  }
 
-  has(contributor: string) { return this.entries.has(contributor) }
+  has(contributor: string) {
+    return this.entries.has(contributor)
+  }
 
   /**
    * Every participant, each after the ones it must follow. A `before` naming a contributor that isn't registered
@@ -57,7 +67,9 @@ export class ArchiveParticipants {
     const sorted: RegisteredParticipant[] = []
     while (sorted.length < entries.length) {
       // The first that registered whose predecessors have all run: registration order is the tie-break
-      const next = entries.find(entry => !done.has(entry.contributor) && [...after.get(entry.contributor)!].every(id => done.has(id)))
+      const next = entries.find(
+        entry => !done.has(entry.contributor) && [...after.get(entry.contributor)!].every(id => done.has(id))
+      )
       if (!next) {
         const stuck = entries.filter(entry => !done.has(entry.contributor)).map(entry => entry.contributor)
         throw new BookError('INVALID', `These plugins can’t agree on who archives first: ${stuck.join(', ')}.`)

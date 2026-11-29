@@ -20,7 +20,7 @@ describe('LayoutService', () => {
       })
     })
 
-    it('lists each slot\'s present views in order, with the first active', () => {
+    it("lists each slot's present views in order, with the first active", () => {
       const { layout, contribute } = setup()
       contribute('late', 'shell.left', { order: 5 })
       contribute('first', 'shell.left')
@@ -92,7 +92,7 @@ describe('LayoutService', () => {
       expect(layout.get(1).main).toMatchObject({ views: ['home'], activeView: 'home' })
     })
 
-    it('keeps a bar\'s preferences while it has no content', () => {
+    it("keeps a bar's preferences while it has no content", () => {
       const { layout, contribute } = setup()
       const view = contribute('accounts', 'shell.left')
       layout.attach(1)
@@ -166,8 +166,16 @@ describe('LayoutService', () => {
     it.each([
       ['an unknown slot', { slot: 'shell.nowhere' }, 'Unknown slot: shell.nowhere'],
       ['a missing slot', {} as any, 'A slot is required'],
-      ['a view that is not there', { slot: 'shell.left', activeView: 'ghost' }, 'View "ghost" is not present in shell.left'],
-      ['a view of another slot', { slot: 'shell.left', activeView: 'on-right' }, 'View "on-right" is not present in shell.left'],
+      [
+        'a view that is not there',
+        { slot: 'shell.left', activeView: 'ghost' },
+        'View "ghost" is not present in shell.left'
+      ],
+      [
+        'a view of another slot',
+        { slot: 'shell.left', activeView: 'on-right' },
+        'View "on-right" is not present in shell.left'
+      ],
       ['collapsing the main area', { slot: 'shell.main', collapsed: true }, 'The main area cannot be collapsed'],
       ['resizing the main area', { slot: 'shell.main', size: 300 }, 'The main area cannot be resized'],
       ['a non-numeric size', { slot: 'shell.left', size: '300' as any }, 'size must be a number'],
@@ -196,7 +204,7 @@ describe('LayoutService', () => {
   })
 
   describe('windows', () => {
-    it('keeps each window\'s preferences separate', () => {
+    it("keeps each window's preferences separate", () => {
       const { layout, contribute } = setup()
       contribute('a', 'shell.left')
       contribute('b', 'shell.left')
@@ -243,7 +251,7 @@ describe('LayoutService', () => {
   })
 
   describe('change notification', () => {
-    it('announces a window\'s first state, then each change with the window id', () => {
+    it("announces a window's first state, then each change with the window id", () => {
       const { layout, contribute, changes } = setup()
 
       layout.attach(1)
@@ -275,11 +283,11 @@ describe('LayoutService', () => {
       layout.attach(1)
       changes.length = 0
 
-      layout.setSlot(1, { slot: 'shell.left', collapsed: false })     // already expanded
-      layout.setSlot(1, { slot: 'shell.left', activeView: 'a' })      // already active
+      layout.setSlot(1, { slot: 'shell.left', collapsed: false }) // already expanded
+      layout.setSlot(1, { slot: 'shell.left', activeView: 'a' }) // already active
       layout.refresh()
-      extensions.contribute('p', 'shell.menus', 'm', {})               // another extension point
-      contribute('elsewhere', 'shell.left', { module: 'bad' })         // invalid, so still not present
+      extensions.contribute('p', 'shell.menus', 'm', {}) // another extension point
+      contribute('elsewhere', 'shell.left', { module: 'bad' }) // invalid, so still not present
 
       expect(changes).toEqual([])
     })

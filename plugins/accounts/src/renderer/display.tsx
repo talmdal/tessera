@@ -6,7 +6,9 @@ import { Box } from '@tessera/ui'
 /** A date for display, in the user's locale, without any time zone shifting it. */
 export const showDate = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number)
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)))
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(y, m - 1, d))
+  )
 }
 
 /** An icon per type, from the shell's standard set. */
@@ -28,13 +30,14 @@ export const TYPE_ICONS: Readonly<Record<AccountType, string>> = {
  * A signed balance, the Microsoft Money way: what is owed shows as negative, in red. The colour comes from the
  * theme's error token, so it reads in light and dark themes.
  */
-export function Balance({ minor, currency, muted = false }: { minor: number, currency: string, muted?: boolean }) {
+export function Balance({ minor, currency, muted = false }: { minor: number; currency: string; muted?: boolean }) {
   return (
     <Box
       component="span"
       data-negative={minor < 0 || undefined}
       sx={{
-        fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap',
+        fontVariantNumeric: 'tabular-nums',
+        whiteSpace: 'nowrap',
         color: minor < 0 ? 'error.main' : muted ? 'text.secondary' : 'text.primary'
       }}
     >
@@ -44,12 +47,14 @@ export function Balance({ minor, currency, muted = false }: { minor: number, cur
 }
 
 /** Totals in one or more currencies, each signed and coloured like a balance. */
-export function Totals({ totals, muted = false }: { totals: CurrencyTotals, muted?: boolean }) {
+export function Totals({ totals, muted = false }: { totals: CurrencyTotals; muted?: boolean }) {
   const entries = Object.entries(totals).sort(([a], [b]) => a.localeCompare(b))
   if (entries.length === 0) return null
   return (
     <Box component="span" sx={{ display: 'inline-flex', gap: 1 }}>
-      {entries.map(([currency, minor]) => <Balance key={currency} minor={minor} currency={currency} muted={muted} />)}
+      {entries.map(([currency, minor]) => (
+        <Balance key={currency} minor={minor} currency={currency} muted={muted} />
+      ))}
     </Box>
   )
 }

@@ -3,15 +3,30 @@
 // "Generating occurrences" — every rule listed there is a test here.
 import { describe, expect, it } from 'vitest'
 import {
-  FREQUENCY_CHOICES, MAX_OCCURRENCES,
-  addIsoDays, applyWeekendRule, countThrough, describeSchedule, firstIndexOnOrAfter, holidaySet, isBusinessDay,
-  occurrenceAt, occurrencesFrom, ordinal, validateSchedule, weekdayOf,
-  type MonthlyRule, type Schedule
+  FREQUENCY_CHOICES,
+  MAX_OCCURRENCES,
+  addIsoDays,
+  applyWeekendRule,
+  countThrough,
+  describeSchedule,
+  firstIndexOnOrAfter,
+  holidaySet,
+  isBusinessDay,
+  occurrenceAt,
+  occurrencesFrom,
+  ordinal,
+  validateSchedule,
+  weekdayOf,
+  type MonthlyRule,
+  type Schedule
 } from '@tessera/recurring-api'
 
 /** A schedule, with monthly-on-the-start-day as the default. */
-const every = (over: Partial<Schedule> & Pick<Schedule, 'frequency'>): Schedule =>
-  ({ interval: 1, startDate: '2026-01-15', ...over })
+const every = (over: Partial<Schedule> & Pick<Schedule, 'frequency'>): Schedule => ({
+  interval: 1,
+  startDate: '2026-01-15',
+  ...over
+})
 
 /** The dates of the first `count` occurrences. */
 const dates = (schedule: Schedule, count = 5) => occurrencesFrom(schedule, { limit: count }).map(o => o.date)
@@ -22,7 +37,7 @@ describe('frequencies and intervals', () => {
     expect(dates(every({ frequency: 'daily', interval: 10 }), 3)).toEqual(['2026-01-15', '2026-01-25', '2026-02-04'])
   })
 
-  it('repeats weekly on the start date\'s weekday, every n weeks', () => {
+  it("repeats weekly on the start date's weekday, every n weeks", () => {
     // 2026-01-15 is a Thursday
     expect(weekdayOf('2026-01-15')).toBe(4)
     expect(dates(every({ frequency: 'weekly' }), 3)).toEqual(['2026-01-15', '2026-01-22', '2026-01-29'])
@@ -38,7 +53,7 @@ describe('frequencies and intervals', () => {
     expect(dates(every({ frequency: 'monthly', interval: 6 }), 3)).toEqual(['2026-01-15', '2026-07-15', '2027-01-15'])
   })
 
-  it('repeats yearly, in the start date\'s month unless another is named', () => {
+  it("repeats yearly, in the start date's month unless another is named", () => {
     expect(dates(every({ frequency: 'yearly' }), 3)).toEqual(['2026-01-15', '2027-01-15', '2028-01-15'])
     expect(dates(every({ frequency: 'yearly', interval: 2 }), 3)).toEqual(['2026-01-15', '2028-01-15', '2030-01-15'])
     // A month of its own: the first occurrence is the next one the rule produces, not the start date
@@ -58,9 +73,15 @@ describe('the month end', () => {
   const monthly = (day: MonthlyRule['kind'] extends never ? never : number | 'last', startDate = '2026-01-31') =>
     every({ frequency: 'monthly', startDate, monthlyRule: { kind: 'dayOfMonth', day } })
 
-  it('clamps the 31st to each month\'s length, and remembers the 31st for the months that have it', () => {
+  it("clamps the 31st to each month's length, and remembers the 31st for the months that have it", () => {
     expect(dates(monthly(31), 7)).toEqual([
-      '2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30', '2026-05-31', '2026-06-30', '2026-07-31'
+      '2026-01-31',
+      '2026-02-28',
+      '2026-03-31',
+      '2026-04-30',
+      '2026-05-31',
+      '2026-06-30',
+      '2026-07-31'
     ])
   })
 
@@ -117,22 +138,42 @@ describe('twice a month', () => {
   it('runs through both days, two to a month, defaulting to the 1st and the last day', () => {
     const schedule = every({ frequency: 'semiMonthly', startDate: '2026-01-01' })
     expect(dates(schedule, 6)).toEqual([
-      '2026-01-01', '2026-01-31', '2026-02-01', '2026-02-28', '2026-03-01', '2026-03-31'
+      '2026-01-01',
+      '2026-01-31',
+      '2026-02-01',
+      '2026-02-28',
+      '2026-03-01',
+      '2026-03-31'
     ])
   })
 
   it('takes the two days it is given, clamping each', () => {
     const schedule = every({ frequency: 'semiMonthly', startDate: '2026-01-01', semiMonthlyDays: [15, 31] })
     expect(dates(schedule, 6)).toEqual([
-      '2026-01-15', '2026-01-31', '2026-02-15', '2026-02-28', '2026-03-15', '2026-03-31'
+      '2026-01-15',
+      '2026-01-31',
+      '2026-02-15',
+      '2026-02-28',
+      '2026-03-15',
+      '2026-03-31'
     ])
   })
 
   it('ignores the interval, and counts an end after n through both days', () => {
-    const schedule = every({ frequency: 'semiMonthly', startDate: '2026-01-01', interval: 5, end: { kind: 'afterCount', count: 6 } })
+    const schedule = every({
+      frequency: 'semiMonthly',
+      startDate: '2026-01-01',
+      interval: 5,
+      end: { kind: 'afterCount', count: 6 }
+    })
     // Six occurrences is three months, not six
     expect(dates(schedule, 10)).toEqual([
-      '2026-01-01', '2026-01-31', '2026-02-01', '2026-02-28', '2026-03-01', '2026-03-31'
+      '2026-01-01',
+      '2026-01-31',
+      '2026-02-01',
+      '2026-02-28',
+      '2026-03-01',
+      '2026-03-31'
     ])
   })
 
@@ -153,7 +194,8 @@ describe('twice a month', () => {
 
 describe('the weekend rule', () => {
   // 2026-08-01 is a Saturday, 2026-08-02 a Sunday
-  const daily = (weekendRule: Schedule['weekendRule']) => every({ frequency: 'daily', startDate: '2026-07-31', weekendRule })
+  const daily = (weekendRule: Schedule['weekendRule']) =>
+    every({ frequency: 'daily', startDate: '2026-07-31', weekendRule })
 
   it('moves a Saturday and a Sunday back to the Friday', () => {
     expect(applyWeekendRule('2026-08-01', 'before')).toBe('2026-07-31')
@@ -184,10 +226,20 @@ describe('the weekend rule', () => {
     const schedule = every({ frequency: 'monthly', startDate: '2026-08-01', weekendRule: 'after' })
     const found = occurrencesFrom(schedule, { limit: 6 })
     expect(found.map(o => o.scheduledDate ?? o.date)).toEqual([
-      '2026-08-01', '2026-09-01', '2026-10-01', '2026-11-01', '2026-12-01', '2027-01-01'
+      '2026-08-01',
+      '2026-09-01',
+      '2026-10-01',
+      '2026-11-01',
+      '2026-12-01',
+      '2027-01-01'
     ])
     expect(found.map(o => o.date)).toEqual([
-      '2026-08-03', '2026-09-01', '2026-10-01', '2026-11-02', '2026-12-01', '2027-01-01'
+      '2026-08-03',
+      '2026-09-01',
+      '2026-10-01',
+      '2026-11-02',
+      '2026-12-01',
+      '2027-01-01'
     ])
   })
 
@@ -205,10 +257,10 @@ describe('the business-day rule, with holidays', () => {
   const calendar = { holidays: ['2026-12-25', '2026-12-28', '2027-01-01'] }
 
   it('knows what a business day is', () => {
-    expect(isBusinessDay('2026-12-24')).toBe(true)                 // Thursday
-    expect(isBusinessDay('2026-12-26')).toBe(false)                // Saturday
-    expect(isBusinessDay('2026-12-25')).toBe(true)                 // a Friday, with no calendar
-    expect(isBusinessDay('2026-12-25', calendar)).toBe(false)      // the same Friday, a holiday
+    expect(isBusinessDay('2026-12-24')).toBe(true) // Thursday
+    expect(isBusinessDay('2026-12-26')).toBe(false) // Saturday
+    expect(isBusinessDay('2026-12-25')).toBe(true) // a Friday, with no calendar
+    expect(isBusinessDay('2026-12-25', calendar)).toBe(false) // the same Friday, a holiday
     expect(holidaySet(undefined).size).toBe(0)
   })
 
@@ -246,7 +298,9 @@ describe('the business-day rule, with holidays', () => {
     expect(countThrough(schedule, 0, '2026-12-24', calendar)).toBe(1)
     expect(countThrough(schedule, 0, '2026-12-24')).toBe(0)
     expect(firstIndexOnOrAfter(schedule, '2026-12-24', calendar)).toBe(0)
-    expect(occurrenceAt(schedule, firstIndexOnOrAfter(schedule, '2026-12-25', calendar)!, calendar)!.date).toBe('2027-12-24')
+    expect(occurrenceAt(schedule, firstIndexOnOrAfter(schedule, '2026-12-25', calendar)!, calendar)!.date).toBe(
+      '2027-12-24'
+    )
   })
 
   it('gives up rather than walking for ever through a calendar that is all holidays', () => {
@@ -259,12 +313,21 @@ describe('the business-day rule, with holidays', () => {
 
 describe('when a series ends', () => {
   it('stops on a date, which it compares with the anchor rather than a moved date', () => {
-    const schedule = every({ frequency: 'monthly', startDate: '2026-01-15', end: { kind: 'onDate', date: '2026-03-15' } })
+    const schedule = every({
+      frequency: 'monthly',
+      startDate: '2026-01-15',
+      end: { kind: 'onDate', date: '2026-03-15' }
+    })
     expect(dates(schedule, 10)).toEqual(['2026-01-15', '2026-02-15', '2026-03-15'])
     expect(occurrenceAt(schedule, 3)).toBeUndefined()
 
     // 2027-01-01 is a Friday; 2026-08-01, a Saturday, moves back into July but its anchor is still August
-    const moved = every({ frequency: 'monthly', startDate: '2026-07-01', weekendRule: 'before', end: { kind: 'onDate', date: '2026-07-31' } })
+    const moved = every({
+      frequency: 'monthly',
+      startDate: '2026-07-01',
+      weekendRule: 'before',
+      end: { kind: 'onDate', date: '2026-07-31' }
+    })
     expect(dates(moved, 5)).toEqual(['2026-07-01'])
   })
 
@@ -299,15 +362,21 @@ describe('occurrenceAt and occurrencesFrom', () => {
     expect(occurrenceAt(undefined as never, 0)).toBeUndefined()
   })
 
-  it('starts where it is asked to, and keeps each occurrence\'s own index', () => {
+  it("starts where it is asked to, and keeps each occurrence's own index", () => {
     const found = occurrencesFrom(monthly, { fromIndex: 3, limit: 2 })
-    expect(found.map(o => [o.index, o.date])).toEqual([[3, '2026-04-15'], [4, '2026-05-15']])
+    expect(found.map(o => [o.index, o.date])).toEqual([
+      [3, '2026-04-15'],
+      [4, '2026-05-15']
+    ])
     expect(occurrencesFrom(monthly, { fromIndex: -5, limit: 1 })[0].index).toBe(0)
   })
 
   it('stops at a date, counting the date a transaction would get', () => {
-    expect(occurrencesFrom(monthly, { until: '2026-03-15' }).map(o => o.date))
-      .toEqual(['2026-01-15', '2026-02-15', '2026-03-15'])
+    expect(occurrencesFrom(monthly, { until: '2026-03-15' }).map(o => o.date)).toEqual([
+      '2026-01-15',
+      '2026-02-15',
+      '2026-03-15'
+    ])
     expect(occurrencesFrom(monthly, { until: '2026-03-14' })).toHaveLength(2)
     expect(occurrencesFrom(monthly, { until: 'soon' })).toEqual([])
   })
@@ -342,7 +411,12 @@ describe('finding an index by date', () => {
   })
 
   it('agrees with the generated sequence at every step, weekend rule and all', () => {
-    const schedule = every({ frequency: 'monthly', startDate: '2026-01-31', monthlyRule: { kind: 'dayOfMonth', day: 31 }, weekendRule: 'before' })
+    const schedule = every({
+      frequency: 'monthly',
+      startDate: '2026-01-31',
+      monthlyRule: { kind: 'dayOfMonth', day: 31 },
+      weekendRule: 'before'
+    })
     for (const occurrence of occurrencesFrom(schedule, { limit: 40 })) {
       expect(firstIndexOnOrAfter(schedule, occurrence.date)).toBeLessThanOrEqual(occurrence.index)
       expect(occurrenceAt(schedule, occurrence.index)!.date).toBe(occurrence.date)
@@ -381,7 +455,7 @@ describe('counting what is due', () => {
 })
 
 describe('describing a schedule', () => {
-  it('uses the dialog\'s own wording where there is some', () => {
+  it("uses the dialog's own wording where there is some", () => {
     expect(describeSchedule(every({ frequency: 'daily' }))).toBe('Daily')
     expect(describeSchedule(every({ frequency: 'daily', interval: 3 }))).toBe('Every 3 days')
     expect(describeSchedule(every({ frequency: 'weekly' }))).toBe('Weekly on Thursday')
@@ -394,28 +468,37 @@ describe('describing a schedule', () => {
   it('names the day a monthly or yearly schedule falls on', () => {
     expect(describeSchedule(every({ frequency: 'monthly' }))).toBe('Monthly on the 15th')
     expect(describeSchedule(every({ frequency: 'monthly', startDate: '2026-01-01' }))).toBe('Monthly on the 1st')
-    expect(describeSchedule(every({ frequency: 'monthly', monthlyRule: { kind: 'dayOfMonth', day: 'last' } })))
-      .toBe('Monthly on the last day')
-    expect(describeSchedule(every({ frequency: 'monthly', monthlyRule: { kind: 'nthWeekday', week: 2, weekday: 2 } })))
-      .toBe('Monthly on the second Tuesday')
-    expect(describeSchedule(every({ frequency: 'monthly', monthlyRule: { kind: 'nthWeekday', week: -1, weekday: 5 } })))
-      .toBe('Monthly on the last Friday')
+    expect(describeSchedule(every({ frequency: 'monthly', monthlyRule: { kind: 'dayOfMonth', day: 'last' } }))).toBe(
+      'Monthly on the last day'
+    )
+    expect(
+      describeSchedule(every({ frequency: 'monthly', monthlyRule: { kind: 'nthWeekday', week: 2, weekday: 2 } }))
+    ).toBe('Monthly on the second Tuesday')
+    expect(
+      describeSchedule(every({ frequency: 'monthly', monthlyRule: { kind: 'nthWeekday', week: -1, weekday: 5 } }))
+    ).toBe('Monthly on the last Friday')
     expect(describeSchedule(every({ frequency: 'yearly', startDate: '2026-07-01' }))).toBe('Yearly on 1 July')
-    expect(describeSchedule(every({ frequency: 'yearly', month: 3, monthlyRule: { kind: 'nthWeekday', week: 1, weekday: 1 } })))
-      .toBe('Yearly on the first Monday in March')
+    expect(
+      describeSchedule(
+        every({ frequency: 'yearly', month: 3, monthlyRule: { kind: 'nthWeekday', week: 1, weekday: 1 } })
+      )
+    ).toBe('Yearly on the first Monday in March')
   })
 
   it('names both days of a twice-a-month schedule', () => {
     expect(describeSchedule(every({ frequency: 'semiMonthly' }))).toBe('Twice a month, on the 1st and the last day')
-    expect(describeSchedule(every({ frequency: 'semiMonthly', semiMonthlyDays: [2, 22] })))
-      .toBe('Twice a month, on the 2nd and the 22nd')
+    expect(describeSchedule(every({ frequency: 'semiMonthly', semiMonthlyDays: [2, 22] }))).toBe(
+      'Twice a month, on the 2nd and the 22nd'
+    )
   })
 
   it('mentions a weekend rule, since it changes the dates', () => {
-    expect(describeSchedule(every({ frequency: 'monthly', weekendRule: 'before' })))
-      .toBe('Monthly on the 15th (moved to the business day before)')
-    expect(describeSchedule(every({ frequency: 'monthly', weekendRule: 'after' })))
-      .toBe('Monthly on the 15th (moved to the next business day)')
+    expect(describeSchedule(every({ frequency: 'monthly', weekendRule: 'before' }))).toBe(
+      'Monthly on the 15th (moved to the business day before)'
+    )
+    expect(describeSchedule(every({ frequency: 'monthly', weekendRule: 'after' }))).toBe(
+      'Monthly on the 15th (moved to the next business day)'
+    )
     expect(describeSchedule(every({ frequency: 'monthly', weekendRule: 'none' }))).toBe('Monthly on the 15th')
   })
 
@@ -424,8 +507,20 @@ describe('describing a schedule', () => {
   })
 
   it('writes ordinals the way English does', () => {
-    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30, 31].map(ordinal))
-      .toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '30th', '31st'])
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30, 31].map(ordinal)).toEqual([
+      '1st',
+      '2nd',
+      '3rd',
+      '4th',
+      '11th',
+      '12th',
+      '13th',
+      '21st',
+      '22nd',
+      '23rd',
+      '30th',
+      '31st'
+    ])
   })
 })
 
@@ -434,7 +529,8 @@ describe('validating a schedule', () => {
   const why = (over: Partial<Schedule>) => validateSchedule({ ...monthly, ...over })
 
   it('accepts every schedule the engine generates from', () => {
-    for (const { frequency, interval } of FREQUENCY_CHOICES) expect(validateSchedule(every({ frequency, interval }))).toBeUndefined()
+    for (const { frequency, interval } of FREQUENCY_CHOICES)
+      expect(validateSchedule(every({ frequency, interval }))).toBeUndefined()
     expect(why({ monthlyRule: { kind: 'nthWeekday', week: -1, weekday: 0 } })).toBeUndefined()
     expect(why({ weekendRule: 'before', end: { kind: 'onDate', date: '2027-01-01' } })).toBeUndefined()
     expect(why({ end: { kind: 'afterCount', count: 1 } })).toBeUndefined()
@@ -456,12 +552,14 @@ describe('validating a schedule', () => {
     expect(why({ monthlyRule: { kind: 'nthWeekday', week: 5 as never, weekday: 1 } })).toMatch(/first, second/)
     expect(why({ monthlyRule: { kind: 'nthWeekday', week: 1, weekday: 7 as never } })).toMatch(/day of the week/)
     expect(why({ monthlyRule: { kind: 'whenever' } as never })).toMatch(/which day of the month/)
-    expect(validateSchedule(every({ frequency: 'weekly', monthlyRule: { kind: 'dayOfMonth', day: 1 } })))
-      .toMatch(/monthly and yearly schedules only/)
+    expect(validateSchedule(every({ frequency: 'weekly', monthlyRule: { kind: 'dayOfMonth', day: 1 } }))).toMatch(
+      /monthly and yearly schedules only/
+    )
   })
 
   it('checks the two days of a twice-a-month schedule', () => {
-    const semi = (semiMonthlyDays: Schedule['semiMonthlyDays']) => validateSchedule(every({ frequency: 'semiMonthly', semiMonthlyDays }))
+    const semi = (semiMonthlyDays: Schedule['semiMonthlyDays']) =>
+      validateSchedule(every({ frequency: 'semiMonthly', semiMonthlyDays }))
     expect(semi([1, 15])).toBeUndefined()
     expect(semi([15, 'last'])).toBeUndefined()
     expect(semi([15, 1])).toMatch(/earlier one first/)
@@ -489,8 +587,13 @@ describe('validating a schedule', () => {
 
   it('refuses a well-formed schedule that would never happen', () => {
     // Monthly on the 15th, starting the 20th: the first occurrence is next month, after it has ended
-    expect(why({ startDate: '2026-01-20', monthlyRule: { kind: 'dayOfMonth', day: 15 }, end: { kind: 'onDate', date: '2026-01-31' } }))
-      .toBe('This never happens. Change when it starts, or when it ends.')
+    expect(
+      why({
+        startDate: '2026-01-20',
+        monthlyRule: { kind: 'dayOfMonth', day: 15 },
+        end: { kind: 'onDate', date: '2026-01-31' }
+      })
+    ).toBe('This never happens. Change when it starts, or when it ends.')
   })
 })
 
@@ -505,38 +608,112 @@ describe('cross-checked against an independent implementation', () => {
 
   it('clamps the 31st the same way for two years', () => {
     expect(run(every({ frequency: 'monthly', startDate: '2026-01-31' }), 24)).toEqual([
-      '2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30', '2026-05-31', '2026-06-30',
-      '2026-07-31', '2026-08-31', '2026-09-30', '2026-10-31', '2026-11-30', '2026-12-31',
-      '2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30', '2027-05-31', '2027-06-30',
-      '2027-07-31', '2027-08-31', '2027-09-30', '2027-10-31', '2027-11-30', '2027-12-31'
+      '2026-01-31',
+      '2026-02-28',
+      '2026-03-31',
+      '2026-04-30',
+      '2026-05-31',
+      '2026-06-30',
+      '2026-07-31',
+      '2026-08-31',
+      '2026-09-30',
+      '2026-10-31',
+      '2026-11-30',
+      '2026-12-31',
+      '2027-01-31',
+      '2027-02-28',
+      '2027-03-31',
+      '2027-04-30',
+      '2027-05-31',
+      '2027-06-30',
+      '2027-07-31',
+      '2027-08-31',
+      '2027-09-30',
+      '2027-10-31',
+      '2027-11-30',
+      '2027-12-31'
     ])
   })
 
   it('finds the second Tuesday of twelve months', () => {
-    expect(run(every({ frequency: 'monthly', startDate: '2026-01-01', monthlyRule: { kind: 'nthWeekday', week: 2, weekday: 2 } }), 12)).toEqual([
-      '2026-01-13', '2026-02-10', '2026-03-10', '2026-04-14', '2026-05-12', '2026-06-09',
-      '2026-07-14', '2026-08-11', '2026-09-08', '2026-10-13', '2026-11-10', '2026-12-08'
+    expect(
+      run(
+        every({
+          frequency: 'monthly',
+          startDate: '2026-01-01',
+          monthlyRule: { kind: 'nthWeekday', week: 2, weekday: 2 }
+        }),
+        12
+      )
+    ).toEqual([
+      '2026-01-13',
+      '2026-02-10',
+      '2026-03-10',
+      '2026-04-14',
+      '2026-05-12',
+      '2026-06-09',
+      '2026-07-14',
+      '2026-08-11',
+      '2026-09-08',
+      '2026-10-13',
+      '2026-11-10',
+      '2026-12-08'
     ])
   })
 
   it('finds the last Friday of twelve months, five-Friday months included', () => {
-    expect(run(every({ frequency: 'monthly', startDate: '2026-01-01', monthlyRule: { kind: 'nthWeekday', week: -1, weekday: 5 } }), 12)).toEqual([
-      '2026-01-30', '2026-02-27', '2026-03-27', '2026-04-24', '2026-05-29', '2026-06-26',
-      '2026-07-31', '2026-08-28', '2026-09-25', '2026-10-30', '2026-11-27', '2026-12-25'
+    expect(
+      run(
+        every({
+          frequency: 'monthly',
+          startDate: '2026-01-01',
+          monthlyRule: { kind: 'nthWeekday', week: -1, weekday: 5 }
+        }),
+        12
+      )
+    ).toEqual([
+      '2026-01-30',
+      '2026-02-27',
+      '2026-03-27',
+      '2026-04-24',
+      '2026-05-29',
+      '2026-06-26',
+      '2026-07-31',
+      '2026-08-28',
+      '2026-09-25',
+      '2026-10-30',
+      '2026-11-27',
+      '2026-12-25'
     ])
   })
 
   it('runs twice a month for half a year', () => {
     expect(run(every({ frequency: 'semiMonthly', startDate: '2026-01-01' }), 12)).toEqual([
-      '2026-01-01', '2026-01-31', '2026-02-01', '2026-02-28', '2026-03-01', '2026-03-31',
-      '2026-04-01', '2026-04-30', '2026-05-01', '2026-05-31', '2026-06-01', '2026-06-30'
+      '2026-01-01',
+      '2026-01-31',
+      '2026-02-01',
+      '2026-02-28',
+      '2026-03-01',
+      '2026-03-31',
+      '2026-04-01',
+      '2026-04-30',
+      '2026-05-01',
+      '2026-05-31',
+      '2026-06-01',
+      '2026-06-30'
     ])
   })
 
   it('keeps a yearly series anchored on 29 February, clamping the years that lack one', () => {
     expect(run(every({ frequency: 'yearly', startDate: '2028-02-29' }), 8)).toEqual([
-      '2028-02-29', '2029-02-28', '2030-02-28', '2031-02-28',
-      '2032-02-29', '2033-02-28', '2034-02-28', '2035-02-28'
+      '2028-02-29',
+      '2029-02-28',
+      '2030-02-28',
+      '2031-02-28',
+      '2032-02-29',
+      '2033-02-28',
+      '2034-02-28',
+      '2035-02-28'
     ])
   })
 })

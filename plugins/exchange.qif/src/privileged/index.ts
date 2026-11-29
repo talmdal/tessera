@@ -4,9 +4,14 @@
 // docs/import-export-design.md, "QIF, and its two dialects".
 import type { PluginContext } from '@tessera/types'
 import {
-  EXPORT_OPTIONS_POINT, FORMATS_POINT, SNIFF_BYTES,
-  type ExchangeFormat, type ExchangeFormatContribution, type ExportOptionsContribution,
-  type ReadContext, type WriteContext
+  EXPORT_OPTIONS_POINT,
+  FORMATS_POINT,
+  SNIFF_BYTES,
+  type ExchangeFormat,
+  type ExchangeFormatContribution,
+  type ExportOptionsContribution,
+  type ReadContext,
+  type WriteContext
 } from '@tessera/exchange-api'
 import { DATE_ORDER_QUESTION, readQif } from './reader'
 import { writeQif, type QifFlavour } from './writer'
@@ -42,18 +47,20 @@ const dateOrderFrom = (context: Pick<ReadContext, 'answers'>): 'dmy' | 'mdy' | u
 
 const flavourFrom = (context: WriteContext): QifFlavour => {
   const options = context.options
-  const flavour = typeof options === 'object' && options !== null && !Array.isArray(options) ? options.flavour : undefined
+  const flavour =
+    typeof options === 'object' && options !== null && !Array.isArray(options) ? options.flavour : undefined
   return flavour === 'standard' ? 'standard' : 'microsoft'
 }
 
 export const qifFormat: ExchangeFormat = {
   sniff: head => sniffQif(head),
-  read: (data, context) => readQif(data, {
-    formatId: context.formatId,
-    ...(dateOrderFrom(context) !== undefined && { dateOrder: dateOrderFrom(context)! }),
-    request: question => context.request(question),
-    ...(context.progress !== undefined && { progress: context.progress })
-  }),
+  read: (data, context) =>
+    readQif(data, {
+      formatId: context.formatId,
+      ...(dateOrderFrom(context) !== undefined && { dateOrder: dateOrderFrom(context)! }),
+      request: question => context.request(question),
+      ...(context.progress !== undefined && { progress: context.progress })
+    }),
   write: async (document, context) => writeQif(document, flavourFrom(context))
 }
 
@@ -83,7 +90,8 @@ export async function activate(context: PluginContext) {
   context.subscriptions.push(
     context.services.provide(QIF_PLUGIN_ID, QIF_FORMAT_SERVICE, qifFormat),
     ...DESCRIPTORS.map(descriptor =>
-      context.extensions.contribute(QIF_PLUGIN_ID, FORMATS_POINT, descriptor.id, descriptor)),
+      context.extensions.contribute(QIF_PLUGIN_ID, FORMATS_POINT, descriptor.id, descriptor)
+    ),
     context.extensions.contribute(QIF_PLUGIN_ID, EXPORT_OPTIONS_POINT, QIF_FORMAT, EXPORT_OPTIONS)
   )
 }

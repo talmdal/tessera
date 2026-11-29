@@ -19,19 +19,27 @@ async function book() {
   const later = await t.create({ date: '2026-11-02', amount: -2000, payee: 'Cheque', number: '104' })
   env.changes.length = 0
   const r = env.service.reconciliation
-  const statement = (statementBalance: number, over: object = {}) =>
-    ({ statementDate: '2026-10-31', startingBalance: 100000, statementBalance, reconcilerId: STATEMENT_RECONCILER, ...over })
+  const statement = (statementBalance: number, over: object = {}) => ({
+    statementDate: '2026-10-31',
+    startingBalance: 100000,
+    statementBalance,
+    reconcilerId: STATEMENT_RECONCILER,
+    ...over
+  })
   return { ...env, chq, t, r, metro, hydro, rent, later, statement }
 }
 
 describe('reconciling an account', () => {
   it('moves the opening date back when adding a dated statement charge', async () => {
     const { r, chq, statement, service, changes } = await book()
-    await r.begin(chq.id, statement(100000, {
-      statementDate: '2025-12-31',
-      startingBalance: 100000,
-      serviceCharge: { date: '2025-12-15', amount: 500 }
-    }))
+    await r.begin(
+      chq.id,
+      statement(100000, {
+        statementDate: '2025-12-31',
+        startingBalance: 100000,
+        serviceCharge: { date: '2025-12-15', amount: 500 }
+      })
+    )
 
     expect(await service.get(chq.id)).toMatchObject({ openingDate: '2025-12-15', openingBalance: 100000 })
     expect(changes.at(-1)!.updated).toContain(chq.id)
@@ -40,12 +48,28 @@ describe('reconciling an account', () => {
   it('begins with the unreconciled, non-void transactions, the later-dated flagged, and the running figures', async () => {
     const { r, chq, statement, metro, hydro, later, changes } = await book()
     const state = await r.begin(chq.id, statement(86975))
-    expect(state.reconciliation).toMatchObject({ accountId: chq.id, statementDate: '2026-10-31', startingBalance: 100000, statementBalance: 86975, paused: false, reconcilerId: STATEMENT_RECONCILER })
+    expect(state.reconciliation).toMatchObject({
+      accountId: chq.id,
+      statementDate: '2026-10-31',
+      startingBalance: 100000,
+      statementBalance: 86975,
+      paused: false,
+      reconcilerId: STATEMENT_RECONCILER
+    })
     expect(state.candidates.map(c => [c.transaction.id, c.marked, c.afterStatement, c.payeeName])).toEqual([
-      [metro.id, true, false, 'Metro'], [hydro.id, false, false, 'Hydro'], [later.id, false, true, 'Cheque']
+      [metro.id, true, false, 'Metro'],
+      [hydro.id, false, false, 'Hydro'],
+      [later.id, false, true, 'Cheque']
     ])
     // Metro is already cleared, so it counts: 1,000.00 − 50.25 leaves 869.75 − 949.75 = −80.00 to find
-    expect(state.summary).toEqual({ starting: 100000, marked: -5025, markedCount: 1, difference: -8000, lastReconciledBalance: 100000, adjustment: -8000 })
+    expect(state.summary).toEqual({
+      starting: 100000,
+      marked: -5025,
+      markedCount: 1,
+      difference: -8000,
+      lastReconciledBalance: 100000,
+      adjustment: -8000
+    })
     expect(changes.at(-1)!.reconciliations).toEqual([chq.id])
     await expect(r.get(chq.id)).resolves.toMatchObject({ reconciliation: { id: state.reconciliation.id } })
   })
@@ -62,7 +86,7 @@ describe('reconciling an account', () => {
     expect((await t.get(metro.id))!.status).toBe('uncleared')
   })
 
-  it('refuses to mark what isn\'t a candidate, or without a reconciliation under way', async () => {
+  it("refuses to mark what isn't a candidate, or without a reconciliation under way", async () => {
     const { r, chq, statement, rent, hydro } = await book()
     expect((await rejection(r.mark(chq.id, [hydro.id], true))).code).toBe('NOT_FOUND')
     await r.begin(chq.id, statement(0))
@@ -70,9 +94,11 @@ describe('reconciling an account', () => {
     expect((await rejection(r.mark(chq.id, ['nope'], true))).code).toBe('NOT_FOUND')
   })
 
-  it('checks the statement\'s figures', async () => {
+  it("checks the statement's figures", async () => {
     const { r, chq, statement } = await book()
-    expect((await rejection(r.begin(chq.id, statement(1, { statementDate: '2026-02-30' })))).field).toBe('statementDate')
+    expect((await rejection(r.begin(chq.id, statement(1, { statementDate: '2026-02-30' })))).field).toBe(
+      'statementDate'
+    )
     expect((await rejection(r.begin(chq.id, statement(1.5)))).field).toBe('statementBalance')
     expect((await rejection(r.begin(chq.id, statement(1, { startingBalance: 'x' })))).field).toBe('startingBalance')
   })
@@ -83,7 +109,9 @@ describe('reconciling an account', () => {
     await r.mark(chq.id, [hydro.id], true)
     const result = await r.finish(chq.id)
     expect(result).toEqual({ reconciledCount: 2 })
-    expect([(await t.get(metro.id))!.status, (await t.get(hydro.id))!.status, (await t.get(later.id))!.status]).toEqual(['reconciled', 'reconciled', 'uncleared'])
+    expect([(await t.get(metro.id))!.status, (await t.get(hydro.id))!.status, (await t.get(later.id))!.status]).toEqual(
+      ['reconciled', 'reconciled', 'uncleared']
+    )
     expect((await service.get(chq.id))!.lastReconciled).toMatchObject({ date: '2026-10-31', balance: 86975 })
     expect((await service.balances(chq.id)).reconciled).toBe(86975)
     await expect(r.get(chq.id)).resolves.toBeUndefined()
@@ -96,7 +124,9 @@ describe('reconciling an account', () => {
     // Finished reconciliations keep their records without counting as under way
     await r.mark(chq.id, [later.id], true)
     await r.finish(chq.id)
-    await expect(r.begin(chq.id, statement(84975, { statementDate: '2026-12-31', startingBalance: 84975 }))).resolves.toBeDefined()
+    await expect(
+      r.begin(chq.id, statement(84975, { statementDate: '2026-12-31', startingBalance: 84975 }))
+    ).resolves.toBeDefined()
   })
 
   it('asks before adding a balance adjustment, then adds a reconciled one on the statement date', async () => {
@@ -110,7 +140,12 @@ describe('reconciling an account', () => {
     await expect(r.get(chq.id)).resolves.toBeDefined()
 
     const result = await r.finish(chq.id, { confirm: ['adjustBalance'] })
-    expect(result.adjustment).toMatchObject({ date: '2026-10-31', amount: -9975, status: 'reconciled', memo: 'Reconciliation adjustment' })
+    expect(result.adjustment).toMatchObject({
+      date: '2026-10-31',
+      amount: -9975,
+      status: 'reconciled',
+      memo: 'Reconciliation adjustment'
+    })
     expect((await service.payees.search('Balance')).map(p => p.name)).toEqual(['Balance adjustment'])
     expect((await service.balances(chq.id)).reconciled).toBe(85000)
     expect((await t.list()).filter(x => x.status === 'reconciled')).toHaveLength(2)
@@ -140,7 +175,11 @@ describe('reconciling an account', () => {
     await session.close()
     await session.open(file('Home.tessera'))
     const resumed = await r.begin(chq.id, statement(86000))
-    expect(resumed.reconciliation).toMatchObject({ id: begun.reconciliation.id, paused: false, statementBalance: 86000 })
+    expect(resumed.reconciliation).toMatchObject({
+      id: begun.reconciliation.id,
+      paused: false,
+      statementBalance: 86000
+    })
     expect(resumed.summary.markedCount).toBe(2)
   })
 
@@ -153,7 +192,9 @@ describe('reconciling an account', () => {
     // Marked by hand outside the reconciliation: not the reconciliation's to undo
     await t.setStatus([later.id], 'electronic')
     await r.cancel(chq.id)
-    expect([(await t.get(metro.id))!.status, (await t.get(hydro.id))!.status, (await t.get(later.id))!.status]).toEqual(['cleared', 'uncleared', 'electronic'])
+    expect([(await t.get(metro.id))!.status, (await t.get(hydro.id))!.status, (await t.get(later.id))!.status]).toEqual(
+      ['cleared', 'uncleared', 'electronic']
+    )
     await expect(r.get(chq.id)).resolves.toBeUndefined()
     expect((await rejection(r.cancel(chq.id))).code).toBe('NOT_FOUND')
   })
@@ -181,20 +222,25 @@ describe('reconciling an account', () => {
     expect(state.summary.markedCount).toBe(1)
   })
 
-  it('adds the statement\'s service charge and interest as marked transactions, in one go', async () => {
+  it("adds the statement's service charge and interest as marked transactions, in one go", async () => {
     const { r, t, chq, statement, service, changes } = await book()
     const categories = await service.categories.list()
     const fees = categories.find(c => c.name === 'Bank fees')!
-    const state = await r.begin(chq.id, statement(86975, {
-      serviceCharge: { amount: 495, date: '2026-10-31', categoryId: fees.id },
-      interest: { amount: 12, date: '2026-10-30' }
-    }))
+    const state = await r.begin(
+      chq.id,
+      statement(86975, {
+        serviceCharge: { amount: 495, date: '2026-10-31', categoryId: fees.id },
+        interest: { amount: 12, date: '2026-10-30' }
+      })
+    )
     const added = state.reconciliation.addedIds
     expect(added).toHaveLength(2)
     const [fee, interest] = await Promise.all(added.map(id => t.get(id)))
     expect(fee).toMatchObject({ amount: -495, date: '2026-10-31', status: 'cleared', categoryId: fees.id })
     expect(interest).toMatchObject({ amount: 12, date: '2026-10-30', status: 'cleared' })
-    expect((await service.payees.search('')).map(p => p.name)).toEqual(expect.arrayContaining(['Service charge', 'Interest']))
+    expect((await service.payees.search('')).map(p => p.name)).toEqual(
+      expect.arrayContaining(['Service charge', 'Interest'])
+    )
     // Metro (−50.25), the fee (−4.95) and the interest (+0.12) are marked
     expect(state.summary).toMatchObject({ markedCount: 3, marked: -5025 - 495 + 12 })
     expect(changes.at(-1)).toMatchObject({ transactions: [chq.id], balances: [chq.id], reconciliations: [chq.id] })
@@ -203,16 +249,31 @@ describe('reconciling an account', () => {
   it('signs interest on a liability as more owed', async () => {
     const { r, service, statement } = await book()
     const visa = await service.createAccount(chequing({ name: 'Visa', type: 'creditCard', openingBalance: -54000 }))
-    const state = await r.begin(visa.id, statement(-60000, { startingBalance: -54000, interest: { amount: 1250, date: '2026-10-31' } }))
+    const state = await r.begin(
+      visa.id,
+      statement(-60000, { startingBalance: -54000, interest: { amount: 1250, date: '2026-10-31' } })
+    )
     expect((await service.transactions(visa.id).get(state.reconciliation.addedIds[0]))!.amount).toBe(-1250)
   })
 
   it('checks the charges, adding nothing when one is wrong', async () => {
     const { r, t, chq, statement } = await book()
     const before = (await t.list()).length
-    expect((await rejection(r.begin(chq.id, statement(0, { serviceCharge: { amount: -5, date: '2026-10-31' } })))).field).toBe('serviceCharge')
-    expect((await rejection(r.begin(chq.id, statement(0, { interest: { amount: 5, date: 'soon' } })))).field).toBe('interest')
-    const err = await rejection(r.begin(chq.id, statement(0, { serviceCharge: { amount: 5, date: '2026-10-31' }, interest: { amount: 5, date: '2026-10-31', categoryId: 'gone' } })))
+    expect(
+      (await rejection(r.begin(chq.id, statement(0, { serviceCharge: { amount: -5, date: '2026-10-31' } })))).field
+    ).toBe('serviceCharge')
+    expect((await rejection(r.begin(chq.id, statement(0, { interest: { amount: 5, date: 'soon' } })))).field).toBe(
+      'interest'
+    )
+    const err = await rejection(
+      r.begin(
+        chq.id,
+        statement(0, {
+          serviceCharge: { amount: 5, date: '2026-10-31' },
+          interest: { amount: 5, date: '2026-10-31', categoryId: 'gone' }
+        })
+      )
+    )
     expect([err.code, err.field]).toEqual(['NOT_FOUND', 'interest'])
     // All or nothing: the valid service charge wasn't kept either, nor a reconciliation begun
     expect((await t.list()).length).toBe(before)

@@ -6,29 +6,63 @@ export type Policy =
   /** Emitted unchanged. */
   | { kind: 'structural' }
   /** Allowed values; anything else becomes `fallback` and is reported. */
-  | { kind: 'enum', allowed: RegExp | readonly string[], fallback: string }
+  | { kind: 'enum'; allowed: RegExp | readonly string[]; fallback: string }
   /** Replaced by a fixed fictional value. */
-  | { kind: 'fixed', value: string }
+  | { kind: 'fixed'; value: string }
   /** Replaced by a derived value of the same shape. */
-  | { kind: 'synthetic', as: 'id' | 'account' | 'routing' | 'payee' | 'memo' | 'number' }
+  | { kind: 'synthetic'; as: 'id' | 'account' | 'routing' | 'payee' | 'memo' | 'number' }
   /** Transformed by a consistent rule. */
-  | { kind: 'shifted', as: 'date' | 'amount' | 'balance' }
+  | { kind: 'shifted'; as: 'date' | 'amount' | 'balance' }
   /** Removed, the record left valid. */
   | { kind: 'drop' }
 
 export const TRN_TYPES = [
-  'CREDIT', 'DEBIT', 'INT', 'DIV', 'FEE', 'SRVCHG', 'DEP', 'ATM', 'POS', 'XFER', 'CHECK', 'PAYMENT', 'CASH',
-  'DIRECTDEP', 'DIRECTDEBIT', 'REPEATPMT', 'HOLD', 'OTHER'
+  'CREDIT',
+  'DEBIT',
+  'INT',
+  'DIV',
+  'FEE',
+  'SRVCHG',
+  'DEP',
+  'ATM',
+  'POS',
+  'XFER',
+  'CHECK',
+  'PAYMENT',
+  'CASH',
+  'DIRECTDEP',
+  'DIRECTDEBIT',
+  'REPEATPMT',
+  'HOLD',
+  'OTHER'
 ] as const
 
 export const ACCOUNT_TYPES = ['CHECKING', 'SAVINGS', 'MONEYMRKT', 'CREDITLINE', 'CD'] as const
 
 /** Elements whose children are judged one by one. An element not listed is dropped whole, with its subtree. */
 export const KNOWN_ELEMENTS = new Set([
-  'OFX', 'SIGNONMSGSRSV1', 'SONRS', 'STATUS', 'FI',
-  'BANKMSGSRSV1', 'STMTTRNRS', 'STMTRS', 'BANKACCTFROM', 'BANKACCTTO', 'BANKTRANLIST', 'STMTTRN',
-  'LEDGERBAL', 'AVAILBAL', 'CREDITCARDMSGSRSV1', 'CCSTMTTRNRS', 'CCSTMTRS', 'CCACCTFROM', 'CCACCTTO',
-  'PAYEE', 'CURRENCY', 'ORIGCURRENCY'
+  'OFX',
+  'SIGNONMSGSRSV1',
+  'SONRS',
+  'STATUS',
+  'FI',
+  'BANKMSGSRSV1',
+  'STMTTRNRS',
+  'STMTRS',
+  'BANKACCTFROM',
+  'BANKACCTTO',
+  'BANKTRANLIST',
+  'STMTTRN',
+  'LEDGERBAL',
+  'AVAILBAL',
+  'CREDITCARDMSGSRSV1',
+  'CCSTMTTRNRS',
+  'CCSTMTRS',
+  'CCACCTFROM',
+  'CCACCTTO',
+  'PAYEE',
+  'CURRENCY',
+  'ORIGCURRENCY'
 ])
 
 /** The statement elements, whose balances are recomputed from the rows inside them. */

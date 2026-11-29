@@ -21,7 +21,7 @@ export const followsSystem = (theme: ThemeDescriptor) => theme.light !== undefin
  * hook wrote (`'light'`, `'dark'`) become explicit modes of the shell's theme;
  * anything else is reported in `warning` and treated as absent.
  */
-export function parseStoredSelection(raw: unknown): { selection?: ThemeSelection, warning?: string } {
+export function parseStoredSelection(raw: unknown): { selection?: ThemeSelection; warning?: string } {
   if (raw === undefined || raw === null) return {}
   if (raw === 'light' || raw === 'dark') return { selection: { theme: DEFAULT_THEME_ID, mode: raw } }
 
@@ -34,7 +34,8 @@ export function parseStoredSelection(raw: unknown): { selection?: ThemeSelection
 
 /** What is wrong with a selection for the registered `themes`, or undefined when it can be used. */
 export function selectionProblem(selection: unknown, themes: readonly ThemeDescriptor[]): string | undefined {
-  if (typeof selection !== 'object' || selection === null) return 'A theme selection must be an object with a theme and a mode'
+  if (typeof selection !== 'object' || selection === null)
+    return 'A theme selection must be an object with a theme and a mode'
 
   const { theme: id, mode } = selection as Record<string, unknown>
   if (typeof id !== 'string' || id.length === 0) return 'A theme selection needs a theme id'
@@ -42,7 +43,8 @@ export function selectionProblem(selection: unknown, themes: readonly ThemeDescr
 
   const theme = themes.find(t => t.id === id)
   if (!theme) return `Unknown theme "${id}"`
-  if (mode === 'system' && !followsSystem(theme)) return `Theme "${id}" has a single variant and cannot follow the system`
+  if (mode === 'system' && !followsSystem(theme))
+    return `Theme "${id}" has a single variant and cannot follow the system`
   if (mode !== 'system' && !modesOf(theme).includes(mode)) return `Theme "${id}" has no ${mode} variant`
   return undefined
 }
@@ -66,7 +68,7 @@ export function resolveSelection(
   selection: ThemeSelection,
   themes: readonly ThemeDescriptor[],
   systemPrefersDark: boolean
-): { theme: string, mode: ThemeMode, fellBack: boolean } {
+): { theme: string; mode: ThemeMode; fellBack: boolean } {
   const found = themes.find(t => t.id === selection.theme)
   const theme = found ?? themes.find(t => t.id === DEFAULT_THEME_ID)!
   const modes = modesOf(theme)

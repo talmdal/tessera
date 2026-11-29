@@ -13,7 +13,9 @@ const tempDir = () => {
   dirs.push(dir)
   return dir
 }
-afterEach(() => { for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true }) })
+afterEach(() => {
+  for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true })
+})
 
 const engineFor = (directory: string, extra: Partial<LokiDriverOptions> = {}) =>
   new KitStorageEngine(lokiDriver({ directory, saveDelay: 20, ...extra }))
@@ -28,7 +30,9 @@ describeStorageEngine('loki', async () => {
       engine = engineFor(directory)
       return engine
     },
-    async dispose() { await engine.closeAll().catch(() => {}) }
+    async dispose() {
+      await engine.closeAll().catch(() => {})
+    }
   }
 })
 
@@ -40,14 +44,14 @@ describe('loki files', () => {
     await db.collection('c').insert({ id: 'a', value: 1 })
 
     const file = path.join(directory, 'app.loki.json')
-    expect(fs.existsSync(file)).toBe(false)   // buffered
+    expect(fs.existsSync(file)).toBe(false) // buffered
     await new Promise(resolve => setTimeout(resolve, 150))
     expect(fs.readFileSync(file, 'utf8')).toContain('"value":1')
     expect(fs.existsSync(`${file}~`)).toBe(false)
     await engine.closeAll()
   })
 
-  it('writes at once on flush, and keeps Loki\'s own fields off the document', async () => {
+  it("writes at once on flush, and keeps Loki's own fields off the document", async () => {
     const directory = tempDir()
     const engine = engineFor(directory, { saveDelay: 60_000 })
     const db = await engine.open({ name: 'app' })
@@ -108,7 +112,10 @@ describe('loki files', () => {
         loadDatabase: (name, callback) => callback(files.get(name) ?? null),
         saveDatabase: (name, data, callback) => {
           if (state.failing) callback(new Error('disk full'))
-          else { files.set(name, data); callback() }
+          else {
+            files.set(name, data)
+            callback()
+          }
         }
       }
       return { files, state, adapter }
@@ -118,7 +125,15 @@ describe('loki files', () => {
       const { files, state, adapter } = flaky()
       const errors: unknown[] = []
       const directory = tempDir()
-      const engine = engineFor(directory, { adapter, saveDelay: 60_000, log: { error: (...args) => { errors.push(args) } } })
+      const engine = engineFor(directory, {
+        adapter,
+        saveDelay: 60_000,
+        log: {
+          error: (...args) => {
+            errors.push(args)
+          }
+        }
+      })
       const db = await engine.open({ path: path.join(directory, 'x.loki.json') })
       const c = db.collection('c')
 
@@ -143,7 +158,15 @@ describe('loki files', () => {
       const { state, adapter } = flaky()
       const errors: unknown[][] = []
       const directory = tempDir()
-      const engine = engineFor(directory, { adapter, saveDelay: 5, log: { error: (...args) => { errors.push(args) } } })
+      const engine = engineFor(directory, {
+        adapter,
+        saveDelay: 5,
+        log: {
+          error: (...args) => {
+            errors.push(args)
+          }
+        }
+      })
       const db = await engine.open({ path: path.join(directory, 'x.loki.json') })
       state.failing = true
       await db.collection('c').insert({ id: 'a' })

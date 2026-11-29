@@ -44,10 +44,16 @@ export function qifAmount(minor: number): string {
 }
 
 /** `Parent : Child` back to `Parent:Child`; a transfer as `[Account]`. */
-function categoryLine(t: Pick<ExchangeTransaction, 'category' | 'transferAccount'>, flavour: QifFlavour): string | undefined {
+function categoryLine(
+  t: Pick<ExchangeTransaction, 'category' | 'transferAccount'>,
+  flavour: QifFlavour
+): string | undefined {
   if (t.transferAccount !== undefined) return `[${cut(t.transferAccount, flavour)}]`
   if (t.category === undefined) return undefined
-  return t.category.split(/\s*:\s*/).map(s => cut(s.trim(), flavour)).join(':')
+  return t.category
+    .split(/\s*:\s*/)
+    .map(s => cut(s.trim(), flavour))
+    .join(':')
 }
 
 function transactionLines(t: ExchangeTransaction, flavour: QifFlavour): string[] {
@@ -91,7 +97,14 @@ export function writeQif(document: ExchangeDocument, flavour: QifFlavour = 'micr
   if (document.categories !== undefined && document.categories.length > 0) {
     lines.push('!Type:Cat')
     for (const category of document.categories) {
-      lines.push(`N${category.path.split(/\s*:\s*/).map(s => cut(s, flavour)).join(':')}`, category.kind === 'income' ? 'I' : 'E', '^')
+      lines.push(
+        `N${category.path
+          .split(/\s*:\s*/)
+          .map(s => cut(s, flavour))
+          .join(':')}`,
+        category.kind === 'income' ? 'I' : 'E',
+        '^'
+      )
     }
   }
   const withAccount = document.statements.length > 1 || document.statements.some(s => s.account.name !== undefined)

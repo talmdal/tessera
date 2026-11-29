@@ -4,8 +4,14 @@ import type { Collection, Database, Doc, Event, Logger, Transaction as StorageTr
 import { isBookError } from '@tessera/book-api'
 import { isAccountsError } from '@tessera/accounts-api'
 import {
-  EXCHANGE_COLLECTIONS, ExchangeError, isExchangeError,
-  type AccountLink, type ExchangeChange, type FormatProfile, type ImportBatch, type PayeeRule,
+  EXCHANGE_COLLECTIONS,
+  ExchangeError,
+  isExchangeError,
+  type AccountLink,
+  type ExchangeChange,
+  type FormatProfile,
+  type ImportBatch,
+  type PayeeRule,
   type PendingStatement
 } from '@tessera/exchange-api'
 
@@ -57,15 +63,24 @@ export function translate(err: unknown): unknown {
   }
   if (isAccountsError(err)) {
     switch (err.code) {
-      case 'NO_BOOK': return new ExchangeError('NO_BOOK', err.message)
-      case 'READ_ONLY': return new ExchangeError('READ_ONLY', err.message)
-      case 'CURRENCY_MISMATCH': return new ExchangeError('CURRENCY_MISMATCH', err.message, err.field)
-      case 'NOT_FOUND': return new ExchangeError('NOT_FOUND', err.message, err.field)
+      case 'NO_BOOK':
+        return new ExchangeError('NO_BOOK', err.message)
+      case 'READ_ONLY':
+        return new ExchangeError('READ_ONLY', err.message)
+      case 'CURRENCY_MISMATCH':
+        return new ExchangeError('CURRENCY_MISMATCH', err.message, err.field)
+      case 'NOT_FOUND':
+        return new ExchangeError('NOT_FOUND', err.message, err.field)
       case 'CONFIRMATION_REQUIRED':
         // The account manager asks about reconciled rows in the same words; its reasons map onto ours one to one
-        return new ExchangeError('CONFIRMATION_REQUIRED', err.message, err.field,
-          err.reasons?.includes('reconciled') ? ['reconciled'] : undefined)
-      default: return new ExchangeError('INVALID', err.message, err.field)
+        return new ExchangeError(
+          'CONFIRMATION_REQUIRED',
+          err.message,
+          err.field,
+          err.reasons?.includes('reconciled') ? ['reconciled'] : undefined
+        )
+      default:
+        return new ExchangeError('INVALID', err.message, err.field)
     }
   }
   const code = (err as { code?: unknown } | null)?.code
@@ -83,6 +98,7 @@ export function optionalText(value: unknown, field: string, max: number): string
   const trimmed = value.trim()
   if (trimmed === '') return undefined
   if (trimmed.length > max) throw invalid(field, `Use at most ${max} characters.`)
+  // eslint-disable-next-line no-control-regex -- optional text must reject control characters
   if (/[\u0000-\u001f\u007f]/.test(trimmed)) throw invalid(field, 'Remove the control characters.')
   return trimmed
 }
@@ -92,11 +108,19 @@ export class Emitter<T> {
   constructor(private readonly log: Pick<Logger, 'error'>) {}
   readonly event: Event<T> = listener => {
     this.listeners.add(listener)
-    return { dispose: () => { this.listeners.delete(listener) } }
+    return {
+      dispose: () => {
+        this.listeners.delete(listener)
+      }
+    }
   }
   fire(value: T) {
     for (const listener of [...this.listeners]) {
-      try { listener(value) } catch (err) { this.log.error('[exchange] A change listener failed', err) }
+      try {
+        listener(value)
+      } catch (err) {
+        this.log.error('[exchange] A change listener failed', err)
+      }
     }
   }
 }

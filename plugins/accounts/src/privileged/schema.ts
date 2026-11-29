@@ -1,7 +1,11 @@
 // What the accounts plugin stores in every book, and how its data is brought up to date.
 import type { Migrator, SchemaContribution } from '@tessera/book-api'
 import {
-  ACCOUNTS_COLLECTIONS, ACCOUNTS_MIGRATOR_SERVICE, ACCOUNTS_PLUGIN_ID, ACCOUNTS_SCHEMA_VERSION, accountNameKey
+  ACCOUNTS_COLLECTIONS,
+  ACCOUNTS_MIGRATOR_SERVICE,
+  ACCOUNTS_PLUGIN_ID,
+  ACCOUNTS_SCHEMA_VERSION,
+  accountNameKey
 } from '@tessera/accounts-api'
 
 export const ACCOUNTS_SCHEMA: SchemaContribution = {
@@ -29,7 +33,10 @@ export const ACCOUNTS_SCHEMA: SchemaContribution = {
       ]
     },
     { name: ACCOUNTS_COLLECTIONS.payees, indexes: [{ name: 'uniqueName', fields: ['nameKey'], unique: true }] },
-    { name: ACCOUNTS_COLLECTIONS.categories, indexes: [{ name: 'uniqueName', fields: ['parentId', 'nameKey'], unique: true }] },
+    {
+      name: ACCOUNTS_COLLECTIONS.categories,
+      indexes: [{ name: 'uniqueName', fields: ['parentId', 'nameKey'], unique: true }]
+    },
     {
       name: ACCOUNTS_COLLECTIONS.reconciliations,
       indexes: [
@@ -42,16 +49,24 @@ export const ACCOUNTS_SCHEMA: SchemaContribution = {
 }
 
 /** The categories a new book starts with: income, then expenses, each a parent with its children. */
-export const STARTER_CATEGORIES: { kind: 'income' | 'expense', name: string, children?: string[] }[] = [
+export const STARTER_CATEGORIES: { kind: 'income' | 'expense'; name: string; children?: string[] }[] = [
   { kind: 'income', name: 'Salary' },
   { kind: 'income', name: 'Interest' },
   { kind: 'income', name: 'Dividends' },
   { kind: 'income', name: 'Gifts received' },
   { kind: 'income', name: 'Other income' },
-  { kind: 'expense', name: 'Housing', children: ['Rent', 'Mortgage interest', 'Property tax', 'Home insurance', 'Maintenance'] },
+  {
+    kind: 'expense',
+    name: 'Housing',
+    children: ['Rent', 'Mortgage interest', 'Property tax', 'Home insurance', 'Maintenance']
+  },
   { kind: 'expense', name: 'Utilities', children: ['Electricity', 'Heating', 'Water', 'Internet', 'Phone'] },
   { kind: 'expense', name: 'Food', children: ['Groceries', 'Dining out'] },
-  { kind: 'expense', name: 'Transportation', children: ['Fuel', 'Public transit', 'Car insurance', 'Car maintenance', 'Parking'] },
+  {
+    kind: 'expense',
+    name: 'Transportation',
+    children: ['Fuel', 'Public transit', 'Car insurance', 'Car maintenance', 'Parking']
+  },
   { kind: 'expense', name: 'Health', children: ['Medical', 'Dental', 'Pharmacy'] },
   { kind: 'expense', name: 'Personal', children: ['Clothing', 'Personal care'] },
   { kind: 'expense', name: 'Entertainment' },
@@ -73,7 +88,9 @@ export const accountsMigrator: Migrator = {
   async migrate(db, from) {
     if (from !== 0) return
     await db.transaction(async tx => {
-      const categories = tx.collection<{ parentId: string | null, name: string, nameKey: string, kind: string }>(ACCOUNTS_COLLECTIONS.categories)
+      const categories = tx.collection<{ parentId: string | null; name: string; nameKey: string; kind: string }>(
+        ACCOUNTS_COLLECTIONS.categories
+      )
       const ensure = async (parentId: string | null, name: string, kind: string) => {
         const existing = await categories.findOne({ parentId, nameKey: accountNameKey(name) })
         return existing ?? categories.insert({ parentId, name, nameKey: accountNameKey(name), kind })

@@ -15,17 +15,39 @@ function setup(options: { target?: number | undefined } = { target: 1 }) {
     log
   })
   const sent: DialogOpen[] = []
-  events.subscribe(event => { if (event.name === DIALOG_OPEN) sent.push(event.data as DialogOpen) })
-  extensions.contribute('book', DIALOGS_EXTENSION_POINT, 'book.dialog.new', { id: 'book.dialog.new', title: 'New Book', module: './NewBookDialog' })
+  events.subscribe(event => {
+    if (event.name === DIALOG_OPEN) sent.push(event.data as DialogOpen)
+  })
+  extensions.contribute('book', DIALOGS_EXTENSION_POINT, 'book.dialog.new', {
+    id: 'book.dialog.new',
+    title: 'New Book',
+    module: './NewBookDialog'
+  })
 
   /** Lets a show() promise settle (or not) before checking it. */
   const settled = async <T>(promise: Promise<T>) => {
-    let state: { value?: T, done: boolean } = { done: false }
-    promise.then(value => { state = { value, done: true } }, () => { state = { done: true } })
+    let state: { value?: T; done: boolean } = { done: false }
+    promise.then(
+      value => {
+        state = { value, done: true }
+      },
+      () => {
+        state = { done: true }
+      }
+    )
     await new Promise(resolve => setTimeout(resolve, 0))
     return state
   }
-  return { extensions, service, sent, log, settled, setTarget: (id: number | undefined) => { target = id } }
+  return {
+    extensions,
+    service,
+    sent,
+    log,
+    settled,
+    setTarget: (id: number | undefined) => {
+      target = id
+    }
+  }
 }
 
 describe('DialogService', () => {
@@ -35,10 +57,22 @@ describe('DialogService', () => {
 
     const shown = service.show('book.dialog.new', { parentId: null })
 
-    expect(sent).toEqual([{
-      windowId: 1, requestId: expect.any(String), title: 'New Book', input: { parentId: null },
-      dialog: { id: 'book.dialog.new', title: 'New Book', module: './NewBookDialog', size: 'sm', pluginId: 'book', remoteEntry: 'tessera-plugin://book/remoteEntry.js' }
-    }])
+    expect(sent).toEqual([
+      {
+        windowId: 1,
+        requestId: expect.any(String),
+        title: 'New Book',
+        input: { parentId: null },
+        dialog: {
+          id: 'book.dialog.new',
+          title: 'New Book',
+          module: './NewBookDialog',
+          size: 'sm',
+          pluginId: 'book',
+          remoteEntry: 'tessera-plugin://book/remoteEntry.js'
+        }
+      }
+    ])
     service.close(1, { requestId: sent[0].requestId, result: { kind: 'file', name: 'Home' } })
     await expect(shown).resolves.toEqual({ kind: 'file', name: 'Home' })
     expect(service.openRequests()).toEqual([])
@@ -82,7 +116,10 @@ describe('DialogService', () => {
     service.show('book.dialog.new', undefined, { windowId: 2, title: 'New Sub-Book' })
     service.show('book.dialog.new')
 
-    expect(sent.map(m => [m.windowId, m.title])).toEqual([[2, 'New Sub-Book'], [1, 'New Book']])
+    expect(sent.map(m => [m.windowId, m.title])).toEqual([
+      [2, 'New Sub-Book'],
+      [1, 'New Book']
+    ])
     expect('input' in sent[1]).toBe(false)
   })
 
@@ -91,7 +128,9 @@ describe('DialogService', () => {
     service.rendererReady(1)
     const shown = service.show('book.dialog.new')
 
-    expect(() => service.close(2, { requestId: sent[0].requestId, result: 'forged' })).toThrow('belongs to another window')
+    expect(() => service.close(2, { requestId: sent[0].requestId, result: 'forged' })).toThrow(
+      'belongs to another window'
+    )
     expect(() => service.close(undefined, { requestId: sent[0].requestId })).toThrow('belongs to another window')
     expect((await settled(shown)).done).toBe(false)
     expect(() => service.close(1, { requestId: 'nope' })).toThrow('Unknown dialog request: nope')
@@ -113,7 +152,9 @@ describe('DialogService', () => {
     const shown = service.show('book.dialog.new')
     service.close(1, { requestId: sent[0].requestId, error: 'module not found' })
     await expect(shown).resolves.toBeUndefined()
-    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('"book.dialog.new" could not be shown in window 1: module not found'))
+    expect(log.warn).toHaveBeenCalledWith(
+      expect.stringContaining('"book.dialog.new" could not be shown in window 1: module not found')
+    )
   })
 
   it("resolves a closed window's requests undefined and leaves other windows' alone", async () => {
@@ -143,7 +184,12 @@ describe('DialogService', () => {
 
   it('sees dialogs contributed after it was created, and warns about invalid ones', () => {
     const { service, extensions, log } = setup()
-    extensions.contribute('budget', DIALOGS_EXTENSION_POINT, 'budget.edit', { id: 'budget.edit', title: 'Edit', module: './Edit', size: 'md' })
+    extensions.contribute('budget', DIALOGS_EXTENSION_POINT, 'budget.edit', {
+      id: 'budget.edit',
+      title: 'Edit',
+      module: './Edit',
+      size: 'md'
+    })
     extensions.contribute('budget', DIALOGS_EXTENSION_POINT, 'bad', { id: 'book.steal', title: 'x', module: './X' })
 
     expect(service.list().map(d => d.id)).toEqual(['book.dialog.new', 'budget.edit'])

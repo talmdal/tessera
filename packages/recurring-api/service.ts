@@ -4,9 +4,7 @@
 import type { Event } from '@tessera/types'
 import type { RecurringConfirmation } from './errors'
 import type { Schedule } from './schedule'
-import type {
-  ForecastEntry, Holiday, Posting, RecurringSnapshot, Series, SeriesKind, SeriesTemplate
-} from './model'
+import type { ForecastEntry, Holiday, Posting, RecurringSnapshot, Series, SeriesKind, SeriesTemplate } from './model'
 
 export interface WriteOptions {
   /** The write fails with CONFLICT unless the series is still at this revision. */
@@ -71,7 +69,7 @@ export interface EnteredOccurrence {
 /** What a bulk entry did. A failure stops neither the rest nor what was already written. */
 export interface EnterResult {
   entered: EnteredOccurrence[]
-  failed: { seriesId: string, code: string, message: string }[]
+  failed: { seriesId: string; code: string; message: string }[]
 }
 
 /** What a committed change touched. Events follow every change, after it is stored. */
@@ -93,13 +91,13 @@ export interface RecurringService {
   list(filter?: SeriesFilter): Promise<Series[]>
 
   /** Everything the Recurring view shows, resolved and sorted ascending by date. */
-  snapshot(options?: { includePaused?: boolean, includeEnded?: boolean }): Promise<RecurringSnapshot>
+  snapshot(options?: { includePaused?: boolean; includeEnded?: boolean }): Promise<RecurringSnapshot>
 
   /**
    * Every occurrence of every matching series in `range`, ascending — not just the first. For a later cash-flow or
    * budget feature. Bounded: `range` may span at most ten years, and the result is capped.
    */
-  forecast(range: { from: string, to: string }, filter?: SeriesFilter): Promise<ForecastEntry[]>
+  forecast(range: { from: string; to: string }, filter?: SeriesFilter): Promise<ForecastEntry[]>
 
   create(input: SeriesInput): Promise<Series>
 
@@ -108,7 +106,7 @@ export interface RecurringService {
    * memo and category or transfer, and the date it is on. A cheque number is deliberately left out — it does not
    * repeat.
    */
-  templateFrom(accountId: string, transactionId: string): Promise<{ date: string, template: SeriesTemplate }>
+  templateFrom(accountId: string, transactionId: string): Promise<{ date: string; template: SeriesTemplate }>
 
   /**
    * Creates a series and records `source` — a transaction already in a register — as its last entry, so the
@@ -117,7 +115,7 @@ export interface RecurringService {
    * `input` is the whole series as the user confirmed it, not as the transaction was: the dialog prefills from
    * `templateFrom` and the user may change any of it before saving.
    */
-  createFromTransaction(input: SeriesInput, source: { accountId: string, transactionId: string }): Promise<Series>
+  createFromTransaction(input: SeriesInput, source: { accountId: string; transactionId: string }): Promise<Series>
   update(id: string, patch: SeriesPatch, options?: WriteOptions): Promise<Series>
   /** The transactions a series has already produced stay in their registers. */
   delete(ids: string[], options?: WriteOptions): Promise<void>
@@ -141,7 +139,7 @@ export interface RecurringService {
   /** Every holiday, ascending by date. */
   holidays(): Promise<Holiday[]>
   /** Adds one. A date that is already a holiday fails with INVALID. Every series' next date is placed again. */
-  addHoliday(input: { date: string, name: string }): Promise<Holiday>
+  addHoliday(input: { date: string; name: string }): Promise<Holiday>
   /** Removes one. Every series' next date is placed again. */
   removeHoliday(id: string): Promise<void>
 

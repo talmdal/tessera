@@ -12,12 +12,12 @@ export interface ExchangeDocument {
   /** What the reader concluded about the file, shown in the review header: 'QIF (Microsoft dialect)'. */
   dialect?: string
   /** The institution, where the file names one. */
-  institution?: { name?: string, id?: string, bankId?: string }
+  institution?: { name?: string; id?: string; bankId?: string }
   /** When the file was produced, if it says: an ISO timestamp. */
   generatedAt?: string
   statements: ExchangeStatement[]
   /** Category definitions the file carried (a QIF `!Type:Cat` list). Created on apply only if the user allows it. */
-  categories?: { path: string, kind: 'income' | 'expense' }[]
+  categories?: { path: string; kind: 'income' | 'expense' }[]
   /** Records recognised but not representable: investments, budgets, memorised transactions. Never silent. */
   unsupported: UnsupportedRecords[]
   /** Problems that did not stop the read: a malformed row, an unparsable date. */
@@ -53,11 +53,11 @@ export interface ExchangeStatement {
     rawType?: string
   }
   /** The period the file covers, where it says. */
-  period?: { from?: string, to?: string }
+  period?: { from?: string; to?: string }
   /** Minor units, signed like a Tessera balance. */
   balances?: {
-    ledger?: { amount: number, asOf: string }
-    available?: { amount: number, asOf: string }
+    ledger?: { amount: number; asOf: string }
+    available?: { amount: number; asOf: string }
   }
   transactions: ExchangeTransaction[]
 }
@@ -79,11 +79,11 @@ export interface ExchangeTransaction {
    */
   currency?: string
   /** What the row was originally in, when the bank converted it for us. Shown; never used in a balance. */
-  originalAmount?: { amount: number, currency: string }
+  originalAmount?: { amount: number; currency: string }
   /** The source's id for the row: an OFX FITID. Absent for QIF and most CSV. */
   externalId?: string
   /** OFX CORRECTFITID + CORRECTACTION: this row replaces or deletes an earlier one. */
-  corrects?: { externalId: string, action: 'replace' | 'delete' }
+  corrects?: { externalId: string; action: 'replace' | 'delete' }
   /** As the file wrote it, before any payee rule. Both are kept: renaming happens in the pipeline, not the reader. */
   payee?: string
   memo?: string
@@ -100,7 +100,7 @@ export interface ExchangeTransaction {
   /** The format's own type word (OFX TRNTYPE, a CSV column). Shown in the review; used for nothing else. */
   kind?: string
   /** Where in the file this came from, for a warning the user can act on. */
-  source?: { line?: number, record?: number }
+  source?: { line?: number; record?: number }
 }
 
 export interface ExchangeSplit {
@@ -114,7 +114,7 @@ export interface ExchangeWarning {
   /** 'date.unparsable', 'amount.unparsable', 'record.malformed', 'encoding.replaced', 'externalId.duplicate'. */
   code: string
   message: string
-  source?: { line?: number, record?: number }
+  source?: { line?: number; record?: number }
 }
 
 // ---- What the pipeline proposes --------------------------------------------------------------
@@ -176,10 +176,10 @@ export interface PendingStatement {
   /** SHA-256 of the file's bytes, so re-reading the identical file is noticed. */
   fileHash: string
   /** What the file said about the account, as printed, for display and the saved link. */
-  source: { number?: string, bankId?: string, name?: string }
-  period?: { from?: string, to?: string }
+  source: { number?: string; bankId?: string; name?: string }
+  period?: { from?: string; to?: string }
   /** The statement's ledger balance, when the file carried one. The “Bank Balance” column. */
-  ledger?: { amount: number, asOf: string }
+  ledger?: { amount: number; asOf: string }
   rows: PendingRow[]
   /** The batch recording what accepting this statement's rows wrote, once the first row was accepted. */
   batchId?: string
@@ -195,7 +195,7 @@ export interface PendingStatement {
    * while the file is being filed, before any row is accepted and so before the batch exists — the batch takes
    * them when it opens, so Undo Import can say what it is leaving behind.
    */
-  created?: { accounts?: string[], categories?: string[] }
+  created?: { accounts?: string[]; categories?: string[] }
   rev: number
 }
 
@@ -250,7 +250,7 @@ export interface RenamePreview {
   note: string
   matchedId?: string
   /** The register transaction it would merge into, for the dialog to show. */
-  matches?: { date: string, amount: number, payee?: string }
+  matches?: { date: string; amount: number; payee?: string }
 }
 
 /** One line of the Statements to Read view. */
@@ -321,11 +321,11 @@ export interface MatchCandidate {
  * reader a pure function of (bytes, answers) with no knowledge of dialogs.
  */
 export type ExchangeQuestion =
-  | { kind: 'choice', id: string, title: string, detail?: string, options: QuestionOption[], suggested?: Json }
-  | { kind: 'csvProfile', id: string, title: string, detail?: string, sample: string[][], suggested?: Json }
-  | { kind: 'currency', id: string, title: string, detail?: string, suggested?: string }
+  | { kind: 'choice'; id: string; title: string; detail?: string; options: QuestionOption[]; suggested?: Json }
+  | { kind: 'csvProfile'; id: string; title: string; detail?: string; sample: string[][]; suggested?: Json }
+  | { kind: 'currency'; id: string; title: string; detail?: string; suggested?: string }
   /** Raised by the pipeline, not a reader: which account this statement belongs to. */
-  | { kind: 'account', id: string, title: string, detail?: string, statementIndex: number, suggested?: string }
+  | { kind: 'account'; id: string; title: string; detail?: string; statementIndex: number; suggested?: string }
 
 export interface QuestionOption {
   value: Json
@@ -476,9 +476,9 @@ export interface ImportBatch {
 export interface UndoJournal {
   startedAt: string
   /** Merged transactions already put back as they were before the import, with how the import had left them. */
-  restored: { accountId: string, id: string, imported: MergedBefore }[]
+  restored: { accountId: string; id: string; imported: MergedBefore }[]
   /** Created transactions already taken out, with enough to write each back. */
-  removed: { accountId: string, rows: RemovedTransaction[] }[]
+  removed: { accountId: string; rows: RemovedTransaction[] }[]
 }
 
 /** A transaction an undo deleted, as a draft that writes it back. It gets a new id when it is. */
@@ -557,7 +557,7 @@ export interface UndoResult {
   /** Transactions put back as they were. */
   restored: number
   /** Accounts and categories the import created and this undo kept, by name, for the message. */
-  kept: { accounts: string[], categories: string[] }
+  kept: { accounts: string[]; categories: string[] }
 }
 
 /**

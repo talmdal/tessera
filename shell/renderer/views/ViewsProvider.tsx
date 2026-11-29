@@ -27,7 +27,11 @@ interface ViewsContextValue {
 
 const ViewsContext = createContext<ViewsContextValue | null>(null)
 
-export function ViewsProvider({ source, loader, children }: {
+export function ViewsProvider({
+  source,
+  loader,
+  children
+}: {
   source: ViewSource
   loader: ViewLoader
   children: ReactNode
@@ -43,11 +47,14 @@ export function ViewsProvider({ source, loader, children }: {
     const load = () => {
       const request = ++latest
       source.listViews().then(
-        list => { if (live && request === latest) setViews(list) },
+        list => {
+          if (live && request === latest) setViews(list)
+        },
         err => {
           console.error('[views] Failed to list views', err)
           if (live && request === latest) setViews(current => current ?? [])
-        })
+        }
+      )
     }
 
     load()
@@ -63,7 +70,7 @@ export function ViewsProvider({ source, loader, children }: {
     const cache = new Map<string, LazyExoticComponent<ComponentType>>()
     return (view: ViewDescriptor) => {
       let component = cache.get(view.id)
-      if (!component) cache.set(view.id, component = lazy(async () => ({ default: await loader.load(view) })))
+      if (!component) cache.set(view.id, (component = lazy(async () => ({ default: await loader.load(view) }))))
       return component
     }
   }, [loader])
@@ -77,7 +84,7 @@ export function ViewsProvider({ source, loader, children }: {
  * Renders the views contributed to a slot, in order. Each view loads and fails
  * independently; `fallback` is shown when the slot has no views.
  */
-export function Slot({ id, fallback = null }: { id: string, fallback?: ReactNode }) {
+export function Slot({ id, fallback = null }: { id: string; fallback?: ReactNode }) {
   const views = useViewCatalogue()
   if (!views) return null
 
@@ -86,7 +93,9 @@ export function Slot({ id, fallback = null }: { id: string, fallback?: ReactNode
 
   return (
     <>
-      {inSlot.map(view => <ViewPane key={view.id} view={view} />)}
+      {inSlot.map(view => (
+        <ViewPane key={view.id} view={view} />
+      ))}
     </>
   )
 }
@@ -107,7 +116,7 @@ function useViewsContext() {
  * boundary. `hidden` keeps it mounted but out of sight and out of the
  * accessibility tree, so its state survives while another view is shown.
  */
-export function ViewPane({ view, hidden = false }: { view: ViewDescriptor, hidden?: boolean }) {
+export function ViewPane({ view, hidden = false }: { view: ViewDescriptor; hidden?: boolean }) {
   const View = useViewsContext().componentFor(view)
   return (
     <section aria-label={view.title} data-view-id={view.id} hidden={hidden} tabIndex={-1}>
@@ -120,7 +129,7 @@ export function ViewPane({ view, hidden = false }: { view: ViewDescriptor, hidde
   )
 }
 
-class ViewBoundary extends Component<{ view: ViewDescriptor, children: ReactNode }, { failed: boolean }> {
+class ViewBoundary extends Component<{ view: ViewDescriptor; children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
 
   static getDerivedStateFromError() {
@@ -129,11 +138,20 @@ class ViewBoundary extends Component<{ view: ViewDescriptor, children: ReactNode
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
     console.error(`[views] View "${this.props.view.id}" failed`, error, info.componentStack)
-    reportCaught(`View "${this.props.view.title}" (${this.props.view.id}) could not be displayed`, error, info.componentStack)
+    reportCaught(
+      `View "${this.props.view.title}" (${this.props.view.id}) could not be displayed`,
+      error,
+      info.componentStack
+    )
   }
 
   render() {
-    if (this.state.failed) return <Typography role="alert" color="error" sx={{ p: 1 }}>{this.props.view.title} could not be displayed.</Typography>
+    if (this.state.failed)
+      return (
+        <Typography role="alert" color="error" sx={{ p: 1 }}>
+          {this.props.view.title} could not be displayed.
+        </Typography>
+      )
     return this.props.children
   }
 }

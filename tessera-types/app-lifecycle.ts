@@ -1,4 +1,4 @@
-import { Disposable } from "."
+import { Disposable } from '.'
 /** starting → started → shuttingDown → shutDown. A vetoed shutdown returns to `started`. */
 export type AppPhase = 'starting' | 'started' | 'shuttingDown' | 'shutDown'
 
@@ -60,5 +60,5 @@ export interface AppLifecycle {
   requestShutdown(reason?: ShutdownReason): Promise<boolean>
 
   /** Called by the shell after every plugin has deactivated. */
-  markShutDown():void
+  markShutDown(): void
 }

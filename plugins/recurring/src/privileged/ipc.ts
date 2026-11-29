@@ -4,10 +4,22 @@
 import type { ContextKeyService, Disposable, IpcMessage, PluginContext } from '@tessera/types'
 import type { BookSession } from '@tessera/book-api'
 import {
-  RECURRING_CHANNELS, RECURRING_CONTEXT_KEYS as K, RECURRING_EVENTS, RECURRING_PLUGIN_ID,
-  RecurringError, isRecurringError, toRecurringResult,
-  type EnterRequest, type ForecastEntry, type Holiday, type Posting, type RecurringSnapshot, type SaveFromTransactionRequest,
-  type SaveSeriesRequest, type UsePayeeRequest, type SeriesInput
+  RECURRING_CHANNELS,
+  RECURRING_CONTEXT_KEYS as K,
+  RECURRING_EVENTS,
+  RECURRING_PLUGIN_ID,
+  RecurringError,
+  isRecurringError,
+  toRecurringResult,
+  type EnterRequest,
+  type ForecastEntry,
+  type Holiday,
+  type Posting,
+  type RecurringSnapshot,
+  type SaveFromTransactionRequest,
+  type SaveSeriesRequest,
+  type UsePayeeRequest,
+  type SeriesInput
 } from '@tessera/recurring-api'
 import type { RecurringServiceImpl } from './RecurringServiceImpl'
 import { overdueSummary } from './snapshot'
@@ -27,7 +39,11 @@ async function unlessClosed<T, N>(session: BookSession, work: () => Promise<T>, 
 }
 
 /** The snapshot the view shows, or null when no book is open. */
-export function snapshotOrNull(service: RecurringServiceImpl, session: BookSession, options: { includePaused?: boolean, includeEnded?: boolean } = {}): Promise<RecurringSnapshot | null> {
+export function snapshotOrNull(
+  service: RecurringServiceImpl,
+  session: BookSession,
+  options: { includePaused?: boolean; includeEnded?: boolean } = {}
+): Promise<RecurringSnapshot | null> {
   return unlessClosed(session, () => service.snapshot(options), null)
 }
 
@@ -73,78 +89,112 @@ const idsOf = (data: { ids?: unknown } | undefined): string[] => {
 
 export function registerIpc(context: PluginContext, service: RecurringServiceImpl, session: BookSession): Disposable[] {
   return [
-    context.ipc.register(RECURRING_CHANNELS.snapshot, (msg: IpcMessage<{ includePaused?: boolean, includeEnded?: boolean }>) =>
-      snapshotOrNull(service, session, {
-        includePaused: msg.data?.includePaused === true,
-        includeEnded: msg.data?.includeEnded === true
-      })),
+    context.ipc.register(
+      RECURRING_CHANNELS.snapshot,
+      (msg: IpcMessage<{ includePaused?: boolean; includeEnded?: boolean }>) =>
+        snapshotOrNull(service, session, {
+          includePaused: msg.data?.includePaused === true,
+          includeEnded: msg.data?.includeEnded === true
+        })
+    ),
 
     context.ipc.register(RECURRING_CHANNELS.saveSeries, async (msg: IpcMessage<SaveSeriesRequest>) => {
-      const { id, input, expectedRev } = msg.data ?? {} as Partial<SaveSeriesRequest>
+      const { id, input, expectedRev } = msg.data ?? ({} as Partial<SaveSeriesRequest>)
       return toRecurringResult(() => {
-        if (typeof input !== 'object' || input === null) throw new RecurringError('INVALID', 'Enter its details.', 'name')
+        if (typeof input !== 'object' || input === null)
+          throw new RecurringError('INVALID', 'Enter its details.', 'name')
         if (typeof id !== 'string') return service.create(input as SeriesInput)
         // The whole form: an optional field it leaves out was emptied, so it is cleared
-        return service.update(id, { ...input, notes: input.notes ?? null }, {
-          ...(typeof expectedRev === 'number' && { expectedRev })
-        })
+        return service.update(
+          id,
+          { ...input, notes: input.notes ?? null },
+          {
+            ...(typeof expectedRev === 'number' && { expectedRev })
+          }
+        )
       })
     }),
 
     context.ipc.register(RECURRING_CHANNELS.usePayee, async (msg: IpcMessage<UsePayeeRequest>) => {
-      const { id, payee } = msg.data ?? {} as Partial<UsePayeeRequest>
+      const { id, payee } = msg.data ?? ({} as Partial<UsePayeeRequest>)
       return toRecurringResult(() => {
-        if (typeof id !== 'string' || typeof payee !== 'string') throw new RecurringError('INVALID', 'Choose the series and the payee.', 'payee')
+        if (typeof id !== 'string' || typeof payee !== 'string')
+          throw new RecurringError('INVALID', 'Choose the series and the payee.', 'payee')
         return service.usePayee(id, payee)
       })
     }),
 
-    context.ipc.register(RECURRING_CHANNELS.createFromTransaction, async (msg: IpcMessage<SaveFromTransactionRequest>) => {
-      const { input, source } = msg.data ?? {} as Partial<SaveFromTransactionRequest>
-      return toRecurringResult(() => {
-        if (typeof input !== 'object' || input === null) throw new RecurringError('INVALID', 'Enter its details.', 'name')
-        if (typeof source?.accountId !== 'string' || typeof source.transactionId !== 'string') {
-          throw new RecurringError('NOT_FOUND', 'That transaction no longer exists.')
-        }
-        return service.createFromTransaction(input, source)
-      })
-    }),
+    context.ipc.register(
+      RECURRING_CHANNELS.createFromTransaction,
+      async (msg: IpcMessage<SaveFromTransactionRequest>) => {
+        const { input, source } = msg.data ?? ({} as Partial<SaveFromTransactionRequest>)
+        return toRecurringResult(() => {
+          if (typeof input !== 'object' || input === null)
+            throw new RecurringError('INVALID', 'Enter its details.', 'name')
+          if (typeof source?.accountId !== 'string' || typeof source.transactionId !== 'string') {
+            throw new RecurringError('NOT_FOUND', 'That transaction no longer exists.')
+          }
+          return service.createFromTransaction(input, source)
+        })
+      }
+    ),
 
     context.ipc.register(RECURRING_CHANNELS.deleteSeries, async (msg: IpcMessage<{ ids?: string[] }>) =>
-      toRecurringResult(() => service.delete(idsOf(msg.data)))),
+      toRecurringResult(() => service.delete(idsOf(msg.data)))
+    ),
 
-    context.ipc.register(RECURRING_CHANNELS.setPaused, async (msg: IpcMessage<{ ids?: string[], paused?: boolean }>) =>
-      toRecurringResult(() => service.setPaused(idsOf(msg.data), msg.data?.paused === true))),
+    context.ipc.register(RECURRING_CHANNELS.setPaused, async (msg: IpcMessage<{ ids?: string[]; paused?: boolean }>) =>
+      toRecurringResult(() => service.setPaused(idsOf(msg.data), msg.data?.paused === true))
+    ),
 
-    context.ipc.register(RECURRING_CHANNELS.enter, async (msg: IpcMessage<{ requests?: EnterRequest[], confirm?: unknown }>) =>
-      toRecurringResult(() => service.enter(requestsOf(msg.data), {
-        ...(Array.isArray(msg.data?.confirm) && { confirm: msg.data.confirm })
-      }))),
+    context.ipc.register(
+      RECURRING_CHANNELS.enter,
+      async (msg: IpcMessage<{ requests?: EnterRequest[]; confirm?: unknown }>) =>
+        toRecurringResult(() =>
+          service.enter(requestsOf(msg.data), {
+            ...(Array.isArray(msg.data?.confirm) && { confirm: msg.data.confirm })
+          })
+        )
+    ),
 
-    context.ipc.register(RECURRING_CHANNELS.skip, async (msg: IpcMessage<{ ids?: string[], count?: number }>) =>
-      toRecurringResult(() => service.skip(idsOf(msg.data), {
-        ...(typeof msg.data?.count === 'number' && { count: msg.data.count })
-      }))),
+    context.ipc.register(RECURRING_CHANNELS.skip, async (msg: IpcMessage<{ ids?: string[]; count?: number }>) =>
+      toRecurringResult(() =>
+        service.skip(idsOf(msg.data), {
+          ...(typeof msg.data?.count === 'number' && { count: msg.data.count })
+        })
+      )
+    ),
 
-    context.ipc.register(RECURRING_CHANNELS.forecast, async (msg: IpcMessage<{ from?: string, to?: string }>): Promise<ForecastEntry[]> => {
-      const { from, to } = msg.data ?? {}
-      if (typeof from !== 'string' || typeof to !== 'string') return []
-      return unlessClosed(session, () => service.forecast({ from, to }), [])
-    }),
+    context.ipc.register(
+      RECURRING_CHANNELS.forecast,
+      async (msg: IpcMessage<{ from?: string; to?: string }>): Promise<ForecastEntry[]> => {
+        const { from, to } = msg.data ?? {}
+        if (typeof from !== 'string' || typeof to !== 'string') return []
+        return unlessClosed(session, () => service.forecast({ from, to }), [])
+      }
+    ),
 
     context.ipc.register(RECURRING_CHANNELS.holidays, async (): Promise<Holiday[]> =>
-      unlessClosed(session, () => service.holidays(), [])),
+      unlessClosed(session, () => service.holidays(), [])
+    ),
 
-    context.ipc.register(RECURRING_CHANNELS.addHoliday, async (msg: IpcMessage<{ date?: string, name?: string }>) =>
-      toRecurringResult(() => service.addHoliday({ date: String(msg.data?.date ?? ''), name: String(msg.data?.name ?? '') }))),
+    context.ipc.register(RECURRING_CHANNELS.addHoliday, async (msg: IpcMessage<{ date?: string; name?: string }>) =>
+      toRecurringResult(() =>
+        service.addHoliday({ date: String(msg.data?.date ?? ''), name: String(msg.data?.name ?? '') })
+      )
+    ),
 
     context.ipc.register(RECURRING_CHANNELS.removeHoliday, async (msg: IpcMessage<{ id?: string }>) =>
-      toRecurringResult(() => service.removeHoliday(String(msg.data?.id ?? '')))),
+      toRecurringResult(() => service.removeHoliday(String(msg.data?.id ?? '')))
+    ),
 
-    context.ipc.register(RECURRING_CHANNELS.history, async (msg: IpcMessage<{ seriesId?: string, limit?: number }>): Promise<Posting[]> => {
-      const seriesId = msg.data?.seriesId
-      if (typeof seriesId !== 'string') return []
-      return unlessClosed(session, () => service.history(seriesId, msg.data?.limit), [])
-    })
+    context.ipc.register(
+      RECURRING_CHANNELS.history,
+      async (msg: IpcMessage<{ seriesId?: string; limit?: number }>): Promise<Posting[]> => {
+        const seriesId = msg.data?.seriesId
+        if (typeof seriesId !== 'string') return []
+        return unlessClosed(session, () => service.history(seriesId, msg.data?.limit), [])
+      }
+    )
   ]
 }

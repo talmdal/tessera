@@ -1,10 +1,16 @@
 // @vitest-environment node
 // The QIF plugin's real `activate`, and what the exchange pipeline makes of what it contributes.
 import { describe, expect, it } from 'vitest'
-import { FORMATS_POINT, validateFormat, type ExchangeFormat } from '@tessera/exchange-api'
+import { validateFormat, type ExchangeFormat } from '@tessera/exchange-api'
 import { createPluginContext, createPluginRuntime } from '../../../core/plugins/PluginContext'
 import { FormatRegistry } from '../../../plugins/exchange/src/privileged/formats'
-import { DESCRIPTORS, QIF_FORMAT, QIF_FORMAT_SERVICE, QIF_PLUGIN_ID, activate } from '../../../plugins/exchange.qif/src/privileged/index'
+import {
+  DESCRIPTORS,
+  QIF_FORMAT,
+  QIF_FORMAT_SERVICE,
+  QIF_PLUGIN_ID,
+  activate
+} from '../../../plugins/exchange.qif/src/privileged/index'
 import { logger } from '../book/harness'
 
 const bytes = (text: string) => new TextEncoder().encode(text)
@@ -37,8 +43,13 @@ describe('activating the QIF plugin', () => {
     const { runtime } = await activated()
     const format = runtime.services.get<ExchangeFormat>(QIF_FORMAT_SERVICE)
     const document = await format.read!(bytes("!Type:Bank\r\nD5/3'26\r\nT-1.00\r\nPX\r\n^\r\n"), {
-      fileName: 'x.qif', formatId: QIF_FORMAT, answers: { 'exchange-qif.dateOrder': 'dmy' },
-      request: async () => { throw new Error('should not ask') }, log: logger()
+      fileName: 'x.qif',
+      formatId: QIF_FORMAT,
+      answers: { 'exchange-qif.dateOrder': 'dmy' },
+      request: async () => {
+        throw new Error('should not ask')
+      },
+      log: logger()
     })
     expect(document.statements[0].transactions[0].date).toBe('2026-03-05')
     const written = await format.write!(document, { options: { flavour: 'standard' }, log: logger() })

@@ -7,13 +7,29 @@ import { KitStorageEngine, memoryDriver } from '@tessera/storage-kit'
 import { SHELL_FILES_SERVICE, SHELL_PROMPTS_SERVICE } from '@tessera/types'
 import { BOOK_COMMANDS, BOOK_SCHEMA_POINT } from '@tessera/book-api'
 import {
-  ACCOUNTS_DIALOGS, ACCOUNTS_SERVICE, NAVIGATOR_ITEMS_POINT, REGISTER_OVERLAYS_POINT,
-  type AccountsService, type OverlayRow
+  ACCOUNTS_DIALOGS,
+  ACCOUNTS_SERVICE,
+  NAVIGATOR_ITEMS_POINT,
+  REGISTER_OVERLAYS_POINT,
+  type AccountsService,
+  type OverlayRow
 } from '@tessera/accounts-api'
 import {
-  EXCHANGE_CHANNELS, EXCHANGE_COLLECTIONS, EXCHANGE_COMMANDS, EXCHANGE_CONTEXT_KEYS as K, EXCHANGE_DIALOGS,
-  EXCHANGE_EVENTS, EXCHANGE_MIGRATOR_SERVICE, EXCHANGE_OPTIONS_DEFAULTS, type ExchangeOptions, EXCHANGE_PLUGIN_ID, EXCHANGE_SERVICE, EXCHANGE_VIEWS, FORMATS_POINT,
-  type ChooseAccountResult, type ExchangeService
+  EXCHANGE_CHANNELS,
+  EXCHANGE_COLLECTIONS,
+  EXCHANGE_COMMANDS,
+  EXCHANGE_CONTEXT_KEYS as K,
+  EXCHANGE_DIALOGS,
+  EXCHANGE_EVENTS,
+  EXCHANGE_MIGRATOR_SERVICE,
+  EXCHANGE_OPTIONS_DEFAULTS,
+  type ExchangeOptions,
+  EXCHANGE_PLUGIN_ID,
+  EXCHANGE_SERVICE,
+  EXCHANGE_VIEWS,
+  FORMATS_POINT,
+  type ChooseAccountResult,
+  type ExchangeService
 } from '@tessera/exchange-api'
 import { OPTIONS_EXTENSION_POINT } from '@tessera/types'
 import type { OptionsService } from '../../../core/options/OptionsService'
@@ -28,7 +44,9 @@ import { fakeFiles, fakePrompts, file, logger, memoryAppState, memoryBackupDisk,
 import { BOOK_CONTEXT_KEYS, BOOK_DIALOGS, type NewBookDialogResult } from '@tessera/book-api'
 import { chequing, document, fakeDisk, fakeFormat, row, statement } from './harness'
 
-async function setup(options: { withFormat?: boolean, revealFails?: boolean, withCsv?: boolean, withOfx?: boolean } = {}) {
+async function setup(
+  options: { withFormat?: boolean; revealFails?: boolean; withCsv?: boolean; withOfx?: boolean } = {}
+) {
   const log = logger()
   const runtime = createPluginRuntime(undefined, log)
   const driver = memoryDriver()
@@ -49,7 +67,7 @@ async function setup(options: { withFormat?: boolean, revealFails?: boolean, wit
     return true
   })
 
-  const events: { name: string, data?: unknown }[] = []
+  const events: { name: string; data?: unknown }[] = []
   runtime.events.subscribe(event => events.push(event))
 
   const format = fakeFormat()
@@ -58,7 +76,10 @@ async function setup(options: { withFormat?: boolean, revealFails?: boolean, wit
     runtime.extensions.contribute('fake', FORMATS_POINT, format.contribution.id, format.contribution)
   }
 
-  await activateBook(createPluginContext('book', runtime).context, { disk: disk.disk, backupDisk: memoryBackupDisk().disk })
+  await activateBook(createPluginContext('book', runtime).context, {
+    disk: disk.disk,
+    backupDisk: memoryBackupDisk().disk
+  })
   await activateAccounts(createPluginContext('accounts', runtime).context)
   const exchangeFiles = fakeDisk({ '/in/statement.fake': 'FAKE file' })
   const exchangeDisk = exchangeFiles.disk
@@ -83,8 +104,22 @@ async function setup(options: { withFormat?: boolean, revealFails?: boolean, wit
   const settle = () => new Promise(resolve => setTimeout(resolve, 0))
 
   return {
-    runtime, log, files, prompts, answers, accounts, exchange, chq, ask, key, settle, driver, revealed, events,
-    disk: exchangeFiles, format
+    runtime,
+    log,
+    files,
+    prompts,
+    answers,
+    accounts,
+    exchange,
+    chq,
+    ask,
+    key,
+    settle,
+    driver,
+    revealed,
+    events,
+    disk: exchangeFiles,
+    format
   }
 }
 
@@ -92,16 +127,34 @@ describe('activating the exchange plugin', () => {
   it('provides the service, and offers only the contract', async () => {
     const { exchange } = await setup()
     expect(Object.keys(exchange).sort()).toEqual([
-      'accept', 'dismiss', 'editRow', 'ensureCategories', 'export', 'file', 'formats', 'history', 'links',
-      'matchingCandidates', 'onDidChange', 'payeeRules', 'pendingFor', 'pendingSummary', 'previewRename', 'read',
-      'removeLink', 'setMatch', 'undo', 'updateLink'
+      'accept',
+      'dismiss',
+      'editRow',
+      'ensureCategories',
+      'export',
+      'file',
+      'formats',
+      'history',
+      'links',
+      'matchingCandidates',
+      'onDidChange',
+      'payeeRules',
+      'pendingFor',
+      'pendingSummary',
+      'previewRename',
+      'read',
+      'removeLink',
+      'setMatch',
+      'undo',
+      'updateLink'
     ])
   })
 
   it('provides the migrator its schema contribution names', async () => {
     const { runtime } = await setup()
     expect(runtime.services.has(EXCHANGE_MIGRATOR_SERVICE)).toBe(true)
-    const contributed = runtime.extensions.getContributions(BOOK_SCHEMA_POINT)
+    const contributed = runtime.extensions
+      .getContributions(BOOK_SCHEMA_POINT)
       .find(c => c.contributor === EXCHANGE_PLUGIN_ID)
     expect(contributed?.impl).toMatchObject({ id: 'exchange', version: 4, migrator: EXCHANGE_MIGRATOR_SERVICE })
   })
@@ -151,11 +204,17 @@ describe('reading a file through the plugin’s own disk', () => {
 describe('what the flow needs from the shell', () => {
   it('puts Import and Statements to Read in the File menu', async () => {
     const { runtime } = await setup()
-    const items = runtime.extensions.getContributions('shell.menus').map(c => c.impl as { id: string, parent: string, command: string })
-    expect(items.find(entry => entry.id === 'exchange.menu.import'))
-      .toMatchObject({ parent: 'shell.file', command: EXCHANGE_COMMANDS.import })
-    expect(items.find(entry => entry.id === 'exchange.menu.statements'))
-      .toMatchObject({ parent: 'shell.file', command: EXCHANGE_COMMANDS.statements })
+    const items = runtime.extensions
+      .getContributions('shell.menus')
+      .map(c => c.impl as { id: string; parent: string; command: string })
+    expect(items.find(entry => entry.id === 'exchange.menu.import')).toMatchObject({
+      parent: 'shell.file',
+      command: EXCHANGE_COMMANDS.import
+    })
+    expect(items.find(entry => entry.id === 'exchange.menu.statements')).toMatchObject({
+      parent: 'shell.file',
+      command: EXCHANGE_COMMANDS.statements
+    })
   })
 
   it('greys the import item out until a format is installed', async () => {
@@ -169,28 +228,50 @@ describe('what the flow needs from the shell', () => {
 
   it('contributes the Statements view, the two dialogs, the register overlay and the navigator row', async () => {
     const { runtime } = await setup()
-    const views = runtime.extensions.getContributions('shell.views').map(c => c.impl as { id: string, slot: string, module: string })
-    expect(views.find(view => view.id === EXCHANGE_VIEWS.statements))
-      .toMatchObject({ slot: 'shell.main', module: './StatementsView' })
+    const views = runtime.extensions
+      .getContributions('shell.views')
+      .map(c => c.impl as { id: string; slot: string; module: string })
+    expect(views.find(view => view.id === EXCHANGE_VIEWS.statements)).toMatchObject({
+      slot: 'shell.main',
+      module: './StatementsView'
+    })
 
     // The shell drops a view it can't resolve (an unknown icon, say), and revealing it then quietly does nothing
-    const resolved = resolveViews(runtime.extensions.getContributions('shell.views')
-      .filter(c => c.contributor === EXCHANGE_PLUGIN_ID), () => 'remoteEntry.js')
+    const resolved = resolveViews(
+      runtime.extensions.getContributions('shell.views').filter(c => c.contributor === EXCHANGE_PLUGIN_ID),
+      () => 'remoteEntry.js'
+    )
     expect(resolved.diagnostics).toEqual([])
     expect(resolved.views.map(view => view.id)).toContain(EXCHANGE_VIEWS.statements)
 
-    const dialogs = runtime.extensions.getContributions('shell.dialogs').map(c => c.impl as { id: string, module: string })
-    expect(dialogs.find(dialog => dialog.id === EXCHANGE_DIALOGS.account)).toMatchObject({ module: './ChooseAccountDialog' })
-    expect(dialogs.find(dialog => dialog.id === EXCHANGE_DIALOGS.matching)).toMatchObject({ module: './MatchingDialog' })
-    expect(dialogs.find(dialog => dialog.id === EXCHANGE_DIALOGS.question)).toMatchObject({ module: './QuestionDialog' })
+    const dialogs = runtime.extensions
+      .getContributions('shell.dialogs')
+      .map(c => c.impl as { id: string; module: string })
+    expect(dialogs.find(dialog => dialog.id === EXCHANGE_DIALOGS.account)).toMatchObject({
+      module: './ChooseAccountDialog'
+    })
+    expect(dialogs.find(dialog => dialog.id === EXCHANGE_DIALOGS.matching)).toMatchObject({
+      module: './MatchingDialog'
+    })
+    expect(dialogs.find(dialog => dialog.id === EXCHANGE_DIALOGS.question)).toMatchObject({
+      module: './QuestionDialog'
+    })
 
-    const overlays = runtime.extensions.getContributions(REGISTER_OVERLAYS_POINT).map(c => c.impl as { id: string, channel: string })
-    expect(overlays.find(overlay => overlay.id === 'exchange.pending'))
-      .toMatchObject({ channel: EXCHANGE_CHANNELS.pendingRows, refreshOn: EXCHANGE_EVENTS.pending })
+    const overlays = runtime.extensions
+      .getContributions(REGISTER_OVERLAYS_POINT)
+      .map(c => c.impl as { id: string; channel: string })
+    expect(overlays.find(overlay => overlay.id === 'exchange.pending')).toMatchObject({
+      channel: EXCHANGE_CHANNELS.pendingRows,
+      refreshOn: EXCHANGE_EVENTS.pending
+    })
 
-    const items = runtime.extensions.getContributions(NAVIGATOR_ITEMS_POINT).map(c => c.impl as { id: string, badgeKey?: string })
-    expect(items.find(item => item.id === 'exchange.statementsToRead'))
-      .toMatchObject({ command: EXCHANGE_COMMANDS.statements, badgeKey: K.pendingCount })
+    const items = runtime.extensions
+      .getContributions(NAVIGATOR_ITEMS_POINT)
+      .map(c => c.impl as { id: string; badgeKey?: string })
+    expect(items.find(item => item.id === 'exchange.statementsToRead')).toMatchObject({
+      command: EXCHANGE_COMMANDS.statements,
+      badgeKey: K.pendingCount
+    })
   })
 
   it('says nothing when the user cancels the file dialog: that is not a failure', async () => {
@@ -230,7 +311,10 @@ describe('File ▸ Import, end to end', () => {
     const rows: OverlayRow[] = await ask(EXCHANGE_CHANNELS.pendingRows, { accountId: chq.id })
     expect(rows).toHaveLength(1)
     expect(rows[0].actions.map(a => a.command)).toEqual([
-      EXCHANGE_COMMANDS.accept, EXCHANGE_COMMANDS.change, EXCHANGE_COMMANDS.rename, EXCHANGE_COMMANDS.skip
+      EXCHANGE_COMMANDS.accept,
+      EXCHANGE_COMMANDS.change,
+      EXCHANGE_COMMANDS.rename,
+      EXCHANGE_COMMANDS.skip
     ])
 
     await runtime.commands.execute(EXCHANGE_COMMANDS.accept, { accountId: chq.id, key: rows[0].key })
@@ -246,7 +330,9 @@ describe('File ▸ Import, end to end', () => {
 
   it('opens Change Transaction Matching and keeps the user’s answer in the book', async () => {
     const { runtime, files, prompts, ask, chq, exchange, accounts } = await setup({ withFormat: true })
-    await accounts.transactions(chq.id).create({ date: '2026-11-02', amount: -14200, payee: 'Hydro Ottawa', status: 'uncleared' })
+    await accounts
+      .transactions(chq.id)
+      .create({ date: '2026-11-02', amount: -14200, payee: 'Hydro Ottawa', status: 'uncleared' })
     files.showOpenDialog.mockResolvedValueOnce('/in/statement.fake')
     await runtime.commands.execute(EXCHANGE_COMMANDS.import)
 
@@ -257,24 +343,30 @@ describe('File ▸ Import, end to end', () => {
     prompts.show.mockResolvedValueOnce({ matchTo: null })
     await runtime.commands.execute(EXCHANGE_COMMANDS.change, { accountId: chq.id, key: found.key })
 
-    expect(prompts.show).toHaveBeenCalledWith(EXCHANGE_DIALOGS.matching, expect.objectContaining({
-      entry: expect.objectContaining({ payee: 'Hydro Ottawa' }),
-      currentId: found.matchedId
-    }))
+    expect(prompts.show).toHaveBeenCalledWith(
+      EXCHANGE_DIALOGS.matching,
+      expect.objectContaining({
+        entry: expect.objectContaining({ payee: 'Hydro Ottawa' }),
+        currentId: found.matchedId
+      })
+    )
     const [statementDoc] = await exchange.pendingFor(chq.id)
     expect(statementDoc.rows[0].userMatch).toBeNull()
   })
 })
 
 describe('a statement for an account the book does not have', () => {
-  const elsewhere = () => document({
-    statements: [statement({
-      account: { number: '5555000099', currency: 'CAD' },
-      balances: { ledger: { amount: 100_000, asOf: '2026-11-30' } },
-      transactions: [row({ amount: -14_200 })]
-    })],
-    institution: { name: 'Maple Trust Bank' }
-  })
+  const elsewhere = () =>
+    document({
+      statements: [
+        statement({
+          account: { number: '5555000099', currency: 'CAD' },
+          balances: { ledger: { amount: 100_000, asOf: '2026-11-30' } },
+          transactions: [row({ amount: -14_200 })]
+        })
+      ],
+      institution: { name: 'Maple Trust Bank' }
+    })
 
   it('asks with the Choose Account dialog, and files into the account the user picked', async () => {
     const { runtime, files, prompts, format, exchange, chq } = await setup({ withFormat: true })
@@ -282,16 +374,20 @@ describe('a statement for an account the book does not have', () => {
     files.showOpenDialog.mockResolvedValueOnce('/in/statement.fake')
     prompts.show.mockImplementation(async (dialogId: unknown) =>
       dialogId === EXCHANGE_DIALOGS.account
-        ? { kind: 'existing', accountId: chq.id, remember: true } satisfies ChooseAccountResult
-        : undefined)
+        ? ({ kind: 'existing', accountId: chq.id, remember: true } satisfies ChooseAccountResult)
+        : undefined
+    )
 
     await runtime.commands.execute(EXCHANGE_COMMANDS.import)
 
-    expect(prompts.show).toHaveBeenCalledWith(EXCHANGE_DIALOGS.account, expect.objectContaining({
-      statement: 'The Maple Trust Bank account ····0099',
-      currency: 'CAD',
-      canCreate: true
-    }))
+    expect(prompts.show).toHaveBeenCalledWith(
+      EXCHANGE_DIALOGS.account,
+      expect.objectContaining({
+        statement: 'The Maple Trust Bank account ····0099',
+        currency: 'CAD',
+        canCreate: true
+      })
+    )
     expect(await exchange.pendingFor(chq.id)).toHaveLength(1)
     const links = await exchange.links()
     expect(links).toHaveLength(1)
@@ -304,7 +400,8 @@ describe('a statement for an account the book does not have', () => {
     files.showOpenDialog.mockResolvedValueOnce('/in/statement.fake')
     let created: string | undefined
     prompts.show.mockImplementation(async (dialogId: unknown) => {
-      if (dialogId === EXCHANGE_DIALOGS.account) return { kind: 'create', remember: false } satisfies ChooseAccountResult
+      if (dialogId === EXCHANGE_DIALOGS.account)
+        return { kind: 'create', remember: false } satisfies ChooseAccountResult
       if (dialogId !== ACCOUNTS_DIALOGS.account) return undefined
       created = (await accounts.createAccount(chequing({ name: 'Maple chequing', accountNumber: '5555000099' }))).id
       return { id: created }
@@ -312,11 +409,19 @@ describe('a statement for an account the book does not have', () => {
 
     await runtime.commands.execute(EXCHANGE_COMMANDS.import)
 
-    expect(prompts.show).toHaveBeenCalledWith(ACCOUNTS_DIALOGS.account, expect.objectContaining({
-      mode: 'create',
-      // The opening balance is the statement's balance less what it files, so the account ends at the bank's
-      defaults: expect.objectContaining({ accountNumber: '5555000099', currency: 'CAD', institution: 'Maple Trust Bank', openingBalance: 114_200 })
-    }))
+    expect(prompts.show).toHaveBeenCalledWith(
+      ACCOUNTS_DIALOGS.account,
+      expect.objectContaining({
+        mode: 'create',
+        // The opening balance is the statement's balance less what it files, so the account ends at the bank's
+        defaults: expect.objectContaining({
+          accountNumber: '5555000099',
+          currency: 'CAD',
+          institution: 'Maple Trust Bank',
+          openingBalance: 114_200
+        })
+      })
+    )
     expect(created).toBeDefined()
     expect(await exchange.pendingFor(created!)).toHaveLength(1)
   })
@@ -336,25 +441,39 @@ describe('a statement for an account the book does not have', () => {
 
 describe('a file holding several accounts', () => {
   /** A whole-book export: two accounts, a transfer between them, and a category list. */
-  const wholeBook = () => document({
-    formatId: 'fake.statements',
-    categories: [{ path: 'Utilities : Electricity', kind: 'expense' }, { path: 'Salary', kind: 'income' }],
-    statements: [
-      statement({
-        account: { name: 'Chequing' },
-        transactions: [row({ category: 'Utilities : Electricity' }), row({ date: '2026-11-10', amount: -50000, payee: 'To savings', transferAccount: 'My Savings' })]
-      }),
-      statement({
-        account: { name: 'My Savings', type: 'savings' },
-        transactions: [row({ date: '2026-11-10', amount: 50000, payee: 'From chequing', transferAccount: 'Chequing' })]
-      })
-    ]
-  })
+  const wholeBook = () =>
+    document({
+      formatId: 'fake.statements',
+      categories: [
+        { path: 'Utilities : Electricity', kind: 'expense' },
+        { path: 'Salary', kind: 'income' }
+      ],
+      statements: [
+        statement({
+          account: { name: 'Chequing' },
+          transactions: [
+            row({ category: 'Utilities : Electricity' }),
+            row({ date: '2026-11-10', amount: -50000, payee: 'To savings', transferAccount: 'My Savings' })
+          ]
+        }),
+        statement({
+          account: { name: 'My Savings', type: 'savings' },
+          transactions: [
+            row({ date: '2026-11-10', amount: 50000, payee: 'From chequing', transferAccount: 'Chequing' })
+          ]
+        })
+      ]
+    })
 
   /** Answers each dialog by what it is: the import's questions, the Choose Account dialog, the book's new-book dialog. */
-  const answering = (prompts: ReturnType<typeof fakePrompts>['prompts'], answers: {
-    destination?: 'this' | 'new', currency?: string, choose?: ChooseAccountResult
-  }) => {
+  const answering = (
+    prompts: ReturnType<typeof fakePrompts>['prompts'],
+    answers: {
+      destination?: 'this' | 'new'
+      currency?: string
+      choose?: ChooseAccountResult
+    }
+  ) => {
     prompts.show.mockImplementation(async (dialogId: unknown, input: unknown) => {
       if (dialogId === EXCHANGE_DIALOGS.question) {
         const question = (input as { question: { id: string } }).question
@@ -369,18 +488,30 @@ describe('a file holding several accounts', () => {
 
   it('asks where they go, and adds them to the open book — matching by name and asking for the rest', async () => {
     const { runtime, files, prompts, format, exchange, accounts, chq } = await setup({ withFormat: true })
-    const savings = await accounts.createAccount(chequing({ name: 'Savings', type: 'savings', accountNumber: '9999000011' }))
+    const savings = await accounts.createAccount(
+      chequing({ name: 'Savings', type: 'savings', accountNumber: '9999000011' })
+    )
     format.next(wholeBook())
     files.showOpenDialog.mockResolvedValueOnce('/in/statement.fake')
     answering(prompts, { destination: 'this', choose: { kind: 'existing', accountId: savings.id, remember: false } })
 
     await runtime.commands.execute(EXCHANGE_COMMANDS.import)
 
-    expect(prompts.show).toHaveBeenCalledWith(EXCHANGE_DIALOGS.question, expect.objectContaining({
-      question: expect.objectContaining({ id: 'exchange.import.destination', title: expect.stringContaining('2 accounts') })
-    }), expect.anything())
+    expect(prompts.show).toHaveBeenCalledWith(
+      EXCHANGE_DIALOGS.question,
+      expect.objectContaining({
+        question: expect.objectContaining({
+          id: 'exchange.import.destination',
+          title: expect.stringContaining('2 accounts')
+        })
+      }),
+      expect.anything()
+    )
     // "Chequing" matched the book's account by name; "My Savings" did not, so the user was asked
-    expect(prompts.show).toHaveBeenCalledWith(EXCHANGE_DIALOGS.account, expect.objectContaining({ statement: '“My Savings”' }))
+    expect(prompts.show).toHaveBeenCalledWith(
+      EXCHANGE_DIALOGS.account,
+      expect.objectContaining({ statement: '“My Savings”' })
+    )
     expect((await exchange.pendingFor(chq.id))[0].rows).toHaveLength(2)
     expect((await exchange.pendingFor(savings.id))[0].rows).toHaveLength(1)
     // The file's categories now exist in the book
@@ -391,7 +522,9 @@ describe('a file holding several accounts', () => {
 
   it('resolves a transfer the file wrote by its own account name to the account the user chose', async () => {
     const { runtime, files, prompts, format, exchange, accounts, chq, ask } = await setup({ withFormat: true })
-    const savings = await accounts.createAccount(chequing({ name: 'Rainy Day', type: 'savings', accountNumber: '9999000011' }))
+    const savings = await accounts.createAccount(
+      chequing({ name: 'Rainy Day', type: 'savings', accountNumber: '9999000011' })
+    )
     format.next(wholeBook())
     files.showOpenDialog.mockResolvedValueOnce('/in/statement.fake')
     answering(prompts, { destination: 'this', choose: { kind: 'existing', accountId: savings.id, remember: false } })
@@ -446,14 +579,16 @@ describe('File ▸ Export Transactions…', () => {
     prompts: { show: { mockImplementation: (fn: (id: string) => Promise<unknown>) => unknown } },
     result: unknown
   ) => {
-    prompts.show.mockImplementation(async (id: string) =>
-      id === EXCHANGE_DIALOGS.export ? result : undefined)
+    prompts.show.mockImplementation(async (id: string) => (id === EXCHANGE_DIALOGS.export ? result : undefined))
   }
 
   it('writes the chosen account through the chosen format, and says what it wrote', async () => {
     const { runtime, files, prompts, accounts, chq, disk } = await setup({ withCsv: true })
     await accounts.transactions(chq.id).create({
-      date: '2026-10-15', amount: -14200, payee: 'Hydro Ottawa', memo: 'November'
+      date: '2026-10-15',
+      amount: -14200,
+      payee: 'Hydro Ottawa',
+      memo: 'November'
     })
 
     exporting(prompts, { scope: { kind: 'account', accountId: chq.id }, formatId: CSV_FORMAT })
@@ -466,9 +601,11 @@ describe('File ▸ Export Transactions…', () => {
     expect(text).toContain('Date,Number,Payee,Category,Memo,Amount,Balance,Status,Account')
     expect(text).toContain('Hydro Ottawa')
     expect(text).toContain('-142.00')
-    expect(prompts.message).toHaveBeenCalledWith(expect.objectContaining({
-      message: expect.stringContaining('1 transaction')
-    }))
+    expect(prompts.message).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: expect.stringContaining('1 transaction')
+      })
+    )
   })
 
   it('asks what to export before asking where to put it', async () => {
@@ -480,7 +617,10 @@ describe('File ▸ Export Transactions…', () => {
         ? { scope: { kind: 'account', accountId: chq.id }, formatId: CSV_FORMAT }
         : undefined
     })
-    files.showSaveDialog.mockImplementation(async () => { order.push('where'); return '/out/x.csv' })
+    files.showSaveDialog.mockImplementation(async () => {
+      order.push('where')
+      return '/out/x.csv'
+    })
 
     await runtime.commands.execute(EXCHANGE_COMMANDS.export)
     expect(order).toEqual(['what', 'where'])
@@ -509,10 +649,12 @@ describe('File ▸ Export Transactions…', () => {
     files.showSaveDialog.mockResolvedValueOnce('/out/Chequing.csv')
     await runtime.commands.execute(EXCHANGE_COMMANDS.export)
 
-    expect(files.showSaveDialog).toHaveBeenCalledWith(expect.objectContaining({
-      defaultPath: expect.stringMatching(/Chequing\.csv$/),
-      filters: [expect.objectContaining({ extensions: ['csv', 'tsv'] })]
-    }))
+    expect(files.showSaveDialog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defaultPath: expect.stringMatching(/Chequing\.csv$/),
+        filters: [expect.objectContaining({ extensions: ['csv', 'tsv'] })]
+      })
+    )
   })
 
   it('offers the dialog only the formats that can be written', async () => {
@@ -523,7 +665,9 @@ describe('File ▸ Export Transactions…', () => {
     await runtime.commands.execute(EXCHANGE_COMMANDS.export)
 
     const input = prompts.show.mock.calls.find(call => call[0] === EXCHANGE_DIALOGS.export)![1] as {
-      formats: { id: string }[], accounts: { id: string }[], today: string
+      formats: { id: string }[]
+      accounts: { id: string }[]
+      today: string
     }
     expect(input.formats.map(f => f.id)).toEqual([CSV_FORMAT])
     expect(input.accounts.map(a => a.id)).toContain(chq.id)
@@ -559,14 +703,16 @@ describe('a format’s export options, end to end', () => {
     const { runtime, files, prompts, accounts, chq, disk } = await setup({ withCsv: true })
     await accounts.transactions(chq.id).create({ date: '2026-10-15', amount: -14200, payee: 'Hydro Ottawa' })
 
-    prompts.show.mockImplementation(async (id: string) => id === EXCHANGE_DIALOGS.export
-      ? {
-        scope: { kind: 'account', accountId: chq.id },
-        formatId: CSV_FORMAT,
-        // What the user chose in the section CSV contributed.
-        formatOptions: { delimiter: ';', bom: false }
-      }
-      : undefined)
+    prompts.show.mockImplementation(async (id: string) =>
+      id === EXCHANGE_DIALOGS.export
+        ? {
+            scope: { kind: 'account', accountId: chq.id },
+            formatId: CSV_FORMAT,
+            // What the user chose in the section CSV contributed.
+            formatOptions: { delimiter: ';', bom: false }
+          }
+        : undefined
+    )
     files.showSaveDialog.mockResolvedValueOnce('/out/semi.csv')
     await runtime.commands.execute(EXCHANGE_COMMANDS.export)
 
@@ -578,14 +724,16 @@ describe('a format’s export options, end to end', () => {
 
   it('offers the dialog the fields the format contributed', async () => {
     const { runtime, files, prompts, chq } = await setup({ withCsv: true })
-    prompts.show.mockImplementation(async (id: string) => id === EXCHANGE_DIALOGS.export
-      ? { scope: { kind: 'account', accountId: chq.id }, formatId: CSV_FORMAT }
-      : undefined)
+    prompts.show.mockImplementation(async (id: string) =>
+      id === EXCHANGE_DIALOGS.export
+        ? { scope: { kind: 'account', accountId: chq.id }, formatId: CSV_FORMAT }
+        : undefined
+    )
     files.showSaveDialog.mockResolvedValueOnce('/out/x.csv')
     await runtime.commands.execute(EXCHANGE_COMMANDS.export)
 
     const input = prompts.show.mock.calls.find(call => call[0] === EXCHANGE_DIALOGS.export)![1] as {
-      formats: { id: string, fields: { key: string }[] }[]
+      formats: { id: string; fields: { key: string }[] }[]
     }
     expect(input.formats[0].fields.map(f => f.key)).toEqual(['delimiter', 'bom'])
   })
@@ -596,7 +744,11 @@ describe('a format’s export options, end to end', () => {
 
     // The service is an API as much as a menu item: a caller that never opened the dialog still gets the
     // file the dialog's defaults would have produced — here, a comma and a BOM.
-    await exchange.export({ scope: { kind: 'account', accountId: chq.id }, formatId: CSV_FORMAT, path: '/out/plain.csv' })
+    await exchange.export({
+      scope: { kind: 'account', accountId: chq.id },
+      formatId: CSV_FORMAT,
+      path: '/out/plain.csv'
+    })
 
     const written = disk.written.get('/out/plain.csv')!
     expect(written[0]).toBe(0xef)
@@ -609,9 +761,11 @@ describe('exporting OFX', () => {
     const { runtime, files, prompts, accounts, chq, disk } = await setup({ withOfx: true })
     await accounts.transactions(chq.id).create({ date: '2026-10-15', amount: -14200, payee: 'Hydro Ottawa' })
 
-    prompts.show.mockImplementation(async (id: string) => id === EXCHANGE_DIALOGS.export
-      ? { scope: { kind: 'account', accountId: chq.id }, formatId: OFX_FORMATS.ofx }
-      : undefined)
+    prompts.show.mockImplementation(async (id: string) =>
+      id === EXCHANGE_DIALOGS.export
+        ? { scope: { kind: 'account', accountId: chq.id }, formatId: OFX_FORMATS.ofx }
+        : undefined
+    )
     files.showSaveDialog.mockResolvedValueOnce('/out/Chequing.ofx')
     await runtime.commands.execute(EXCHANGE_COMMANDS.export)
 
@@ -625,14 +779,16 @@ describe('exporting OFX', () => {
 
   it('offers OFX but not QFX or QBO in the export dialog', async () => {
     const { runtime, files, prompts, chq } = await setup({ withOfx: true })
-    prompts.show.mockImplementation(async (id: string) => id === EXCHANGE_DIALOGS.export
-      ? { scope: { kind: 'account', accountId: chq.id }, formatId: OFX_FORMATS.ofx }
-      : undefined)
+    prompts.show.mockImplementation(async (id: string) =>
+      id === EXCHANGE_DIALOGS.export
+        ? { scope: { kind: 'account', accountId: chq.id }, formatId: OFX_FORMATS.ofx }
+        : undefined
+    )
     files.showSaveDialog.mockResolvedValueOnce('/out/x.ofx')
     await runtime.commands.execute(EXCHANGE_COMMANDS.export)
 
     const input = prompts.show.mock.calls.find(call => call[0] === EXCHANGE_DIALOGS.export)![1] as {
-      formats: { id: string, fields: unknown[] }[]
+      formats: { id: string; fields: unknown[] }[]
     }
     expect(input.formats.map(f => f.id)).toEqual([OFX_FORMATS.ofx])
     // OFX contributes no options of its own, so the dialog shows no section for it.
@@ -642,9 +798,13 @@ describe('exporting OFX', () => {
   it('refuses to export QFX or QBO, which Tessera has no identifier to issue', async () => {
     const { exchange, chq } = await setup({ withOfx: true })
     for (const formatId of [OFX_FORMATS.qfx, OFX_FORMATS.qbo]) {
-      await expect(exchange.export({
-        scope: { kind: 'account', accountId: chq.id }, formatId, path: '/out/x'
-      })).rejects.toThrow(/does not write them|cannot be written/)
+      await expect(
+        exchange.export({
+          scope: { kind: 'account', accountId: chq.id },
+          formatId,
+          path: '/out/x'
+        })
+      ).rejects.toThrow(/does not write them|cannot be written/)
     }
   })
 })
@@ -652,7 +812,9 @@ describe('exporting OFX', () => {
 describe('File ▸ Import History… and Undo Import', () => {
   /** Imports the fake statement into the chequing account and accepts every row, closing the batch. */
   const importAndAccept = async (env: Awaited<ReturnType<typeof setup>>) => {
-    env.format.next(document({ statements: [statement({ transactions: [row(), row({ externalId: 'FIT-2', amount: -999 })] })] }))
+    env.format.next(
+      document({ statements: [statement({ transactions: [row(), row({ externalId: 'FIT-2', amount: -999 })] })] })
+    )
     env.files.showOpenDialog.mockResolvedValueOnce('/in/statement.fake')
     env.prompts.show.mockResolvedValue(undefined)
     await env.runtime.commands.execute(EXCHANGE_COMMANDS.import)
@@ -683,9 +845,11 @@ describe('File ▸ Import History… and Undo Import', () => {
     await env.runtime.commands.execute(EXCHANGE_COMMANDS.undo)
 
     expect((await env.accounts.transactions(env.chq.id).register()).rows).toEqual([])
-    expect(env.prompts.message).toHaveBeenCalledWith(expect.objectContaining({
-      message: expect.stringContaining('2 transactions were removed')
-    }))
+    expect(env.prompts.message).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: expect.stringContaining('2 transactions were removed')
+      })
+    )
   })
 
   it('shows the history, and undoes the import the dialog chose', async () => {
@@ -694,11 +858,12 @@ describe('File ▸ Import History… and Undo Import', () => {
     const [batch] = await env.exchange.history()
 
     env.prompts.show.mockImplementation(async (id: string) =>
-      id === EXCHANGE_DIALOGS.history ? { undo: batch.id } : undefined)
+      id === EXCHANGE_DIALOGS.history ? { undo: batch.id } : undefined
+    )
     await env.runtime.commands.execute(EXCHANGE_COMMANDS.history)
 
     const input = env.prompts.show.mock.calls.find(call => call[0] === EXCHANGE_DIALOGS.history)![1] as {
-      entries: { batch: { fileName: string }, accountNames: string[], blocked?: string }[]
+      entries: { batch: { fileName: string }; accountNames: string[]; blocked?: string }[]
     }
     expect(input.entries[0].batch.fileName).toBe('statement.fake')
     expect(input.entries[0].accountNames).toEqual(['Chequing'])
@@ -710,9 +875,11 @@ describe('File ▸ Import History… and Undo Import', () => {
     const env = await setup({ withFormat: true })
     await env.runtime.commands.execute(EXCHANGE_COMMANDS.history)
     expect(env.prompts.show).not.toHaveBeenCalledWith(EXCHANGE_DIALOGS.history, expect.anything(), expect.anything())
-    expect(env.prompts.message).toHaveBeenCalledWith(expect.objectContaining({
-      message: expect.stringContaining('Nothing has been imported')
-    }))
+    expect(env.prompts.message).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: expect.stringContaining('Nothing has been imported')
+      })
+    )
   })
 
   it('marks an already-undone import as blocked, so the dialog cannot offer it again', async () => {
@@ -734,7 +901,7 @@ describe('File ▸ Import History… and Undo Import', () => {
     const [first] = (await env.accounts.transactions(env.chq.id).register()).rows
     await env.accounts.transactions(env.chq.id).update(first.transaction.id, { memo: 'MY OWN EDIT' })
 
-    env.answers.push(false)  // the user declines the confirmation
+    env.answers.push(false) // the user declines the confirmation
     await env.runtime.commands.execute(EXCHANGE_COMMANDS.undo)
 
     expect(env.prompts.confirm).toHaveBeenCalledWith(expect.objectContaining({ destructive: true }))
@@ -756,9 +923,11 @@ describe('File ▸ Import History… and Undo Import', () => {
 describe('Rename Payee, end to end', () => {
   /** Files a statement of one noisy row and returns the register overlay's key for it. */
   const noisyRow = async (env: Awaited<ReturnType<typeof setup>>, payee = 'SQ *THE DAILY GRIND 4471 OTTAWA ON') => {
-    env.format.next(document({
-      statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee })] })]
-    }))
+    env.format.next(
+      document({
+        statements: [statement({ transactions: [row({ date: '2026-11-03', amount: -450, payee })] })]
+      })
+    )
     env.files.showOpenDialog.mockResolvedValueOnce('/in/statement.fake')
     env.prompts.show.mockResolvedValue(undefined)
     await env.runtime.commands.execute(EXCHANGE_COMMANDS.import)
@@ -772,7 +941,8 @@ describe('Rename Payee, end to end', () => {
     expect(overlay.actions.map(a => a.label)).toContain('Edit…')
 
     env.prompts.show.mockImplementation(async (id: string) =>
-      id === EXCHANGE_DIALOGS.rename ? { payee: 'The Daily Grind', categoryId: null, always: false } : undefined)
+      id === EXCHANGE_DIALOGS.rename ? { payee: 'The Daily Grind', categoryId: null, always: false } : undefined
+    )
     await env.runtime.commands.execute(EXCHANGE_COMMANDS.rename, { accountId: env.chq.id, key: overlay.key })
 
     const after: OverlayRow[] = await env.ask(EXCHANGE_CHANNELS.pendingRows, { accountId: env.chq.id })
@@ -786,7 +956,8 @@ describe('Rename Payee, end to end', () => {
     const overlay = await noisyRow(env)
 
     env.prompts.show.mockImplementation(async (id: string) =>
-      id === EXCHANGE_DIALOGS.rename ? { payee: 'The Daily Grind', categoryId: null, always: true } : undefined)
+      id === EXCHANGE_DIALOGS.rename ? { payee: 'The Daily Grind', categoryId: null, always: true } : undefined
+    )
     await env.runtime.commands.execute(EXCHANGE_COMMANDS.rename, { accountId: env.chq.id, key: overlay.key })
 
     const [rule] = await env.exchange.payeeRules.list()
@@ -802,16 +973,28 @@ describe('Rename Payee, end to end', () => {
     const env = await setup({ withFormat: true })
     const overlay = await noisyRow(env)
     env.prompts.show.mockImplementation(async (id: string) =>
-      id === EXCHANGE_DIALOGS.rename ? { payee: 'The Daily Grind', categoryId: null, always: true } : undefined)
+      id === EXCHANGE_DIALOGS.rename ? { payee: 'The Daily Grind', categoryId: null, always: true } : undefined
+    )
     await env.runtime.commands.execute(EXCHANGE_COMMANDS.rename, { accountId: env.chq.id, key: overlay.key })
     await env.exchange.accept(env.chq.id, ...splitKey(overlay.key))
 
     // Next month: the same merchant, a different terminal.
-    env.format.next(document({
-      statements: [statement({
-        transactions: [row({ date: '2026-12-03', amount: -475, payee: 'SQ *THE DAILY GRIND 4472 OTTAWA ON', externalId: 'FIT-NEXT' })]
-      })]
-    }))
+    env.format.next(
+      document({
+        statements: [
+          statement({
+            transactions: [
+              row({
+                date: '2026-12-03',
+                amount: -475,
+                payee: 'SQ *THE DAILY GRIND 4472 OTTAWA ON',
+                externalId: 'FIT-NEXT'
+              })
+            ]
+          })
+        ]
+      })
+    )
     // The same file path: this harness's disk holds only the one, and the first statement has been read
     // through, so re-reading those bytes is not a duplicate of anything still waiting.
     env.files.showOpenDialog.mockResolvedValueOnce('/in/statement.fake')
@@ -837,13 +1020,18 @@ describe('Rename Payee, end to end', () => {
   it('answers the preview channel the dialog asks as the user types', async () => {
     const env = await setup({ withFormat: true })
     const typed = await env.accounts.transactions(env.chq.id).create({
-      date: '2026-11-03', amount: -450, payee: 'The Daily Grind'
+      date: '2026-11-03',
+      amount: -450,
+      payee: 'The Daily Grind'
     })
     const overlay = await noisyRow(env)
     const [statementId, rowKey] = splitKey(overlay.key)
 
     const reply = await env.ask(EXCHANGE_CHANNELS.renamePreview, {
-      accountId: env.chq.id, statementId, rowKey, payee: 'The Daily Grind'
+      accountId: env.chq.id,
+      statementId,
+      rowKey,
+      payee: 'The Daily Grind'
     })
     expect(reply).toMatchObject({ ok: true, value: { disposition: 'merge', matchedId: typed.id } })
   })
@@ -858,15 +1046,21 @@ const splitKey = (key: string): [string, string] => {
 describe('File ▸ Payee Rules…', () => {
   it('opens with the book’s rules, its categories and its accounts', async () => {
     const env = await setup({ withFormat: true })
-    await env.exchange.payeeRules.add([{
-      order: 0, match: { kind: 'contains', value: 'AMZN', ignoreCase: true }, payee: 'Amazon', enabled: true
-    }])
+    await env.exchange.payeeRules.add([
+      {
+        order: 0,
+        match: { kind: 'contains', value: 'AMZN', ignoreCase: true },
+        payee: 'Amazon',
+        enabled: true
+      }
+    ])
 
     env.prompts.show.mockResolvedValue(undefined)
     await env.runtime.commands.execute(EXCHANGE_COMMANDS.rules)
 
     const input = env.prompts.show.mock.calls.find(call => call[0] === EXCHANGE_DIALOGS.rules)![1] as {
-      rules: { payee: string }[], accounts: { name: string }[]
+      rules: { payee: string }[]
+      accounts: { name: string }[]
     }
     expect(input.rules.map(r => r.payee)).toEqual(['Amazon'])
     expect(input.accounts.map(a => a.name)).toContain('Chequing')
@@ -874,25 +1068,40 @@ describe('File ▸ Payee Rules…', () => {
 
   it('replaces the whole list in the order the dialog returned', async () => {
     const env = await setup({ withFormat: true })
-    env.prompts.show.mockImplementation(async (id: string) => id === EXCHANGE_DIALOGS.rules
-      ? {
-        rules: [
-          { order: 0, match: { kind: 'contains', value: 'SQ *', ignoreCase: true }, payee: 'Square', enabled: true },
-          { order: 1, match: { kind: 'contains', value: 'AMZN', ignoreCase: true }, payee: 'Amazon', enabled: true }
-        ]
-      }
-      : undefined)
+    env.prompts.show.mockImplementation(async (id: string) =>
+      id === EXCHANGE_DIALOGS.rules
+        ? {
+            rules: [
+              {
+                order: 0,
+                match: { kind: 'contains', value: 'SQ *', ignoreCase: true },
+                payee: 'Square',
+                enabled: true
+              },
+              { order: 1, match: { kind: 'contains', value: 'AMZN', ignoreCase: true }, payee: 'Amazon', enabled: true }
+            ]
+          }
+        : undefined
+    )
     await env.runtime.commands.execute(EXCHANGE_COMMANDS.rules)
 
     const saved = await env.exchange.payeeRules.list()
-    expect(saved.map(r => [r.payee, r.order])).toEqual([['Square', 0], ['Amazon', 1]])
+    expect(saved.map(r => [r.payee, r.order])).toEqual([
+      ['Square', 0],
+      ['Amazon', 1]
+    ])
   })
 
   it('leaves the rules alone when the dialog is cancelled', async () => {
     const env = await setup({ withFormat: true })
-    await env.exchange.payeeRules.add([{
-      order: 0, match: { kind: 'contains', value: 'AMZN', ignoreCase: true }, payee: 'Amazon', enabled: true
-    }])
+    await env.exchange.payeeRules.add([
+      {
+        order: 0,
+        match: { kind: 'contains', value: 'AMZN', ignoreCase: true },
+        payee: 'Amazon',
+        enabled: true
+      }
+    ])
     env.prompts.show.mockResolvedValue(undefined)
     await env.runtime.commands.execute(EXCHANGE_COMMANDS.rules)
     expect((await env.exchange.payeeRules.list()).map(r => r.payee)).toEqual(['Amazon'])
@@ -903,15 +1112,22 @@ describe('the bank’s own identifiers, import to export', () => {
   it('writes an account’s routing number back out as BANKID', async () => {
     const env = await setup({ withOfx: true })
     const account = await env.accounts.createAccount({
-      name: 'With Routing', type: 'chequing', subBookId: null, currency: 'CAD',
-      openingDate: '2026-01-01', openingBalance: 0,
-      accountNumber: '5550001111', routingNumber: '001002003'
+      name: 'With Routing',
+      type: 'chequing',
+      subBookId: null,
+      currency: 'CAD',
+      openingDate: '2026-01-01',
+      openingBalance: 0,
+      accountNumber: '5550001111',
+      routingNumber: '001002003'
     })
     await env.accounts.transactions(account.id).create({ date: '2026-11-03', amount: -450, payee: 'A' })
 
-    env.prompts.show.mockImplementation(async (id: string) => id === EXCHANGE_DIALOGS.export
-      ? { scope: { kind: 'account', accountId: account.id }, formatId: OFX_FORMATS.ofx }
-      : undefined)
+    env.prompts.show.mockImplementation(async (id: string) =>
+      id === EXCHANGE_DIALOGS.export
+        ? { scope: { kind: 'account', accountId: account.id }, formatId: OFX_FORMATS.ofx }
+        : undefined
+    )
     env.files.showSaveDialog.mockResolvedValueOnce('/out/routing.ofx')
     await env.runtime.commands.execute(EXCHANGE_COMMANDS.export)
 
@@ -924,9 +1140,11 @@ describe('the bank’s own identifiers, import to export', () => {
     const env = await setup({ withOfx: true })
     await env.accounts.transactions(env.chq.id).create({ date: '2026-11-03', amount: -450, payee: 'A' })
 
-    env.prompts.show.mockImplementation(async (id: string) => id === EXCHANGE_DIALOGS.export
-      ? { scope: { kind: 'account', accountId: env.chq.id }, formatId: OFX_FORMATS.ofx }
-      : undefined)
+    env.prompts.show.mockImplementation(async (id: string) =>
+      id === EXCHANGE_DIALOGS.export
+        ? { scope: { kind: 'account', accountId: env.chq.id }, formatId: OFX_FORMATS.ofx }
+        : undefined
+    )
     env.files.showSaveDialog.mockResolvedValueOnce('/out/plain.ofx')
     await env.runtime.commands.execute(EXCHANGE_COMMANDS.export)
 
@@ -940,11 +1158,14 @@ describe('the bank’s own identifiers, import to export', () => {
 describe('the options page', () => {
   it('is contributed, naming a module the plugin exposes', async () => {
     const { runtime } = await setup()
-    const pages = runtime.extensions.getContributions(OPTIONS_EXTENSION_POINT)
+    const pages = runtime.extensions
+      .getContributions(OPTIONS_EXTENSION_POINT)
       .filter(c => c.contributor === EXCHANGE_PLUGIN_ID)
     expect(pages).toHaveLength(1)
     expect(pages[0].impl).toMatchObject({
-      id: 'exchange.options.importExport', title: 'Import and export', module: './OptionsPage'
+      id: 'exchange.options.importExport',
+      title: 'Import and export',
+      module: './OptionsPage'
     })
   })
 
@@ -965,10 +1186,12 @@ describe('the options page', () => {
   it('feeds what the user settled into the pipeline, not only the defaults', async () => {
     const env = await setup({ withFormat: true })
     const options = env.runtime.options as OptionsService
-    expect(options.commit(EXCHANGE_PLUGIN_ID, {
-      ...EXCHANGE_OPTIONS_DEFAULTS,
-      import: { ...EXCHANGE_OPTIONS_DEFAULTS.import, maxRows: 1 }
-    })).toEqual([])
+    expect(
+      options.commit(EXCHANGE_PLUGIN_ID, {
+        ...EXCHANGE_OPTIONS_DEFAULTS,
+        import: { ...EXCHANGE_OPTIONS_DEFAULTS.import, maxRows: 1 }
+      })
+    ).toEqual([])
 
     // A two-row file is now beyond the limit the user set, and the import says so rather than proceeding.
     env.format.next(document({ statements: [statement({ transactions: [row(), row({ externalId: 'FIT-2' })] })] }))
@@ -976,9 +1199,11 @@ describe('the options page', () => {
     env.prompts.show.mockResolvedValue(undefined)
     await env.runtime.commands.execute(EXCHANGE_COMMANDS.import)
 
-    expect(env.prompts.message).toHaveBeenCalledWith(expect.objectContaining({
-      detail: expect.stringContaining('limit of 1')
-    }))
+    expect(env.prompts.message).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: expect.stringContaining('limit of 1')
+      })
+    )
   })
 })
 
@@ -996,9 +1221,11 @@ describe('File ▸ Statement Sources…', () => {
     const env = await setup({ withFormat: true })
     await env.runtime.commands.execute(EXCHANGE_COMMANDS.sources)
     expect(env.prompts.show).not.toHaveBeenCalledWith(EXCHANGE_DIALOGS.sources, expect.anything(), expect.anything())
-    expect(env.prompts.message).toHaveBeenCalledWith(expect.objectContaining({
-      message: expect.stringContaining('No statement sources')
-    }))
+    expect(env.prompts.message).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: expect.stringContaining('No statement sources')
+      })
+    )
   })
 
   it('opens with each source, its account, its format and the option’s window', async () => {
@@ -1008,11 +1235,17 @@ describe('File ▸ Statement Sources…', () => {
     await env.runtime.commands.execute(EXCHANGE_COMMANDS.sources)
 
     const input = env.prompts.show.mock.calls.find(call => call[0] === EXCHANGE_DIALOGS.sources)![1] as {
-      sources: { id: string, accountName: string, formatLabel: string }[], defaultWindow: number, maxWindow: number
+      sources: { id: string; accountName: string; formatLabel: string }[]
+      defaultWindow: number
+      maxWindow: number
     }
-    expect(input.sources).toEqual([expect.objectContaining({
-      id: link.id, accountName: 'Chequing', formatLabel: 'Fake statement'
-    })])
+    expect(input.sources).toEqual([
+      expect.objectContaining({
+        id: link.id,
+        accountName: 'Chequing',
+        formatLabel: 'Fake statement'
+      })
+    ])
     expect(input).toMatchObject({ defaultWindow: 3, maxWindow: 60 })
   })
 
@@ -1021,12 +1254,14 @@ describe('File ▸ Statement Sources…', () => {
     const link = await linkedSource(env)
 
     env.prompts.show.mockImplementation(async (id: string) =>
-      id === EXCHANGE_DIALOGS.sources ? { windows: [{ id: link.id, dateWindow: 7 }], removed: [] } : undefined)
+      id === EXCHANGE_DIALOGS.sources ? { windows: [{ id: link.id, dateWindow: 7 }], removed: [] } : undefined
+    )
     await env.runtime.commands.execute(EXCHANGE_COMMANDS.sources)
     expect((await env.exchange.links())[0].dateWindow).toBe(7)
 
     env.prompts.show.mockImplementation(async (id: string) =>
-      id === EXCHANGE_DIALOGS.sources ? { windows: [], removed: [link.id] } : undefined)
+      id === EXCHANGE_DIALOGS.sources ? { windows: [], removed: [link.id] } : undefined
+    )
     await env.runtime.commands.execute(EXCHANGE_COMMANDS.sources)
     expect(await env.exchange.links()).toEqual([])
   })
@@ -1044,13 +1279,23 @@ describe('File ▸ Statement Sources…', () => {
 describe('a book opened read-only', () => {
   it('disables Import History and every statement-row command, which can only write', async () => {
     const env = await setup({ withFormat: true })
-    for (const command of [EXCHANGE_COMMANDS.history, EXCHANGE_COMMANDS.accept, EXCHANGE_COMMANDS.change,
-      EXCHANGE_COMMANDS.rename, EXCHANGE_COMMANDS.skip]) {
+    for (const command of [
+      EXCHANGE_COMMANDS.history,
+      EXCHANGE_COMMANDS.accept,
+      EXCHANGE_COMMANDS.change,
+      EXCHANGE_COMMANDS.rename,
+      EXCHANGE_COMMANDS.skip
+    ]) {
       expect(env.runtime.commands.isEnabled(command), command).toBe(true)
     }
     env.runtime.contextKeys.set(BOOK_CONTEXT_KEYS.isReadOnly, true)
-    for (const command of [EXCHANGE_COMMANDS.history, EXCHANGE_COMMANDS.accept, EXCHANGE_COMMANDS.change,
-      EXCHANGE_COMMANDS.rename, EXCHANGE_COMMANDS.skip]) {
+    for (const command of [
+      EXCHANGE_COMMANDS.history,
+      EXCHANGE_COMMANDS.accept,
+      EXCHANGE_COMMANDS.change,
+      EXCHANGE_COMMANDS.rename,
+      EXCHANGE_COMMANDS.skip
+    ]) {
       expect(env.runtime.commands.isEnabled(command), command).toBe(false)
     }
   })
@@ -1060,8 +1305,9 @@ describe('exporting several accounts as CSV', () => {
   it('is refused before anything is written, with QIF named as the format for it', async () => {
     const env = await setup({ withCsv: true })
     await env.accounts.createAccount(chequing({ name: 'Savings', accountNumber: '999' }))
-    await expect(env.exchange.export({ scope: { kind: 'book' }, formatId: CSV_FORMAT, path: '/out/all.csv' }))
-      .rejects.toMatchObject({ code: 'NOT_WRITABLE' })
+    await expect(
+      env.exchange.export({ scope: { kind: 'book' }, formatId: CSV_FORMAT, path: '/out/all.csv' })
+    ).rejects.toMatchObject({ code: 'NOT_WRITABLE' })
     expect(env.disk.written.size).toBe(0)
   })
 })

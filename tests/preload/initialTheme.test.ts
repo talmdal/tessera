@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({
   ipcRenderer: { invoke: vi.fn(), on: vi.fn(), sendSync: vi.fn() },
-  contextBridge: { exposeInMainWorld: vi.fn((key: string, value: unknown) => { ;(globalThis as any)[key] = value }) }
+  contextBridge: {
+    exposeInMainWorld: vi.fn((key: string, value: unknown) => {
+      ;(globalThis as any)[key] = value
+    })
+  }
 }))
 
 import * as electron from 'electron'
@@ -42,7 +46,9 @@ describe('preload: the initial theme', () => {
   })
 
   it('still exposes the bridge, and logs, when the request fails', async () => {
-    vi.mocked(electron.ipcRenderer.sendSync).mockImplementation(() => { throw new Error('no handler') })
+    vi.mocked(electron.ipcRenderer.sendSync).mockImplementation(() => {
+      throw new Error('no handler')
+    })
 
     const api = await loadPreload()
 

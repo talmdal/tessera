@@ -26,7 +26,11 @@ describe('ContextKeyService', () => {
 
     keys.deleteNamespace('vault')
 
-    expect([keys.get('vault'), keys.get('vault.isOpen'), keys.get('vaultx.isOpen')]).toEqual([undefined, undefined, true])
+    expect([keys.get('vault'), keys.get('vault.isOpen'), keys.get('vaultx.isOpen')]).toEqual([
+      undefined,
+      undefined,
+      true
+    ])
   })
 })
 
@@ -58,7 +62,9 @@ describe('command enablement', () => {
   it('rejects invalid enablement expressions at registration', () => {
     const commands = new CommandRegistryImpl()
 
-    expect(() => commands.register('vault.save', () => {}, { enablement: 'vault.isOpen &&' })).toThrow(/^Invalid expression/)
+    expect(() => commands.register('vault.save', () => {}, { enablement: 'vault.isOpen &&' })).toThrow(
+      /^Invalid expression/
+    )
     expect(commands.has('vault.save')).toBe(false)
   })
 
@@ -76,7 +82,7 @@ describe('command enablement', () => {
 })
 
 describe('plugin context keys', () => {
-  it('lets a plugin set only its own keys but read anyone\'s', () => {
+  it("lets a plugin set only its own keys but read anyone's", () => {
     const runtime = createRuntime()
     createPluginContext('vault', runtime).context.contextKeys.set('vault.isOpen', true)
     const { context } = createPluginContext('export', runtime)
@@ -84,7 +90,7 @@ describe('plugin context keys', () => {
     expect(context.contextKeys.get('vault.isOpen')).toBe(true)
   })
 
-  it('lets other plugins enable their commands from another plugin\'s keys', () => {
+  it("lets other plugins enable their commands from another plugin's keys", () => {
     const runtime = createRuntime()
     const vault = createPluginContext('vault', runtime).context
     const exporter = createPluginContext('export', runtime).context
@@ -95,7 +101,7 @@ describe('plugin context keys', () => {
     expect(exporter.commands.isEnabled('export.vault')).toBe(true)
   })
 
-  it('clears the plugin\'s keys on deactivation', () => {
+  it("clears the plugin's keys on deactivation", () => {
     const runtime = createRuntime()
     const scope = createPluginContext('vault', runtime)
     scope.context.contextKeys.set('vault.isOpen', true)

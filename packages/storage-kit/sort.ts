@@ -52,13 +52,14 @@ export function encodeCursor(key: SortKey, last: JsonObject): string {
 
 /** A stand-in document holding the cursor's key values, to compare candidates against. */
 export function decodeCursor(cursor: string, key: SortKey): JsonObject {
-  let parsed: { s: SortKey, v: Json[] }
+  let parsed: { s: SortKey; v: Json[] }
   try {
     parsed = JSON.parse(fromBase64Url(cursor))
   } catch {
     throw new StorageError('INVALID_ARGUMENT', 'malformed cursor')
   }
-  if (!Array.isArray(parsed?.s) || !Array.isArray(parsed?.v)) throw new StorageError('INVALID_ARGUMENT', 'malformed cursor')
+  if (!Array.isArray(parsed?.s) || !Array.isArray(parsed?.v))
+    throw new StorageError('INVALID_ARGUMENT', 'malformed cursor')
   if (stableStringify(parsed.s as unknown as Json) !== stableStringify(key as unknown as Json)) {
     throw new StorageError('INVALID_ARGUMENT', 'cursor was made with a different sort')
   }

@@ -1,14 +1,17 @@
 // What filing a statement needs settled before anything is stored: which account it belongs to, what the
 // account dialog would be prefilled with when it belongs to none, and how one incoming transaction becomes the
 // draft the register writes. Nothing here writes anything.
-import type {
-  Account, AccountsService, Category, RegisterRow
-} from '@tessera/accounts-api'
+import type { Account, AccountsService, Category, RegisterRow } from '@tessera/accounts-api'
 import { CATEGORY_SEPARATOR, accountNumberKey, categoryLabel } from '@tessera/accounts-api'
 import {
   ExchangeError,
-  type AccountCreationInput, type AccountLink, type AccountMatchedBy, type ExchangeStatement,
-  type ExchangeTransaction, type ImportDraft, type PayeeRule, type RegisterLine
+  type AccountCreationInput,
+  type AccountLink,
+  type AccountMatchedBy,
+  type ExchangeStatement,
+  type ExchangeTransaction,
+  type ImportDraft,
+  type RegisterLine
 } from '@tessera/exchange-api'
 import type { RuleOutcome } from './rules'
 import type { ExistingRow } from './matcher'
@@ -17,8 +20,7 @@ import type { ExistingRow } from './matcher'
 
 /** Which account a statement lands in, when something already settles it; else the user is asked. */
 export type ResolvedTarget =
-  | { kind: 'existing', accountId: string, matchedBy: AccountMatchedBy }
-  | { kind: 'unresolved' }
+  { kind: 'existing'; accountId: string; matchedBy: AccountMatchedBy } | { kind: 'unresolved' }
 
 /**
  * Which account a statement lands in. A saved link first — the common case, and why the second import of a
@@ -27,9 +29,9 @@ export type ResolvedTarget =
 export async function resolveAccount(
   statement: ExchangeStatement,
   formatId: string,
-  deps: { accounts: AccountsService, links: readonly AccountLink[] },
+  deps: { accounts: AccountsService; links: readonly AccountLink[] },
   chosen?: string
-): Promise<{ target: ResolvedTarget, link?: AccountLink }> {
+): Promise<{ target: ResolvedTarget; link?: AccountLink }> {
   const all = await deps.accounts.list({ includeClosed: true })
 
   if (chosen !== undefined) {
@@ -69,7 +71,9 @@ export async function resolveAccount(
  * balance is the bank's — which is what makes a first import reconcile instead of being out by a month.
  */
 export function accountFromStatement(
-  statement: ExchangeStatement, today: string, institution?: string
+  statement: ExchangeStatement,
+  today: string,
+  institution?: string
 ): AccountCreationInput | undefined {
   const currency = statement.account.currency
   if (currency === undefined) return undefined
@@ -110,8 +114,11 @@ export function describeStatement(statement: ExchangeStatement, institution?: st
 export function checkCurrency(statement: ExchangeStatement, account: Account) {
   const currency = statement.account.currency
   if (currency !== undefined && currency.toUpperCase() !== account.currency) {
-    throw new ExchangeError('CURRENCY_MISMATCH',
-      `This statement is in ${currency.toUpperCase()}; “${account.name}” is in ${account.currency}.`, 'currency')
+    throw new ExchangeError(
+      'CURRENCY_MISMATCH',
+      `This statement is in ${currency.toUpperCase()}; “${account.name}” is in ${account.currency}.`,
+      'currency'
+    )
   }
 }
 
@@ -135,18 +142,21 @@ export function categoryIndex(categories: readonly Category[]): Map<string, stri
 export function linkForSource(
   links: readonly AccountLink[],
   formatId: string,
-  source: { number?: string, bankId?: string }
+  source: { number?: string; bankId?: string }
 ): AccountLink | undefined {
   const numberKey = accountNumberKey(source.number ?? '')
   if (numberKey === '') return undefined
-  return links.find(l =>
-    l.formatId === formatId &&
-    l.numberKey === numberKey &&
-    (l.bankId ?? '') === (source.bankId ?? ''))
+  return links.find(
+    l => l.formatId === formatId && l.numberKey === numberKey && (l.bankId ?? '') === (source.bankId ?? '')
+  )
 }
 
 export const normalisePath = (path: string) =>
-  path.split(/\s*[:>]\s*/).map(part => part.trim().toLowerCase()).filter(part => part !== '').join(CATEGORY_SEPARATOR.trim())
+  path
+    .split(/\s*[:>]\s*/)
+    .map(part => part.trim().toLowerCase())
+    .filter(part => part !== '')
+    .join(CATEGORY_SEPARATOR.trim())
 
 // ---- Building a draft -----------------------------------------------------------------------------
 
@@ -167,12 +177,15 @@ export interface DraftingDeps {
 export function buildDraft(incoming: ExchangeTransaction, account: Account, deps: DraftingDeps): ImportDraft {
   const renamed = deps.renamed
   const payee = renamed.payee ?? incoming.payee
-  const transferAccountId = incoming.transferAccount === undefined
-    ? undefined
-    : deps.accountsByName.get(incoming.transferAccount.trim().toLowerCase())
-  const categoryId = transferAccountId !== undefined
-    ? undefined
-    : renamed.categoryId ?? (incoming.category === undefined ? undefined : deps.categories.get(normalisePath(incoming.category)))
+  const transferAccountId =
+    incoming.transferAccount === undefined
+      ? undefined
+      : deps.accountsByName.get(incoming.transferAccount.trim().toLowerCase())
+  const categoryId =
+    transferAccountId !== undefined
+      ? undefined
+      : (renamed.categoryId ??
+        (incoming.category === undefined ? undefined : deps.categories.get(normalisePath(incoming.category))))
 
   const memo = memoWithOriginal(incoming)
   return {

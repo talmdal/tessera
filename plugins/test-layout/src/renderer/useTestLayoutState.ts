@@ -13,7 +13,7 @@ export function useTestLayoutState(): LayoutState | undefined {
   useEffect(() => {
     const stop = window.api.on<LayoutState>(EVENTS.changed, setState)
     window.api.invoke<LayoutState>(CHANNELS.state).then(
-      current => setState(previous => previous ?? current),   // an event that arrived first wins
+      current => setState(previous => previous ?? current), // an event that arrived first wins
       err => console.error('[layout-sample] Could not load state', err)
     )
     return stop

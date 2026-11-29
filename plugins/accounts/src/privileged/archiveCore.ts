@@ -109,16 +109,18 @@ export async function planAccountsArchive(c: Collections, request: ArchiveReques
   for (const [id, account] of accounts) {
     const mine = transactions.filter(t => t.accountId === id)
     const removed = mine.filter(t => removable.has(t.id)).sort(byDate)
-    const open = mine.filter(t => !removable.has(t.id) && t.date < request.before && !t.voided && t.status !== 'reconciled')
+    const open = mine.filter(
+      t => !removable.has(t.id) && t.date < request.before && !t.voided && t.status !== 'reconciled'
+    )
     if (open.length > 0) {
-      unreconciled.push({ account, count: open.length, oldest: open.reduce((a, b) => a.date <= b.date ? a : b).date })
+      unreconciled.push({ account, count: open.length, oldest: open.reduce((a, b) => (a.date <= b.date ? a : b)).date })
     }
     if (removed.length === 0) continue
 
     // Voided transactions were in no balance, so removing one changes nothing: they are not in the adjustment
     const delta = removed.reduce((sum, t) => sum + (t.voided ? 0 : t.amount), 0)
     const remaining = mine.filter(t => !removable.has(t.id))
-    const earliest = remaining.length === 0 ? undefined : remaining.reduce((a, b) => a.date <= b.date ? a : b).date
+    const earliest = remaining.length === 0 ? undefined : remaining.reduce((a, b) => (a.date <= b.date ? a : b)).date
     removals.push({
       account,
       removed,
@@ -167,7 +169,7 @@ function staleReconciliations(
   for (const account of accounts.values()) {
     if (account.lastReconciled) continue
     const mine = reconciliations.filter(r => r.accountId === account.id && r.status === 'finished')
-    const newest = mine.sort((a, b) => a.statementDate < b.statementDate ? -1 : 1).pop()
+    const newest = mine.sort((a, b) => (a.statementDate < b.statementDate ? -1 : 1)).pop()
     if (newest) keep.add(newest.id)
   }
   return reconciliations
@@ -186,7 +188,9 @@ function blockerFor(inProgress: Doc<StoredReconciliation>[], accounts: Map<strin
 export function describeRemoval(plan: ArchiveRemovalPlan): string {
   const transactions = plan.transactionIds.length
   const where = `${count(transactions, 'transaction')} in ${count(plan.accounts.length, 'account')}`
-  return plan.reconciliationIds.length === 0 ? where : `${where}, and ${count(plan.reconciliationIds.length, 'reconciliation')}`
+  return plan.reconciliationIds.length === 0
+    ? where
+    : `${where}, and ${count(plan.reconciliationIds.length, 'reconciliation')}`
 }
 
 /** One row per account that loses something: how many go, and the opening row it is left with. */

@@ -2,10 +2,7 @@ import sharp from 'sharp'
 
 type SharpPipeline = ReturnType<typeof sharp>
 
-export function optimizeSmallIcon(
-  image: SharpPipeline,
-  size: number
-): SharpPipeline {
+export function optimizeSmallIcon(image: SharpPipeline, size: number): SharpPipeline {
   if (size > 32) {
     return image
   }
@@ -20,10 +17,7 @@ export function optimizeSmallIcon(
     })
 }
 
-export async function resizePng(
-  source: string,
-  size: number
-): Promise<Buffer> {
+export async function resizePng(source: string, size: number): Promise<Buffer> {
   return optimizeSmallIcon(
     sharp(source).resize(size, size, {
       kernel: sharp.kernel.lanczos3,
@@ -35,10 +29,7 @@ export async function resizePng(
     .toBuffer()
 }
 
-export async function resizeSvg(
-  source: string,
-  size: number
-): Promise<Buffer> {
+export async function resizeSvg(source: string, size: number): Promise<Buffer> {
   return optimizeSmallIcon(
     sharp(source, {
       density: 512

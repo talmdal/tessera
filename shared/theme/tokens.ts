@@ -10,8 +10,8 @@ export interface ResolvedThemeTokens {
   warning: string
   info: string
   success: string
-  background: { default: string, paper: string }
-  text: { primary: string, secondary: string }
+  background: { default: string; paper: string }
+  text: { primary: string; secondary: string }
   divider: string
 }
 
@@ -30,7 +30,10 @@ export function tokensFor(theme: ThemeDescriptor, mode: ThemeMode): ResolvedThem
     warning: own.warning ?? base.warning,
     info: own.info ?? base.info,
     success: own.success ?? base.success,
-    background: { default: own.background?.default ?? base.background.default, paper: own.background?.paper ?? base.background.paper },
+    background: {
+      default: own.background?.default ?? base.background.default,
+      paper: own.background?.paper ?? base.background.paper
+    },
     text: { primary: own.text?.primary ?? base.text.primary, secondary: own.text?.secondary ?? base.text.secondary },
     divider: own.divider ?? base.divider
   }
@@ -47,7 +50,10 @@ const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
  * The colour to paint a window with while its page loads: the theme's default
  * background, if it is plain hex (all a window accepts), else the shell's theme's.
  */
-export function windowBackground(state: Pick<ThemeState, 'theme' | 'mode'>, themes: readonly ThemeDescriptor[]): string {
+export function windowBackground(
+  state: Pick<ThemeState, 'theme' | 'mode'>,
+  themes: readonly ThemeDescriptor[]
+): string {
   const wanted = tokensFor(themeOf(state, themes), state.mode).background.default
   return HEX.test(wanted) ? wanted : (DEFAULT_THEME[state.mode]!.background!.default as string)
 }

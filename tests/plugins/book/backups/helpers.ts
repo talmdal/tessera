@@ -32,10 +32,22 @@ export async function fillBook(db: Database) {
 
   const transactions = db.collection<any>('accounts.transactions')
   await transactions.ensureIndex({ name: 'byAccountDate', fields: ['accountId', 'date'] })
-  await transactions.insertMany(Array.from({ length: 50 }, (_, i) => ({
-    id: `t${String(i).padStart(3, '0')}`, accountId: i % 2 ? 'chq' : 'sav', date: `2026-${String(1 + (i % 12)).padStart(2, '0')}-15`,
-    amount: (i % 7 - 3) * 1234, payee: `Payee ${i}`, split: i % 10 === 0 ? [{ category: 'food', amount: 1 }, { category: null, amount: 2 }] : undefined
-  })))
+  await transactions.insertMany(
+    Array.from({ length: 50 }, (_, i) => ({
+      id: `t${String(i).padStart(3, '0')}`,
+      accountId: i % 2 ? 'chq' : 'sav',
+      date: `2026-${String(1 + (i % 12)).padStart(2, '0')}-15`,
+      amount: ((i % 7) - 3) * 1234,
+      payee: `Payee ${i}`,
+      split:
+        i % 10 === 0
+          ? [
+              { category: 'food', amount: 1 },
+              { category: null, amount: 2 }
+            ]
+          : undefined
+    }))
+  )
   await db.collection('ledger.subledgers').insert({ id: 'sb1', parentId: null, name: 'Rental', order: 0 })
   await db.collection('budgets.things').insert({ id: 'from-a-plugin-not-installed', anything: { deep: [1, [2, [3]]] } })
 }
@@ -48,7 +60,12 @@ export async function bookSnapshot(db: Database): Promise<DatabaseSnapshot> {
 /** A writable that keeps everything written to it. */
 export function collector() {
   const chunks: Buffer[] = []
-  const out = new Writable({ write(chunk, _encoding, done) { chunks.push(Buffer.from(chunk)); done() } })
+  const out = new Writable({
+    write(chunk, _encoding, done) {
+      chunks.push(Buffer.from(chunk))
+      done()
+    }
+  })
   return { out, bytes: () => Buffer.concat(chunks) }
 }
 
@@ -67,10 +84,16 @@ export function source(bytes: Buffer, size = 16 * 1024) {
 
 /** The code a promise rejects with (a BookError's), or undefined if it resolved. */
 export async function codeOf(work: Promise<unknown>): Promise<string | undefined> {
-  return work.then(() => undefined, (err: { code?: string }) => err.code ?? `not coded: ${String(err)}`)
+  return work.then(
+    () => undefined,
+    (err: { code?: string }) => err.code ?? `not coded: ${String(err)}`
+  )
 }
 
 /** The message a promise rejects with. */
 export async function messageOf(work: Promise<unknown>): Promise<string> {
-  return work.then(() => 'resolved', (err: Error) => err.message)
+  return work.then(
+    () => 'resolved',
+    (err: Error) => err.message
+  )
 }

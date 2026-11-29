@@ -3,7 +3,11 @@
 // and whether the first row names the columns.
 import { describe, expect, it } from 'vitest'
 import {
-  decodeCsv, inferDelimiter, inferSkip, normaliseHeader, parseDelimited
+  decodeCsv,
+  inferDelimiter,
+  inferSkip,
+  normaliseHeader,
+  parseDelimited
 } from '../../../plugins/exchange.csv/src/privileged/delimited'
 
 describe('decodeCsv', () => {
@@ -23,7 +27,8 @@ describe('decodeCsv', () => {
   it('reads UTF-16LE from its byte-order mark, which is Excel’s “Unicode text”', () => {
     const body = 'Date\tAmount\r\n'
     const bytes = new Uint8Array(2 + body.length * 2)
-    bytes[0] = 0xff; bytes[1] = 0xfe
+    bytes[0] = 0xff
+    bytes[1] = 0xfe
     for (let at = 0; at < body.length; at += 1) bytes[2 + at * 2] = body.charCodeAt(at)
     const { text, encoding } = decodeCsv(bytes)
     expect(text).toBe(body)
@@ -33,7 +38,10 @@ describe('decodeCsv', () => {
 
 describe('parseDelimited', () => {
   it('splits plain rows and cells', () => {
-    expect(parseDelimited('a,b\r\n1,2\r\n', ',')).toEqual([['a', 'b'], ['1', '2']])
+    expect(parseDelimited('a,b\r\n1,2\r\n', ',')).toEqual([
+      ['a', 'b'],
+      ['1', '2']
+    ])
   })
 
   it('honours RFC 4180 quoting: the delimiter, a newline and a doubled quote inside a cell', () => {
@@ -53,12 +61,21 @@ describe('parseDelimited', () => {
   })
 
   it('keeps a ragged row rather than dropping it, leaving the reader to decide', () => {
-    expect(parseDelimited('a,b,c\r\nx,y\r\n', ',')).toEqual([['a', 'b', 'c'], ['x', 'y']])
+    expect(parseDelimited('a,b,c\r\nx,y\r\n', ',')).toEqual([
+      ['a', 'b', 'c'],
+      ['x', 'y']
+    ])
   })
 
   it('reads tab- and semicolon-delimited files', () => {
-    expect(parseDelimited('a\tb\r\n1\t2\r\n', '\t')).toEqual([['a', 'b'], ['1', '2']])
-    expect(parseDelimited('a;b\r\n1;2\r\n', ';')).toEqual([['a', 'b'], ['1', '2']])
+    expect(parseDelimited('a\tb\r\n1\t2\r\n', '\t')).toEqual([
+      ['a', 'b'],
+      ['1', '2']
+    ])
+    expect(parseDelimited('a;b\r\n1;2\r\n', ';')).toEqual([
+      ['a', 'b'],
+      ['1', '2']
+    ])
   })
 })
 
@@ -84,12 +101,15 @@ describe('inferDelimiter', () => {
 
 describe('inferSkip', () => {
   it('skips a bank’s title line above the header', () => {
-    const rows = parseDelimited([
-      'Maple Trust Bank - Savings - 2026-10-01 to 2026-10-31',
-      'Date,Description,Debit,Credit,Balance',
-      '31/10/2026,Month-end saving,,1441.43,132811.51',
-      '31/10/2026,Maple Trust Bank,,309.89,133121.40'
-    ].join('\r\n'), ',')
+    const rows = parseDelimited(
+      [
+        'Maple Trust Bank - Savings - 2026-10-01 to 2026-10-31',
+        'Date,Description,Debit,Credit,Balance',
+        '31/10/2026,Month-end saving,,1441.43,132811.51',
+        '31/10/2026,Maple Trust Bank,,309.89,133121.40'
+      ].join('\r\n'),
+      ','
+    )
     expect(inferSkip(rows)).toBe(1)
   })
 

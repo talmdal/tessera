@@ -44,7 +44,12 @@ export const DEFAULT_ARCHIVE_FOLDER_NAME = 'Tessera Archives'
  */
 export type ArchiveSuggestion = 'startOfThisYear' | 'startOfLastYear' | 'oneYearAgo' | 'twoYearsAgo'
 
-export const ARCHIVE_SUGGESTIONS: readonly ArchiveSuggestion[] = ['startOfThisYear', 'startOfLastYear', 'oneYearAgo', 'twoYearsAgo']
+export const ARCHIVE_SUGGESTIONS: readonly ArchiveSuggestion[] = [
+  'startOfThisYear',
+  'startOfLastYear',
+  'oneYearAgo',
+  'twoYearsAgo'
+]
 
 export const BACKUP_KEEP_MIN = 1
 export const BACKUP_KEEP_MAX = 999
@@ -60,8 +65,10 @@ const isoDay = (date: Date) => `${date.getFullYear()}-${two(date.getMonth() + 1)
 /** The cut-off a rule gives today, as `YYYY-MM-DD`; rolling dates clamp to the target month's final day. */
 export function suggestedCutoff(rule: ArchiveSuggestion, today: Date): string {
   switch (rule) {
-    case 'startOfThisYear': return `${today.getFullYear()}-01-01`
-    case 'startOfLastYear': return `${today.getFullYear() - 1}-01-01`
+    case 'startOfThisYear':
+      return `${today.getFullYear()}-01-01`
+    case 'startOfLastYear':
+      return `${today.getFullYear() - 1}-01-01`
     case 'oneYearAgo':
     case 'twoYearsAgo': {
       const years = rule === 'oneYearAgo' ? 1 : 2
@@ -98,11 +105,13 @@ export function validateBookOptions(value: BookOptions): string[] {
   if (typeof archive !== 'object' || archive === null) {
     problems.push('The archive settings are missing.')
   } else {
-    if (!ARCHIVE_SUGGESTIONS.includes(archive.suggest)) problems.push('Choose when the Archive dialog should suggest archiving.')
+    if (!ARCHIVE_SUGGESTIONS.includes(archive.suggest))
+      problems.push('Choose when the Archive dialog should suggest archiving.')
     if (archive.folder !== null && (typeof archive.folder !== 'string' || !isAbsoluteFolder(archive.folder))) {
       problems.push('The archive folder must be a full path, such as one chosen with Browse….')
     }
-    if (typeof archive.removeReconciled !== 'boolean') problems.push('Choose whether to remove reconciled transactions.')
+    if (typeof archive.removeReconciled !== 'boolean')
+      problems.push('Choose whether to remove reconciled transactions.')
     if (typeof archive.removeVoided !== 'boolean') problems.push('Choose whether to remove voided transactions.')
   }
   return problems

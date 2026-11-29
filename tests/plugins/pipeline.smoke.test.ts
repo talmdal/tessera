@@ -15,26 +15,49 @@ const repo = path.resolve(__dirname, '../..')
 const plugins = path.join(repo, 'plugins')
 
 // Built inside the repository, as the app's modules/ folder is, so a plugin's external packages (lokijs) resolve.
-const scratch = fs.mkdtempSync(path.join(fs.mkdirSync(path.join(repo, 'node_modules/.cache'), { recursive: true }) ?? path.join(repo, 'node_modules/.cache'), 'tessera-smoke-'))
-afterAll(() => { fs.rmSync(scratch, { recursive: true, force: true }) })
+const scratch = fs.mkdtempSync(
+  path.join(
+    fs.mkdirSync(path.join(repo, 'node_modules/.cache'), { recursive: true }) ?? path.join(repo, 'node_modules/.cache'),
+    'tessera-smoke-'
+  )
+)
+afterAll(() => {
+  fs.rmSync(scratch, { recursive: true, force: true })
+})
 
 // The storage plugins and app-state are built as the application builds them (bundled, kit included) and
 // activated through the real plugin manager, as the shell does.
 describe('storage plugins through the real build and plugin pipeline', () => {
   const built = (async () => {
     const out = path.join(scratch, 'modules')
-    const results = await buildPlugins({ pluginsDir: plugins, outDir: out, only: ['storage.loki', 'storage.sqlite', 'app.state'] })
+    const results = await buildPlugins({
+      pluginsDir: plugins,
+      outDir: out,
+      only: ['storage.loki', 'storage.sqlite', 'app.state']
+    })
     return { out, results }
   })()
 
-  async function run(selection: ConstructorParameters<typeof PluginManager>[3], work: (env: { userData: string, appState: AppState, provider?: string }) => Promise<void>) {
+  async function run(
+    selection: ConstructorParameters<typeof PluginManager>[3],
+    work: (env: { userData: string; appState: AppState; provider?: string }) => Promise<void>
+  ) {
     const { out } = await built
     const userData = createTempModulesDir()
     const log = createLogger()
     const runtime = createPluginRuntime(userData, log)
-    const manager = new PluginManager(new FsPluginSource([{ dir: out, origin: 'bundled' }], log), runtime, log, selection)
+    const manager = new PluginManager(
+      new FsPluginSource([{ dir: out, origin: 'bundled' }], log),
+      runtime,
+      log,
+      selection
+    )
     await manager.activateAll()
-    await work({ userData, appState: runtime.services.get<AppState>('app.state'), provider: runtime.services.providerOf('storage.engine') })
+    await work({
+      userData,
+      appState: runtime.services.get<AppState>('app.state'),
+      provider: runtime.services.providerOf('storage.engine')
+    })
     await manager.deactivateAll()
     return { log, userData }
   }
@@ -42,7 +65,9 @@ describe('storage plugins through the real build and plugin pipeline', () => {
   it('builds all three, with the kit bundled and no reference to core or shared', async () => {
     const { out, results } = await built
     expect(results).toEqual([
-      { id: 'app-state', ok: true }, { id: 'storage-loki', ok: true }, { id: 'storage-sqlite', ok: true }
+      { id: 'app-state', ok: true },
+      { id: 'storage-loki', ok: true },
+      { id: 'storage-sqlite', ok: true }
     ])
     for (const id of ['storage-loki', 'storage-sqlite', 'app-state']) {
       const manifest = JSON.parse(fs.readFileSync(path.join(out, id, 'manifest.json'), 'utf8'))
@@ -59,7 +84,7 @@ describe('storage plugins through the real build and plugin pipeline', () => {
       expect(await appState.get('k')).toEqual({ v: 1 })
     })
     expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('"storage-sqlite"'))
-    expect(fs.readdirSync(path.join(userData, 'storage'))).toEqual(['app.loki.json'])   // written on shutdown
+    expect(fs.readdirSync(path.join(userData, 'storage'))).toEqual(['app.loki.json']) // written on shutdown
     expect(fs.readFileSync(path.join(userData, 'storage', 'app.loki.json'), 'utf8')).toContain('"v":1')
   })
 
@@ -75,7 +100,9 @@ describe('storage plugins through the real build and plugin pipeline', () => {
 
   it('still uses LokiJS when the bootstrap file prefers it over the default', async () => {
     const selection = toPluginSelection({ ...defaultBootstrapConfig(), preferredPlugins: ['storage-loki'] })
-    const { log } = await run(selection, async ({ provider }) => { expect(provider).toBe('storage-loki') })
+    const { log } = await run(selection, async ({ provider }) => {
+      expect(provider).toBe('storage-loki')
+    })
     expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('"storage-sqlite"'))
   })
 
@@ -95,7 +122,9 @@ describe('storage plugins through the real build and plugin pipeline', () => {
       for (const round of [1, 2]) {
         const log = createLogger()
         const runtime = createPluginRuntime(userData, log)
-        const manager = new PluginManager(new FsPluginSource([{ dir: out, origin: 'bundled' }], log), runtime, log, { preferred })
+        const manager = new PluginManager(new FsPluginSource([{ dir: out, origin: 'bundled' }], log), runtime, log, {
+          preferred
+        })
         await manager.activateAll()
         const appState = runtime.services.get<AppState>('app.state')
         if (round === 1) await appState.set('window', { x: 1 })

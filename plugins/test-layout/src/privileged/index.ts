@@ -14,11 +14,17 @@ import { CHANNELS, COMMANDS, PLUGIN_ID, PingRequest, VIEWS, isSide } from '../sh
 import { PluginCommandHandler } from './TestBackend'
 
 const PANEL_ICONS: Record<Border, string> = {
-  top: 'ExpandLess', bottom: 'ExpandMore', left: 'ChevronLeft', right: 'ChevronRight'
+  top: 'ExpandLess',
+  bottom: 'ExpandMore',
+  left: 'ChevronLeft',
+  right: 'ChevronRight'
 }
 
 const PANEL_TITLES: Record<Border, string> = {
-  top: 'Sample Top', bottom: 'Sample Bottom', left: 'Sample Left', right: 'Sample Right'
+  top: 'Sample Top',
+  bottom: 'Sample Bottom',
+  left: 'Sample Left',
+  right: 'Sample Right'
 }
 
 export function activate(context: PluginContext) {
@@ -27,7 +33,7 @@ export function activate(context: PluginContext) {
   /** Pushes the new state to every view and mirrors the bits menus may care about into context keys. */
   const publish = () => {
     const state = model.snapshot()
-    context.events.emit('changed', state)                    // arrives as 'layout-sample:changed'
+    context.events.emit('changed', state) // arrives as 'layout-sample:changed'
     context.contextKeys.set(`${PLUGIN_ID}.pings`, state.total)
     context.contextKeys.set(`${PLUGIN_ID}.lastSide`, state.last?.side)
   }
@@ -49,7 +55,7 @@ export function activate(context: PluginContext) {
       context.logger.info(`[${PLUGIN_ID}] ping from the ${side} bar`)
       const state = model.ping(side)
       publish()
-      await show(VIEWS.detail)          // the content page changes in response
+      await show(VIEWS.detail) // the content page changes in response
       return state
     }),
 
@@ -63,11 +69,15 @@ export function activate(context: PluginContext) {
 
   // ---- Commands, so menus and bar items can do the same things ---------------
 
-  context.commands.register(COMMANDS.reset, async () => {
-    model.reset()
-    publish()
-    await show(VIEWS.dashboard)
-  }, { enablement: `${PLUGIN_ID}.pings` })
+  context.commands.register(
+    COMMANDS.reset,
+    async () => {
+      model.reset()
+      publish()
+      await show(VIEWS.dashboard)
+    },
+    { enablement: `${PLUGIN_ID}.pings` }
+  )
 
   context.commands.register(COMMANDS.showDashboard, () => show(VIEWS.dashboard))
 
@@ -75,17 +85,29 @@ export function activate(context: PluginContext) {
 
   const V = 'shell.views'
   context.subscriptions.push(
-    context.extensions.contribute(PLUGIN_ID, V, VIEWS.dashboard,
-      { id: VIEWS.dashboard, title: 'Sample Dashboard', slot: 'shell.main', module: './Dashboard', order: 0 }),
-    context.extensions.contribute(PLUGIN_ID, V, VIEWS.detail,
-      { id: VIEWS.detail, title: 'Sample Detail', slot: 'shell.main', module: './Detail', order: 1 }),
-    ...BORDERS.map(side => context.extensions.contribute(PLUGIN_ID, V, VIEWS.panel(side), {
-      id: VIEWS.panel(side),
-      title: PANEL_TITLES[side],
-      slot: `shell.${side}`,
-      module: `./${capitalize(side)}Panel`,
-      icon: PANEL_ICONS[side]
-    }))
+    context.extensions.contribute(PLUGIN_ID, V, VIEWS.dashboard, {
+      id: VIEWS.dashboard,
+      title: 'Sample Dashboard',
+      slot: 'shell.main',
+      module: './Dashboard',
+      order: 0
+    }),
+    context.extensions.contribute(PLUGIN_ID, V, VIEWS.detail, {
+      id: VIEWS.detail,
+      title: 'Sample Detail',
+      slot: 'shell.main',
+      module: './Detail',
+      order: 1
+    }),
+    ...BORDERS.map(side =>
+      context.extensions.contribute(PLUGIN_ID, V, VIEWS.panel(side), {
+        id: VIEWS.panel(side),
+        title: PANEL_TITLES[side],
+        slot: `shell.${side}`,
+        module: `./${capitalize(side)}Panel`,
+        icon: PANEL_ICONS[side]
+      })
+    )
   )
 
   // ---- Bar items and a menu entry, bound to the commands above ---------------
@@ -120,16 +142,30 @@ export function activate(context: PluginContext) {
   const B = 'shell.bar.items'
   context.subscriptions.push(
     context.extensions.contribute(PLUGIN_ID, B, `${PLUGIN_ID}.toolbar.reset`, {
-      kind: 'button', id: `${PLUGIN_ID}.toolbar.reset`, slot: 'shell.top', align: 'end',
-      label: 'Reset sample', icon: PING_ICON, command: COMMANDS.reset, tooltip: 'Zero the sample counters'
+      kind: 'button',
+      id: `${PLUGIN_ID}.toolbar.reset`,
+      slot: 'shell.top',
+      align: 'end',
+      label: 'Reset sample',
+      icon: PING_ICON,
+      command: COMMANDS.reset,
+      tooltip: 'Zero the sample counters'
     }),
     context.extensions.contribute(PLUGIN_ID, B, `${PLUGIN_ID}.status.pings`, {
-      kind: 'text', id: `${PLUGIN_ID}.status.pings`, slot: 'shell.bottom', align: 'end',
-      text: `Sample pings: {${PLUGIN_ID}.pings}`, icon: 'Info', when: `${PLUGIN_ID}.pings`
+      kind: 'text',
+      id: `${PLUGIN_ID}.status.pings`,
+      slot: 'shell.bottom',
+      align: 'end',
+      text: `Sample pings: {${PLUGIN_ID}.pings}`,
+      icon: 'Info',
+      when: `${PLUGIN_ID}.pings`
     }),
     context.extensions.contribute(PLUGIN_ID, 'shell.menus', `${PLUGIN_ID}.menu.dashboard`, {
-      kind: 'item', id: `${PLUGIN_ID}.menu.dashboard`, label: 'Sample &Dashboard',
-      parent: 'shell.view', command: COMMANDS.showDashboard
+      kind: 'item',
+      id: `${PLUGIN_ID}.menu.dashboard`,
+      label: 'Sample &Dashboard',
+      parent: 'shell.view',
+      command: COMMANDS.showDashboard
     })
   )
 

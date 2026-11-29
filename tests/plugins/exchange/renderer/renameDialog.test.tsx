@@ -11,15 +11,26 @@ const NOISY = 'SQ *THE DAILY GRIND 4471 OTTAWA ON'
 
 const asNew: RenamePreview = { payee: NOISY, disposition: 'new', note: 'New' }
 const asMerge: RenamePreview = {
-  payee: 'The Daily Grind', disposition: 'merge', note: 'Matches 3 Nov', matchedId: 't1',
+  payee: 'The Daily Grind',
+  disposition: 'merge',
+  note: 'Matches 3 Nov',
+  matchedId: 't1',
   matches: { date: '2026-11-03', amount: -450, payee: 'The Daily Grind' }
 }
 
 const input = (over: Partial<RenameDialogInput> = {}): RenameDialogInput => ({
-  accountId: 'a1', statementId: 's1', rowKey: 'r0',
-  original: NOISY, payee: NOISY, renamed: false, preview: asNew, offerLearning: true,
+  accountId: 'a1',
+  statementId: 's1',
+  rowKey: 'r0',
+  original: NOISY,
+  payee: NOISY,
+  renamed: false,
+  preview: asNew,
+  offerLearning: true,
   categories: [{ id: 'c1', label: 'Food : Dining out' }],
-  currency: 'CAD', amount: -450, date: '2026-11-03',
+  currency: 'CAD',
+  amount: -450,
+  date: '2026-11-03',
   ...over
 })
 
@@ -69,7 +80,10 @@ describe('the live preview', () => {
 
     await waitFor(() => expect(invoke).toHaveBeenCalled())
     expect(invoke).toHaveBeenCalledWith(EXCHANGE_CHANNELS.renamePreview, {
-      accountId: 'a1', statementId: 's1', rowKey: 'r0', payee: 'The Daily Grind'
+      accountId: 'a1',
+      statementId: 's1',
+      rowKey: 'r0',
+      payee: 'The Daily Grind'
     })
     await waitFor(() => expect(screen.getByText('Matches 3 Nov')).toBeInTheDocument())
   })
@@ -86,8 +100,7 @@ describe('the live preview', () => {
     await userEvent.clear(payeeBox())
 
     await waitFor(() => expect(invoke).toHaveBeenCalled())
-    expect(invoke).toHaveBeenCalledWith(EXCHANGE_CHANNELS.renamePreview,
-      expect.objectContaining({ payee: null }))
+    expect(invoke).toHaveBeenCalledWith(EXCHANGE_CHANNELS.renamePreview, expect.objectContaining({ payee: null }))
     expect(screen.getByText(/payee rules decide/i)).toBeInTheDocument()
   })
 
@@ -108,7 +121,12 @@ describe('the live preview', () => {
     const fresh = { ok: true, value: asMerge }
     let resolveSlow: (v: unknown) => void = () => {}
     invoke
-      .mockImplementationOnce(() => new Promise(resolve => { resolveSlow = resolve }))
+      .mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveSlow = resolve
+          })
+      )
       .mockImplementationOnce(async () => fresh)
 
     setup()
@@ -193,7 +211,12 @@ describe('found in review', () => {
 
   it('ignores a reply still in flight after the name is typed back to what it was', async () => {
     let answer: (value: unknown) => void = () => {}
-    invoke.mockImplementationOnce(() => new Promise(resolve => { answer = resolve }))
+    invoke.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          answer = resolve
+        })
+    )
     setup()
 
     await userEvent.type(payeeBox(), 'X')
@@ -225,7 +248,10 @@ describe('the category', () => {
   it('shows a category already chosen, and can only change it to another', async () => {
     const { close } = setup({
       categoryId: 'c1',
-      categories: [{ id: 'c1', label: 'Food : Dining out' }, { id: 'c2', label: 'Food : Groceries' }]
+      categories: [
+        { id: 'c1', label: 'Food : Dining out' },
+        { id: 'c2', label: 'Food : Groceries' }
+      ]
     })
     expect(screen.getByLabelText('Category')).toHaveTextContent('Food : Dining out')
     await userEvent.click(screen.getByLabelText('Category'))

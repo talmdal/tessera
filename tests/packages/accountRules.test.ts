@@ -1,13 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ACCOUNT_TYPES, ACCOUNT_TYPE_LABELS, AccountsError, accountNameKey, accountNumberKey, isAccountType, isAccountsError,
-  isAmount, isIsoDate, isLiability, maskAccountNumber, toAccountsResult, todayIso, validateAccountName
+  ACCOUNT_TYPES,
+  ACCOUNT_TYPE_LABELS,
+  AccountsError,
+  accountNameKey,
+  accountNumberKey,
+  isAccountType,
+  isAccountsError,
+  isAmount,
+  isIsoDate,
+  isLiability,
+  maskAccountNumber,
+  toAccountsResult,
+  todayIso,
+  validateAccountName
 } from '@tessera/accounts-api'
 
 describe('account rules', () => {
   it('check names, comparing them ignoring case and spaces', () => {
     expect(validateAccountName('Chequing')).toBeUndefined()
-    expect(validateAccountName('Visa / Joint')).toBeUndefined()     // account names aren't file names
+    expect(validateAccountName('Visa / Joint')).toBeUndefined() // account names aren't file names
     expect(validateAccountName('  ')).toBe('Enter a name.')
     expect(validateAccountName(3)).toBe('Enter a name.')
     expect(validateAccountName('x'.repeat(101))).toBe('Use at most 100 characters.')
@@ -43,14 +55,24 @@ describe('account rules', () => {
 })
 
 describe('accounts errors', () => {
-  it('are recognised by shape across plugins\' copies of the package, and become results for views', async () => {
+  it("are recognised by shape across plugins' copies of the package, and become results for views", async () => {
     const copy = Object.assign(new Error('Taken'), { name: 'AccountsError', code: 'DUPLICATE_NAME' })
     expect(isAccountsError(copy)).toBe(true)
     expect(isAccountsError(new Error('x'))).toBe(false)
-    expect(await toAccountsResult(async () => { throw new AccountsError('CONFIRMATION_REQUIRED', 'Balance', undefined, ['closeWithBalance']) }))
-      .toEqual({ ok: false, error: { code: 'CONFIRMATION_REQUIRED', message: 'Balance', reasons: ['closeWithBalance'] } })
+    expect(
+      await toAccountsResult(async () => {
+        throw new AccountsError('CONFIRMATION_REQUIRED', 'Balance', undefined, ['closeWithBalance'])
+      })
+    ).toEqual({
+      ok: false,
+      error: { code: 'CONFIRMATION_REQUIRED', message: 'Balance', reasons: ['closeWithBalance'] }
+    })
     expect(await toAccountsResult(async () => 1)).toEqual({ ok: true, value: 1 })
-    await expect(toAccountsResult(async () => { throw new TypeError('bug') })).rejects.toThrow('bug')
+    await expect(
+      toAccountsResult(async () => {
+        throw new TypeError('bug')
+      })
+    ).rejects.toThrow('bug')
   })
 })
 

@@ -1,19 +1,40 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BookError, childrenOf, descendantIds, flattenTree, isBookError, nameKey, pathOf, toResult, uniqueName,
-  validateBookName, type SubBook
+  BookError,
+  childrenOf,
+  descendantIds,
+  flattenTree,
+  isBookError,
+  nameKey,
+  pathOf,
+  toResult,
+  uniqueName,
+  validateBookName,
+  type SubBook
 } from '@tessera/book-api'
 
-const sub = (id: string, parentId: string | null, name: string, order = 0): SubBook => ({ id, parentId, name, order, rev: 1 })
+const sub = (id: string, parentId: string | null, name: string, order = 0): SubBook => ({
+  id,
+  parentId,
+  name,
+  order,
+  rev: 1
+})
 //  Personal
 //    Rentals
 //      Cottage
 //  Business
-const TREE = [sub('b', null, 'Business', 1), sub('p', null, 'Personal', 0), sub('r', 'p', 'Rentals'), sub('c', 'r', 'Cottage')]
+const TREE = [
+  sub('b', null, 'Business', 1),
+  sub('p', null, 'Personal', 0),
+  sub('r', 'p', 'Rentals'),
+  sub('c', 'r', 'Cottage')
+]
 
 describe('book names', () => {
   it('accepts ordinary names, trimmed', () => {
-    for (const name of ['Home', '  Home Finances 2026 ', 'Café & Co.', 'Rentals (old)']) expect(validateBookName(name), name).toBeUndefined()
+    for (const name of ['Home', '  Home Finances 2026 ', 'Café & Co.', 'Rentals (old)'])
+      expect(validateBookName(name), name).toBeUndefined()
   })
 
   it('refuses empty, long, file-hostile and dot-only names, saying why', () => {
@@ -40,9 +61,17 @@ describe('book trees', () => {
   })
 
   it('flattens depth first with depths, honouring collapsed branches', () => {
-    expect(flattenTree(TREE).map(r => `${r.depth}:${r.subBook.name}:${r.hasChildren}`))
-      .toEqual(['0:Personal:true', '1:Rentals:true', '2:Cottage:false', '0:Business:false'])
-    expect(flattenTree(TREE, { expanded: new Set(['p']) }).map(r => r.subBook.name)).toEqual(['Personal', 'Rentals', 'Business'])
+    expect(flattenTree(TREE).map(r => `${r.depth}:${r.subBook.name}:${r.hasChildren}`)).toEqual([
+      '0:Personal:true',
+      '1:Rentals:true',
+      '2:Cottage:false',
+      '0:Business:false'
+    ])
+    expect(flattenTree(TREE, { expanded: new Set(['p']) }).map(r => r.subBook.name)).toEqual([
+      'Personal',
+      'Rentals',
+      'Business'
+    ])
   })
 
   it('names the path to a sub-book, and survives a cycle in bad data', () => {
@@ -59,13 +88,24 @@ describe('book errors', () => {
     expect(isBookError(fromAnotherCopy)).toBe(true)
     expect(isBookError(new Error('plain'))).toBe(false)
     expect(isBookError({ code: 'X' })).toBe(false)
-    expect(new BookError('INVALID', 'Enter a name.', 'name')).toMatchObject({ code: 'INVALID', field: 'name', message: 'Enter a name.' })
+    expect(new BookError('INVALID', 'Enter a name.', 'name')).toMatchObject({
+      code: 'INVALID',
+      field: 'name',
+      message: 'Enter a name.'
+    })
   })
 
   it('become results for views, while anything else is still thrown', async () => {
     expect(await toResult(async () => 3)).toEqual({ ok: true, value: 3 })
-    expect(await toResult(async () => { throw new BookError('INVALID', 'Enter a name.', 'name') }))
-      .toEqual({ ok: false, error: { code: 'INVALID', message: 'Enter a name.', field: 'name' } })
-    await expect(toResult(async () => { throw new TypeError('bug') })).rejects.toThrow('bug')
+    expect(
+      await toResult(async () => {
+        throw new BookError('INVALID', 'Enter a name.', 'name')
+      })
+    ).toEqual({ ok: false, error: { code: 'INVALID', message: 'Enter a name.', field: 'name' } })
+    await expect(
+      toResult(async () => {
+        throw new TypeError('bug')
+      })
+    ).rejects.toThrow('bug')
   })
 })

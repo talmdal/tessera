@@ -1,5 +1,12 @@
 // shell/main/dialogs/registerDialogs.ts
-import type { DialogContribution, IpcMessage, PluginContext, PluginRuntime, ShellFiles, ShellPrompts } from '@tessera/types'
+import type {
+  DialogContribution,
+  IpcMessage,
+  PluginContext,
+  PluginRuntime,
+  ShellFiles,
+  ShellPrompts
+} from '@tessera/types'
 import { DIALOGS_EXTENSION_POINT, SHELL_FILES_SERVICE, SHELL_PROMPTS_SERVICE } from '@tessera/types'
 import type { DialogService } from '../../../core/dialogs/DialogService'
 import { DIALOG_CLOSE, DialogClose, PROMPT_DIALOG, PROMPT_DIALOG_MODULE } from '../../../shared/dialogs/types'
@@ -18,9 +25,10 @@ export function registerDialogs(
   shell: PluginContext,
   runtime: Pick<PluginRuntime, 'services'>,
   dialogs: DialogService,
-  services: { prompts: ShellPrompts, files: ShellFiles }
+  services: { prompts: ShellPrompts; files: ShellFiles }
 ) {
-  for (const dialog of BUILT_IN_DIALOGS) shell.extensions.contribute(shell.pluginId, DIALOGS_EXTENSION_POINT, dialog.id, dialog)
+  for (const dialog of BUILT_IN_DIALOGS)
+    shell.extensions.contribute(shell.pluginId, DIALOGS_EXTENSION_POINT, dialog.id, dialog)
 
   shell.ipc.register(DIALOG_CLOSE, (msg: IpcMessage<DialogClose>) => dialogs.close(msg.sender?.windowId, msg.data))
 

@@ -24,11 +24,16 @@ export interface OfxNode {
 export interface TokenizeResult {
   root: OfxNode
   /** Tags closed that were never opened, and tags left open at the end. */
-  problems: { message: string, line: number }[]
+  problems: { message: string; line: number }[]
 }
 
 const NAMED: Record<string, string> = {
-  amp: '&', lt: '<', gt: '>', apos: '\'', quot: '"', nbsp: ' '
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  apos: "'",
+  quot: '"',
+  nbsp: ' '
 }
 
 /** `&amp;`, `&#38;` and `&#x26;`. An entity nobody recognises is left exactly as it was written. */
@@ -50,7 +55,9 @@ export function decodeEntities(text: string): string {
 function safeFromCodePoint(code: number, whole: string): string {
   try {
     return String.fromCodePoint(code)
-  } catch { return whole }
+  } catch {
+    return whole
+  }
 }
 
 /** The tag name of `<NAME attr="x">` or `</NAME>`: up to the first space, slash or `>`. */
@@ -69,7 +76,7 @@ const nextTag = (source: string, from: number) => {
 export function tokenize(source: string): TokenizeResult {
   const root: OfxNode = { tag: '#document', children: [], line: 1 }
   const stack: OfxNode[] = [root]
-  const problems: { message: string, line: number }[] = []
+  const problems: { message: string; line: number }[] = []
 
   // Kept incrementally: counting newlines from the start on every tag would make a large file quadratic
   let line = 1
@@ -169,15 +176,56 @@ export function tokenize(source: string): TokenizeResult {
  */
 const LEAVES: ReadonlySet<string> = new Set([
   // Transactions
-  'TRNTYPE', 'DTPOSTED', 'DTUSER', 'DTAVAIL', 'TRNAMT', 'FITID', 'CORRECTFITID', 'CORRECTACTION', 'SRVRTID',
-  'CHECKNUM', 'REFNUM', 'SIC', 'PAYEEID', 'NAME', 'MEMO', 'CURRATE', 'CURSYM',
+  'TRNTYPE',
+  'DTPOSTED',
+  'DTUSER',
+  'DTAVAIL',
+  'TRNAMT',
+  'FITID',
+  'CORRECTFITID',
+  'CORRECTACTION',
+  'SRVRTID',
+  'CHECKNUM',
+  'REFNUM',
+  'SIC',
+  'PAYEEID',
+  'NAME',
+  'MEMO',
+  'CURRATE',
+  'CURSYM',
   // Payee address lines
-  'ADDR1', 'ADDR2', 'ADDR3', 'CITY', 'STATE', 'POSTALCODE', 'COUNTRY', 'PHONE',
+  'ADDR1',
+  'ADDR2',
+  'ADDR3',
+  'CITY',
+  'STATE',
+  'POSTALCODE',
+  'COUNTRY',
+  'PHONE',
   // Accounts, lists and balances
-  'BANKID', 'BRANCHID', 'ACCTID', 'ACCTTYPE', 'ACCTKEY', 'CURDEF', 'DTSTART', 'DTEND', 'BALAMT', 'DTASOF',
+  'BANKID',
+  'BRANCHID',
+  'ACCTID',
+  'ACCTTYPE',
+  'ACCTKEY',
+  'CURDEF',
+  'DTSTART',
+  'DTEND',
+  'BALAMT',
+  'DTASOF',
   // Sign-on and status
-  'CODE', 'SEVERITY', 'MESSAGE', 'DTSERVER', 'LANGUAGE', 'DTPROFUP', 'DTACCTUP', 'ORG', 'FID', 'TRNUID',
-  'INTU.BID', 'INTU.USERID'
+  'CODE',
+  'SEVERITY',
+  'MESSAGE',
+  'DTSERVER',
+  'LANGUAGE',
+  'DTPROFUP',
+  'DTACCTUP',
+  'ORG',
+  'FID',
+  'TRNUID',
+  'INTU.BID',
+  'INTU.USERID'
 ])
 
 // ---- Reading the tree ---------------------------------------------------------------------------

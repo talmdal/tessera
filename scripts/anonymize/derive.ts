@@ -45,7 +45,10 @@ export function luhnValid(digits: string): boolean {
   let double = false
   for (let at = digits.length - 1; at >= 0; at -= 1) {
     let digit = Number(digits[at])
-    if (double) { digit *= 2; if (digit > 9) digit -= 9 }
+    if (double) {
+      digit *= 2
+      if (digit > 9) digit -= 9
+    }
     sum += digit
     double = !double
   }
@@ -137,7 +140,10 @@ export function fakeAmountMinor(derive: Deriver, minor: number): number {
   let lower = 1
   let upper = BUCKETS[BUCKETS.length - 1]
   for (const bound of BUCKETS) {
-    if (magnitude < bound) { upper = bound; break }
+    if (magnitude < bound) {
+      upper = bound
+      break
+    }
     lower = bound
   }
   const picked = lower + derive.pick('amount', String(minor), upper - lower)
@@ -157,23 +163,95 @@ export function formatAmount(minor: number, digits = 2): string {
 // ---- Payees and memos --------------------------------------------------------------------------
 
 const PLACES = [
-  'Maple', 'Harbour', 'Cedar', 'Northgate', 'Riverside', 'Bluebird', 'Summit', 'Lakeview', 'Prairie', 'Granite',
-  'Copper', 'Willow', 'Juniper', 'Beacon', 'Meadow', 'Orchard', 'Pioneer', 'Sterling', 'Aurora', 'Birch',
-  'Elm Street', 'Westwind', 'Fairview', 'Highland', 'Bayside', 'Glenwood', 'Ironwood', 'Kingsway', 'Oakridge', 'Parkdale'
+  'Maple',
+  'Harbour',
+  'Cedar',
+  'Northgate',
+  'Riverside',
+  'Bluebird',
+  'Summit',
+  'Lakeview',
+  'Prairie',
+  'Granite',
+  'Copper',
+  'Willow',
+  'Juniper',
+  'Beacon',
+  'Meadow',
+  'Orchard',
+  'Pioneer',
+  'Sterling',
+  'Aurora',
+  'Birch',
+  'Elm Street',
+  'Westwind',
+  'Fairview',
+  'Highland',
+  'Bayside',
+  'Glenwood',
+  'Ironwood',
+  'Kingsway',
+  'Oakridge',
+  'Parkdale'
 ]
 const TRADES = [
-  'Grocer', 'Bakery', 'Pharmacy', 'Hardware', 'Market', 'Cafe', 'Bistro', 'Garage', 'Books', 'Cycles',
-  'Dental', 'Optical', 'Cleaners', 'Florist', 'Fuel', 'Diner', 'Fitness', 'Pet Supply', 'Toys', 'Music',
-  'Deli', 'Butcher', 'Cinema', 'Plumbing', 'Electric', 'Vet Clinic', 'Dairy', 'Sports', 'Nursery', 'Taxi'
+  'Grocer',
+  'Bakery',
+  'Pharmacy',
+  'Hardware',
+  'Market',
+  'Cafe',
+  'Bistro',
+  'Garage',
+  'Books',
+  'Cycles',
+  'Dental',
+  'Optical',
+  'Cleaners',
+  'Florist',
+  'Fuel',
+  'Diner',
+  'Fitness',
+  'Pet Supply',
+  'Toys',
+  'Music',
+  'Deli',
+  'Butcher',
+  'Cinema',
+  'Plumbing',
+  'Electric',
+  'Vet Clinic',
+  'Dairy',
+  'Sports',
+  'Nursery',
+  'Taxi'
 ]
 const SHORT = [
-  'Zephyr', 'Lumen', 'Orbit', 'Nimbus', 'Quill', 'Ember', 'Halo', 'Pebble', 'Tidal', 'Vista',
-  'Acorn', 'Brisk', 'Cobalt', 'Dune', 'Fable', 'Gust', 'Hearth', 'Ivory', 'Jade', 'Kite'
+  'Zephyr',
+  'Lumen',
+  'Orbit',
+  'Nimbus',
+  'Quill',
+  'Ember',
+  'Halo',
+  'Pebble',
+  'Tidal',
+  'Vista',
+  'Acorn',
+  'Brisk',
+  'Cobalt',
+  'Dune',
+  'Fable',
+  'Gust',
+  'Hearth',
+  'Ivory',
+  'Jade',
+  'Kite'
 ]
 const SUFFIXES = ['', ' Ltd']
 
 /** Roughly 400 plausible merchant names, by length class, built once. */
-function corpus(): { short: string[], medium: string[], long: string[] } {
+function corpus(): { short: string[]; medium: string[]; long: string[] } {
   const short = [...SHORT, ...TRADES.filter(t => t.length <= 8)]
   const medium: string[] = []
   const long: string[] = []
@@ -226,7 +304,10 @@ export function fakePayee(derive: Deriver, original: string, avoid?: Avoid): str
 
   const allCaps = core !== '' && core === core.toUpperCase() && /[A-Z]/.test(core)
   const list = core.length <= 8 ? NAMES.short : core.length <= 16 ? NAMES.medium : NAMES.long
-  let name = avoiding(salt => list[derive.pick('payee', `${trimmed}${salt === 0 ? '' : `#${salt}`}`, list.length)], avoid)
+  let name = avoiding(
+    salt => list[derive.pick('payee', `${trimmed}${salt === 0 ? '' : `#${salt}`}`, list.length)],
+    avoid
+  )
   if (allCaps) name = name.toUpperCase()
 
   const tail = trailing.replace(/\d+/g, run => failLuhn(derive.digits('payee-number', `${trimmed}:${run}`, run.length)))
@@ -238,42 +319,65 @@ export function fakePayee(derive: Deriver, original: string, avoid?: Avoid): str
  * `BILL PAYMENT`, an `INTERAC E-TRANSFER`. A value made only of these identifies nobody and is kept as written,
  * because a reader will meet exactly these and should be tested against them.
  */
-const GENERIC_WORDS = new Set((
-  'withdrawal withdrawl deposit payment payments bill bills transfer transfers e-transfer etransfer interac purchase ' +
-  'purchases fee fees service charge charges interest cheque check cheques checks atm abm pos debit credit card online ' +
-  'banking mobile monthly plan overdraft nsf refund reversal adjustment correction cash pre-authorized preauthorized ' +
-  'pre-authorised pad pap direct dep misc memo received sent from to the of and in out auto loan mortgage insurance ' +
-  'premium balance opening closing statement account savings chequing checking rebate reward rewards cashback points ' +
-  'tax gst hst pst visa mastercard amex paypal payroll salary pay cr dr wd dp txn transaction pmt pymt ins int svc chg ' +
-  'funds fund branch teller cheq chq eft ach wire incoming outgoing recurring internet telephone phone bank ' +
-  'retail sale sales return returned item items merchant customer foreign exchange fx currency conversion ' +
-  // The starter chart's own words: a category named for what the money was for identifies nobody
-  'salary dividends gifts received other income housing rent mortgage property home maintenance utilities ' +
-  'electricity heating water internet groceries dining transportation public transit parking health medical ' +
-  'dental pharmacy personal clothing care entertainment donations education childcare travel paid taxes ' +
-  'miscellaneous expenses expense bills clothes gas hydro auto vehicle household kids children pets gift charity ' +
-  'vacation holiday subscriptions subscription memberships membership ' +
-  // Account and product words, which the fake account names reuse
-  'rrsp tfsa resp rrif rif gic chequing savings line credit loan joint mastercard usd cad fund emergency petty'
-).split(/\s+/))
+const GENERIC_WORDS = new Set(
+  (
+    'withdrawal withdrawl deposit payment payments bill bills transfer transfers e-transfer etransfer interac purchase ' +
+    'purchases fee fees service charge charges interest cheque check cheques checks atm abm pos debit credit card online ' +
+    'banking mobile monthly plan overdraft nsf refund reversal adjustment correction cash pre-authorized preauthorized ' +
+    'pre-authorised pad pap direct dep misc memo received sent from to the of and in out auto loan mortgage insurance ' +
+    'premium balance opening closing statement account savings chequing checking rebate reward rewards cashback points ' +
+    'tax gst hst pst visa mastercard amex paypal payroll salary pay cr dr wd dp txn transaction pmt pymt ins int svc chg ' +
+    'funds fund branch teller cheq chq eft ach wire incoming outgoing recurring internet telephone phone bank ' +
+    'retail sale sales return returned item items merchant customer foreign exchange fx currency conversion ' +
+    // The starter chart's own words: a category named for what the money was for identifies nobody
+    'salary dividends gifts received other income housing rent mortgage property home maintenance utilities ' +
+    'electricity heating water internet groceries dining transportation public transit parking health medical ' +
+    'dental pharmacy personal clothing care entertainment donations education childcare travel paid taxes ' +
+    'miscellaneous expenses expense bills clothes gas hydro auto vehicle household kids children pets gift charity ' +
+    'vacation holiday subscriptions subscription memberships membership ' +
+    // Account and product words, which the fake account names reuse
+    'rrsp tfsa resp rrif rif gic chequing savings line credit loan joint mastercard usd cad fund emergency petty'
+  ).split(/\s+/)
+)
 
 /** Whether a value is only generic banking words (and punctuation), so it may be kept as written. */
 export function isGenericBankingText(value: string): boolean {
   // A digit means a reference, an account or a store number: never generic, whatever the words around it
   if (/\d/.test(value)) return false
-  const words = value.toLowerCase().split(/[^a-z-]+/).filter(w => w !== '' && w !== '-')
+  const words = value
+    .toLowerCase()
+    .split(/[^a-z-]+/)
+    .filter(w => w !== '' && w !== '-')
   return words.length > 0 && words.every(word => GENERIC_WORDS.has(word))
 }
 
 const MEMOS = [
-  'Purchase', 'Point of sale purchase', 'Online payment', 'Monthly fee', 'E-transfer', 'Bill payment',
-  'Card purchase', 'Pre-authorized debit', 'Interac purchase', 'Recurring payment', 'Transfer', 'Refund',
-  'Service charge', 'Interest', 'Deposit', 'Withdrawal', 'Payment received', 'Subscription'
+  'Purchase',
+  'Point of sale purchase',
+  'Online payment',
+  'Monthly fee',
+  'E-transfer',
+  'Bill payment',
+  'Card purchase',
+  'Pre-authorized debit',
+  'Interac purchase',
+  'Recurring payment',
+  'Transfer',
+  'Refund',
+  'Service charge',
+  'Interest',
+  'Deposit',
+  'Withdrawal',
+  'Payment received',
+  'Subscription'
 ]
 
 /** A memo from a small corpus, stable for the same original. */
 export function fakeMemo(derive: Deriver, original: string, avoid?: Avoid): string {
-  return avoiding(salt => MEMOS[derive.pick('memo', `${original.trim()}${salt === 0 ? '' : `#${salt}`}`, MEMOS.length)], avoid)
+  return avoiding(
+    salt => MEMOS[derive.pick('memo', `${original.trim()}${salt === 0 ? '' : `#${salt}`}`, MEMOS.length)],
+    avoid
+  )
 }
 
 /**
@@ -281,13 +385,19 @@ export function fakeMemo(derive: Deriver, original: string, avoid?: Avoid): stri
  * register's "next number" still means something. The whole set is mapped at once.
  */
 export function fakeNumbers(derive: Deriver, originals: readonly string[]): Map<string, string> {
-  const numeric = [...new Set(originals.filter(n => /^\d+$/.test(n.trim())).map(n => n.trim()))]
-    .sort((a, b) => Number(a) - Number(b))
+  const numeric = [...new Set(originals.filter(n => /^\d+$/.test(n.trim())).map(n => n.trim()))].sort(
+    (a, b) => Number(a) - Number(b)
+  )
   const mapping = new Map<string, string>()
   let next = 100 + derive.pick('cheque-base', numeric.join(','), 900)
   for (const original of numeric) {
     next += 1 + derive.pick('cheque-step', original, 3)
-    mapping.set(original, String(next).padStart(original.length, '0').slice(-Math.max(original.length, String(next).length)))
+    mapping.set(
+      original,
+      String(next)
+        .padStart(original.length, '0')
+        .slice(-Math.max(original.length, String(next).length))
+    )
   }
   for (const original of originals) {
     if (!mapping.has(original.trim())) mapping.set(original.trim(), sameShape(derive, 'reference', original.trim()))

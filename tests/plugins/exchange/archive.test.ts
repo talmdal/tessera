@@ -19,12 +19,17 @@ async function setup() {
   const survey = (published: Set<string>, request: Partial<ArchiveRequest> = {}) =>
     participant.survey({ ...REQUEST, ...request }, published)
   const prune = (removedIds: Set<string>) =>
-    env.session.unscopedDatabase().transaction((tx: StorageTransaction) =>
-      participant.prune(scopedTransaction(tx, 'exchange'), { request: REQUEST, removedIds } satisfies ArchiveContext))
+    env.session
+      .unscopedDatabase()
+      .transaction((tx: StorageTransaction) =>
+        participant.prune(scopedTransaction(tx, 'exchange'), { request: REQUEST, removedIds } satisfies ArchiveContext)
+      )
 
   /** Imports a small statement and accepts every row, closing its batch; returns the batch and its transactions. */
   const imported = async (dates = ['2026-01-05', '2026-01-12']) => {
-    await env.fileOf(document({ statements: [statement({ transactions: dates.map(date => row({ date, payee: `P ${date}` })) })] }))
+    await env.fileOf(
+      document({ statements: [statement({ transactions: dates.map(date => row({ date, payee: `P ${date}` })) })] })
+    )
     await env.acceptAll()
     const batches = await c().batches.find({})
     const batch = batches[batches.length - 1]
@@ -62,8 +67,14 @@ describe('what the exchange removes', () => {
   it('keeps an open batch whatever is going, and warns about it', async () => {
     const env = await setup()
     // Two rows filed, only one accepted: the statement still has rows, so the batch stays open
-    await env.fileOf(document({ statements: [statement({ transactions: [row({ date: '2026-01-05' }), row({ date: '2026-01-12', payee: 'Other' })] })] }),
-      { path: '/in/january.fake' })
+    await env.fileOf(
+      document({
+        statements: [
+          statement({ transactions: [row({ date: '2026-01-05' }), row({ date: '2026-01-12', payee: 'Other' })] })
+        ]
+      }),
+      { path: '/in/january.fake' }
+    )
     const waiting = await env.service.pendingFor(env.chq.id)
     await env.service.accept(env.chq.id, waiting[0].id, waiting[0].rows[0].key)
     const batch = (await env.c().batches.find({}))[0]
@@ -73,15 +84,24 @@ describe('what the exchange removes', () => {
     const survey = await env.survey(new Set(ids))
 
     expect(survey.documents).toBe(0)
-    expect(survey.warnings).toContainEqual({ kind: 'openImport', message: 'One import of “january.fake” is still open. Its batch is kept.' })
+    expect(survey.warnings).toContainEqual({
+      kind: 'openImport',
+      message: 'One import of “january.fake” is still open. Its batch is kept.'
+    })
     await env.prune(new Set(ids))
     expect(await env.c().batches.find({})).toHaveLength(1)
   })
 
   it('warns about a pending statement reaching before the cut-off, and keeps it', async () => {
     const env = await setup()
-    await env.fileOf(document({ statements: [statement({ period: { from: '2026-01-01', to: '2026-01-31' }, transactions: [row({ date: '2026-01-05' })] })] }),
-      { path: '/in/january.fake' })
+    await env.fileOf(
+      document({
+        statements: [
+          statement({ period: { from: '2026-01-01', to: '2026-01-31' }, transactions: [row({ date: '2026-01-05' })] })
+        ]
+      }),
+      { path: '/in/january.fake' }
+    )
 
     const survey = await env.survey(new Set())
 

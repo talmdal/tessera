@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+.vite/
+.__mf__temp/
+.history/
+modules/
+private/
+.vscode/

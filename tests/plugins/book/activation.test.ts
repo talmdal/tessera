@@ -6,8 +6,19 @@ import { KitStorageEngine, memoryDriver } from '@tessera/storage-kit'
 import { OPTIONS_EXTENSION_POINT, SHELL_FILES_SERVICE, SHELL_PROMPTS_SERVICE } from '@tessera/types'
 import type { OptionsService } from '../../../core/options/OptionsService'
 import {
-  BACKUP_FILE_FILTER, BOOK_CHANNELS, BOOK_COMMANDS, BOOK_CONTEXT_KEYS, BOOK_DIALOGS, BOOK_EVENTS, BOOK_SESSION_SERVICE, BOOK_VIEWS,
-  type BookSession, BOOK_OPTIONS_DEFAULTS, BOOK_PLUGIN_ID, type BookInfo, type BookOptions
+  BACKUP_FILE_FILTER,
+  BOOK_CHANNELS,
+  BOOK_COMMANDS,
+  BOOK_CONTEXT_KEYS,
+  BOOK_DIALOGS,
+  BOOK_EVENTS,
+  BOOK_SESSION_SERVICE,
+  BOOK_VIEWS,
+  type BookSession,
+  BOOK_OPTIONS_DEFAULTS,
+  BOOK_PLUGIN_ID,
+  type BookInfo,
+  type BookOptions
 } from '@tessera/book-api'
 import { createPluginContext, createPluginRuntime } from '../../../core/plugins/PluginContext'
 import { resolveDialogs } from '../../../shared/dialogs/resolveDialogs'
@@ -33,9 +44,11 @@ async function setup(options: { last?: string } = {}) {
 
   const shell = createPluginContext('shell', runtime).context
   const reveals: string[] = []
-  shell.commands.register('shell.layout.reveal', (viewId: unknown) => { reveals.push(String(viewId)) })
+  shell.commands.register('shell.layout.reveal', (viewId: unknown) => {
+    reveals.push(String(viewId))
+  })
 
-  const events: { name: string, data?: any }[] = []
+  const events: { name: string; data?: any }[] = []
   runtime.events.subscribe(event => events.push(event))
 
   const context = createPluginContext('book', runtime).context
@@ -56,7 +69,26 @@ async function setup(options: { last?: string } = {}) {
     files.showSaveDialog.mockResolvedValueOnce(file(name))
     return run(BOOK_COMMANDS.new)
   }
-  return { runtime, log, driver, disk, backupDisk, files, trashed, prompts, answers, state, reveals, events, run, ask, session, key, last, newBook }
+  return {
+    runtime,
+    log,
+    driver,
+    disk,
+    backupDisk,
+    files,
+    trashed,
+    prompts,
+    answers,
+    state,
+    reveals,
+    events,
+    run,
+    ask,
+    session,
+    key,
+    last,
+    newBook
+  }
 }
 
 describe('the book plugin: contributions', () => {
@@ -64,42 +96,84 @@ describe('the book plugin: contributions', () => {
     const { runtime } = await setup()
     const impls = (point: string) => runtime.extensions.getContributions(point)
 
-    const menus = resolveMenus([{ kind: 'menu', id: 'shell.file', label: '&File' }, ...impls('shell.menus').map(c => c.impl)])
+    const menus = resolveMenus([
+      { kind: 'menu', id: 'shell.file', label: '&File' },
+      ...impls('shell.menus').map(c => c.impl)
+    ])
     expect(menus.diagnostics).toEqual([])
-    expect(menus.menus[0].children.filter(n => n.type === 'item').map(n => (n as any).label))
-      .toEqual(['&New Book…', '&Open Book…', '&Close Book', 'Back &Up Now', 'Back Up &To…', '&Restore from Backup…', '&Archive…', '&Delete Book…'])
+    expect(menus.menus[0].children.filter(n => n.type === 'item').map(n => (n as any).label)).toEqual([
+      '&New Book…',
+      '&Open Book…',
+      '&Close Book',
+      'Back &Up Now',
+      'Back Up &To…',
+      '&Restore from Backup…',
+      '&Archive…',
+      '&Delete Book…'
+    ])
 
     const views = resolveViews(impls('shell.views'), () => 'tessera-plugin://book/remoteEntry.js')
     expect(views.diagnostics).toEqual([])
     expect(views.views.map(v => [v.id, v.slot, v.when])).toEqual([
-      [BOOK_VIEWS.start, 'shell.main', '!book.isOpen'], [BOOK_VIEWS.tree, 'shell.left', 'book.isOpen && !book.hasNavigator']
+      [BOOK_VIEWS.start, 'shell.main', '!book.isOpen'],
+      [BOOK_VIEWS.tree, 'shell.left', 'book.isOpen && !book.hasNavigator']
     ])
 
     const dialogs = resolveDialogs(impls('shell.dialogs'), () => 'tessera-plugin://book/remoteEntry.js')
     expect(dialogs.diagnostics).toEqual([])
-    expect(dialogs.dialogs.map(d => d.id)).toEqual([BOOK_DIALOGS.newBook, BOOK_DIALOGS.renameSubBook, BOOK_DIALOGS.restore, BOOK_DIALOGS.archive])
+    expect(dialogs.dialogs.map(d => d.id)).toEqual([
+      BOOK_DIALOGS.newBook,
+      BOOK_DIALOGS.renameSubBook,
+      BOOK_DIALOGS.restore,
+      BOOK_DIALOGS.archive
+    ])
 
     const items = resolveBarItems(impls('shell.bar.items'))
     expect(items.diagnostics).toEqual([])
-    expect(items.items[0]).toMatchObject({ kind: 'text', text: 'Book: {book.name}', when: 'book.isOpen && !book.isArchive' })
+    expect(items.items[0]).toMatchObject({
+      kind: 'text',
+      text: 'Book: {book.name}',
+      when: 'book.isOpen && !book.isArchive'
+    })
     expect(items.items[1]).toMatchObject({
-      kind: 'text', icon: 'Lock', text: 'Archive of “{book.name}” through {book.archiveThrough}', when: 'book.isArchive'
+      kind: 'text',
+      icon: 'Lock',
+      text: 'Archive of “{book.name}” through {book.archiveThrough}',
+      when: 'book.isArchive'
     })
     expect(items.items[2]).toMatchObject({
-      kind: 'text', icon: 'Warning', text: 'Last backup failed', when: 'book.backup.failed', command: BOOK_COMMANDS.backupSettings
+      kind: 'text',
+      icon: 'Warning',
+      text: 'Last backup failed',
+      when: 'book.backup.failed',
+      command: BOOK_COMMANDS.backupSettings
     })
   })
 
   it('provides exactly the BookSession contract, not the implementation', async () => {
     const { session } = await setup()
     expect(Object.keys(session).sort()).toEqual([
-      'close', 'create', 'createSubBook', 'current', 'database', 'delete', 'deleteSubBook', 'moveSubBook',
-      'onDidChange', 'onDidChangeTree', 'onWillClose', 'open', 'participate', 'participateInArchive',
-      'registerNavigator', 'renameSubBook', 'tree'
+      'close',
+      'create',
+      'createSubBook',
+      'current',
+      'database',
+      'delete',
+      'deleteSubBook',
+      'moveSubBook',
+      'onDidChange',
+      'onDidChangeTree',
+      'onWillClose',
+      'open',
+      'participate',
+      'participateInArchive',
+      'registerNavigator',
+      'renameSubBook',
+      'tree'
     ])
   })
 
-  it('hides its Book panel while another plugin\'s navigator shows the tree, and brings it back when that goes', async () => {
+  it("hides its Book panel while another plugin's navigator shows the tree, and brings it back when that goes", async () => {
     const { session, key, reveals, newBook } = await setup()
     expect(key(BOOK_CONTEXT_KEYS.hasNavigator)).toBe(false)
 
@@ -135,7 +209,7 @@ describe('the book plugin: commands', () => {
     expect(runtime.commands.isEnabled(BOOK_COMMANDS.delete)).toBe(true)
   })
 
-  it('New Book with nothing open goes straight to the save dialog, then shows the new book\'s tree', async () => {
+  it("New Book with nothing open goes straight to the save dialog, then shows the new book's tree", async () => {
     const { prompts, reveals, newBook, session } = await setup()
     await newBook()
     expect(prompts.show).not.toHaveBeenCalled()
@@ -155,7 +229,12 @@ describe('the book plugin: commands', () => {
 
     const inputs = prompts.show.mock.calls.map(call => call[1] as any)
     expect(prompts.show.mock.calls.every(call => call[0] === BOOK_DIALOGS.newBook)).toBe(true)
-    expect(inputs.map(input => 'parentId' in input ? input.parentId : 'none')).toEqual(['none', personal.id, null, 'none'])
+    expect(inputs.map(input => ('parentId' in input ? input.parentId : 'none'))).toEqual([
+      'none',
+      personal.id,
+      null,
+      'none'
+    ])
     expect(inputs[0].tree.subBooks.map((s: any) => s.name)).toEqual(['Personal'])
   })
 
@@ -167,8 +246,12 @@ describe('the book plugin: commands', () => {
 
     await run(BOOK_COMMANDS.new)
 
-    expect(prompts.confirm).toHaveBeenCalledWith(expect.objectContaining({ message: 'Close “Home” and create a new book?' }))
-    expect(files.showSaveDialog).toHaveBeenLastCalledWith(expect.objectContaining({ defaultPath: path.join(DIR, 'Business.tessera') }))
+    expect(prompts.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'Close “Home” and create a new book?' })
+    )
+    expect(files.showSaveDialog).toHaveBeenLastCalledWith(
+      expect.objectContaining({ defaultPath: path.join(DIR, 'Business.tessera') })
+    )
     expect(session.current?.name).toBe('Business')
   })
 
@@ -186,7 +269,9 @@ describe('the book plugin: commands', () => {
     files.showOpenDialog.mockResolvedValueOnce(file('Gone.tessera'))
     await run(BOOK_COMMANDS.open)
     expect(prompts.message).toHaveBeenCalledWith({
-      kind: 'error', message: 'Could not open the book.', detail: '“Gone.tessera” can’t be found. It may have been moved or deleted.'
+      kind: 'error',
+      message: 'Could not open the book.',
+      detail: '“Gone.tessera” can’t be found. It may have been moved or deleted.'
     })
     expect(log.error).not.toHaveBeenCalled()
   })
@@ -209,7 +294,11 @@ describe('the book plugin: commands', () => {
     await newBook()
     const personal = await session.createSubBook({ name: 'Personal', parentId: null })
     await run(BOOK_COMMANDS.renameSubBook, { id: personal.id })
-    expect(prompts.show).toHaveBeenCalledWith(BOOK_DIALOGS.renameSubBook, { id: personal.id, name: 'Personal', rev: personal.rev })
+    expect(prompts.show).toHaveBeenCalledWith(BOOK_DIALOGS.renameSubBook, {
+      id: personal.id,
+      name: 'Personal',
+      rev: personal.rev
+    })
     await expect(run(BOOK_COMMANDS.renameSubBook)).rejects.toThrow('needs { id }')
   })
 
@@ -222,10 +311,12 @@ describe('the book plugin: commands', () => {
 
     answers.push(false)
     expect(await run(BOOK_COMMANDS.deleteSubBook, { id: business.id })).toBe(false)
-    expect(prompts.confirm).toHaveBeenLastCalledWith(expect.objectContaining({
-      message: 'Delete sub-book “Business”?',
-      detail: 'Its 1 sub-book and 4 accounts will move to “Home”. Nothing in it is deleted.'
-    }))
+    expect(prompts.confirm).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        message: 'Delete sub-book “Business”?',
+        detail: 'Its 1 sub-book and 4 accounts will move to “Home”. Nothing in it is deleted.'
+      })
+    )
     expect(await run(BOOK_COMMANDS.deleteSubBook, { id: business.id })).toBe(true)
     expect((await session.tree()).subBooks.map(s => s.name)).toEqual(['Shop'])
   })
@@ -239,7 +330,7 @@ describe('the book plugin: commands', () => {
   })
 })
 
-describe('the book plugin: views\' requests and events', () => {
+describe("the book plugin: views' requests and events", () => {
   it('answers the start view and the tree, and pushes their changes', async () => {
     const { ask, last, newBook, run, session } = await setup()
     expect(await ask(BOOK_CHANNELS.state)).toEqual({ isOpen: false })
@@ -262,22 +353,31 @@ describe('the book plugin: views\' requests and events', () => {
     await newBook()
     const created = await ask(BOOK_CHANNELS.createSubBook, { name: 'Personal', parentId: null })
     expect(created).toMatchObject({ ok: true, value: { name: 'Personal' } })
-    expect(await ask(BOOK_CHANNELS.createSubBook, { name: 'personal' }))
-      .toEqual({ ok: false, error: { code: 'DUPLICATE_NAME', message: 'There is already a “personal” there.', field: 'name' } })
-    expect(await ask(BOOK_CHANNELS.renameSubBook, { id: created.value.id, name: 'Home', expectedRev: created.value.rev }))
-      .toMatchObject({ ok: true, value: { name: 'Home' } })
+    expect(await ask(BOOK_CHANNELS.createSubBook, { name: 'personal' })).toEqual({
+      ok: false,
+      error: { code: 'DUPLICATE_NAME', message: 'There is already a “personal” there.', field: 'name' }
+    })
+    expect(
+      await ask(BOOK_CHANNELS.renameSubBook, { id: created.value.id, name: 'Home', expectedRev: created.value.rev })
+    ).toMatchObject({ ok: true, value: { name: 'Home' } })
   })
 
   it('opens, forgets and deletes recent books for the start view', async () => {
     const { ask, newBook, run, trashed, driver } = await setup()
     await newBook('A.tessera')
-    await run(BOOK_COMMANDS.close)     // with a book open, New Book… would show its dialog
+    await run(BOOK_COMMANDS.close) // with a book open, New Book… would show its dialog
     await newBook('B.tessera')
     await run(BOOK_COMMANDS.close)
-    driver.databases.delete(file('B.tessera'))    // moved away behind the app's back
+    driver.databases.delete(file('B.tessera')) // moved away behind the app's back
 
-    expect((await ask(BOOK_CHANNELS.recent)).map((r: any) => [r.name, r.exists])).toEqual([['B', false], ['A', true]])
-    expect(await ask(BOOK_CHANNELS.open, { path: file('B.tessera') })).toMatchObject({ ok: false, error: { code: 'FILE_NOT_FOUND' } })
+    expect((await ask(BOOK_CHANNELS.recent)).map((r: any) => [r.name, r.exists])).toEqual([
+      ['B', false],
+      ['A', true]
+    ])
+    expect(await ask(BOOK_CHANNELS.open, { path: file('B.tessera') })).toMatchObject({
+      ok: false,
+      error: { code: 'FILE_NOT_FOUND' }
+    })
     await ask(BOOK_CHANNELS.recentRemove, { path: file('B.tessera') })
     expect(await ask(BOOK_CHANNELS.open, { path: file('A.tessera') })).toMatchObject({ ok: true, value: { name: 'A' } })
     await run(BOOK_COMMANDS.close)
@@ -304,16 +404,25 @@ describe('the book plugin: lifecycle', () => {
     await env.runtime.lifecycle.requestShutdown()
 
     expect(env.backupDisk.writes).toHaveLength(1)
-    expect(env.backupDisk.writes[0]).toMatch(/Tessera Backups[\\/]Home \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2}\.tessera-backup$/)
-    expect((env.state.values.get('book.backups') as any)?.[(book as any).id]).toMatchObject({ lastResult: 'ok', changed: false })
+    expect(env.backupDisk.writes[0]).toMatch(
+      /Tessera Backups[\\/]Home \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2}\.tessera-backup$/
+    )
+    expect((env.state.values.get('book.backups') as any)?.[(book as any).id]).toMatchObject({
+      lastResult: 'ok',
+      changed: false
+    })
   })
 
   it('reopens the last book once the app has started', async () => {
     const env = await setup({ last: file('Home.tessera') })
     // The file exists: made through the engine, as a previous run would have
-    await env.runtime.services.get<any>('storage.engine').open({ path: file('Home.tessera') }).then(async (db: any) => {
-      await db.meta.set('ledger.format', 1); await db.close()
-    })
+    await env.runtime.services
+      .get<any>('storage.engine')
+      .open({ path: file('Home.tessera') })
+      .then(async (db: any) => {
+        await db.meta.set('ledger.format', 1)
+        await db.close()
+      })
 
     await env.runtime.lifecycle.markStarted()
 
@@ -321,13 +430,14 @@ describe('the book plugin: lifecycle', () => {
     expect(env.reveals).not.toContain(BOOK_VIEWS.start)
   })
 
-  it('shows the start view, with the reason, when the last book can\'t be reopened', async () => {
+  it("shows the start view, with the reason, when the last book can't be reopened", async () => {
     const env = await setup({ last: file('Gone.tessera') })
     await env.runtime.lifecycle.markStarted()
     expect(env.session.current).toBeUndefined()
     expect(env.reveals).toEqual([BOOK_VIEWS.start])
     expect(await env.ask(BOOK_CHANNELS.state)).toEqual({
-      isOpen: false, error: '“Gone” could not be reopened. “Gone.tessera” can’t be found. It may have been moved or deleted.'
+      isOpen: false,
+      error: '“Gone” could not be reopened. “Gone.tessera” can’t be found. It may have been moved or deleted.'
     })
   })
 
@@ -335,7 +445,10 @@ describe('the book plugin: lifecycle', () => {
     const env = await setup({ last: file('Gone.tessera') })
     await env.runtime.lifecycle.markStarted()
     await env.newBook()
-    expect(await env.ask(BOOK_CHANNELS.state)).toEqual({ isOpen: true, book: expect.objectContaining({ name: 'Home' }) })
+    expect(await env.ask(BOOK_CHANNELS.state)).toEqual({
+      isOpen: true,
+      book: expect.objectContaining({ name: 'Home' })
+    })
   })
 })
 
@@ -345,13 +458,26 @@ describe('the Backups options page', () => {
 
   it('is contributed under a Book category, naming a module the plugin exposes', async () => {
     const { runtime } = await setup()
-    const pages = runtime.extensions.getContributions(OPTIONS_EXTENSION_POINT).filter(c => c.contributor === BOOK_PLUGIN_ID).map(c => c.impl)
+    const pages = runtime.extensions
+      .getContributions(OPTIONS_EXTENSION_POINT)
+      .filter(c => c.contributor === BOOK_PLUGIN_ID)
+      .map(c => c.impl)
     expect(pages).toEqual([
       expect.objectContaining({ id: 'book.options', title: 'Book' }),
-      expect.objectContaining({ id: 'book.options.backups', title: 'Backups', parent: 'book.options', module: './BackupsOptionsPage' }),
-      expect.objectContaining({ id: 'book.options.archive', title: 'Archive', parent: 'book.options', module: './ArchiveOptionsPage' })
+      expect.objectContaining({
+        id: 'book.options.backups',
+        title: 'Backups',
+        parent: 'book.options',
+        module: './BackupsOptionsPage'
+      }),
+      expect.objectContaining({
+        id: 'book.options.archive',
+        title: 'Archive',
+        parent: 'book.options',
+        module: './ArchiveOptionsPage'
+      })
     ])
-    expect((pages[0] as { module?: string }).module).toBeUndefined()      // a category only groups pages
+    expect((pages[0] as { module?: string }).module).toBeUndefined() // a category only groups pages
   })
 
   it('registers the book’s options, starting at the defaults', async () => {
@@ -364,10 +490,12 @@ describe('the Backups options page', () => {
     const env = await setup()
     const options = env.runtime.options as OptionsService
     expect(await env.ask(BOOK_CHANNELS.archiveStatus)).toEqual({ defaultFolder: DEFAULT_ARCHIVE_FOLDER })
-    expect(options.commit(BOOK_PLUGIN_ID, {
-      ...BOOK_OPTIONS_DEFAULTS,
-      archive: { ...BOOK_OPTIONS_DEFAULTS.archive, folder: path.resolve('/media/kim/Archives') }
-    })).toEqual([])
+    expect(
+      options.commit(BOOK_PLUGIN_ID, {
+        ...BOOK_OPTIONS_DEFAULTS,
+        archive: { ...BOOK_OPTIONS_DEFAULTS.archive, folder: path.resolve('/media/kim/Archives') }
+      })
+    ).toEqual([])
     expect(await env.ask(BOOK_CHANNELS.archiveStatus)).toEqual({ defaultFolder: DEFAULT_ARCHIVE_FOLDER })
   })
 
@@ -375,12 +503,18 @@ describe('the Backups options page', () => {
     const { runtime } = await setup()
     const options = runtime.options as OptionsService
     const backups = BOOK_OPTIONS_DEFAULTS.backups
-    expect(options.commit(BOOK_PLUGIN_ID, { ...BOOK_OPTIONS_DEFAULTS, backups: { ...backups, keep: 0 } })).toEqual(['Keep between 1 and 999 automatic backups.'])
-    expect(options.commit(BOOK_PLUGIN_ID, { ...BOOK_OPTIONS_DEFAULTS, backups: { ...backups, folder: 'relative/folder' } }))
-      .toEqual(['The backup folder must be a full path, such as one chosen with Browse….'])
-    expect(options.commit(BOOK_PLUGIN_ID, {
-      ...BOOK_OPTIONS_DEFAULTS, archive: { ...BOOK_OPTIONS_DEFAULTS.archive, folder: 'relative/folder' }
-    })).toEqual(['The archive folder must be a full path, such as one chosen with Browse….'])
+    expect(options.commit(BOOK_PLUGIN_ID, { ...BOOK_OPTIONS_DEFAULTS, backups: { ...backups, keep: 0 } })).toEqual([
+      'Keep between 1 and 999 automatic backups.'
+    ])
+    expect(
+      options.commit(BOOK_PLUGIN_ID, { ...BOOK_OPTIONS_DEFAULTS, backups: { ...backups, folder: 'relative/folder' } })
+    ).toEqual(['The backup folder must be a full path, such as one chosen with Browse….'])
+    expect(
+      options.commit(BOOK_PLUGIN_ID, {
+        ...BOOK_OPTIONS_DEFAULTS,
+        archive: { ...BOOK_OPTIONS_DEFAULTS.archive, folder: 'relative/folder' }
+      })
+    ).toEqual(['The archive folder must be a full path, such as one chosen with Browse….'])
     expect(options.get<BookOptions>(BOOK_PLUGIN_ID)).toEqual(BOOK_OPTIONS_DEFAULTS)
   })
 
@@ -388,9 +522,12 @@ describe('the Backups options page', () => {
     const env = await setup()
     const usb = path.resolve('/media/kim/USB')
     env.backupDisk.folders.add(usb)
-    expect((env.runtime.options as OptionsService).commit(BOOK_PLUGIN_ID, {
-      ...BOOK_OPTIONS_DEFAULTS, backups: { ...BOOK_OPTIONS_DEFAULTS.backups, folder: usb }
-    })).toEqual([])
+    expect(
+      (env.runtime.options as OptionsService).commit(BOOK_PLUGIN_ID, {
+        ...BOOK_OPTIONS_DEFAULTS,
+        backups: { ...BOOK_OPTIONS_DEFAULTS.backups, folder: usb }
+      })
+    ).toEqual([])
 
     await env.newBook()
     await env.run(BOOK_COMMANDS.close)
@@ -402,15 +539,21 @@ describe('the Backups options page', () => {
     const env = await setup()
     expect(await env.ask(BOOK_CHANNELS.backupsStatus)).toEqual({ defaultFolder: DEFAULT_FOLDER })
 
-    const book = await env.newBook() as BookInfo
-    expect(await env.ask(BOOK_CHANNELS.backupsStatus)).toEqual({ book: { id: book.id, name: 'Home' }, defaultFolder: DEFAULT_FOLDER })
+    const book = (await env.newBook()) as BookInfo
+    expect(await env.ask(BOOK_CHANNELS.backupsStatus)).toEqual({
+      book: { id: book.id, name: 'Home' },
+      defaultFolder: DEFAULT_FOLDER
+    })
 
     await env.run(BOOK_COMMANDS.close)
     await vi.waitFor(() => expect(env.last(BOOK_EVENTS.backups)?.lastResult).toBe('ok'))
     const status = await env.ask(BOOK_CHANNELS.backupsStatus)
     expect(status).toEqual({
-      book: { id: book.id, name: 'Home' },        // closed: found through the recent list, by its path
-      lastBackupAt: expect.any(String), lastFile: env.backupDisk.writes[0], lastResult: 'ok', defaultFolder: DEFAULT_FOLDER
+      book: { id: book.id, name: 'Home' }, // closed: found through the recent list, by its path
+      lastBackupAt: expect.any(String),
+      lastFile: env.backupDisk.writes[0],
+      lastResult: 'ok',
+      defaultFolder: DEFAULT_FOLDER
     })
     expect(env.last(BOOK_EVENTS.backups)).toEqual(status)
   })
@@ -429,20 +572,34 @@ describe('the Backups options page', () => {
     env.files.showFolderDialog.mockResolvedValueOnce('/picked').mockResolvedValueOnce(undefined)
 
     // The sender comes from the main process, never from the request: a window can't claim to be another
-    const reply = await env.runtime.ipc.dispatch({
-      channel: BOOK_CHANNELS.chooseFolder,
-      data: { current: null, defaultPath: DEFAULT_FOLDER, title: 'Choose Backup Folder' }
-    }, { windowId: 7 })
+    const reply = await env.runtime.ipc.dispatch(
+      {
+        channel: BOOK_CHANNELS.chooseFolder,
+        data: { current: null, defaultPath: DEFAULT_FOLDER, title: 'Choose Backup Folder' }
+      },
+      { windowId: 7 }
+    )
     expect(reply).toMatchObject({ ok: true, data: '/picked' })
     expect(env.files.showFolderDialog).toHaveBeenLastCalledWith({
-      title: 'Choose Backup Folder', defaultPath: DEFAULT_FOLDER, buttonLabel: 'Choose Folder', windowId: 7
+      title: 'Choose Backup Folder',
+      defaultPath: DEFAULT_FOLDER,
+      buttonLabel: 'Choose Folder',
+      windowId: 7
     })
 
-    expect(await env.ask(BOOK_CHANNELS.chooseFolder, { current: '/media/kim/USB', title: 'Choose Archive Folder' })).toBeUndefined()
-    expect(env.files.showFolderDialog).toHaveBeenLastCalledWith(expect.objectContaining({ defaultPath: '/media/kim/USB' }))
+    expect(
+      await env.ask(BOOK_CHANNELS.chooseFolder, { current: '/media/kim/USB', title: 'Choose Archive Folder' })
+    ).toBeUndefined()
+    expect(env.files.showFolderDialog).toHaveBeenLastCalledWith(
+      expect.objectContaining({ defaultPath: '/media/kim/USB' })
+    )
     await env.ask(BOOK_CHANNELS.chooseFolder, { title: 'Choose Folder' })
-    expect(env.files.showFolderDialog).toHaveBeenLastCalledWith(expect.objectContaining({ defaultPath: path.join(DIR, 'Documents') }))
-    await expect(env.ask(BOOK_CHANNELS.chooseFolder, { current: 42 })).rejects.toThrow('current must be a folder path or null')
+    expect(env.files.showFolderDialog).toHaveBeenLastCalledWith(
+      expect.objectContaining({ defaultPath: path.join(DIR, 'Documents') })
+    )
+    await expect(env.ask(BOOK_CHANNELS.chooseFolder, { current: 42 })).rejects.toThrow(
+      'current must be a folder path or null'
+    )
   })
 })
 
@@ -452,12 +609,16 @@ describe('backing up on demand: File › Back Up Now and Back Up To…', () => {
   it('Back Up Now writes a manual backup into the backup folder, says where, and keeps the book open', async () => {
     const env = await setup()
     await env.newBook()
-    const written = await env.run(BOOK_COMMANDS.backupNow) as string
+    const written = (await env.run(BOOK_COMMANDS.backupNow)) as string
 
     expect(env.backupDisk.writes).toEqual([written])
-    expect(written).toMatch(/[\\/]Tessera Backups[\\/]Home \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2} \(manual\)\.tessera-backup$/)
+    expect(written).toMatch(
+      /[\\/]Tessera Backups[\\/]Home \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2} \(manual\)\.tessera-backup$/
+    )
     expect(env.prompts.message).toHaveBeenLastCalledWith({
-      kind: 'info', message: 'Backed up “Home”.', detail: `Saved as “${path.basename(written)}” in ${DEFAULT_FOLDER}.`
+      kind: 'info',
+      message: 'Backed up “Home”.',
+      detail: `Saved as “${path.basename(written)}” in ${DEFAULT_FOLDER}.`
     })
     expect(env.session.current?.name).toBe('Home')
     expect(env.last(BOOK_EVENTS.backups)).toMatchObject({ lastFile: written, lastResult: 'ok' })
@@ -476,13 +637,19 @@ describe('backing up on demand: File › Back Up Now and Back Up To…', () => {
     await env.newBook()
     const usb = path.resolve('/media/kim/USB')
     env.backupDisk.folders.add(usb)
-    env.files.showSaveDialog.mockResolvedValueOnce(path.join(usb, 'For the accountant'))     // typed without the extension
+    env.files.showSaveDialog.mockResolvedValueOnce(path.join(usb, 'For the accountant')) // typed without the extension
 
-    const written = await env.run(BOOK_COMMANDS.backupTo) as string
-    expect(env.files.showSaveDialog).toHaveBeenLastCalledWith(expect.objectContaining({
-      title: 'Back Up To', buttonLabel: 'Back Up', filters: [BACKUP_FILE_FILTER],
-      defaultPath: expect.stringMatching(/[\\/]Tessera Backups[\\/]Home \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2} \(manual\)\.tessera-backup$/)
-    }))
+    const written = (await env.run(BOOK_COMMANDS.backupTo)) as string
+    expect(env.files.showSaveDialog).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        title: 'Back Up To',
+        buttonLabel: 'Back Up',
+        filters: [BACKUP_FILE_FILTER],
+        defaultPath: expect.stringMatching(
+          /[\\/]Tessera Backups[\\/]Home \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2} \(manual\)\.tessera-backup$/
+        )
+      })
+    )
     expect(written).toBe(path.join(usb, 'For the accountant.tessera-backup'))
     expect(env.backupDisk.files.has(written)).toBe(true)
     // Outside the backup folder: not the book's last backup, since Tessera manages only that folder
@@ -502,9 +669,13 @@ describe('backing up on demand: File › Back Up Now and Back Up To…', () => {
     await env.newBook()
     env.backupDisk.failWrites = new Error('ENOSPC: no space left on device')
     expect(await env.run(BOOK_COMMANDS.backupNow)).toBeUndefined()
-    expect(env.prompts.message).toHaveBeenLastCalledWith(expect.objectContaining({
-      kind: 'error', message: 'Could not back up the book.', detail: expect.stringContaining('ENOSPC')
-    }))
+    expect(env.prompts.message).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        kind: 'error',
+        message: 'Could not back up the book.',
+        detail: expect.stringContaining('ENOSPC')
+      })
+    )
     expect(env.session.current?.name).toBe('Home')
   })
 })
@@ -528,7 +699,9 @@ describe('the failed-backup warning', () => {
   it('leads to the Backups page of the options dialog', async () => {
     const env = await setup()
     const opened: unknown[] = []
-    createPluginContext('shell', env.runtime).context.commands.register('shell.options.open', (args: unknown) => { opened.push(args) })
+    createPluginContext('shell', env.runtime).context.commands.register('shell.options.open', (args: unknown) => {
+      opened.push(args)
+    })
     await env.run(BOOK_COMMANDS.backupSettings)
     expect(opened).toEqual([{ page: 'book.options.backups' }])
   })
@@ -536,7 +709,9 @@ describe('the failed-backup warning', () => {
   it('leads to the Archive page of the options dialog', async () => {
     const env = await setup()
     const opened: unknown[] = []
-    createPluginContext('shell', env.runtime).context.commands.register('shell.options.open', (args: unknown) => { opened.push(args) })
+    createPluginContext('shell', env.runtime).context.commands.register('shell.options.open', (args: unknown) => {
+      opened.push(args)
+    })
     await env.run(BOOK_COMMANDS.archiveSettings)
     expect(opened).toEqual([{ page: 'book.options.archive' }])
   })
@@ -544,13 +719,14 @@ describe('the failed-backup warning', () => {
 
 describe('File › Restore from Backup…', () => {
   const DEFAULT_FOLDER = path.join(DIR, 'Documents', 'Tessera Backups')
-  const subBooks = async (env: Awaited<ReturnType<typeof setup>>) => (await env.session.tree()).subBooks.map(s => s.name).sort()
+  const subBooks = async (env: Awaited<ReturnType<typeof setup>>) =>
+    (await env.session.tree()).subBooks.map(s => s.name).sort()
 
   /** A book with a sub-book "Before", backed up, then given "After". Resolves the backup's path. */
   const bookWithBackup = async (env: Awaited<ReturnType<typeof setup>>) => {
     await env.newBook()
     await env.session.createSubBook({ name: 'Before', parentId: null })
-    const backup = await env.run(BOOK_COMMANDS.backupNow) as string
+    const backup = (await env.run(BOOK_COMMANDS.backupNow)) as string
     await env.session.createSubBook({ name: 'After', parentId: null })
     env.prompts.message.mockClear()
     return backup
@@ -560,15 +736,19 @@ describe('File › Restore from Backup…', () => {
     const env = await setup()
     expect(env.runtime.commands.isEnabled(BOOK_COMMANDS.restore)).toBe(true)
     const dialogs = resolveDialogs(env.runtime.extensions.getContributions('shell.dialogs'), () => 'x')
-    expect(dialogs.dialogs.find(d => d.id === BOOK_DIALOGS.restore)).toMatchObject({ module: './RestoreDialog', size: 'md' })
+    expect(dialogs.dialogs.find(d => d.id === BOOK_DIALOGS.restore)).toMatchObject({
+      module: './RestoreDialog',
+      size: 'md'
+    })
   })
 
   it('shows the Restore dialog with the open book and the backup folder', async () => {
     const env = await setup()
-    const book = await env.newBook() as BookInfo
+    const book = (await env.newBook()) as BookInfo
     await env.run(BOOK_COMMANDS.restore)
     expect(env.prompts.show).toHaveBeenLastCalledWith(BOOK_DIALOGS.restore, {
-      open: { id: book.id, name: 'Home', readOnly: false }, folder: DEFAULT_FOLDER
+      open: { id: book.id, name: 'Home', readOnly: false },
+      folder: DEFAULT_FOLDER
     })
   })
 
@@ -584,19 +764,23 @@ describe('File › Restore from Backup…', () => {
     const backup = await bookWithBackup(env)
     env.prompts.show.mockResolvedValueOnce({ file: backup, target: 'replace' })
 
-    const restored = await env.run(BOOK_COMMANDS.restore) as BookInfo
-    expect(env.prompts.confirm).toHaveBeenLastCalledWith(expect.objectContaining({
-      message: expect.stringMatching(/^Replace “Home” with the backup from .+\?$/),
-      detail: '“Home” as it is now is backed up first, then its file is moved to the Trash.',
-      confirmLabel: 'Replace', destructive: true
-    }))
+    const restored = (await env.run(BOOK_COMMANDS.restore)) as BookInfo
+    expect(env.prompts.confirm).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        message: expect.stringMatching(/^Replace “Home” with the backup from .+\?$/),
+        detail: '“Home” as it is now is backed up first, then its file is moved to the Trash.',
+        confirmLabel: 'Replace',
+        destructive: true
+      })
+    )
     expect(restored.path).toBe(file('Home.tessera'))
     expect(await subBooks(env)).toEqual(['Before'])
     expect(env.trashed).toContain(file('Home.tessera'))
     const safety = [...env.backupDisk.files.keys()].find(f => f.includes('(before restore)'))
     expect(safety).toBeDefined()
     expect(env.prompts.message).toHaveBeenLastCalledWith({
-      kind: 'info', message: expect.stringMatching(/^Restored “Home” from the backup of .+\.$/),
+      kind: 'info',
+      message: expect.stringMatching(/^Restored “Home” from the backup of .+\.$/),
       detail: `The book as it was before was saved as “${path.basename(safety!)}” in ${DEFAULT_FOLDER}.`
     })
   })
@@ -615,16 +799,26 @@ describe('File › Restore from Backup…', () => {
     const env = await setup()
     const backup = await bookWithBackup(env)
     env.prompts.show.mockResolvedValueOnce({ file: backup, target: 'new' })
-    env.files.showSaveDialog.mockResolvedValueOnce(file('A copy'))       // typed without the extension
+    env.files.showSaveDialog.mockResolvedValueOnce(file('A copy')) // typed without the extension
 
-    const restored = await env.run(BOOK_COMMANDS.restore) as BookInfo
-    expect(env.files.showSaveDialog).toHaveBeenLastCalledWith(expect.objectContaining({
-      title: 'Restore as a New Book', buttonLabel: 'Restore',
-      defaultPath: expect.stringMatching(new RegExp(`^${DIR.replace(/[\\\\/]/g, '[\\\\\\\\/]')}[\\\\\\\\/]Home \\(restored \\d{4}-\\d{2}-\\d{2}\\)\\.tessera$`))
-    }))
-    expect(env.prompts.confirm).toHaveBeenLastCalledWith(expect.objectContaining({
-      message: 'Close “Home” and open the restored copy?', detail: '“Home” is not changed.'
-    }))
+    const restored = (await env.run(BOOK_COMMANDS.restore)) as BookInfo
+    expect(env.files.showSaveDialog).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        title: 'Restore as a New Book',
+        buttonLabel: 'Restore',
+        defaultPath: expect.stringMatching(
+          new RegExp(
+            `^${DIR.replace(/[\\\\/]/g, '[\\\\\\\\/]')}[\\\\\\\\/]Home \\(restored \\d{4}-\\d{2}-\\d{2}\\)\\.tessera$`
+          )
+        )
+      })
+    )
+    expect(env.prompts.confirm).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        message: 'Close “Home” and open the restored copy?',
+        detail: '“Home” is not changed.'
+      })
+    )
     expect(restored.path).toBe(file('A copy.tessera'))
     expect(await subBooks(env)).toEqual(['Before'])
     expect(env.trashed).toEqual([])
@@ -648,9 +842,13 @@ describe('File › Restore from Backup…', () => {
     env.prompts.show.mockResolvedValueOnce({ file: junk, target: 'replace' })
 
     expect(await env.run(BOOK_COMMANDS.restore)).toBeUndefined()
-    expect(env.prompts.message).toHaveBeenLastCalledWith(expect.objectContaining({
-      kind: 'error', message: 'Could not restore the backup.', detail: 'This is not a Tessera backup.'
-    }))
+    expect(env.prompts.message).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        kind: 'error',
+        message: 'Could not restore the backup.',
+        detail: 'This is not a Tessera backup.'
+      })
+    )
     expect(await subBooks(env)).toEqual(['After', 'Before'])
   })
 
@@ -658,7 +856,9 @@ describe('File › Restore from Backup…', () => {
     const env = await setup()
     expect(await env.ask(BOOK_CHANNELS.backupsList)).toEqual([])
     const backup = await bookWithBackup(env)
-    expect(await env.ask(BOOK_CHANNELS.backupsList)).toEqual([expect.objectContaining({ file: backup, header: expect.objectContaining({ bookName: 'Home' }) })])
+    expect(await env.ask(BOOK_CHANNELS.backupsList)).toEqual([
+      expect.objectContaining({ file: backup, header: expect.objectContaining({ bookName: 'Home' }) })
+    ])
     expect(await env.ask(BOOK_CHANNELS.backupsList, { folder: path.resolve('/media/unplugged') })).toEqual([])
     await expect(env.ask(BOOK_CHANNELS.backupsList, { folder: 7 })).rejects.toThrow('folder must be a folder path')
   })
@@ -668,22 +868,34 @@ describe('File › Restore from Backup…', () => {
     const backup = await bookWithBackup(env)
     env.files.showOpenDialog.mockResolvedValueOnce(backup).mockResolvedValueOnce(undefined)
 
-    const reply = await env.runtime.ipc.dispatch({ channel: BOOK_CHANNELS.backupsChoose, data: undefined }, { windowId: 4 })
-    expect(reply).toMatchObject({ ok: true, data: { file: backup, header: expect.objectContaining({ bookName: 'Home' }) } })
-    expect(env.files.showOpenDialog).toHaveBeenLastCalledWith(expect.objectContaining({
-      title: 'Choose a Backup', defaultPath: DEFAULT_FOLDER, filters: [BACKUP_FILE_FILTER, { name: 'All files', extensions: ['*'] }], windowId: 4
-    }))
+    const reply = await env.runtime.ipc.dispatch(
+      { channel: BOOK_CHANNELS.backupsChoose, data: undefined },
+      { windowId: 4 }
+    )
+    expect(reply).toMatchObject({
+      ok: true,
+      data: { file: backup, header: expect.objectContaining({ bookName: 'Home' }) }
+    })
+    expect(env.files.showOpenDialog).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        title: 'Choose a Backup',
+        defaultPath: DEFAULT_FOLDER,
+        filters: [BACKUP_FILE_FILTER, { name: 'All files', extensions: ['*'] }],
+        windowId: 4
+      })
+    )
     expect(await env.ask(BOOK_CHANNELS.backupsChoose)).toBeUndefined()
   })
 })
 
 describe('deleting a book forgets its backup bookkeeping', () => {
-  const ledger = (env: Awaited<ReturnType<typeof setup>>) => (env.state.values.get('book.backups') ?? {}) as Record<string, unknown>
+  const ledger = (env: Awaited<ReturnType<typeof setup>>) =>
+    (env.state.values.get('book.backups') ?? {}) as Record<string, unknown>
 
   it('drops the deleted book’s entry, keeps its backup files, and stops describing it', async () => {
     const env = await setup()
     env.backupDisk.failWrites = new Error('ENOSPC: no space left on device')
-    const book = await env.newBook() as BookInfo
+    const book = (await env.newBook()) as BookInfo
     await env.run(BOOK_COMMANDS.close)
     await vi.waitFor(() => expect(env.key(BOOK_CONTEXT_KEYS.backupFailed)).toBe(true))
     expect(Object.keys(ledger(env))).toEqual([book.id])
@@ -691,7 +903,7 @@ describe('deleting a book forgets its backup bookkeeping', () => {
     // A backup made earlier stays: someone who deletes a book may want it back
     env.backupDisk.failWrites = undefined
     await env.session.open(file('Home.tessera'))
-    const backup = await env.run(BOOK_COMMANDS.backupNow) as string
+    const backup = (await env.run(BOOK_COMMANDS.backupNow)) as string
     expect(await env.run(BOOK_COMMANDS.delete)).toBe(true)
 
     await vi.waitFor(() => expect(ledger(env)).toEqual({}))
@@ -702,9 +914,9 @@ describe('deleting a book forgets its backup bookkeeping', () => {
 
   it('forgets a book deleted from the recent list without being open, and leaves other books’ entries', async () => {
     const env = await setup()
-    const home = await env.newBook('Home.tessera') as BookInfo
+    const home = (await env.newBook('Home.tessera')) as BookInfo
     await env.run(BOOK_COMMANDS.close)
-    const rental = await env.newBook('Rental.tessera') as BookInfo
+    const rental = (await env.newBook('Rental.tessera')) as BookInfo
     await env.run(BOOK_COMMANDS.close)
     await vi.waitFor(() => expect(Object.keys(ledger(env)).sort()).toEqual([home.id, rental.id].sort()))
 
@@ -714,7 +926,7 @@ describe('deleting a book forgets its backup bookkeeping', () => {
 
   it('keeps the entry when the delete is not confirmed', async () => {
     const env = await setup()
-    const book = await env.newBook() as BookInfo
+    const book = (await env.newBook()) as BookInfo
     await env.run(BOOK_COMMANDS.close)
     await vi.waitFor(() => expect(Object.keys(ledger(env))).toEqual([book.id]))
     env.answers.push(false)

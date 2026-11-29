@@ -35,11 +35,33 @@ const pad = (n: number, width = 2) => String(n).padStart(width, '0')
  * curly apostrophe written as `latin1` becomes the control character 0x19 and the file is quietly corrupt.
  */
 const CP1252_HIGH: Record<string, number> = {
-  '\u20ac': 0x80, '\u201a': 0x82, '\u0192': 0x83, '\u201e': 0x84, '\u2026': 0x85, '\u2020': 0x86,
-  '\u2021': 0x87, '\u02c6': 0x88, '\u2030': 0x89, '\u0160': 0x8a, '\u2039': 0x8b, '\u0152': 0x8c,
-  '\u017d': 0x8e, '\u2018': 0x91, '\u2019': 0x92, '\u201c': 0x93, '\u201d': 0x94, '\u2022': 0x95,
-  '\u2013': 0x96, '\u2014': 0x97, '\u02dc': 0x98, '\u2122': 0x99, '\u0161': 0x9a, '\u203a': 0x9b,
-  '\u0153': 0x9c, '\u017e': 0x9e, '\u0178': 0x9f
+  '\u20ac': 0x80,
+  '\u201a': 0x82,
+  '\u0192': 0x83,
+  '\u201e': 0x84,
+  '\u2026': 0x85,
+  '\u2020': 0x86,
+  '\u2021': 0x87,
+  '\u02c6': 0x88,
+  '\u2030': 0x89,
+  '\u0160': 0x8a,
+  '\u2039': 0x8b,
+  '\u0152': 0x8c,
+  '\u017d': 0x8e,
+  '\u2018': 0x91,
+  '\u2019': 0x92,
+  '\u201c': 0x93,
+  '\u201d': 0x94,
+  '\u2022': 0x95,
+  '\u2013': 0x96,
+  '\u2014': 0x97,
+  '\u02dc': 0x98,
+  '\u2122': 0x99,
+  '\u0161': 0x9a,
+  '\u203a': 0x9b,
+  '\u0153': 0x9c,
+  '\u017e': 0x9e,
+  '\u0178': 0x9f
 }
 
 /** Text as Windows-1252 bytes. Anything the code page cannot hold becomes `?`, as a real encoder does. */
@@ -78,22 +100,24 @@ function trnType(row: Entry): string {
 }
 
 function statementTransactions(spec: StatementSpec, indent: string): string {
-  return spec.rows.map(row => {
-    const when = row.postedDate ?? row.date
-    const name = (row.payee ?? row.memo ?? 'Transaction').slice(0, 32)
-    const lines = [
-      `${indent}<STMTTRN>`,
-      `${indent}  <TRNTYPE>${trnType(row)}`,
-      `${indent}  <DTPOSTED>${ofxDate(when)}`,
-      `${indent}  <TRNAMT>${ofxAmount(row.amount)}`,
-      `${indent}  <FITID>${fitid(spec.account, row)}`
-    ]
-    if (row.number !== undefined && /^\d{3,}$/.test(row.number)) lines.push(`${indent}  <CHECKNUM>${row.number}`)
-    lines.push(`${indent}  <NAME>${ofxEscape(name)}`)
-    if (row.memo !== undefined) lines.push(`${indent}  <MEMO>${ofxEscape(row.memo)}`)
-    lines.push(`${indent}</STMTTRN>`)
-    return lines.join('\n')
-  }).join('\n')
+  return spec.rows
+    .map(row => {
+      const when = row.postedDate ?? row.date
+      const name = (row.payee ?? row.memo ?? 'Transaction').slice(0, 32)
+      const lines = [
+        `${indent}<STMTTRN>`,
+        `${indent}  <TRNTYPE>${trnType(row)}`,
+        `${indent}  <DTPOSTED>${ofxDate(when)}`,
+        `${indent}  <TRNAMT>${ofxAmount(row.amount)}`,
+        `${indent}  <FITID>${fitid(spec.account, row)}`
+      ]
+      if (row.number !== undefined && /^\d{3,}$/.test(row.number)) lines.push(`${indent}  <CHECKNUM>${row.number}`)
+      lines.push(`${indent}  <NAME>${ofxEscape(name)}`)
+      if (row.memo !== undefined) lines.push(`${indent}  <MEMO>${ofxEscape(row.memo)}`)
+      lines.push(`${indent}</STMTTRN>`)
+      return lines.join('\n')
+    })
+    .join('\n')
 }
 
 const isCard = (account: SeedAccount) => account.type === 'creditCard'
@@ -129,10 +153,11 @@ export function writeOfxSgml(spec: StatementSpec, options: { intuit?: 'qfx' | 'q
   const wrapper = isCard(spec.account) ? 'CCSTMT' : 'STMT'
   const message = isCard(spec.account) ? 'CREDITCARDMSGSRSV1' : 'BANKMSGSRSV1'
 
-  const intuitTags = options.intuit === undefined
-    ? ''
-    : `\n    <INTU.BID>${options.intuit === 'qbo' ? '3000' : '2001'}` +
-      `\n    <INTU.USERID>householder@example.invalid`
+  const intuitTags =
+    options.intuit === undefined
+      ? ''
+      : `\n    <INTU.BID>${options.intuit === 'qbo' ? '3000' : '2001'}` +
+        `\n    <INTU.USERID>householder@example.invalid`
 
   const body = `<OFX>
 <SIGNONMSGSRSV1>
@@ -204,8 +229,10 @@ export function writeOfxXml(spec: StatementSpec): Buffer {
   const message = isCard(spec.account) ? 'CREDITCARDMSGSRSV1' : 'BANKMSGSRSV1'
 
   const closed = (text: string) =>
-    text.replace(/^(\s*)<([A-Z.]+)>([^<\n]+)$/gm, (_whole, space: string, tag: string, value: string) =>
-      `${space}<${tag}>${value}</${tag}>`)
+    text.replace(
+      /^(\s*)<([A-Z.]+)>([^<\n]+)$/gm,
+      (_whole, space: string, tag: string, value: string) => `${space}<${tag}>${value}</${tag}>`
+    )
 
   const body = closed(`<OFX>
   <SIGNONMSGSRSV1>
@@ -247,14 +274,15 @@ ${statementTransactions(spec, '          ')}
 </OFX>
 `)
 
-  const header = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n' +
+  const header =
+    '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n' +
     '<?OFX OFXHEADER="200" VERSION="211" SECURITY="NONE" OLDFILEUID="NONE" NEWFILEUID="NONE"?>\n'
   return Buffer.from(header + body, 'utf8')
 }
 
 // ---- CSV ----------------------------------------------------------------------------------------
 
-const csvCell = (value: string) => /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value
+const csvCell = (value: string) => (/[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value)
 
 const csvDate = (date: string) => {
   const [y, m, d] = date.split('-')
@@ -273,13 +301,15 @@ export function writeCsvDebitCredit(spec: StatementSpec): Buffer {
   let running = spec.closingBalance - spec.rows.reduce((total, row) => total + row.amount, 0)
   for (const row of spec.rows) {
     running += row.amount
-    lines.push([
-      csvDate(row.postedDate ?? row.date),
-      csvCell(row.payee ?? row.memo ?? 'Transaction'),
-      row.amount < 0 ? major(row.amount) : '',
-      row.amount > 0 ? major(row.amount) : '',
-      major(running)
-    ].join(','))
+    lines.push(
+      [
+        csvDate(row.postedDate ?? row.date),
+        csvCell(row.payee ?? row.memo ?? 'Transaction'),
+        row.amount < 0 ? major(row.amount) : '',
+        row.amount > 0 ? major(row.amount) : '',
+        major(running)
+      ].join(',')
+    )
   }
   lines.push(`Closing balance,,,,${major(spec.closingBalance)}`)
   return Buffer.from(lines.join('\r\n') + '\r\n', 'utf8')
@@ -290,13 +320,15 @@ export function writeCsvSigned(spec: StatementSpec): Buffer {
   const lines = [['Transaction Date', 'Payee', 'Memo', 'Reference', 'Amount'].join(',')]
   for (const row of spec.rows) {
     // A transfer has no payee, so the bank prints its memo in the description column, as a real export does
-    lines.push([
-      row.postedDate ?? row.date,
-      csvCell(row.payee ?? row.memo ?? 'Transaction'),
-      csvCell(row.payee === undefined ? '' : row.memo ?? ''),
-      csvCell(row.number ?? ''),
-      (row.amount / 100).toFixed(2)
-    ].join(','))
+    lines.push(
+      [
+        row.postedDate ?? row.date,
+        csvCell(row.payee ?? row.memo ?? 'Transaction'),
+        csvCell(row.payee === undefined ? '' : (row.memo ?? '')),
+        csvCell(row.number ?? ''),
+        (row.amount / 100).toFixed(2)
+      ].join(',')
+    )
   }
   return Buffer.concat([Buffer.from('﻿', 'utf8'), Buffer.from(lines.join('\r\n') + '\r\n', 'utf8')])
 }
@@ -319,9 +351,9 @@ export const qifAmount = (minor: number) => {
 }
 
 /** Standard QIF truncates payee, memo and category to fifteen characters; the Microsoft dialect does not. */
-const qifText = (text: string, dialect: QifDialect) => dialect === 'standard' ? text.slice(0, 15) : text
+const qifText = (text: string, dialect: QifDialect) => (dialect === 'standard' ? text.slice(0, 15) : text)
 
-const qifType = (account: SeedAccount) => account.type === 'creditCard' ? 'CCard' : 'Bank'
+const qifType = (account: SeedAccount) => (account.type === 'creditCard' ? 'CCard' : 'Bank')
 
 /** The `L` line: a category as `Parent:Child`, or a transfer as `[Account name]`. */
 function qifCategory(row: Entry, dialect: QifDialect): string | undefined {
@@ -362,14 +394,22 @@ export function writeQif(spec: StatementSpec, dialect: QifDialect): Buffer {
 
 export function render(spec: StatementSpec): Buffer {
   switch (spec.format) {
-    case 'qif-standard': return writeQif(spec, 'standard')
-    case 'qif-microsoft': return writeQif(spec, 'microsoft')
-    case 'ofx-sgml': return writeOfxSgml(spec)
-    case 'ofx-xml': return writeOfxXml(spec)
-    case 'qfx': return writeOfxSgml(spec, { intuit: 'qfx' })
-    case 'qbo': return writeOfxSgml(spec, { intuit: 'qbo' })
-    case 'csv-debit-credit': return writeCsvDebitCredit(spec)
-    case 'csv-signed': return writeCsvSigned(spec)
+    case 'qif-standard':
+      return writeQif(spec, 'standard')
+    case 'qif-microsoft':
+      return writeQif(spec, 'microsoft')
+    case 'ofx-sgml':
+      return writeOfxSgml(spec)
+    case 'ofx-xml':
+      return writeOfxXml(spec)
+    case 'qfx':
+      return writeOfxSgml(spec, { intuit: 'qfx' })
+    case 'qbo':
+      return writeOfxSgml(spec, { intuit: 'qbo' })
+    case 'csv-debit-credit':
+      return writeCsvDebitCredit(spec)
+    case 'csv-signed':
+      return writeCsvSigned(spec)
   }
 }
 
@@ -377,7 +417,7 @@ export function render(spec: StatementSpec): Buffer {
 export interface ManifestEntry {
   file: string
   format: StatementSpec['format']
-  account: { name: string, number: string, bankId: string, type: SeedAccount['type'] }
+  account: { name: string; number: string; bankId: string; type: SeedAccount['type'] }
   month: string
   note: string
   rows: number

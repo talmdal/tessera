@@ -1,8 +1,14 @@
 // The book's views talk to it here: requests, and the state they follow through push events.
 import type { Disposable, IpcMessage, PluginContext } from '@tessera/types'
 import {
-  BOOK_CHANNELS, BOOK_CONTEXT_KEYS, BOOK_EVENTS, BOOK_PLUGIN_ID, toResult,
-  type BookState, type BookTree, type RecentBook
+  BOOK_CHANNELS,
+  BOOK_CONTEXT_KEYS,
+  BOOK_EVENTS,
+  BOOK_PLUGIN_ID,
+  toResult,
+  type BookState,
+  type BookTree,
+  type RecentBook
 } from '@tessera/book-api'
 import type { BookDisk } from './disk'
 import type { BookSessionImpl } from './BookSessionImpl'
@@ -19,7 +25,6 @@ const text = (value: unknown, what: string) => {
   if (typeof value !== 'string' || value === '') throw new Error(`${what} is required`)
   return value
 }
-
 
 /**
  * Mirrors the session into context keys (for menus and `when`) and push events (for views). Events carry the
@@ -63,19 +68,28 @@ export class BookPublisher {
   }
 
   async recentBooks(): Promise<RecentBook[]> {
-    return Promise.all((await this.recent.list()).map(async entry => ({ ...entry, exists: await this.disk.exists(entry.path) })))
+    return Promise.all(
+      (await this.recent.list()).map(async entry => ({ ...entry, exists: await this.disk.exists(entry.path) }))
+    )
   }
 
   async publishRecent() {
     try {
       this.context.events.emit(local(BOOK_EVENTS.recent), await this.recentBooks())
     } catch (err) {
-      this.context.logger.warn(`[book] Could not read the recent books: ${err instanceof Error ? err.message : String(err)}`)
+      this.context.logger.warn(
+        `[book] Could not read the recent books: ${err instanceof Error ? err.message : String(err)}`
+      )
     }
   }
 }
 
-export function registerIpc(context: PluginContext, session: BookSessionImpl, publisher: BookPublisher, recent: RecentBooks): Disposable[] {
+export function registerIpc(
+  context: PluginContext,
+  session: BookSessionImpl,
+  publisher: BookPublisher,
+  recent: RecentBooks
+): Disposable[] {
   return [
     context.ipc.register(BOOK_CHANNELS.state, () => publisher.state()),
 
@@ -97,20 +111,33 @@ export function registerIpc(context: PluginContext, session: BookSessionImpl, pu
       return deleted
     }),
 
-    context.ipc.register(BOOK_CHANNELS.tree, async () => session.current ? session.tree() : null),
+    context.ipc.register(BOOK_CHANNELS.tree, async () => (session.current ? session.tree() : null)),
 
-    context.ipc.register(BOOK_CHANNELS.createSubBook, async (msg: IpcMessage<{ name?: unknown, parentId?: unknown }>) => {
-      const { name, parentId } = msg.data ?? {}
-      return toResult(() => session.createSubBook({
-        name: typeof name === 'string' ? name : '',
-        parentId: typeof parentId === 'string' ? parentId : null
-      }))
-    }),
+    context.ipc.register(
+      BOOK_CHANNELS.createSubBook,
+      async (msg: IpcMessage<{ name?: unknown; parentId?: unknown }>) => {
+        const { name, parentId } = msg.data ?? {}
+        return toResult(() =>
+          session.createSubBook({
+            name: typeof name === 'string' ? name : '',
+            parentId: typeof parentId === 'string' ? parentId : null
+          })
+        )
+      }
+    ),
 
-    context.ipc.register(BOOK_CHANNELS.renameSubBook, async (msg: IpcMessage<{ id?: unknown, name?: unknown, expectedRev?: unknown }>) => {
-      const { id, name, expectedRev } = msg.data ?? {}
-      return toResult(() => session.renameSubBook(text(id, 'An id'), typeof name === 'string' ? name : '',
-        typeof expectedRev === 'number' ? { expectedRev } : {}))
-    })
+    context.ipc.register(
+      BOOK_CHANNELS.renameSubBook,
+      async (msg: IpcMessage<{ id?: unknown; name?: unknown; expectedRev?: unknown }>) => {
+        const { id, name, expectedRev } = msg.data ?? {}
+        return toResult(() =>
+          session.renameSubBook(
+            text(id, 'An id'),
+            typeof name === 'string' ? name : '',
+            typeof expectedRev === 'number' ? { expectedRev } : {}
+          )
+        )
+      }
+    )
   ]
 }

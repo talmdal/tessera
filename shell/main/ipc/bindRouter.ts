@@ -10,5 +10,6 @@ import { IpcRouter } from '@tessera/types'
  */
 export function bindRouterToElectron(router: IpcRouter) {
   ipcMain.handle(INVOKE_CHANNEL, (event, request) =>
-    router.dispatch(request, { windowId: BrowserWindow.fromWebContents(event.sender)?.id ?? -1 }))
+    router.dispatch(request, { windowId: BrowserWindow.fromWebContents(event.sender)?.id ?? -1 })
+  )
 }

@@ -20,7 +20,7 @@ export interface BackupHeader {
   kind: typeof BACKUP_FILE_KIND
   version: number
   /** The book as it was when backed up. `path` only suggests where a restored copy might go. */
-  book: { id: string, name: string, path: string }
+  book: { id: string; name: string; path: string }
   /** ISO timestamp. */
   takenAt: string
   trigger: BackupTrigger
@@ -32,12 +32,12 @@ export interface BackupHeader {
   bookFormat: number
   /** Each `book.schema` contributor's data version in the book, from its meta. */
   schemaVersions: Record<string, number>
-  counts: { collections: number, documents: number, meta: number }
+  counts: { collections: number; documents: number; meta: number }
 }
 
 /** What the header says about where a snapshot came from; the rest is read from the snapshot itself. */
 export interface BackupSource {
-  book: { id: string, name: string, path: string }
+  book: { id: string; name: string; path: string }
   takenAt: Date
   trigger: BackupTrigger
   app: string
@@ -52,10 +52,10 @@ export interface BackupWritten {
 
 /** A line after the header. `t` keeps each line short: a book has tens of thousands of `doc` lines. */
 type BackupRecord =
-  | { t: 'meta', key: string, value: Json }
-  | { t: 'collection', name: string, indexes: CollectionSnapshot['indexes'] }
-  | { t: 'doc', c: string, doc: Doc }
-  | { t: 'end', documents: number, sha256: string }
+  | { t: 'meta'; key: string; value: Json }
+  | { t: 'collection'; name: string; indexes: CollectionSnapshot['indexes'] }
+  | { t: 'doc'; c: string; doc: Doc }
+  | { t: 'end'; documents: number; sha256: string }
 
 /** Longest line read: far beyond any real document, short enough that a file without newlines can't exhaust memory. */
 export const MAX_LINE_BYTES = 64 * 1024 * 1024
@@ -70,7 +70,8 @@ const SCHEMA_PREFIX = BOOK_META.schemaVersion('')
 // ---- Messages: what the user reads when a backup can't be used
 
 const notABackup = () => new BookError('UNSUPPORTED_FILE', 'This is not a Tessera backup.')
-const newerBackup = () => new BookError('UNSUPPORTED_FILE', 'This backup was made by a newer version of Tessera. Update Tessera to restore it.')
+const newerBackup = () =>
+  new BookError('UNSUPPORTED_FILE', 'This backup was made by a newer version of Tessera. Update Tessera to restore it.')
 const damaged = (why: string) => new BookError('DAMAGED', `This backup is damaged and can't be used: ${why}.`)
 
 // ---- The header
@@ -83,11 +84,13 @@ const isCount = (value: unknown): value is number => typeof value === 'number' &
 /** The header for a snapshot of a book. The book's format and data versions come from the snapshot's own meta. */
 export function backupHeader(source: BackupSource, snapshot: DatabaseSnapshot): BackupHeader {
   const bookFormat = snapshot.meta[BOOK_META.format]
-  if (typeof bookFormat !== 'number') throw new BookError('INVALID', 'Only a book can be backed up: this database has no book format.')
+  if (typeof bookFormat !== 'number')
+    throw new BookError('INVALID', 'Only a book can be backed up: this database has no book format.')
 
   const schemaVersions: Record<string, number> = {}
   for (const [key, value] of Object.entries(snapshot.meta)) {
-    if (key.startsWith(SCHEMA_PREFIX) && typeof value === 'number') schemaVersions[key.slice(SCHEMA_PREFIX.length)] = value
+    if (key.startsWith(SCHEMA_PREFIX) && typeof value === 'number')
+      schemaVersions[key.slice(SCHEMA_PREFIX.length)] = value
   }
   return {
     kind: BACKUP_FILE_KIND,
@@ -118,13 +121,22 @@ function checkHeader(value: unknown): BackupHeader {
   if (version > BACKUP_FILE_VERSION) throw newerBackup()
 
   const valid =
-    isRecord(book) && typeof book.id === 'string' && typeof book.name === 'string' && typeof book.path === 'string' &&
-    typeof takenAt === 'string' && !Number.isNaN(Date.parse(takenAt)) &&
+    isRecord(book) &&
+    typeof book.id === 'string' &&
+    typeof book.name === 'string' &&
+    typeof book.path === 'string' &&
+    typeof takenAt === 'string' &&
+    !Number.isNaN(Date.parse(takenAt)) &&
     TRIGGERS.includes(trigger as BackupTrigger) &&
-    typeof app === 'string' && typeof engine === 'string' &&
+    typeof app === 'string' &&
+    typeof engine === 'string' &&
     isCount(bookFormat) &&
-    isRecord(schemaVersions) && Object.values(schemaVersions).every(isCount) &&
-    isRecord(counts) && isCount(counts.collections) && isCount(counts.documents) && isCount(counts.meta)
+    isRecord(schemaVersions) &&
+    Object.values(schemaVersions).every(isCount) &&
+    isRecord(counts) &&
+    isCount(counts.collections) &&
+    isCount(counts.documents) &&
+    isCount(counts.meta)
   if (!valid) throw damaged('its header is incomplete')
   return value as unknown as BackupHeader
 }
@@ -134,8 +146,12 @@ function checkHeader(value: unknown): BackupHeader {
  * or any installed contributor's data, newer than this version understands is refused. A contributor in the backup
  * whose plugin isn't installed is fine: its data is restored as it is, and migrated when the plugin returns.
  */
-export function restoreProblem(header: BackupHeader, installed: readonly { id: string, version: number }[]): string | undefined {
-  if (header.bookFormat > BOOK_FORMAT_VERSION) return 'It was made by a newer version of Tessera. Update Tessera to restore it.'
+export function restoreProblem(
+  header: BackupHeader,
+  installed: readonly { id: string; version: number }[]
+): string | undefined {
+  if (header.bookFormat > BOOK_FORMAT_VERSION)
+    return 'It was made by a newer version of Tessera. Update Tessera to restore it.'
   for (const { id, version } of installed) {
     const stored = header.schemaVersions[id] ?? 0
     if (stored > version) {
@@ -151,7 +167,11 @@ export function restoreProblem(header: BackupHeader, installed: readonly { id: s
  * The file's uncompressed lines, each ending in `\n`, ending with the trailer. `written` is filled in once the last
  * line has been produced.
  */
-export function* backupLines(header: BackupHeader, snapshot: DatabaseSnapshot, written: Partial<BackupWritten> = {}): Generator<Buffer> {
+export function* backupLines(
+  header: BackupHeader,
+  snapshot: DatabaseSnapshot,
+  written: Partial<BackupWritten> = {}
+): Generator<Buffer> {
   const hash = createHash('sha256')
   const line = (value: unknown) => {
     const bytes = Buffer.from(`${JSON.stringify(value)}\n`, 'utf8')
@@ -196,18 +216,27 @@ function* chunked(buffers: Iterable<Buffer>, size: number): Generator<Buffer> {
  * AbortError and destroys `out`, which is how a backup still running when the shutdown budget runs out is abandoned.
  */
 export async function writeBackup(
-  out: Writable, header: BackupHeader, snapshot: DatabaseSnapshot, options: { signal?: AbortSignal } = {}
+  out: Writable,
+  header: BackupHeader,
+  snapshot: DatabaseSnapshot,
+  options: { signal?: AbortSignal } = {}
 ): Promise<BackupWritten> {
   const written: Partial<BackupWritten> = {}
   const chunks = Readable.from(chunked(backupLines(header, snapshot, written), CHUNK_BYTES))
-  await (options.signal ? pipeline(chunks, createGzip(), out, { signal: options.signal }) : pipeline(chunks, createGzip(), out))
+  await (options.signal
+    ? pipeline(chunks, createGzip(), out, { signal: options.signal })
+    : pipeline(chunks, createGzip(), out))
   return written as BackupWritten
 }
 
 // ---- Reading
 
 /** Splits bytes into lines, each with its `\n`. A last piece without one is yielded too, so a cut-off file shows. */
-async function* splitLines(chunks: AsyncIterable<Buffer | string>, maxLine: number, tooLong: () => Error): AsyncGenerator<Buffer> {
+async function* splitLines(
+  chunks: AsyncIterable<Buffer | string>,
+  maxLine: number,
+  tooLong: () => Error
+): AsyncGenerator<Buffer> {
   let pending: Buffer[] = []
   let length = 0
   for await (const raw of chunks) {
@@ -247,8 +276,9 @@ const endsLine = (line: Buffer) => line.length > 0 && line[line.length - 1] === 
  * is collected (verifying a file needs no memory for its documents).
  */
 export async function readBackupLines(
-  chunks: AsyncIterable<Buffer | string>, options: { keep?: boolean } = {}
-): Promise<{ header: BackupHeader, snapshot: DatabaseSnapshot }> {
+  chunks: AsyncIterable<Buffer | string>,
+  options: { keep?: boolean } = {}
+): Promise<{ header: BackupHeader; snapshot: DatabaseSnapshot }> {
   const keep = options.keep ?? true
   const hash = createHash('sha256')
   const snapshot: DatabaseSnapshot = { collections: [], meta: {} }
@@ -259,7 +289,9 @@ export async function readBackupLines(
   let documents = 0
   let ended = false
 
-  for await (const line of splitLines(chunks, MAX_LINE_BYTES, () => header ? damaged('a line is far too long') : notABackup())) {
+  for await (const line of splitLines(chunks, MAX_LINE_BYTES, () =>
+    header ? damaged('a line is far too long') : notABackup()
+  )) {
     if (header === undefined) {
       header = checkHeader(parseLine(line, notABackup))
       if (!endsLine(line)) throw damaged('it ends in its first line')
@@ -282,7 +314,8 @@ export async function readBackupLines(
         break
       }
       case 'collection': {
-        if (typeof record.name !== 'string' || !Array.isArray(record.indexes)) throw damaged('a collection line is incomplete')
+        if (typeof record.name !== 'string' || !Array.isArray(record.indexes))
+          throw damaged('a collection line is incomplete')
         if (collections.has(record.name)) throw damaged(`collection “${record.name}” appears twice`)
         collections.add(record.name)
         current = { name: record.name, indexes: record.indexes as CollectionSnapshot['indexes'], docs: [] }
@@ -297,11 +330,13 @@ export async function readBackupLines(
         break
       }
       case 'end': {
-        if (!isCount(record.documents) || typeof record.sha256 !== 'string') throw damaged('its last line is incomplete')
-        if (record.documents !== documents) throw damaged(`it holds ${documents} documents, not the ${record.documents} it should`)
+        if (!isCount(record.documents) || typeof record.sha256 !== 'string')
+          throw damaged('its last line is incomplete')
+        if (record.documents !== documents)
+          throw damaged(`it holds ${documents} documents, not the ${record.documents} it should`)
         if (record.sha256 !== hash.digest('hex')) throw damaged('it has been changed since it was written')
         ended = true
-        continue      // the trailer is not part of what its digest covers
+        continue // the trailer is not part of what its digest covers
       }
       default:
         throw damaged('a line is of an unknown kind')
@@ -330,13 +365,17 @@ async function* gunzipped(source: Readable): AsyncGenerator<Buffer> {
   let head = Buffer.alloc(0)
   const gunzip = createGunzip()
   source.on('error', err => gunzip.destroy(err))
-  source.on('data', (chunk: Buffer) => { if (head.length < GZIP_MAGIC.length) head = Buffer.concat([head, chunk]) })
+  source.on('data', (chunk: Buffer) => {
+    if (head.length < GZIP_MAGIC.length) head = Buffer.concat([head, chunk])
+  })
   source.pipe(gunzip)
   try {
     for await (const chunk of gunzip) yield chunk as Buffer
   } catch (err) {
     if ((err as { code?: string }).code?.startsWith('Z_')) {
-      throw head.subarray(0, GZIP_MAGIC.length).equals(GZIP_MAGIC) ? damaged('it is cut off or corrupted') : notABackup()
+      throw head.subarray(0, GZIP_MAGIC.length).equals(GZIP_MAGIC)
+        ? damaged('it is cut off or corrupted')
+        : notABackup()
     }
     throw err
   } finally {
@@ -346,7 +385,7 @@ async function* gunzipped(source: Readable): AsyncGenerator<Buffer> {
 }
 
 /** Reads a whole backup file, checking all of it, and returns what is in it. */
-export function readBackup(source: Readable): Promise<{ header: BackupHeader, snapshot: DatabaseSnapshot }> {
+export function readBackup(source: Readable): Promise<{ header: BackupHeader; snapshot: DatabaseSnapshot }> {
   return readBackupLines(gunzipped(source))
 }
 
@@ -368,6 +407,6 @@ export async function readBackupHeader(source: Readable): Promise<BackupHeader> 
     if (!endsLine(first.value)) throw damaged('it ends in its first line')
     return header
   } finally {
-    await lines.return(undefined)      // stops decompressing and closes the source
+    await lines.return(undefined) // stops decompressing and closes the source
   }
 }

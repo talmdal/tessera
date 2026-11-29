@@ -19,7 +19,11 @@ export function payeeRuleProblem(rule: NewPayeeRule | PayeeRule): PayeeRuleProbl
   if (payee === '') return { field: 'payee', message: 'Enter the payee to use.' }
   if (!PAYEE_RULE_KINDS.includes(rule.match.kind)) return { field: 'match', message: 'Choose how the rule matches.' }
   if (rule.match.kind === 'regex') {
-    try { new RegExp(value) } catch { return { field: 'match', message: 'That is not a valid pattern.' } }
+    try {
+      new RegExp(value)
+    } catch {
+      return { field: 'match', message: 'That is not a valid pattern.' }
+    }
   }
   return undefined
 }

@@ -5,8 +5,12 @@
 // error — OFX has no choices to offer, and asking for none is a position rather than an omission.
 import type { ExtensionRegistry, Json, Logger } from '@tessera/types'
 import {
-  EXPORT_OPTIONS_POINT, exportOptionDefaults, exportOptionValue, validateExportOptions,
-  type ExportOptionField, type ExportOptionsContribution
+  EXPORT_OPTIONS_POINT,
+  exportOptionDefaults,
+  exportOptionValue,
+  validateExportOptions,
+  type ExportOptionField,
+  type ExportOptionsContribution
 } from '@tessera/exchange-api'
 
 export interface ExportOptionsDeps {
@@ -32,7 +36,10 @@ export class ExportOptionsRegistry {
 
     for (const { contributor, impl } of this.deps.extensions.getContributions(EXPORT_OPTIONS_POINT)) {
       const problem = validateExportOptions(impl, contributor)
-      if (problem !== undefined) { this.warn(problem); continue }
+      if (problem !== undefined) {
+        this.warn(problem)
+        continue
+      }
 
       const contribution = impl as ExportOptionsContribution
       if (contribution.formatId !== formatId) continue

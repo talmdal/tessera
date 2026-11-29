@@ -6,7 +6,9 @@ import { Box } from '@tessera/ui'
 /** A date for display, in the user's locale, without any time zone shifting it. */
 export const showDate = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number)
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)))
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(y, m - 1, d))
+  )
 }
 
 /**
@@ -20,14 +22,16 @@ export const showTimestamp = (iso: string) =>
 /** The same date, short, for a column that has to stay narrow. */
 export const showShortDate = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number)
-  return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)))
+  return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(y, m - 1, d))
+  )
 }
 
 /**
  * How each disposition reads and looks. Colour is never the only signal: a duplicate is also struck through
  * and says so in words, so the row is still obvious to someone who cannot tell the colours apart.
  */
-export const DISPOSITIONS: Readonly<Record<Disposition, { label: string, colour?: string, icon?: string }>> = {
+export const DISPOSITIONS: Readonly<Record<Disposition, { label: string; colour?: string; icon?: string }>> = {
   new: { label: DISPOSITION_LABELS.new },
   merge: { label: DISPOSITION_LABELS.merge, icon: 'Link' },
   conflict: { label: DISPOSITION_LABELS.conflict, colour: 'warning.main', icon: 'Warning' },
@@ -51,16 +55,22 @@ export const samePayee = (a: string | undefined, b: string | undefined) =>
   (a ?? '').trim().replace(/\s+/g, ' ').toLowerCase() === (b ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
 
 /** A clearing status in words, for the register's side of a match. */
-export const STATUS_WORDS = { uncleared: 'Uncleared', electronic: 'Imported (E)', cleared: 'Cleared (C)', reconciled: 'Reconciled (R)' } as const
+export const STATUS_WORDS = {
+  uncleared: 'Uncleared',
+  electronic: 'Imported (E)',
+  cleared: 'Cleared (C)',
+  reconciled: 'Reconciled (R)'
+} as const
 
 /** A signed amount, the Microsoft Money way: what leaves the account shows as negative, in red. */
-export function Amount({ minor, currency, muted = false }: { minor: number, currency: string, muted?: boolean }) {
+export function Amount({ minor, currency, muted = false }: { minor: number; currency: string; muted?: boolean }) {
   return (
     <Box
       component="span"
       data-negative={minor < 0 || undefined}
       sx={{
-        fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap',
+        fontVariantNumeric: 'tabular-nums',
+        whiteSpace: 'nowrap',
         color: muted ? 'text.disabled' : minor < 0 ? 'error.main' : 'text.primary'
       }}
     >

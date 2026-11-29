@@ -24,7 +24,9 @@ describe('EventHub', () => {
     const log = createLogger()
     const hub = new EventHubImpl(log)
     const after = vi.fn()
-    hub.subscribe(() => { throw new Error('boom') })
+    hub.subscribe(() => {
+      throw new Error('boom')
+    })
     hub.subscribe(after)
 
     hub.publish('x:changed')
@@ -35,7 +37,7 @@ describe('EventHub', () => {
 })
 
 describe('plugin events', () => {
-  it('publishes under the plugin\'s own namespace', () => {
+  it("publishes under the plugin's own namespace", () => {
     const runtime = createRuntime()
     const seen = vi.fn()
     runtime.events.subscribe(seen)
@@ -68,7 +70,14 @@ describe('change notifications', () => {
     await retry.requestShutdown()
     await retry.markShutDown()
 
-    expect(phases).toEqual(['started', 'shuttingDown', 'started', 'retry:started', 'retry:shuttingDown', 'retry:shutDown'])
+    expect(phases).toEqual([
+      'started',
+      'shuttingDown',
+      'started',
+      'retry:started',
+      'retry:shuttingDown',
+      'retry:shutDown'
+    ])
   })
 
   it('AppLifecycle isolates a failing phase listener and lets one be removed', async () => {
@@ -76,7 +85,9 @@ describe('change notifications', () => {
     const lifecycle = new AppLifecycleImpl({ log })
     const kept = vi.fn()
     const removed = vi.fn()
-    lifecycle.onDidChangePhase(() => { throw new Error('boom') })
+    lifecycle.onDidChangePhase(() => {
+      throw new Error('boom')
+    })
     lifecycle.onDidChangePhase(kept)
     lifecycle.onDidChangePhase(removed).dispose()
 

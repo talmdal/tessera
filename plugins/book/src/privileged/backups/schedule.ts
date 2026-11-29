@@ -29,7 +29,11 @@ function monthAfter(date: Date): number {
  * local calendar days: a close after a week away takes one backup, never one per missed period. A book that hasn't
  * changed since its last backup is never backed up again, unless it has never been backed up at all.
  */
-export function isBackupDue(history: BackupHistory | undefined, options: Pick<BookBackupOptions, 'automatic' | 'frequency'>, now: Date): boolean {
+export function isBackupDue(
+  history: BackupHistory | undefined,
+  options: Pick<BookBackupOptions, 'automatic' | 'frequency'>,
+  now: Date
+): boolean {
   if (!options.automatic) return false
   const last = history?.lastBackupAt === undefined ? undefined : new Date(history.lastBackupAt)
   if (last === undefined || Number.isNaN(last.getTime())) return true
@@ -40,9 +44,13 @@ export function isBackupDue(history: BackupHistory | undefined, options: Pick<Bo
   // A clock set back makes "now" earlier than the last backup; that is not a reason to stop backing up
   if (now.getTime() < last.getTime()) return true
   switch (options.frequency) {
-    case 'everyClose': return true
-    case 'daily': return dayNumber(now) > dayNumber(last)
-    case 'weekly': return dayNumber(now) - dayNumber(last) >= 7
-    case 'monthly': return dayNumber(now) >= monthAfter(last)
+    case 'everyClose':
+      return true
+    case 'daily':
+      return dayNumber(now) > dayNumber(last)
+    case 'weekly':
+      return dayNumber(now) - dayNumber(last) >= 7
+    case 'monthly':
+      return dayNumber(now) >= monthAfter(last)
   }
 }

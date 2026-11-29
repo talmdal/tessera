@@ -22,7 +22,8 @@ const SIZE = { small: '1.25rem', medium: '1.5rem', large: '2.1875rem', inherit: 
 
 /** The palette path for an SvgIcon `color`, for the icons that are painted rather than drawn. */
 const COLOR: Record<string, string> = { action: 'action.active', disabled: 'action.disabled' }
-const paletteColor = (color: string | undefined) => color === undefined || color === 'inherit' ? 'currentColor' : (COLOR[color] ?? `${color}.main`)
+const paletteColor = (color: string | undefined) =>
+  color === undefined || color === 'inherit' ? 'currentColor' : (COLOR[color] ?? `${color}.main`)
 
 /**
  * An icon. A standard one is a Material SVG icon, so it takes the same props
@@ -50,13 +51,23 @@ export function Icon({ name, fallback, fontSize = 'medium', color, sx, titleAcce
     height: size,
     userSelect: 'none',
     ...(source
-      ? { bgcolor: paletteColor(color), mask: `url("${source}") center / contain no-repeat`, WebkitMask: `url("${source}") center / contain no-repeat` }
+      ? {
+          bgcolor: paletteColor(color),
+          mask: `url("${source}") center / contain no-repeat`,
+          WebkitMask: `url("${source}") center / contain no-repeat`
+        }
       : { textAlign: 'center', fontWeight: 600, lineHeight: size, color: paletteColor(color) })
   }
   const label = titleAccess ? { role: 'img', 'aria-label': titleAccess } : { 'aria-hidden': true }
 
   return (
-    <Box component="span" data-icon={name} {...label} sx={[base, ...(Array.isArray(sx) ? sx : [sx])]} {...(rest as object)}>
+    <Box
+      component="span"
+      data-icon={name}
+      {...label}
+      sx={[base, ...(Array.isArray(sx) ? sx : [sx])]}
+      {...(rest as object)}
+    >
       {source ? null : fallback?.charAt(0).toUpperCase()}
     </Box>
   )

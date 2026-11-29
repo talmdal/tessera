@@ -14,19 +14,27 @@ const BEFORE = '2026-06-01'
 const REQUEST: ArchiveRequest = { before: BEFORE, removeReconciled: true, removeVoided: true }
 
 async function setup() {
-  const env = await setupRecurring()          // today is 2026-11-13
+  const env = await setupRecurring() // today is 2026-11-13
   const c = () => collectionsOf(env.session.database('recurring'))
   const participant = env.service.archiveParticipant
   const prune = (context: Partial<ArchiveContext> = {}) =>
-    env.session.unscopedDatabase().transaction((tx: StorageTransaction) =>
-      participant.prune(scopedTransaction(tx, 'recurring'), { request: REQUEST, removedIds: new Set(), ...context }))
+    env.session
+      .unscopedDatabase()
+      .transaction((tx: StorageTransaction) =>
+        participant.prune(scopedTransaction(tx, 'recurring'), { request: REQUEST, removedIds: new Set(), ...context })
+      )
   const survey = (request: Partial<ArchiveRequest> = {}, published = new Set<string>()) =>
     participant.survey({ ...REQUEST, ...request }, published)
   return { ...env, c, participant, prune, survey }
 }
 
 /** A monthly series started at `startDate`, with its first `entered` occurrences entered. */
-async function entered(env: Awaited<ReturnType<typeof setup>>, startDate: string, count: number, over: Parameters<typeof env.create>[0] = {}) {
+async function entered(
+  env: Awaited<ReturnType<typeof setup>>,
+  startDate: string,
+  count: number,
+  over: Parameters<typeof env.create>[0] = {}
+) {
   const series = await env.create({ schedule: monthly(startDate), ...over })
   for (let n = 0; n < count; n++) await env.service.enter([{ seriesId: series.id }])
   return (await env.service.get(series.id))!
@@ -49,8 +57,12 @@ describe('old postings', () => {
     const env = await setup()
     const series = await entered(env, '2026-05-20', 1)
     await env.c().postings.insert({
-      seriesId: series.id, accountId: series.accountId, index: SOURCE_POSTING_INDEX,
-      dueDate: '2025-12-01', outcome: 'entered', at: '2025-12-01T09:00:00.000Z'
+      seriesId: series.id,
+      accountId: series.accountId,
+      index: SOURCE_POSTING_INDEX,
+      dueDate: '2025-12-01',
+      outcome: 'entered',
+      at: '2025-12-01T09:00:00.000Z'
     })
 
     await env.prune()
@@ -76,21 +88,21 @@ describe('old postings', () => {
 
     const after = (await env.c().postings.find({ seriesId: series.id }))[0]
     expect(after.transactionId).toBeUndefined()
-    expect(after.dueDate).toBe('2026-04-15')      // the record itself survives
+    expect(after.dueDate).toBe('2026-04-15') // the record itself survives
   })
 })
 
 describe('rolling a series past the cut-off', () => {
   it('marks every missed occurrence skipped and lands on the first one after the cut-off', async () => {
     const env = await setup()
-    const series = await env.create({ schedule: monthly('2026-02-10') })    // never entered: due 10 Feb
+    const series = await env.create({ schedule: monthly('2026-02-10') }) // never entered: due 10 Feb
 
     const result = await env.prune()
 
-    expect(result.documents).toBe(0)                     // skipping is not a removal
+    expect(result.documents).toBe(0) // skipping is not a removal
     const after = (await env.service.get(series.id))!
     expect(after.nextDate).toBe('2026-06-10')
-    expect(after.skippedCount).toBe(4)                   // Feb, Mar, Apr, May
+    expect(after.skippedCount).toBe(4) // Feb, Mar, Apr, May
     const skipped = await env.c().postings.find({ seriesId: series.id, outcome: 'skipped' })
     expect(skipped.map(p => p.dueDate).sort()).toEqual(['2026-02-10', '2026-03-10', '2026-04-10', '2026-05-10'])
   })
@@ -140,10 +152,14 @@ describe('the survey', () => {
 
     expect(survey.describe).toBe('4 recurring postings')
     expect(survey.documents).toBe(4)
-    expect(survey.warnings).toEqual([{
-      kind: 'other',
-      message: expect.stringMatching(/^Rent: 4 occurrences before .* were never entered\. They will be marked skipped\.$/)
-    }])
+    expect(survey.warnings).toEqual([
+      {
+        kind: 'other',
+        message: expect.stringMatching(
+          /^Rent: 4 occurrences before .* were never entered\. They will be marked skipped\.$/
+        )
+      }
+    ])
   })
 
   it('answers the same with and without published ids, so the two passes agree', async () => {

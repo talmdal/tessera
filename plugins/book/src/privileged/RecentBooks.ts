@@ -17,22 +17,33 @@ function valid(entry: unknown): entry is RecentBook {
 }
 
 export class RecentBooks {
-  constructor(private readonly state: AppState, private readonly now: () => Date = () => new Date()) {}
+  constructor(
+    private readonly state: AppState,
+    private readonly now: () => Date = () => new Date()
+  ) {}
 
   /** Most recently opened first. Whatever is stored is read defensively: a bad entry is dropped, not an error. */
   async list(): Promise<RecentBook[]> {
     const stored = await this.state.get<unknown>(RECENT_KEY)
-    return Array.isArray(stored) ? stored.filter(valid).map(({ path, name, openedAt }) => ({ path, name, openedAt })) : []
+    return Array.isArray(stored)
+      ? stored.filter(valid).map(({ path, name, openedAt }) => ({ path, name, openedAt }))
+      : []
   }
 
   async add(path: string, name: string): Promise<void> {
     const rest = (await this.list()).filter(entry => !samePath(entry.path, path))
-    await this.state.set(RECENT_KEY, [{ path, name, openedAt: this.now().toISOString() }, ...rest].slice(0, RECENT_LIMIT))
+    await this.state.set(
+      RECENT_KEY,
+      [{ path, name, openedAt: this.now().toISOString() }, ...rest].slice(0, RECENT_LIMIT)
+    )
     await this.state.set(LAST_KEY, path)
   }
 
   async remove(path: string): Promise<void> {
-    await this.state.set(RECENT_KEY, (await this.list()).filter(entry => !samePath(entry.path, path)))
+    await this.state.set(
+      RECENT_KEY,
+      (await this.list()).filter(entry => !samePath(entry.path, path))
+    )
     const last = await this.last()
     if (last !== undefined && samePath(last, path)) await this.forgetLast()
   }

@@ -39,7 +39,7 @@ describe('electron menu renderer', () => {
     ])
 
     const file = template[0].submenu as Item[]
-    expect(file.map(i => i.type === 'separator' ? '-' : i.id)).toEqual(['p.open', '-', 'shell.file.exit'])
+    expect(file.map(i => (i.type === 'separator' ? '-' : i.id))).toEqual(['p.open', '-', 'shell.file.exit'])
   })
 
   it('drops contributed menus that have no items', () => {
@@ -50,10 +50,13 @@ describe('electron menu renderer', () => {
 
   it('disables items whose command is not registered and runs registered commands on click', async () => {
     const run = vi.fn()
-    const { find } = setup([
-      { kind: 'item', id: 'p.missing', label: 'Missing', parent: 'shell.tools', command: 'p.missing' },
-      { kind: 'item', id: 'p.run', label: 'Run', parent: 'shell.tools', command: 'p.run' }
-    ], context => context.commands.register('p.run', run))
+    const { find } = setup(
+      [
+        { kind: 'item', id: 'p.missing', label: 'Missing', parent: 'shell.tools', command: 'p.missing' },
+        { kind: 'item', id: 'p.run', label: 'Run', parent: 'shell.tools', command: 'p.run' }
+      ],
+      context => context.commands.register('p.run', run)
+    )
 
     expect(find('p.missing').enabled).toBe(false)
     expect(find('p.run').enabled).toBe(true)
@@ -62,13 +65,16 @@ describe('electron menu renderer', () => {
   })
 
   it('updates items in place as context keys change their command enablement', () => {
-    const { find, plugin } = setup([
-      { kind: 'item', id: 'p.save', label: 'Save', parent: 'shell.file', command: 'p.save' },
-      { kind: 'item', id: 'p.close', label: 'Close', parent: 'shell.file', command: 'p.close' }
-    ], context => {
-      context.commands.register('p.save', () => {}, { enablement: 'p.isOpen && p.isDirty' })
-      context.commands.register('p.close', () => {}, { enablement: 'p.isOpen' })
-    })
+    const { find, plugin } = setup(
+      [
+        { kind: 'item', id: 'p.save', label: 'Save', parent: 'shell.file', command: 'p.save' },
+        { kind: 'item', id: 'p.close', label: 'Close', parent: 'shell.file', command: 'p.close' }
+      ],
+      context => {
+        context.commands.register('p.save', () => {}, { enablement: 'p.isOpen && p.isDirty' })
+        context.commands.register('p.close', () => {}, { enablement: 'p.isOpen' })
+      }
+    )
     const keys = plugin.context.contextKeys
     const state = () => [find('p.close').enabled, find('p.save').enabled]
 
@@ -93,13 +99,14 @@ describe('electron menu renderer', () => {
     expect(find('p.late').enabled).toBe(false)
   })
 
-  it('disables a plugin\'s items when the plugin is deactivated, and stops tracking on dispose', () => {
-    const { find, plugin, tracking } = setup([
-      { kind: 'item', id: 'p.close', label: 'Close', parent: 'shell.file', command: 'p.close' }
-    ], context => {
-      context.commands.register('p.close', () => {}, { enablement: 'p.isOpen' })
-      context.contextKeys.set('p.isOpen', true)
-    })
+  it("disables a plugin's items when the plugin is deactivated, and stops tracking on dispose", () => {
+    const { find, plugin, tracking } = setup(
+      [{ kind: 'item', id: 'p.close', label: 'Close', parent: 'shell.file', command: 'p.close' }],
+      context => {
+        context.commands.register('p.close', () => {}, { enablement: 'p.isOpen' })
+        context.contextKeys.set('p.isOpen', true)
+      }
+    )
 
     expect(find('p.close').enabled).toBe(true)
     plugin.dispose()

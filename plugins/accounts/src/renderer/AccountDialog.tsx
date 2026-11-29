@@ -4,18 +4,61 @@ import { FormEvent, useMemo, useState } from 'react'
 import type { DialogProps } from '@tessera/types'
 import { flattenTree } from '@tessera/book-api'
 import {
-  ACCOUNTS_CHANNELS, ACCOUNT_CLASS, ACCOUNT_NAME_MAX_LENGTH, ACCOUNT_NOTES_MAX_LENGTH, ACCOUNT_NUMBER_MAX_LENGTH,
-  ACCOUNT_TEXT_MAX_LENGTH, ACCOUNT_TYPES, ACCOUNT_TYPE_LABELS, CREDIT_LIMIT_TYPES, MINIMUM_BALANCE_TYPES, amountToInput, currencyCodes,
-  isCurrencyCode, isIsoDate, isLiability, parseAmount, todayIso, validateAccountName,
-  type Account, type AccountDialogInput, type AccountInput, type AccountType, type AccountsResult, type SaveAccountRequest
+  ACCOUNTS_CHANNELS,
+  ACCOUNT_CLASS,
+  ACCOUNT_NAME_MAX_LENGTH,
+  ACCOUNT_NOTES_MAX_LENGTH,
+  ACCOUNT_NUMBER_MAX_LENGTH,
+  ACCOUNT_TEXT_MAX_LENGTH,
+  ACCOUNT_TYPES,
+  ACCOUNT_TYPE_LABELS,
+  CREDIT_LIMIT_TYPES,
+  MINIMUM_BALANCE_TYPES,
+  amountToInput,
+  currencyCodes,
+  isCurrencyCode,
+  isIsoDate,
+  isLiability,
+  parseAmount,
+  todayIso,
+  validateAccountName,
+  type Account,
+  type AccountDialogInput,
+  type AccountInput,
+  type AccountType,
+  type AccountsResult,
+  type SaveAccountRequest
 } from '@tessera/accounts-api'
-import { Alert, Autocomplete, Button, Checkbox, DialogActions, DialogContent, FormControlLabel, MenuItem, Stack, TextField } from '@tessera/ui'
+import {
+  Alert,
+  Autocomplete,
+  Button,
+  Checkbox,
+  DialogActions,
+  DialogContent,
+  FormControlLabel,
+  MenuItem,
+  Stack,
+  TextField
+} from '@tessera/ui'
 
 /** The select's value for the book itself (sub-books use their ids). */
 export const IN_BOOK = '(book)'
 
-type Field = 'name' | 'type' | 'subBookId' | 'currency' | 'openingDate' | 'openingBalance' | 'creditLimit' | 'minimumBalance'
-  | 'showAvailableBalance' | 'institution' | 'routingNumber' | 'accountNumber' | 'notes'
+type Field =
+  | 'name'
+  | 'type'
+  | 'subBookId'
+  | 'currency'
+  | 'openingDate'
+  | 'openingBalance'
+  | 'creditLimit'
+  | 'minimumBalance'
+  | 'showAvailableBalance'
+  | 'institution'
+  | 'routingNumber'
+  | 'accountNumber'
+  | 'notes'
 
 const currencyName = (() => {
   try {
@@ -53,12 +96,19 @@ function initialForm(input: AccountDialogInput): Form {
     const a: Account = input.account
     const shown = isLiability(a.type) ? -a.openingBalance : a.openingBalance
     return {
-      name: a.name, type: a.type, subBook: a.subBookId ?? IN_BOOK, currency: a.currency, openingDate: a.openingDate,
-      openingBalance: amountToInput(shown, a.currency), creditLimit: a.creditLimit === undefined ? '' : amountToInput(a.creditLimit, a.currency),
+      name: a.name,
+      type: a.type,
+      subBook: a.subBookId ?? IN_BOOK,
+      currency: a.currency,
+      openingDate: a.openingDate,
+      openingBalance: amountToInput(shown, a.currency),
+      creditLimit: a.creditLimit === undefined ? '' : amountToInput(a.creditLimit, a.currency),
       minimumBalance: a.minimumBalance === undefined ? '' : amountToInput(a.minimumBalance, a.currency),
       showAvailableBalance: a.showAvailableBalance === true,
-      institution: a.institution ?? '', routingNumber: a.routingNumber ?? '',
-      accountNumber: a.accountNumber ?? '', notes: a.notes ?? ''
+      institution: a.institution ?? '',
+      routingNumber: a.routingNumber ?? '',
+      accountNumber: a.accountNumber ?? '',
+      notes: a.notes ?? ''
     }
   }
   // A caller may know the account already (an import read it from a statement); the user can still change it all
@@ -67,16 +117,24 @@ function initialForm(input: AccountDialogInput): Form {
   const currency = d.currency ?? input.defaultCurrency
   const opening = d.openingBalance ?? 0
   return {
-    name: d.name ?? '', type, subBook: input.subBookId ?? IN_BOOK, currency, openingDate: d.openingDate ?? todayIso(),
+    name: d.name ?? '',
+    type,
+    subBook: input.subBookId ?? IN_BOOK,
+    currency,
+    openingDate: d.openingDate ?? todayIso(),
     openingBalance: opening === 0 ? '0' : amountToInput(isLiability(type) ? -opening : opening, currency),
-    creditLimit: '', minimumBalance: '', showAvailableBalance: false,
-    institution: d.institution ?? '', routingNumber: d.routingNumber ?? '',
-    accountNumber: d.accountNumber ?? '', notes: ''
+    creditLimit: '',
+    minimumBalance: '',
+    showAvailableBalance: false,
+    institution: d.institution ?? '',
+    routingNumber: d.routingNumber ?? '',
+    accountNumber: d.accountNumber ?? '',
+    notes: ''
   }
 }
 
 /** The form as an `AccountInput`, or the problems that stop it being one. */
-export function toInput(form: Form): { input?: AccountInput, problems: Partial<Record<Field, string>> } {
+export function toInput(form: Form): { input?: AccountInput; problems: Partial<Record<Field, string>> } {
   const problems: Partial<Record<Field, string>> = {}
   const nameProblem = validateAccountName(form.name)
   if (nameProblem) problems.name = nameProblem
@@ -110,10 +168,14 @@ export function toInput(form: Form): { input?: AccountInput, problems: Partial<R
   }
   if (Object.keys(problems).length > 0) return { problems }
 
-  const optional = (value: string) => value.trim() === '' ? undefined : value.trim()
+  const optional = (value: string) => (value.trim() === '' ? undefined : value.trim())
   const input: AccountInput = {
-    name: form.name.trim(), type: form.type, subBookId: form.subBook === IN_BOOK ? null : form.subBook, currency,
-    openingDate: form.openingDate, openingBalance,
+    name: form.name.trim(),
+    type: form.type,
+    subBookId: form.subBook === IN_BOOK ? null : form.subBook,
+    currency,
+    openingDate: form.openingDate,
+    openingBalance,
     ...(creditLimit !== undefined && { creditLimit }),
     ...(minimumBalance !== undefined && { minimumBalance }),
     ...(showAvailableBalance && { showAvailableBalance: true }),
@@ -129,13 +191,20 @@ export default function AccountDialog({ input, close, setBusy }: DialogProps<Acc
   const [form, setForm] = useState(() => initialForm(input))
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({})
   const [submitted, setSubmitted] = useState(false)
-  const [server, setServer] = useState<{ message: string, field?: string }>()
+  const [server, setServer] = useState<{ message: string; field?: string }>()
   const [saving, setSaving] = useState(false)
 
-  const places = useMemo(() => [
-    { value: IN_BOOK, label: input.bookName, depth: 0 },
-    ...flattenTree(input.subBooks).map(({ subBook, depth }) => ({ value: subBook.id, label: subBook.name, depth: depth + 1 }))
-  ], [input])
+  const places = useMemo(
+    () => [
+      { value: IN_BOOK, label: input.bookName, depth: 0 },
+      ...flattenTree(input.subBooks).map(({ subBook, depth }) => ({
+        value: subBook.id,
+        label: subBook.name,
+        depth: depth + 1
+      }))
+    ],
+    [input]
+  )
   const currencies = useMemo(() => {
     const codes = currencyCodes()
     return codes.length > 0 ? codes : [input.defaultCurrency]
@@ -143,7 +212,7 @@ export default function AccountDialog({ input, close, setBusy }: DialogProps<Acc
 
   const { input: account, problems } = toInput(form)
   const problem = (field: Field) =>
-    server?.field === field ? server.message : (touched[field] || submitted) ? problems[field] : undefined
+    server?.field === field ? server.message : touched[field] || submitted ? problems[field] : undefined
   const liability = isLiability(form.type)
   const hasLimit = CREDIT_LIMIT_TYPES.includes(form.type)
   const hasMinimum = MINIMUM_BALANCE_TYPES.includes(form.type)
@@ -161,11 +230,15 @@ export default function AccountDialog({ input, close, setBusy }: DialogProps<Acc
     setSaving(true)
     setBusy(true)
     try {
-      const request: SaveAccountRequest = input.mode === 'edit'
-        ? { id: input.account.id, input: account, expectedRev: input.account.rev }
-        : { input: account }
+      const request: SaveAccountRequest =
+        input.mode === 'edit'
+          ? { id: input.account.id, input: account, expectedRev: input.account.rev }
+          : { input: account }
       const result = await window.api.invoke<AccountsResult<Account>>(ACCOUNTS_CHANNELS.saveAccount, request)
-      if (result.ok) { close({ id: result.value.id }); return }
+      if (result.ok) {
+        close({ id: result.value.id })
+        return
+      }
       setServer(result.error)
     } catch (err) {
       setServer({ message: String((err as Error)?.message ?? err) })
@@ -185,31 +258,81 @@ export default function AccountDialog({ input, close, setBusy }: DialogProps<Acc
     <form onSubmit={submit} noValidate>
       <DialogContent>
         <Stack spacing={1} sx={{ pt: 0.5 }}>
-          <TextField autoFocus required size="small" label="Name" value={form.name}
-            onChange={event => set('name', event.target.value)} {...text('name')}
-            slotProps={{ htmlInput: { maxLength: ACCOUNT_NAME_MAX_LENGTH } }} />
+          <TextField
+            autoFocus
+            required
+            size="small"
+            label="Name"
+            value={form.name}
+            onChange={event => set('name', event.target.value)}
+            {...text('name')}
+            slotProps={{ htmlInput: { maxLength: ACCOUNT_NAME_MAX_LENGTH } }}
+          />
 
           <Stack direction="row" spacing={1}>
-            <TextField select size="small" label="Type" value={form.type} sx={{ flex: 1 }}
-              onChange={event => set('type', event.target.value as AccountType)} {...text('type')}>
-              <MenuItem disabled divider>Assets</MenuItem>
-              {ASSETS.map(type => <MenuItem key={type} value={type} sx={{ pl: 3 }}>{ACCOUNT_TYPE_LABELS[type]}</MenuItem>)}
-              <MenuItem disabled divider>Liabilities</MenuItem>
-              {LIABILITIES.map(type => <MenuItem key={type} value={type} sx={{ pl: 3 }}>{ACCOUNT_TYPE_LABELS[type]}</MenuItem>)}
+            <TextField
+              select
+              size="small"
+              label="Type"
+              value={form.type}
+              sx={{ flex: 1 }}
+              onChange={event => set('type', event.target.value as AccountType)}
+              {...text('type')}
+            >
+              <MenuItem disabled divider>
+                Assets
+              </MenuItem>
+              {ASSETS.map(type => (
+                <MenuItem key={type} value={type} sx={{ pl: 3 }}>
+                  {ACCOUNT_TYPE_LABELS[type]}
+                </MenuItem>
+              ))}
+              <MenuItem disabled divider>
+                Liabilities
+              </MenuItem>
+              {LIABILITIES.map(type => (
+                <MenuItem key={type} value={type} sx={{ pl: 3 }}>
+                  {ACCOUNT_TYPE_LABELS[type]}
+                </MenuItem>
+              ))}
             </TextField>
-            <TextField select size="small" label="In" value={form.subBook} sx={{ flex: 1 }}
-              onChange={event => set('subBook', event.target.value)} {...text('subBookId')}>
-              {places.map(place => <MenuItem key={place.value} value={place.value} sx={{ pl: 2 + place.depth * 2 }}>{place.label}</MenuItem>)}
+            <TextField
+              select
+              size="small"
+              label="In"
+              value={form.subBook}
+              sx={{ flex: 1 }}
+              onChange={event => set('subBook', event.target.value)}
+              {...text('subBookId')}
+            >
+              {places.map(place => (
+                <MenuItem key={place.value} value={place.value} sx={{ pl: 2 + place.depth * 2 }}>
+                  {place.label}
+                </MenuItem>
+              ))}
             </TextField>
           </Stack>
 
           <Stack direction="row" spacing={1}>
-            <TextField size="small" type="date" label="Opened" value={form.openingDate} sx={{ flex: 1 }}
-              onChange={event => set('openingDate', event.target.value)} {...text('openingDate')}
-              slotProps={{ inputLabel: { shrink: true } }} />
-            <TextField size="small" label={liability ? 'Amount owed' : 'Opening balance'} value={form.openingBalance} sx={{ flex: 1 }}
-              onChange={event => set('openingBalance', event.target.value)} {...text('openingBalance')}
-              slotProps={{ htmlInput: { inputMode: 'decimal' } }} />
+            <TextField
+              size="small"
+              type="date"
+              label="Opened"
+              value={form.openingDate}
+              sx={{ flex: 1 }}
+              onChange={event => set('openingDate', event.target.value)}
+              {...text('openingDate')}
+              slotProps={{ inputLabel: { shrink: true } }}
+            />
+            <TextField
+              size="small"
+              label={liability ? 'Amount owed' : 'Opening balance'}
+              value={form.openingBalance}
+              sx={{ flex: 1 }}
+              onChange={event => set('openingBalance', event.target.value)}
+              {...text('openingBalance')}
+              slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+            />
             <Autocomplete
               size="small"
               sx={{ flex: 1 }}
@@ -217,7 +340,11 @@ export default function AccountDialog({ input, close, setBusy }: DialogProps<Acc
               value={isCurrencyCode(form.currency) ? form.currency : null}
               onChange={(_event, value) => set('currency', value ?? '')}
               getOptionLabel={code => code}
-              renderOption={(props, code) => <li {...props} key={code}>{code} · {currencyName(code)}</li>}
+              renderOption={(props, code) => (
+                <li {...props} key={code}>
+                  {code} · {currencyName(code)}
+                </li>
+              )}
               // margin="none": the theme gives every TextField a dense top margin, which the Stack row removes from its
               // direct children only. This field is nested in the Autocomplete, so it would sit lower than its row.
               renderInput={params => <TextField {...params} margin="none" label="Currency" {...text('currency')} />}
@@ -225,49 +352,95 @@ export default function AccountDialog({ input, close, setBusy }: DialogProps<Acc
           </Stack>
 
           {hasLimit && (
-            <TextField size="small" label="Credit limit" value={form.creditLimit}
-              onChange={event => set('creditLimit', event.target.value)} {...text('creditLimit')}
-              slotProps={{ htmlInput: { inputMode: 'decimal' } }} />
+            <TextField
+              size="small"
+              label="Credit limit"
+              value={form.creditLimit}
+              onChange={event => set('creditLimit', event.target.value)}
+              {...text('creditLimit')}
+              slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+            />
           )}
 
           {hasMinimum && (
             <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
-              <TextField size="small" label="Minimum balance" value={form.minimumBalance} sx={{ flex: 1 }}
-                onChange={event => set('minimumBalance', event.target.value)} {...text('minimumBalance')}
-                slotProps={{ htmlInput: { inputMode: 'decimal' } }} />
+              <TextField
+                size="small"
+                label="Minimum balance"
+                value={form.minimumBalance}
+                sx={{ flex: 1 }}
+                onChange={event => set('minimumBalance', event.target.value)}
+                {...text('minimumBalance')}
+                slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+              />
               <FormControlLabel
                 sx={{ flex: 2, ml: 0, mt: 0.5 }}
-                control={<Checkbox size="small" checked={form.showAvailableBalance} onChange={event => set('showAvailableBalance', event.target.checked)} />}
+                control={
+                  <Checkbox
+                    size="small"
+                    checked={form.showAvailableBalance}
+                    onChange={event => set('showAvailableBalance', event.target.checked)}
+                  />
+                }
                 label="Show the balance above the minimum"
               />
             </Stack>
           )}
 
           <Stack direction="row" spacing={1}>
-            <TextField size="small" label="Institution" value={form.institution} sx={{ flex: 1 }}
-              onChange={event => set('institution', event.target.value)} {...text('institution')}
-              slotProps={{ htmlInput: { maxLength: ACCOUNT_TEXT_MAX_LENGTH } }} />
-            <TextField size="small" label="Account number" value={form.accountNumber} sx={{ flex: 1 }}
-              onChange={event => set('accountNumber', event.target.value)} {...text('accountNumber')}
-              slotProps={{ htmlInput: { maxLength: ACCOUNT_NUMBER_MAX_LENGTH, autoComplete: 'off' } }} />
+            <TextField
+              size="small"
+              label="Institution"
+              value={form.institution}
+              sx={{ flex: 1 }}
+              onChange={event => set('institution', event.target.value)}
+              {...text('institution')}
+              slotProps={{ htmlInput: { maxLength: ACCOUNT_TEXT_MAX_LENGTH } }}
+            />
+            <TextField
+              size="small"
+              label="Account number"
+              value={form.accountNumber}
+              sx={{ flex: 1 }}
+              onChange={event => set('accountNumber', event.target.value)}
+              {...text('accountNumber')}
+              slotProps={{ htmlInput: { maxLength: ACCOUNT_NUMBER_MAX_LENGTH, autoComplete: 'off' } }}
+            />
           </Stack>
 
           {/* Filled in from a downloaded statement; rarely typed by hand, so it sits below the two that are. */}
-          <TextField size="small" label="Routing number" value={form.routingNumber} sx={{ maxWidth: 240 }}
-            onChange={event => set('routingNumber', event.target.value)} {...text('routingNumber')}
+          <TextField
+            size="small"
+            label="Routing number"
+            value={form.routingNumber}
+            sx={{ maxWidth: 240 }}
+            onChange={event => set('routingNumber', event.target.value)}
+            {...text('routingNumber')}
             helperText="From your bank’s statement files; leave blank if you don’t know it"
-            slotProps={{ htmlInput: { maxLength: ACCOUNT_NUMBER_MAX_LENGTH, autoComplete: 'off' } }} />
+            slotProps={{ htmlInput: { maxLength: ACCOUNT_NUMBER_MAX_LENGTH, autoComplete: 'off' } }}
+          />
 
-          <TextField size="small" label="Notes" value={form.notes} multiline minRows={2}
-            onChange={event => set('notes', event.target.value)} {...text('notes')}
-            slotProps={{ htmlInput: { maxLength: ACCOUNT_NOTES_MAX_LENGTH } }} />
+          <TextField
+            size="small"
+            label="Notes"
+            value={form.notes}
+            multiline
+            minRows={2}
+            onChange={event => set('notes', event.target.value)}
+            {...text('notes')}
+            slotProps={{ htmlInput: { maxLength: ACCOUNT_NOTES_MAX_LENGTH } }}
+          />
 
           {server && server.field === undefined && <Alert severity="error">{server.message}</Alert>}
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={() => close()} disabled={saving}>Cancel</Button>
-        <Button type="submit" variant="contained" disabled={saving}>{input.mode === 'edit' ? 'Save' : 'Create'}</Button>
+        <Button onClick={() => close()} disabled={saving}>
+          Cancel
+        </Button>
+        <Button type="submit" variant="contained" disabled={saving}>
+          {input.mode === 'edit' ? 'Save' : 'Create'}
+        </Button>
       </DialogActions>
     </form>
   )

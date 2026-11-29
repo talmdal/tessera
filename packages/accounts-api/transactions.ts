@@ -29,7 +29,9 @@ export interface TransactionDraft {
 
 /** An edit: only the fields given change. `null` clears an optional field (`categoryId: null` leaves it uncategorised). */
 export type TransactionPatch = {
-  [K in keyof TransactionDraft]?: undefined extends TransactionDraft[K] ? TransactionDraft[K] | null : TransactionDraft[K]
+  [K in keyof TransactionDraft]?: undefined extends TransactionDraft[K]
+    ? TransactionDraft[K] | null
+    : TransactionDraft[K]
 }
 
 /**
@@ -43,7 +45,7 @@ export type TransactionPatch = {
 export interface TransactionManager {
   readonly accountId: string
   /** In register order: by date, then the order they were entered. */
-  list(range?: { from?: string, to?: string }): Promise<Transaction[]>
+  list(range?: { from?: string; to?: string }): Promise<Transaction[]>
   /** Rows in register order with running balances, plus the account's balances. */
   register(): Promise<RegisterSnapshot>
   get(id: string): Promise<Transaction | undefined>

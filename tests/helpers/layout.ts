@@ -13,7 +13,8 @@ export function setupLayout(
 ) {
   const extensions = new ExtensionRegistryImpl()
   const contextKeys = new ContextKeyServiceImpl()
-  const iconUrlFor = (pluginId: string, relative: string) => entries[pluginId] ? `tessera-plugin://${pluginId}/${relative}` : undefined
+  const iconUrlFor = (pluginId: string, relative: string) =>
+    entries[pluginId] ? `tessera-plugin://${pluginId}/${relative}` : undefined
   const layout = new LayoutService(extensions, contextKeys, { remoteEntryFor: id => entries[id], iconUrlFor }, options)
   const changes: LayoutState[] = []
   layout.onDidChange(state => changes.push(state))
@@ -21,11 +22,23 @@ export function setupLayout(
   /** Bar views need an icon; the main slot does not. */
   const contribute = (id: string, slot: string, extra: Record<string, unknown> = {}, contributor = 'p') =>
     extensions.contribute(contributor, VIEWS_EXTENSION_POINT, id, {
-      id, title: id, slot, module: './V', ...(slot !== 'shell.main' && { icon: 'Home' }), ...extra
+      id,
+      title: id,
+      slot,
+      module: './V',
+      ...(slot !== 'shell.main' && { icon: 'Home' }),
+      ...extra
     })
 
   const contributeItem = (id: string, slot: string, extra: Record<string, unknown> = {}, contributor = 'p') =>
-    extensions.contribute(contributor, BAR_ITEMS_EXTENSION_POINT, id, { kind: 'button', id, slot, label: id, command: 'p.cmd', ...extra })
+    extensions.contribute(contributor, BAR_ITEMS_EXTENSION_POINT, id, {
+      kind: 'button',
+      id,
+      slot,
+      label: id,
+      command: 'p.cmd',
+      ...extra
+    })
 
   return { extensions, contextKeys, layout, changes, contribute, contributeItem, entries }
 }
@@ -36,7 +49,10 @@ export function memoryPersistence(initial: Record<string, PersistedLayout> = {})
   const persistence: LayoutPersistence & { saves: [string, PersistedLayout][] } = {
     saves: [],
     load: vi.fn(async (key: string) => store.get(key)),
-    save: vi.fn(async (key: string, layout: PersistedLayout) => { persistence.saves.push([key, layout]); store.set(key, layout) })
+    save: vi.fn(async (key: string, layout: PersistedLayout) => {
+      persistence.saves.push([key, layout])
+      store.set(key, layout)
+    })
   }
   return { store, persistence }
 }

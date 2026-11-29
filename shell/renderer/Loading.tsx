@@ -6,7 +6,9 @@ export function Loading({ children }: { children: ReactNode }) {
   return (
     <Stack direction="row" spacing={1} sx={{ p: 1, alignItems: 'center' }}>
       <CircularProgress size={14} aria-hidden role="presentation" />
-      <Typography variant="body2" color="text.secondary">{children}</Typography>
+      <Typography variant="body2" color="text.secondary">
+        {children}
+      </Typography>
     </Stack>
   )
 }

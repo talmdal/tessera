@@ -11,8 +11,14 @@ import { SHELL_FILES_SERVICE, SHELL_PROMPTS_SERVICE } from '@tessera/types'
 import { BOOK_SCHEMA_POINT, BOOK_SESSION_SERVICE, type BookSession } from '@tessera/book-api'
 import { ACCOUNTS_SERVICE, type AccountsService } from '@tessera/accounts-api'
 import {
-  EXCHANGE_EVENTS, EXCHANGE_MIGRATOR_SERVICE, EXCHANGE_OPTIONS_DEFAULTS, EXCHANGE_PLUGIN_ID, EXCHANGE_SERVICE,
-  validateExchangeOptions, type ExchangeOptions, type ExchangeService
+  EXCHANGE_EVENTS,
+  EXCHANGE_MIGRATOR_SERVICE,
+  EXCHANGE_OPTIONS_DEFAULTS,
+  EXCHANGE_PLUGIN_ID,
+  EXCHANGE_SERVICE,
+  validateExchangeOptions,
+  type ExchangeOptions,
+  type ExchangeService
 } from '@tessera/exchange-api'
 import { ExchangeServiceImpl } from './ExchangeServiceImpl'
 import { registerCommands } from './commands'
@@ -36,7 +42,8 @@ export function publicService(service: ExchangeServiceImpl): ExchangeService {
     setMatch: (accountId, statementId, rowKey, matchTo) => service.setMatch(accountId, statementId, rowKey, matchTo),
     editRow: (accountId, statementId, rowKey, edit) => service.editRow(accountId, statementId, rowKey, edit),
     dismiss: (accountId, statementId, rowKey) => service.dismiss(accountId, statementId, rowKey),
-    previewRename: (accountId, statementId, rowKey, payee) => service.previewRename(accountId, statementId, rowKey, payee),
+    previewRename: (accountId, statementId, rowKey, payee) =>
+      service.previewRename(accountId, statementId, rowKey, payee),
     matchingCandidates: (accountId, statementId, rowKey) => service.matchingCandidates(accountId, statementId, rowKey),
     undo: (batchId, options) => service.undo(batchId, options),
     history: filter => service.history(filter),
@@ -75,9 +82,15 @@ export async function activate(context: PluginContext, options: ActivateOptions 
   })
 
   const service = new ExchangeServiceImpl({
-    session, accounts, prompts, files, formats, exportOptions,
+    session,
+    accounts,
+    prompts,
+    files,
+    formats,
+    exportOptions,
     ...(settings !== undefined && { options: () => settings.get() }),
-    disk: options.disk ?? nodeDisk(), log: context.logger
+    disk: options.disk ?? nodeDisk(),
+    log: context.logger
   })
 
   const publish = () => publishKeys(context, service, formats, session)
@@ -97,8 +110,12 @@ export async function activate(context: PluginContext, options: ActivateOptions 
     // Before accounts: ordering only sequences the prunes — what each removes comes from the surveys
     session.participateInArchive(EXCHANGE_PLUGIN_ID, service.archiveParticipant, { before: ['accounts'] }),
 
-    service.onDidChange(() => { void publish() }),
-    session.onDidChange(() => { void publish() }),
+    service.onDidChange(() => {
+      void publish()
+    }),
+    session.onDidChange(() => {
+      void publish()
+    }),
 
     ...contributions().map(([point, id, impl]) => context.extensions.contribute(EXCHANGE_PLUGIN_ID, point, id, impl)),
     ...registerIpc(context, service, formats, session),
@@ -106,6 +123,8 @@ export async function activate(context: PluginContext, options: ActivateOptions 
   )
 
   // After every plugin has activated, so a format contributed by one that loads later is counted
-  context.lifecycle.onStarted(() => { void publish() })
+  context.lifecycle.onStarted(() => {
+    void publish()
+  })
   await publish()
 }

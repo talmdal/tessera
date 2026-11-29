@@ -11,10 +11,15 @@ function memoryStore(initial: OptionsDocument = {}) {
     writes: 0,
     flushes: 0,
     read: () => store.document,
-    write: (document: OptionsDocument) => { store.document = document; store.writes++ },
-    flush: async () => { store.flushes++ }
+    write: (document: OptionsDocument) => {
+      store.document = document
+      store.writes++
+    },
+    flush: async () => {
+      store.flushes++
+    }
   }
-  return store satisfies OptionsStore & { document: OptionsDocument, writes: number, flushes: number }
+  return store satisfies OptionsStore & { document: OptionsDocument; writes: number; flushes: number }
 }
 
 const entry = (version: number, values: Json) => ({ version, values })
@@ -35,8 +40,10 @@ describe('OptionsService: registering', () => {
     const store = memoryStore({ book: entry(1, { backup: { count: 9 } }) })
     const options = new OptionsService(store)
 
-    expect(options.register('book', { defaults: BACKUP_DEFAULTS }).get())
-      .toEqual({ autoBackup: true, backup: { count: 9, folder: null } })
+    expect(options.register('book', { defaults: BACKUP_DEFAULTS }).get()).toEqual({
+      autoBackup: true,
+      backup: { count: 9, folder: null }
+    })
   })
 
   it('reads a key added in a newer version of the plugin from the defaults, without a migration', () => {
@@ -50,7 +57,7 @@ describe('OptionsService: registering', () => {
   it('is synchronous, so a plugin can read its options the moment it activates', () => {
     const options = new OptionsService(memoryStore({ book: entry(1, { autoBackup: false }) }))
     const value = options.register('book', { defaults: BACKUP_DEFAULTS }).get()
-    expect(value.autoBackup).toBe(false)      // no await anywhere
+    expect(value.autoBackup).toBe(false) // no await anywhere
   })
 
   it('refuses a second registration of the same namespace', () => {
@@ -83,7 +90,7 @@ describe('OptionsService: versions and migration', () => {
     const handle = options.register('book', {
       version: 2,
       defaults: BACKUP_DEFAULTS,
-      migrate: (old, from) => from < 2 ? { backup: { count: (old as { keepBackups: number }).keepBackups } } : old
+      migrate: (old, from) => (from < 2 ? { backup: { count: (old as { keepBackups: number }).keepBackups } } : old)
     })
 
     expect(handle.get()).toEqual({ autoBackup: true, backup: { count: 9, folder: null } })
@@ -112,7 +119,11 @@ describe('OptionsService: versions and migration', () => {
     const store = memoryStore({ book: entry(1, { autoBackup: false }) })
     const log = createLogger()
     const handle = new OptionsService(store, { log }).register('book', {
-      version: 2, defaults: BACKUP_DEFAULTS, migrate: () => { throw new Error('bad migration') }
+      version: 2,
+      defaults: BACKUP_DEFAULTS,
+      migrate: () => {
+        throw new Error('bad migration')
+      }
     })
 
     expect(handle.get()).toEqual(BACKUP_DEFAULTS)
@@ -147,7 +158,7 @@ describe('OptionsService: damaged and foreign entries', () => {
 
     expect(handle.get()).toEqual(BACKUP_DEFAULTS)
     expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('malformed'))
-    expect(store.writes).toBe(0)                              // left untouched until the user commits
+    expect(store.writes).toBe(0) // left untouched until the user commits
   })
 
   it('leaves one damaged entry from spoiling its neighbours', () => {
@@ -170,7 +181,7 @@ describe('OptionsService: damaged and foreign entries', () => {
 })
 
 describe('OptionsService: validation', () => {
-  const validate = (value: typeof BACKUP_DEFAULTS) => value.backup.count >= 1 ? [] : ['Keep at least one backup']
+  const validate = (value: typeof BACKUP_DEFAULTS) => (value.backup.count >= 1 ? [] : ['Keep at least one backup'])
 
   it('uses the defaults for the session when the stored value is invalid, leaving the file untouched', () => {
     const store = memoryStore({ book: entry(1, { backup: { count: 0 } }) })
@@ -188,8 +199,9 @@ describe('OptionsService: validation', () => {
     const options = new OptionsService(store)
     const handle = options.register('book', { defaults: BACKUP_DEFAULTS, validate })
 
-    expect(options.commit('book', { autoBackup: true, backup: { count: 0, folder: null } }))
-      .toEqual(['Keep at least one backup'])
+    expect(options.commit('book', { autoBackup: true, backup: { count: 0, folder: null } })).toEqual([
+      'Keep at least one backup'
+    ])
     expect(handle.get()).toEqual(BACKUP_DEFAULTS)
     expect(store.writes).toBe(0)
   })
@@ -197,15 +209,24 @@ describe('OptionsService: validation', () => {
   it('treats a validate that throws as a failure, not a crash', () => {
     const log = createLogger()
     const options = new OptionsService(memoryStore(), { log })
-    options.register('book', { defaults: BACKUP_DEFAULTS, validate: () => { throw new Error('boom') } })
+    options.register('book', {
+      defaults: BACKUP_DEFAULTS,
+      validate: () => {
+        throw new Error('boom')
+      }
+    })
 
     expect(options.commit('book', BACKUP_DEFAULTS)).toEqual([expect.stringContaining('boom')])
   })
 
   it('does not migrate a value that fails validation', () => {
     const store = memoryStore({ book: entry(1, { backup: { count: 0 } }) })
-    new OptionsService(store, { log: createLogger() })
-      .register('book', { version: 2, defaults: BACKUP_DEFAULTS, validate, migrate: old => old })
+    new OptionsService(store, { log: createLogger() }).register('book', {
+      version: 2,
+      defaults: BACKUP_DEFAULTS,
+      validate,
+      migrate: old => old
+    })
 
     expect(store.writes).toBe(0)
   })
@@ -239,10 +260,12 @@ describe('OptionsService: committing and resetting', () => {
     options.commit('book', { autoBackup: false, backup: { count: 5, folder: null } })
 
     expect(handle.get().autoBackup).toBe(false)
-    expect(changes).toEqual([{
-      value: { autoBackup: false, backup: { count: 5, folder: null } },
-      previous: BACKUP_DEFAULTS
-    }])
+    expect(changes).toEqual([
+      {
+        value: { autoBackup: false, backup: { count: 5, folder: null } },
+        previous: BACKUP_DEFAULTS
+      }
+    ])
   })
 
   it('stays quiet when a commit changes nothing', () => {
@@ -270,7 +293,9 @@ describe('OptionsService: committing and resetting', () => {
     const options = new OptionsService(memoryStore(), { log })
     const handle = options.register('book', { defaults: BACKUP_DEFAULTS })
     const second = vi.fn()
-    handle.onDidChange(() => { throw new Error('listener boom') })
+    handle.onDidChange(() => {
+      throw new Error('listener boom')
+    })
     handle.onDidChange(second)
 
     options.commit('book', { autoBackup: false, backup: { count: 5, folder: null } })
@@ -313,7 +338,12 @@ describe('OptionsService: committing and resetting', () => {
 
   it('survives a store that cannot write, without losing the value in memory', () => {
     const log = createLogger()
-    const store = { ...memoryStore(), write: () => { throw new Error('disk full') } }
+    const store = {
+      ...memoryStore(),
+      write: () => {
+        throw new Error('disk full')
+      }
+    }
     const options = new OptionsService(store, { log })
     const handle = options.register('book', { defaults: BACKUP_DEFAULTS })
 

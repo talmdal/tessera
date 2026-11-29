@@ -17,7 +17,9 @@ function setup(snapshotFor: (windowId: number) => ThemeSnapshot | undefined, log
   expect(channel).toBe(THEME_INITIAL)
 
   return (windowId?: number) => {
-    vi.spyOn(electron.BrowserWindow, 'fromWebContents').mockReturnValue(windowId === undefined ? null : { id: windowId } as never)
+    vi.spyOn(electron.BrowserWindow, 'fromWebContents').mockReturnValue(
+      windowId === undefined ? null : ({ id: windowId } as never)
+    )
     const event: any = { sender: {} }
     ;(handler as any)(event)
     return event.returnValue
@@ -25,7 +27,9 @@ function setup(snapshotFor: (windowId: number) => ThemeSnapshot | undefined, log
 }
 
 describe('registerInitialTheme', () => {
-  beforeEach(() => { vi.mocked(electron.ipcMain.on).mockClear() })
+  beforeEach(() => {
+    vi.mocked(electron.ipcMain.on).mockClear()
+  })
 
   it("answers with the sending window's snapshot", () => {
     const snapshotFor = vi.fn(() => snapshot)
@@ -48,7 +52,9 @@ describe('registerInitialTheme', () => {
 
   it('logs and answers null if it throws, so a page never hangs on it', () => {
     const log = createLogger()
-    const ask = setup(() => { throw new Error('boom') }, log)
+    const ask = setup(() => {
+      throw new Error('boom')
+    }, log)
 
     expect(ask(1)).toBeNull()
     expect(log.error).toHaveBeenCalledWith('[theme] Could not answer the initial theme request', expect.any(Error))

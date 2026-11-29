@@ -3,16 +3,10 @@ import path from 'node:path'
 import pngToIco from 'png-to-ico'
 
 import { OUTPUT, SOURCE } from './asset-paths.ts'
-import {
-  resizePng,
-  resizeSvg
-} from './image-utils.ts'
+import { resizePng, resizeSvg } from './image-utils.ts'
 
 export async function generateWindows(): Promise<void> {
-  await fs.mkdir(
-    OUTPUT.windows,
-    { recursive: true }
-  )
+  await fs.mkdir(OUTPUT.windows, { recursive: true })
 
   const icoBuffers = [
     await resizeSvg(SOURCE.x16, 16),
@@ -25,14 +19,7 @@ export async function generateWindows(): Promise<void> {
     await resizePng(SOURCE.master, 256)
   ]
 
-  const ico =
-    await pngToIco(icoBuffers)
+  const ico = await pngToIco(icoBuffers)
 
-  await fs.writeFile(
-    path.join(
-      OUTPUT.windows,
-      'tessera.ico'
-    ),
-    ico
-  )
+  await fs.writeFile(path.join(OUTPUT.windows, 'tessera.ico'), ico)
 }

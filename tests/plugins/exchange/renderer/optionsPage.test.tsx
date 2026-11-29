@@ -19,9 +19,15 @@ function setup(over: Partial<ExchangeOptions> = {}, disabled = false) {
     const [value, setValue] = useState<ExchangeOptions>({ ...EXCHANGE_OPTIONS_DEFAULTS, ...over })
     return (
       <OptionsPage
-        value={value} defaults={EXCHANGE_OPTIONS_DEFAULTS} disabled={disabled}
-        onChange={next => { onChange(next); setValue(next) }}
-        onValidityChange={onValidityChange} />
+        value={value}
+        defaults={EXCHANGE_OPTIONS_DEFAULTS}
+        disabled={disabled}
+        onChange={next => {
+          onChange(next)
+          setValue(next)
+        }}
+        onValidityChange={onValidityChange}
+      />
     )
   }
   render(<Host />)

@@ -1,28 +1,28 @@
 # Design note: the recurring transaction manager
 
-| | |
-|---|---|
-| **Status** | Phases 0–5 are done, and from the later list: business-day adjustment with a per-book holiday list, the Upcoming panel (the forecast made visible), the register's projected balance, and revealing the view when a book opens with something overdue. Phase 6 (automatic entry) is not started |
-| **Date** | 2026-11-13 |
-| **Scope** | Future payments and deposits that repeat: the series a user keeps, the occurrences they generate, the screen that lists what is coming (and what is late), entering one or many into the right register, and the register's "Make Recurring…" action |
+|               |                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Status**    | Phases 0–5 are done, and from the later list: business-day adjustment with a per-book holiday list, the Upcoming panel (the forecast made visible), the register's projected balance, and revealing the view when a book opens with something overdue. Phase 6 (automatic entry) is not started                                                                                |
+| **Date**      | 2026-11-13                                                                                                                                                                                                                                                                                                                                                                     |
+| **Scope**     | Future payments and deposits that repeat: the series a user keeps, the occurrences they generate, the screen that lists what is coming (and what is late), entering one or many into the right register, and the register's "Make Recurring…" action                                                                                                                           |
 | **Builds on** | [account-manager-design.md](account-manager-design.md) (`accounts.service`, the register, the reconcile extension point), [storage-engine-redesign.md](storage-engine-redesign.md) (collections, indexes, transactions), [layout-controller-design.md](layout-controller-design.md) (slots, views, `shell.layout.reveal`, bar items), [plugin-creation.md](plugin-creation.md) |
-| **Delivers** | A new bundled plugin, `recurring`, its contract package `@tessera/recurring-api`, and one small addition to `accounts` (a transaction-row extension point) |
+| **Delivers**  | A new bundled plugin, `recurring`, its contract package `@tessera/recurring-api`, and one small addition to `accounts` (a transaction-row extension point)                                                                                                                                                                                                                     |
 
 ## Summary
 
-- **A *series* is a template plus a schedule**: "Hydro, $142.00, from Chequing,
+- **A _series_ is a template plus a schedule**: "Hydro, $142.00, from Chequing,
   Utilities : Electricity, monthly on the 15th". It is what the user creates,
-  edits, pauses and deletes. Microsoft Money called these *recurring bills and
-  deposits*; Quicken calls them *reminders*.
+  edits, pauses and deletes. Microsoft Money called these _recurring bills and
+  deposits_; Quicken calls them _reminders_.
 - **Occurrences are computed, never stored.** A series keeps only the index and
-  date of its *next* unentered occurrence. Everything the screen shows is
+  date of its _next_ unentered occurrence. Everything the screen shows is
   derived from the schedule by pure functions, so an edited schedule has no
   stored future rows to rewrite, and a book never accumulates them.
 - **The Recurring view lists one row per series — its first unentered
   occurrence — in ascending date order.** Overdue occurrences have dates in the
   past, so they sort to the top of that same list; they are not a separate
   list, just rows the view marks.
-- **The user ticks one row or many and presses *Enter in Register*.** Each
+- **The user ticks one row or many and presses _Enter in Register_.** Each
   selected occurrence is written into its own account's register through
   `accounts.service`, so every rule the account manager enforces (closed
   accounts, transfers, currency, reconciled balances) applies unchanged. A
@@ -31,8 +31,8 @@
   Recurring view, the row's own styling, a `Warning` item on the bottom bar
   driven by the context key `recurring.overdue.count`, and revealing the view
   when a book opens with anything late.
-- **A transaction already in a register becomes a series** through *Make
-  Recurring…* in its row context menu. The source transaction is left alone and
+- **A transaction already in a register becomes a series** through _Make
+  Recurring…_ in its row context menu. The source transaction is left alone and
   recorded as the series' last entry, so nothing is duplicated and the schedule
   starts at the next occurrence after it.
 - **It is a plugin of its own**, `recurring`, requiring `accounts.service` and
@@ -53,27 +53,27 @@ The account manager's note settled a naming table before writing any code; this
 one follows it. The words have to work in a menu, in a column header, and as an
 id another plugin depends on.
 
-| Concept | User-facing name | Code name | Notes |
-|---|---|---|---|
-| The feature and its screen | **Recurring** ("Recurring Transactions" in full) | `recurring` | *View ▸ Recurring*, *New Recurring Transaction…* |
-| One template + schedule | **Recurring transaction**, or *series* in prose | `Series` | The thing the user creates and edits |
-| One dated instance of a series | **Occurrence** (shown as *Due*) | `Occurrence` | Computed, never stored |
-| Writing an occurrence into a register | **Enter** ("Enter in Register") | `enter` | Money's verb. The row is *entered*, and its series advances |
-| Passing one occurrence over | **Skip** | `skip` | Advances the series without writing a transaction |
-| The repeat rule | **Frequency** / **Schedule** | `Schedule` | "Monthly on the 15th" |
-| A record of an entry or a skip | — (shown as *History*) | `Posting` | The audit trail, in `recurring.postings` |
+| Concept                               | User-facing name                                 | Code name    | Notes                                                       |
+| ------------------------------------- | ------------------------------------------------ | ------------ | ----------------------------------------------------------- |
+| The feature and its screen            | **Recurring** ("Recurring Transactions" in full) | `recurring`  | _View ▸ Recurring_, _New Recurring Transaction…_            |
+| One template + schedule               | **Recurring transaction**, or _series_ in prose  | `Series`     | The thing the user creates and edits                        |
+| One dated instance of a series        | **Occurrence** (shown as _Due_)                  | `Occurrence` | Computed, never stored                                      |
+| Writing an occurrence into a register | **Enter** ("Enter in Register")                  | `enter`      | Money's verb. The row is _entered_, and its series advances |
+| Passing one occurrence over           | **Skip**                                         | `skip`       | Advances the series without writing a transaction           |
+| The repeat rule                       | **Frequency** / **Schedule**                     | `Schedule`   | "Monthly on the 15th"                                       |
+| A record of an entry or a skip        | — (shown as _History_)                           | `Posting`    | The audit trail, in `recurring.postings`                    |
 
 Alternatives considered for the feature's name:
 
-| Name | Verdict |
-|---|---|
-| **Recurring** | **Chosen.** It is the word the request used, it covers payments and deposits equally, and it reads well as a menu item and a view title. |
-| Bills and Deposits | Money's name. Accurate but long, and "bills" is wrong for a scheduled transfer to savings. |
+| Name                   | Verdict                                                                                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Recurring**          | **Chosen.** It is the word the request used, it covers payments and deposits equally, and it reads well as a menu item and a view title.         |
+| Bills and Deposits     | Money's name. Accurate but long, and "bills" is wrong for a scheduled transfer to savings.                                                       |
 | Scheduled transactions | Fine in prose, but "scheduled" invites confusion with a background scheduler, which this is not: nothing happens unless the user opens the book. |
-| Reminders | Quicken's name. It suggests notification rather than bookkeeping, and the feature's main job is entering transactions. |
-| Standing orders | British banking term; wrong for a deposit, and unfamiliar in North America. |
+| Reminders              | Quicken's name. It suggests notification rather than bookkeeping, and the feature's main job is entering transactions.                           |
+| Standing orders        | British banking term; wrong for a deposit, and unfamiliar in North America.                                                                      |
 
-For the verb, *Record* (Money's dialog) and *Post* (accounting) were considered.
+For the verb, _Record_ (Money's dialog) and _Post_ (accounting) were considered.
 **Enter** was chosen for the UI because it is Money's and Quicken's word and the
 one a user of either will look for. The code name is `enter` to match; "post"
 survives only in `recurring.postings`, the history collection, where it means
@@ -85,33 +85,33 @@ survives only in `recurring.postings`, the history collection, where it means
 
 What exists and this design relies on:
 
-| Facility | Used for |
-|---|---|
-| `accounts.service` ([packages/accounts-api/service.ts](../packages/accounts-api/service.ts)) | Reading accounts, and `transactions(accountId).create(draft)` to enter an occurrence. Every rule stays enforced in one place |
-| `TransactionDraft` ([accounts-api/transactions.ts](../packages/accounts-api/transactions.ts)) | A series' template is very nearly a draft already: date, number, amount, payee, memo, category **or** transfer account |
-| `transactions(id).nextNumber()` | Cheque numbering for a series that uses cheques |
-| `accounts.service.onDidChange` with `deleted` and `updated` | Cleaning up series whose account was deleted, pausing those whose account was closed |
-| `book.schema` + a `Migrator` ([book-api/service.ts](../packages/book-api/service.ts)) | `recurring.series` and `recurring.postings`, in the book's own file, so a book is still one file |
-| `book.session.database('recurring')` | A database scoped to `recurring.*`; no other plugin's data is reachable |
-| `shell.views` with `when` | The Recurring view in `shell.main`, present only while a book is open |
-| `shell.bar.items`, `BorderTextItem` with `{key}` interpolation ([tessera-types/layout.ts](../tessera-types/layout.ts)) | The overdue warning on the bottom bar, with no new framework work |
-| `shell.dialogs` + `shell.prompts.show` | The series dialog and the enter dialog |
-| Commands with `enablement` over context keys | Greying out *Enter All Due* when nothing is due |
-| `shell.layout.reveal` | Showing the Recurring view when a book opens with overdue work |
-| Published IPC channel names (`ACCOUNTS_CHANNELS`) | The series dialog fetches the chart, the categories and payee suggestions from the accounts plugin's own channels, rather than proxying them |
+| Facility                                                                                                               | Used for                                                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `accounts.service` ([packages/accounts-api/service.ts](../packages/accounts-api/service.ts))                           | Reading accounts, and `transactions(accountId).create(draft)` to enter an occurrence. Every rule stays enforced in one place                 |
+| `TransactionDraft` ([accounts-api/transactions.ts](../packages/accounts-api/transactions.ts))                          | A series' template is very nearly a draft already: date, number, amount, payee, memo, category **or** transfer account                       |
+| `transactions(id).nextNumber()`                                                                                        | Cheque numbering for a series that uses cheques                                                                                              |
+| `accounts.service.onDidChange` with `deleted` and `updated`                                                            | Cleaning up series whose account was deleted, pausing those whose account was closed                                                         |
+| `book.schema` + a `Migrator` ([book-api/service.ts](../packages/book-api/service.ts))                                  | `recurring.series` and `recurring.postings`, in the book's own file, so a book is still one file                                             |
+| `book.session.database('recurring')`                                                                                   | A database scoped to `recurring.*`; no other plugin's data is reachable                                                                      |
+| `shell.views` with `when`                                                                                              | The Recurring view in `shell.main`, present only while a book is open                                                                        |
+| `shell.bar.items`, `BorderTextItem` with `{key}` interpolation ([tessera-types/layout.ts](../tessera-types/layout.ts)) | The overdue warning on the bottom bar, with no new framework work                                                                            |
+| `shell.dialogs` + `shell.prompts.show`                                                                                 | The series dialog and the enter dialog                                                                                                       |
+| Commands with `enablement` over context keys                                                                           | Greying out _Enter All Due_ when nothing is due                                                                                              |
+| `shell.layout.reveal`                                                                                                  | Showing the Recurring view when a book opens with overdue work                                                                               |
+| Published IPC channel names (`ACCOUNTS_CHANNELS`)                                                                      | The series dialog fetches the chart, the categories and payee suggestions from the accounts plugin's own channels, rather than proxying them |
 
 Gaps that affect this feature, and how the design handles each:
 
-| Gap | Handling |
-|---|---|
-| A register row's context menu can only be extended by a reconciler (`accounts.reconcile.actions`, `scope: 'transaction'`) | **Prerequisite:** `accounts.transaction.actions`, a general row-action point in `accounts`. The reconcile point keeps working, resolved into the same menu |
-| The Accounts navigator's rows are the book tree and nothing else, so another plugin cannot put a *Recurring* row in it | **Prerequisite:** `accounts.navigator.items`, an extension point for rows above or below the tree, each running a command and able to carry a badge from a context key |
-| `accounts` hardcodes its menu ids in [contributions.ts](../plugins/accounts/src/privileged/contributions.ts); another plugin cannot add an item to the Accounts menu without copying the string | **Prerequisite:** publish `ACCOUNTS_MENU` (menu id and group ids) from `@tessera/accounts-api` |
-| The `when` grammar has no `>`; only truthiness and `==` / `!=` ([shared/context/when.ts](../shared/context/when.ts)) | A count context key is used bare: `recurring.overdue.count` is falsy at 0. A second key, `recurring.overdue.summary`, holds the already-pluralised phrase for the bar item's text |
-| The main area shows one view with no tabs | Recurring and the register share `shell.main` and are swapped with `shell.layout.reveal`, as the register and start view already are. After entering, the view offers *Open Register* for the account entered. Tabs are already on the [todo](todo.md#views-and-the-renderer) |
-| No settings framework ([settings-design.md](settings-design.md) is unbuilt) | Per-series options only. Book-wide defaults (the reminder window, auto-enter) wait for `context.settings`; the constants are exported so there is one place to change them |
-| There is no cross-plugin transaction: `accounts` deletes an account in its own storage transaction, and `recurring` learns afterwards | Series are cleaned up reactively on `onDidChange`, and the service skips a series whose account has vanished. See [Risks](#risks) |
-| Icons: the standard set ([tessera-ui/standardIcons.ts](../tessera-ui/standardIcons.ts)) has `CalendarToday`, `Warning` and `Error`, but no repeat, pause or skip glyph | **Prerequisite:** add `Repeat`, `Pause`, `PlayArrow` and `SkipNext` to the standard set, and `Chip` to `@tessera/ui` for the "3 due" badge |
+| Gap                                                                                                                                                                                             | Handling                                                                                                                                                                                                                                                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A register row's context menu can only be extended by a reconciler (`accounts.reconcile.actions`, `scope: 'transaction'`)                                                                       | **Prerequisite:** `accounts.transaction.actions`, a general row-action point in `accounts`. The reconcile point keeps working, resolved into the same menu                                                                                                                    |
+| The Accounts navigator's rows are the book tree and nothing else, so another plugin cannot put a _Recurring_ row in it                                                                          | **Prerequisite:** `accounts.navigator.items`, an extension point for rows above or below the tree, each running a command and able to carry a badge from a context key                                                                                                        |
+| `accounts` hardcodes its menu ids in [contributions.ts](../plugins/accounts/src/privileged/contributions.ts); another plugin cannot add an item to the Accounts menu without copying the string | **Prerequisite:** publish `ACCOUNTS_MENU` (menu id and group ids) from `@tessera/accounts-api`                                                                                                                                                                                |
+| The `when` grammar has no `>`; only truthiness and `==` / `!=` ([shared/context/when.ts](../shared/context/when.ts))                                                                            | A count context key is used bare: `recurring.overdue.count` is falsy at 0. A second key, `recurring.overdue.summary`, holds the already-pluralised phrase for the bar item's text                                                                                             |
+| The main area shows one view with no tabs                                                                                                                                                       | Recurring and the register share `shell.main` and are swapped with `shell.layout.reveal`, as the register and start view already are. After entering, the view offers _Open Register_ for the account entered. Tabs are already on the [todo](todo.md#views-and-the-renderer) |
+| No settings framework ([settings-design.md](settings-design.md) is unbuilt)                                                                                                                     | Per-series options only. Book-wide defaults (the reminder window, auto-enter) wait for `context.settings`; the constants are exported so there is one place to change them                                                                                                    |
+| There is no cross-plugin transaction: `accounts` deletes an account in its own storage transaction, and `recurring` learns afterwards                                                           | Series are cleaned up reactively on `onDidChange`, and the service skips a series whose account has vanished. See [Risks](#risks)                                                                                                                                             |
+| Icons: the standard set ([tessera-ui/standardIcons.ts](../tessera-ui/standardIcons.ts)) has `CalendarToday`, `Warning` and `Error`, but no repeat, pause or skip glyph                          | **Prerequisite:** add `Repeat`, `Pause`, `PlayArrow` and `SkipNext` to the standard set, and `Chip` to `@tessera/ui` for the "3 due" badge                                                                                                                                    |
 
 ---
 
@@ -162,24 +162,24 @@ Gaps that affect this feature, and how the design handles each:
 
 ## Decisions
 
-| # | Decision | Why |
-|---|---|---|
-| 1 | **A separate `recurring` plugin, not a part of `accounts`** | `accounts` is already the largest plugin, and this is a different job: it is a *client* of the account manager, not part of it. Every write goes through `accounts.service`, which is exactly the boundary the account manager's decision 8 established. It also proves the service is usable from outside |
-| 2 | **Occurrences are computed from the schedule, never stored** | The alternative is materialising future rows, which is unbounded, has to be rewritten whenever a schedule is edited, and makes "what is due" a question about stored data rather than about a rule. A series stores one index and one date |
-| 3 | **A series stores `nextIndex`, the position in its own sequence, as well as `nextDate`** | The date alone cannot answer "how many occurrences have there been", which an *end after N* rule needs, and it cannot distinguish two occurrences on the same day. The index is the truth; the date is stored beside it so the database can sort and range-query the list |
-| 4 | **Five frequencies with an interval cover Money's ten choices** | Daily, weekly, semi-monthly, monthly, yearly, each with "every *n*". Quarterly is monthly every 3, twice a year is monthly every 6, every four weeks is weekly every 4. Fewer cases to test, and every one reads back in a sentence |
-| 5 | **A monthly day beyond the month's length clamps to the last day, and the anchor is not changed** | The 31st in February is the 28th or 29th; March is the 31st again. Advancing from the clamped date instead would walk the series backwards, which is the classic bug in this feature |
-| 6 | **A transaction carries the date it is *for*, never the date it was entered on** | A bill due on the 1st and entered on the 14th belongs on the 1st: that is when it was owed, and that is where it must sit for reconciliation. Confirmed in review (A). The enter dialog shows the date and lets the user change it, like any other field; there is no separate "use today" mode |
-| 6a | **Every entry goes through the enter dialog, with the amount editable** — one occurrence or many | Decided in review (C). The amount of a real bill is rarely exactly the scheduled one, and the dialog doubles as the confirmation step for a bulk entry, so nothing is written to a register without the user seeing it first |
-| 7 | **Entering several is sequential and partial failures are reported, not rolled back** | Each account's write is its own storage transaction inside `accounts.service`, and there is no cross-plugin transaction. Rolling back by deleting what was written would be worse: it would delete real transactions. The result says what was entered and what was not, and why |
-| 7a | **`enter` reports per occurrence; `skip` is all or nothing** | Decided while building phase 2. Entering spans two plugins' storage, so one occurrence's problem must not sink the others — it lands in `failed`. Skipping touches only this plugin's collections, so one storage transaction covers it and a rejection is both possible and clearer |
-| 8 | **The link between a series and the transaction it produced lives in `recurring.postings`**, not as a field on `Transaction` | `Transaction` is `accounts`' document. A plugin does not get to add a field to another plugin's schema, and the history collection answers more questions than a single id would (what was skipped, what was entered and later deleted) |
-| 9 | **Overdue is a derived state, computed against the local date each time the list is built** | Nothing is stored that can go stale. The one input is "today", recomputed when the book opens, when the window regains focus, and when the date rolls over |
-| 10 | **A warning is never a modal dialog** | Opening a book must not block on a message box. The view's banner, the row styling, the bottom-bar item and revealing the view are all dismissible or passive |
-| 11 | **Nothing is entered automatically in the first release**; `autoEnter` arrives in phase 6, off by default | Writing to a register without the user watching needs the reporting and the history to be in place first |
-| 12 | **The source transaction of *Make Recurring…* is recorded as the series' last entry** | Otherwise the new series' first occurrence would fall on a date the user has already paid, and the first thing they would see is a false overdue warning |
-| 13 | **A closed account's series are paused, not deleted; a deleted account's series are deleted** | Mirrors the account manager's decision 12: closing is reversible and keeps history, deleting is not. A paused series is shown, greyed, with the reason |
-| 14 | **Amounts are signed from the account's point of view**, as everywhere else in the finance domain | Decision 5 of the account manager. A payment is negative, a deposit positive, whatever the account type. The view's one Amount column is signed, and negatives are red, as balances are |
+| #   | Decision                                                                                                                     | Why                                                                                                                                                                                                                                                                                                        |
+| --- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **A separate `recurring` plugin, not a part of `accounts`**                                                                  | `accounts` is already the largest plugin, and this is a different job: it is a _client_ of the account manager, not part of it. Every write goes through `accounts.service`, which is exactly the boundary the account manager's decision 8 established. It also proves the service is usable from outside |
+| 2   | **Occurrences are computed from the schedule, never stored**                                                                 | The alternative is materialising future rows, which is unbounded, has to be rewritten whenever a schedule is edited, and makes "what is due" a question about stored data rather than about a rule. A series stores one index and one date                                                                 |
+| 3   | **A series stores `nextIndex`, the position in its own sequence, as well as `nextDate`**                                     | The date alone cannot answer "how many occurrences have there been", which an _end after N_ rule needs, and it cannot distinguish two occurrences on the same day. The index is the truth; the date is stored beside it so the database can sort and range-query the list                                  |
+| 4   | **Five frequencies with an interval cover Money's ten choices**                                                              | Daily, weekly, semi-monthly, monthly, yearly, each with "every _n_". Quarterly is monthly every 3, twice a year is monthly every 6, every four weeks is weekly every 4. Fewer cases to test, and every one reads back in a sentence                                                                        |
+| 5   | **A monthly day beyond the month's length clamps to the last day, and the anchor is not changed**                            | The 31st in February is the 28th or 29th; March is the 31st again. Advancing from the clamped date instead would walk the series backwards, which is the classic bug in this feature                                                                                                                       |
+| 6   | **A transaction carries the date it is _for_, never the date it was entered on**                                             | A bill due on the 1st and entered on the 14th belongs on the 1st: that is when it was owed, and that is where it must sit for reconciliation. Confirmed in review (A). The enter dialog shows the date and lets the user change it, like any other field; there is no separate "use today" mode            |
+| 6a  | **Every entry goes through the enter dialog, with the amount editable** — one occurrence or many                             | Decided in review (C). The amount of a real bill is rarely exactly the scheduled one, and the dialog doubles as the confirmation step for a bulk entry, so nothing is written to a register without the user seeing it first                                                                               |
+| 7   | **Entering several is sequential and partial failures are reported, not rolled back**                                        | Each account's write is its own storage transaction inside `accounts.service`, and there is no cross-plugin transaction. Rolling back by deleting what was written would be worse: it would delete real transactions. The result says what was entered and what was not, and why                           |
+| 7a  | **`enter` reports per occurrence; `skip` is all or nothing**                                                                 | Decided while building phase 2. Entering spans two plugins' storage, so one occurrence's problem must not sink the others — it lands in `failed`. Skipping touches only this plugin's collections, so one storage transaction covers it and a rejection is both possible and clearer                       |
+| 8   | **The link between a series and the transaction it produced lives in `recurring.postings`**, not as a field on `Transaction` | `Transaction` is `accounts`' document. A plugin does not get to add a field to another plugin's schema, and the history collection answers more questions than a single id would (what was skipped, what was entered and later deleted)                                                                    |
+| 9   | **Overdue is a derived state, computed against the local date each time the list is built**                                  | Nothing is stored that can go stale. The one input is "today", recomputed when the book opens, when the window regains focus, and when the date rolls over                                                                                                                                                 |
+| 10  | **A warning is never a modal dialog**                                                                                        | Opening a book must not block on a message box. The view's banner, the row styling, the bottom-bar item and revealing the view are all dismissible or passive                                                                                                                                              |
+| 11  | **Nothing is entered automatically in the first release**; `autoEnter` arrives in phase 6, off by default                    | Writing to a register without the user watching needs the reporting and the history to be in place first                                                                                                                                                                                                   |
+| 12  | **The source transaction of _Make Recurring…_ is recorded as the series' last entry**                                        | Otherwise the new series' first occurrence would fall on a date the user has already paid, and the first thing they would see is a false overdue warning                                                                                                                                                   |
+| 13  | **A closed account's series are paused, not deleted; a deleted account's series are deleted**                                | Mirrors the account manager's decision 12: closing is reversible and keeps history, deleting is not. A paused series is shown, greyed, with the reason                                                                                                                                                     |
+| 14  | **Amounts are signed from the account's point of view**, as everywhere else in the finance domain                            | Decision 5 of the account manager. A payment is negative, a deposit positive, whatever the account type. The view's one Amount column is signed, and negatives are red, as balances are                                                                                                                    |
 
 ---
 
@@ -209,11 +209,11 @@ Gaps that affect this feature, and how the design handles each:
   └──────────────────────────────────┘
 ```
 
-| Component | Kind | Provides | Requires | Owns |
-|---|---|---|---|---|
-| `recurring` | bundled plugin | `recurring.service`, `recurring.migrator` | `book.session`, `accounts.service`, `shell.prompts` | — |
-| `@tessera/recurring-api` | package (types, constants, pure schedule maths) | | `@tessera/types`, `@tessera/accounts-api` | |
-| `accounts` | existing plugin | (unchanged) | | gains `accounts.transaction.actions` |
+| Component                | Kind                                            | Provides                                  | Requires                                            | Owns                                 |
+| ------------------------ | ----------------------------------------------- | ----------------------------------------- | --------------------------------------------------- | ------------------------------------ |
+| `recurring`              | bundled plugin                                  | `recurring.service`, `recurring.migrator` | `book.session`, `accounts.service`, `shell.prompts` | —                                    |
+| `@tessera/recurring-api` | package (types, constants, pure schedule maths) |                                           | `@tessera/types`, `@tessera/accounts-api`           |                                      |
+| `accounts`               | existing plugin                                 | (unchanged)                               |                                                     | gains `accounts.transaction.actions` |
 
 `@tessera/recurring-api` holds the published contract — the service interface,
 the documents, IPC channel and command names, and the schedule engine — and no
@@ -232,25 +232,25 @@ and `accounts-api`, so both halves of a plugin can import it.
 
 ```ts
 export const FREQUENCIES = ['daily', 'weekly', 'semiMonthly', 'monthly', 'yearly'] as const
-export type Frequency = typeof FREQUENCIES[number]
+export type Frequency = (typeof FREQUENCIES)[number]
 
 /** A day of the month: 1–31, or the last day whatever the month's length. */
 export type MonthDay = number | 'last'
 
 /** How monthly and yearly schedules pick the day. */
 export type MonthlyRule =
-  | { kind: 'dayOfMonth', day: MonthDay }
+  | { kind: 'dayOfMonth'; day: MonthDay }
   /** 'the second Tuesday', or with week -1, 'the last Friday'. weekday: 0 = Sunday. */
-  | { kind: 'nthWeekday', week: 1 | 2 | 3 | 4 | -1, weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6 }
+  | { kind: 'nthWeekday'; week: 1 | 2 | 3 | 4 | -1; weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6 }
 
 /** What to do when an occurrence lands on a Saturday or Sunday. */
 export type WeekendRule = 'none' | 'before' | 'after'
 
 export type ScheduleEnd =
   | { kind: 'never' }
-  | { kind: 'onDate', date: string }
+  | { kind: 'onDate'; date: string }
   /** Stops after this many occurrences counted from the start date, entered or skipped. */
-  | { kind: 'afterCount', count: number }
+  | { kind: 'afterCount'; count: number }
 
 export interface Schedule {
   frequency: Frequency
@@ -273,18 +273,18 @@ export interface Schedule {
 
 ### Everything Money offered, in five frequencies
 
-| Money's choice | `frequency` | `interval` |
-|---|---|---|
-| Daily | `daily` | 1 |
-| Weekly | `weekly` | 1 |
-| Every two weeks | `weekly` | 2 |
-| Every four weeks | `weekly` | 4 |
-| Twice a month | `semiMonthly` | — |
-| Monthly | `monthly` | 1 |
-| Every two months | `monthly` | 2 |
-| Quarterly | `monthly` | 3 |
-| Twice a year | `monthly` | 6 |
-| Yearly | `yearly` | 1 |
+| Money's choice   | `frequency`   | `interval` |
+| ---------------- | ------------- | ---------- |
+| Daily            | `daily`       | 1          |
+| Weekly           | `weekly`      | 1          |
+| Every two weeks  | `weekly`      | 2          |
+| Every four weeks | `weekly`      | 4          |
+| Twice a month    | `semiMonthly` | —          |
+| Monthly          | `monthly`     | 1          |
+| Every two months | `monthly`     | 2          |
+| Quarterly        | `monthly`     | 3          |
+| Twice a year     | `monthly`     | 6          |
+| Yearly           | `yearly`      | 1          |
 
 Every other interval is available too (`daily` every 10, `yearly` every 2), which
 Money did not offer and which costs nothing.
@@ -307,7 +307,7 @@ export function occurrenceAt(schedule: Schedule, index: number): Occurrence | un
 /** Occurrences in ascending order, from `fromIndex` (default 0), stopping at `until`, `limit` or the end rule. */
 export function occurrencesFrom(
   schedule: Schedule,
-  options?: { fromIndex?: number, until?: string, limit?: number }
+  options?: { fromIndex?: number; until?: string; limit?: number }
 ): Occurrence[]
 
 /** The index of the first occurrence on or after `date`, or undefined when the series ends before it. */
@@ -344,8 +344,8 @@ Two details the signatures don't show, both settled while building it:
 
 The rules the engine follows, each of which is a test:
 
-- **The index is the anchor, not the last date.** Occurrence *n* is computed
-  from `startDate` and *n*, so no error accumulates and no clamping compounds.
+- **The index is the anchor, not the last date.** Occurrence _n_ is computed
+  from `startDate` and _n_, so no error accumulates and no clamping compounds.
 - **Occurrence 0 is the start date**, unless an explicit day, month or pair of
   days puts the rule's first date earlier than it ("monthly on the 15th,
   starting the 20th"), when occurrence 0 is the first the rule produces on or
@@ -379,7 +379,7 @@ The rules the engine follows, each of which is a test:
 Added after review asked for business-day adjustment. Public holidays differ by
 country and province and the app has no settings framework yet, so the list is
 **per book**, kept in `recurring.holidays` (`{ date, name }`, one per date) and
-edited from *Holidays…* on the Recurring view's toolbar and the Accounts menu.
+edited from _Holidays…_ on the Recurring view's toolbar and the Accounts menu.
 The schedule engine takes it as a `BusinessCalendar`:
 
 ```ts
@@ -530,7 +530,7 @@ export interface RecurringRow {
   state: DueState
   /** Occurrences due on or before today: 1 when it is due today, 3 when two were also missed. */
   dueCount: number
-  account: { id: string, name: string, type: AccountType, currency: string, closed: boolean }
+  account: { id: string; name: string; type: AccountType; currency: string; closed: boolean }
   payeeName?: string
   /** `Parent : Child`, or `Transfer to: Savings`, as the register shows it. */
   categoryLabel?: string
@@ -563,7 +563,7 @@ rows need no special sort — their dates are in the past, so ascending order
 already puts them first, which is what the request asks for.
 
 **Which series are listed at all**, settled while building the service: a
-series the *user* paused is left out unless *Show paused* is ticked, but one
+series the _user_ paused is left out unless _Show paused_ is ticked, but one
 the **plugin** paused — because its account was closed — is always listed, with
 its `blockedReason`. The user never asked for that one to stop, so hiding it
 would hide the problem.
@@ -597,7 +597,7 @@ export interface SeriesInput {
   notes?: string
 }
 
-export type SeriesPatch = { /* every field of SeriesInput, optional; null clears an optional one */ }
+export type SeriesPatch = {/* every field of SeriesInput, optional; null clears an optional one */}
 
 /**
  * One occurrence to enter, as the enter dialog sends it. Every field but `seriesId` is an override of what the
@@ -615,8 +615,8 @@ export interface EnterRequest {
 }
 
 export interface EnterResult {
-  entered: { seriesId: string, transactionId: string, accountId: string, date: string, amount: number }[]
-  failed: { seriesId: string, code: RecurringErrorCode, message: string }[]
+  entered: { seriesId: string; transactionId: string; accountId: string; date: string; amount: number }[]
+  failed: { seriesId: string; code: RecurringErrorCode; message: string }[]
 }
 
 /** One occurrence of one series in a window, for a forecast. */
@@ -637,13 +637,13 @@ export interface RecurringService {
   list(filter?: SeriesFilter): Promise<Series[]>
 
   /** Everything the Recurring view shows, resolved and sorted. */
-  snapshot(options?: { includePaused?: boolean, includeEnded?: boolean }): Promise<RecurringSnapshot>
+  snapshot(options?: { includePaused?: boolean; includeEnded?: boolean }): Promise<RecurringSnapshot>
 
   /**
    * Every occurrence of every matching series in `range`, ascending — not just the first. For a later cash-flow
    * or budget feature. Bounded: at most `MAX_FORECAST_ENTRIES`, and `range` must be at most ten years.
    */
-  forecast(range: { from: string, to: string }, filter?: SeriesFilter): Promise<ForecastEntry[]>
+  forecast(range: { from: string; to: string }, filter?: SeriesFilter): Promise<ForecastEntry[]>
 
   create(input: SeriesInput): Promise<Series>
   /**
@@ -715,11 +715,16 @@ of the package and `instanceof` cannot work across them.
 
 ```ts
 export type RecurringErrorCode =
-  | 'NO_BOOK' | 'READ_ONLY' | 'NOT_FOUND' | 'INVALID' | 'CONFLICT'
+  | 'NO_BOOK'
+  | 'READ_ONLY'
+  | 'NOT_FOUND'
+  | 'INVALID'
+  | 'CONFLICT'
   /** The series' account is closed. */
   | 'ACCOUNT_CLOSED'
   /** The series is paused, or has reached its end rule. */
-  | 'SERIES_PAUSED' | 'SERIES_ENDED'
+  | 'SERIES_PAUSED'
+  | 'SERIES_ENDED'
   /** The transfer's other account is gone or in another currency; the message is the accounts service's. */
   | 'TRANSFER_UNAVAILABLE'
   | 'CONFIRMATION_REQUIRED'
@@ -751,7 +756,7 @@ export const RECURRING_COLLECTIONS = {
 
 export const RECURRING_SCHEMA: SchemaContribution = {
   id: RECURRING_PLUGIN_ID,
-  version: RECURRING_SCHEMA_VERSION,       // 1
+  version: RECURRING_SCHEMA_VERSION, // 1
   migrator: RECURRING_MIGRATOR_SERVICE,
   collections: [
     {
@@ -792,10 +797,10 @@ This is the heart of the feature. One occurrence:
    `ACCOUNT_CLOSED` if it is closed.
 3. Build a `TransactionDraft`:
    - `date`: `request.date ?? occurrence.date` — the date the transaction is
-     *for*, never the date it was entered on (decision 6);
+     _for_, never the date it was entered on (decision 6);
    - `amount`: `request.amount ?? template.amount`;
    - `number`: `request.number ?? (template.autoNumber ? await
-     transactions(accountId).nextNumber() : template.number)`;
+transactions(accountId).nextNumber() : template.number)`;
    - `payee`, `memo`, and `categoryId` **or** `transferAccountId`, from the
      template;
    - `status`: left unset, so it is `uncleared`. A scheduled transaction has
@@ -823,39 +828,39 @@ has not advanced, so the user would see the same occurrence still due. The
 
 ### The enter dialog
 
-*Enter in Register* always opens it, for one occurrence or for twenty
+_Enter in Register_ always opens it, for one occurrence or for twenty
 (decision 6a). It is one table, a row per selected occurrence:
 
-| Column | Editable | Notes |
-|---|---|---|
-| Name | no | The series' name, and its account beneath |
-| Date | yes | The occurrence's date. Changing it changes only this transaction |
-| Payee | no | Shown so the row is recognisable |
-| Category / Transfer | no | Edit the series, or the transaction afterwards, to change it |
-| Number | yes | Pre-filled with the account's next cheque number when `autoNumber` is set |
-| Amount | yes | Signed by the account's convention, with the register's two labelled fields for a single row and one signed field in a multi-row table |
-| Memo | yes | |
-| — | — | A *Use as the new estimate* tick box on an `estimated` row |
+| Column              | Editable | Notes                                                                                                                                  |
+| ------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Name                | no       | The series' name, and its account beneath                                                                                              |
+| Date                | yes      | The occurrence's date. Changing it changes only this transaction                                                                       |
+| Payee               | no       | Shown so the row is recognisable                                                                                                       |
+| Category / Transfer | no       | Edit the series, or the transaction afterwards, to change it                                                                           |
+| Number              | yes      | Pre-filled with the account's next cheque number when `autoNumber` is set                                                              |
+| Amount              | yes      | Signed by the account's convention, with the register's two labelled fields for a single row and one signed field in a multi-row table |
+| Memo                | yes      |                                                                                                                                        |
+| —                   | —        | A _Use as the new estimate_ tick box on an `estimated` row                                                                             |
 
 An estimated row is marked and focused first, since its amount is the one that
 certainly needs attention. Rows that cannot be entered (a closed account) are
 not offered: the view disables their tick boxes before the dialog opens.
 
 Confirming sends one `EnterRequest` per row. Entering a different amount does
-not change the series unless *Use as the new estimate* is ticked, which applies
+not change the series unless _Use as the new estimate_ is ticked, which applies
 a `SeriesPatch` after the entry succeeds.
 
 Because the dialog lists everything that is about to be written, it is also the
-confirmation step: *Enter All Overdue* needs no second "are you sure".
+confirmation step: _Enter All Overdue_ needs no second "are you sure".
 
 ### Skipping
 
-*Skip* advances exactly as entering does, minus steps 3–5, and writes a posting
+_Skip_ advances exactly as entering does, minus steps 3–5, and writes a posting
 with `outcome: 'skipped'`. It is the only way to clear an overdue occurrence a
 user does not intend to pay — without it, the warning would be permanent, and a
 permanent warning is ignored.
 
-*Skip to today* on an overdue row advances past every occurrence on or before
+_Skip to today_ on an overdue row advances past every occurrence on or before
 today in one step (`skip(ids, { count: row.dueCount })`), for a book that has
 been left alone for months.
 
@@ -902,8 +907,8 @@ A main-area view, `recurring.list`, present while a book is open. Icon
   last entered, and its progress against an end rule.
 - **Figures at the top** are per currency, like the chart's totals; a book with
   one currency shows one figure.
-- **Columns** beyond those shown, for a wide window: *Frequency*, *Last
-  entered*, *Payee*. Narrow windows drop *Category* first.
+- **Columns** beyond those shown, for a wide window: _Frequency_, _Last
+  entered_, _Payee_. Narrow windows drop _Category_ first.
 
 ### Selection and entering
 
@@ -925,16 +930,16 @@ A main-area view, `recurring.list`, present while a book is open. Icon
 
 Following the register's model, so the two feel the same:
 
-| Key | Does |
-|---|---|
-| `↑` `↓` `Home` `End` | Move the selection |
-| `Space` | Tick or untick the row |
-| `Enter` | Enter the ticked rows (or the selected row) |
-| `Ctrl`+`Enter` | Enter the ticked rows, skipping the enter dialog's focus step |
-| `Insert` | New recurring transaction |
-| `Delete` | Delete the selected series, after confirming |
-| `F2` | Edit the selected series |
-| `Ctrl`+`A` | Tick every enterable row |
+| Key                  | Does                                                          |
+| -------------------- | ------------------------------------------------------------- |
+| `↑` `↓` `Home` `End` | Move the selection                                            |
+| `Space`              | Tick or untick the row                                        |
+| `Enter`              | Enter the ticked rows (or the selected row)                   |
+| `Ctrl`+`Enter`       | Enter the ticked rows, skipping the enter dialog's focus step |
+| `Insert`             | New recurring transaction                                     |
+| `Delete`             | Delete the selected series, after confirming                  |
+| `F2`                 | Edit the selected series                                      |
+| `Ctrl`+`A`           | Tick every enterable row                                      |
 
 ### Warnings
 
@@ -947,7 +952,7 @@ Five, in order of how hard they are to miss, none of them modal (decision 10):
 2. **The rows.** An overdue row shows a `Warning` icon beside its date, in
    `error.main`, and the date itself in the same colour. Due-today rows use
    `warning.main`. This is the only colour-carrying information in the list,
-   and it is never the *only* signal — the icon and the sort position carry it
+   and it is never the _only_ signal — the icon and the sort position carry it
    too, for a user who cannot distinguish the colours.
 3. **The bottom bar.** A `BorderTextItem`, present only while something is
    overdue, whose command opens the view:
@@ -961,7 +966,7 @@ Five, in order of how hard they are to miss, none of them modal (decision 10):
    ```
    `recurring.overdue.summary` holds the finished phrase ("3 transactions
    overdue"), because the text item interpolates but cannot pluralise.
-4. **The navigator.** The contributed *Recurring* row carries a badge with
+4. **The navigator.** The contributed _Recurring_ row carries a badge with
    the overdue count, in `error` tone, so the warning is visible while the
    register is in front (review decision D). See
    [The navigator's Recurring row](#the-navigators-recurring-row).
@@ -993,7 +998,7 @@ small extension point, `accounts.register.figures`: a figure above the register
 is plain data naming a command, which the register runs with `{ accountId }`
 and which resolves a `{ minor, currency, detail? }` — or nothing, in which case
 no figure is shown. A contribution may name a `refreshOn` event; the register
-asks again when it fires. `recurring` contributes *Projected (30 days)*: the
+asks again when it fires. `recurring` contributes _Projected (30 days)_: the
 current balance plus everything due in the window, **transfers into the account
 included** (the forecast says where a transfer lands, so Savings sees the money
 Chequing is sending it). An account with nothing scheduled shows no figure,
@@ -1018,29 +1023,29 @@ A `shell.dialogs` contribution, `recurring.dialog.series`, size `md`, shown by
 
 **Why a dialog, and not an inline row editor** (asked in review): a transaction
 has six fields and the register edits one in place; a series has those six
-*plus* the whole repeat rule — frequency, the day in the month, the weekend
+_plus_ the whole repeat rule — frequency, the day in the month, the weekend
 rule, when it ends, the reminder window. That does not fit a row, and Money and
 Quicken both use a dialog for the same reason. The list earns its keep instead
 by answering the common question without opening anything: the strip under it
 names the selected series' schedule, when it was last entered, how many have
 gone in and when it ends.
 
-| Field | Notes |
-|---|---|
-| **Name** | Defaults to the payee as it is typed; the user may override |
-| **Account** | Open accounts only, grouped by sub-book, from `ACCOUNTS_CHANNELS.chart` |
-| **Payee** | The register's autocomplete, over `ACCOUNTS_CHANNELS.searchPayees` |
-| **Payment / Deposit** | Two amount fields labelled by the account's type, from `AMOUNT_COLUMNS` — the same convention as the register, so "Charge / Payment" appears for a credit card |
-| **Amount varies** | Sets `estimated`; the amount entered becomes the estimate |
-| **Category or Transfer to** | One control, as the register's is, over `ACCOUNTS_CHANNELS.categories` |
-| **Number** | A fixed number or code, or *Use the next cheque number* (`autoNumber`) |
-| **Memo** | |
-| **Frequency** | The ten Money choices in one select, mapped to `frequency` + `interval`; *Custom…* reveals the raw pair |
-| **Starting** | `startDate`. For monthly and yearly, a *on the …* control offering the day of the month, *the last day*, or *the second Tuesday* |
-| **If it falls on a weekend** | `weekendRule` |
-| **Ends** | Never / On a date / After *n* times |
-| **Remind me** | `remindDays`, 0–90 |
-| **Notes** | |
+| Field                        | Notes                                                                                                                                                          |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Name**                     | Defaults to the payee as it is typed; the user may override                                                                                                    |
+| **Account**                  | Open accounts only, grouped by sub-book, from `ACCOUNTS_CHANNELS.chart`                                                                                        |
+| **Payee**                    | The register's autocomplete, over `ACCOUNTS_CHANNELS.searchPayees`                                                                                             |
+| **Payment / Deposit**        | Two amount fields labelled by the account's type, from `AMOUNT_COLUMNS` — the same convention as the register, so "Charge / Payment" appears for a credit card |
+| **Amount varies**            | Sets `estimated`; the amount entered becomes the estimate                                                                                                      |
+| **Category or Transfer to**  | One control, as the register's is, over `ACCOUNTS_CHANNELS.categories`                                                                                         |
+| **Number**                   | A fixed number or code, or _Use the next cheque number_ (`autoNumber`)                                                                                         |
+| **Memo**                     |                                                                                                                                                                |
+| **Frequency**                | The ten Money choices in one select, mapped to `frequency` + `interval`; _Custom…_ reveals the raw pair                                                        |
+| **Starting**                 | `startDate`. For monthly and yearly, a _on the …_ control offering the day of the month, _the last day_, or _the second Tuesday_                               |
+| **If it falls on a weekend** | `weekendRule`                                                                                                                                                  |
+| **Ends**                     | Never / On a date / After _n_ times                                                                                                                            |
+| **Remind me**                | `remindDays`, 0–90                                                                                                                                             |
+| **Notes**                    |                                                                                                                                                                |
 
 Below the fields, a live preview — **"Monthly on the 15th. Next: 15 Nov, 15
 Dec, 15 Jan"** — recomputed from `describeSchedule` and `occurrencesFrom` in the
@@ -1104,9 +1109,9 @@ point.
 ### Why the Recurring view's own menu is not an extension point
 
 Asked in review: should there be a context-menu extension point, so the
-recurring plugin can add *Edit…* to a series' menu?
+recurring plugin can add _Edit…_ to a series' menu?
 
-**No — not for its own items.** An extension point exists so *another* plugin
+**No — not for its own items.** An extension point exists so _another_ plugin
 can contribute. The recurring plugin owns the view, the row and the series, so
 routing its own menu through its own point would be indirection with nothing on
 the other end. The register already works this way: its Edit, Void and Delete
@@ -1118,7 +1123,7 @@ toolbar and the keyboard share one set of rules and confirmations.
 now exist (`accounts.reconcile.actions`, `accounts.transaction.actions`,
 `accounts.navigator.items`), and the [todo](todo.md#menus-commands-and-context-keys)
 already carries "context menus and toolbars as extension points bound to the
-same commands". A *fourth* should trigger replacing them with one shell-level
+same commands". A _fourth_ should trigger replacing them with one shell-level
 `shell.contextMenus`: contributions name the menu they target
 (`accounts.register.row`, `recurring.series`), carry a `when`, and are resolved
 by the shell the way `shell.menus` already is. That is framework work with its
@@ -1142,7 +1147,7 @@ not being done inside this feature.
 fills a `SeriesTemplate` from it (amount, payee, memo, category or transfer
 account; the number is dropped, since a cheque number does not repeat), guesses
 a schedule — monthly on the transaction's day of the month — and opens the
-series dialog with all of it. The dialog is the same one *New…* opens, with its
+series dialog with all of it. The dialog is the same one _New…_ opens, with its
 title changed.
 
 On confirming, `createFromTransaction` records the source transaction as a
@@ -1156,7 +1161,7 @@ warning and no duplicate in the register.
 ## The navigator's Recurring row
 
 Decided in review (D). The Accounts navigator is the left bar a user of this
-app looks at most, so it is where a *Recurring* row belongs — showing the
+app looks at most, so it is where a _Recurring_ row belongs — showing the
 overdue count without the Recurring view being open. The navigator is
 `accounts`', so it gains a second extension point.
 
@@ -1261,10 +1266,10 @@ finance commands stay in one place rather than adding a third top-level menu
 for one feature:
 
 ```ts
-item('recurring.menu.new',    'New &Recurring Transaction…', C.new,      ACCOUNTS_MENU.groups.recurring),
-item('recurring.menu.manage', 'Recurring &Transactions',     C.open,     ACCOUNTS_MENU.groups.recurring),
-item('recurring.menu.enter',  'Enter &Due Transactions…',    C.enterDue, ACCOUNTS_MENU.groups.recurring),
-{ kind: 'item', id: 'recurring.view.list', label: '&Recurring', parent: 'shell.view', command: C.open }
+;(item('recurring.menu.new', 'New &Recurring Transaction…', C.new, ACCOUNTS_MENU.groups.recurring),
+  item('recurring.menu.manage', 'Recurring &Transactions', C.open, ACCOUNTS_MENU.groups.recurring),
+  item('recurring.menu.enter', 'Enter &Due Transactions…', C.enterDue, ACCOUNTS_MENU.groups.recurring),
+  { kind: 'item', id: 'recurring.view.list', label: '&Recurring', parent: 'shell.view', command: C.open })
 ```
 
 This needs `accounts` to publish its menu and group ids (the phase 0
@@ -1275,12 +1280,12 @@ whether or not `recurring` is installed.
 
 Context keys, set by the privileged half whenever the snapshot changes:
 
-| Key | Value |
-|---|---|
-| `recurring.overdue.count` | Number of overdue series. Falsy at 0, which is how `when` tests it |
-| `recurring.overdue.summary` | "3 transactions overdue" — the bar item's text |
-| `recurring.due.count` | Overdue plus due-today |
-| `recurring.hasSeries` | The book has at least one series |
+| Key                         | Value                                                              |
+| --------------------------- | ------------------------------------------------------------------ |
+| `recurring.overdue.count`   | Number of overdue series. Falsy at 0, which is how `when` tests it |
+| `recurring.overdue.summary` | "3 transactions overdue" — the bar item's text                     |
+| `recurring.due.count`       | Overdue plus due-today                                             |
+| `recurring.hasSeries`       | The book has at least one series                                   |
 
 Enablement: `recurring.new` and `recurring.open` need
 `book.isOpen && !book.isReadOnly` (and `book.isOpen` alone for `open`);
@@ -1346,13 +1351,13 @@ exactly this, and proxying would add three channels that only forward.
 
 `recurring` subscribes to `accounts.service.onDidChange` and acts on it:
 
-| Change | Action |
-|---|---|
-| `deleted` contains a series' account | Delete those series and their postings. The transactions already entered are the account manager's business, and it has already dealt with them |
-| An account became closed | Pause its series with `pausedReason: 'accountClosed'`; the view shows them greyed with the reason |
-| An account was reopened | Resume the series paused for that reason only — never one the user paused |
-| `deleted` contains a template's `transferAccountId` | Clear it and pause with `pausedReason: 'transferAccountGone'`. The series is not guessed at or deleted: the user decides what it should do now |
-| `transactions` | No action. Deleting a transaction a series produced does not un-enter the occurrence; the posting records what happened |
+| Change                                              | Action                                                                                                                                          |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deleted` contains a series' account                | Delete those series and their postings. The transactions already entered are the account manager's business, and it has already dealt with them |
+| An account became closed                            | Pause its series with `pausedReason: 'accountClosed'`; the view shows them greyed with the reason                                               |
+| An account was reopened                             | Resume the series paused for that reason only — never one the user paused                                                                       |
+| `deleted` contains a template's `transferAccountId` | Clear it and pause with `pausedReason: 'transferAccountGone'`. The series is not guessed at or deleted: the user decides what it should do now  |
+| `transactions`                                      | No action. Deleting a transaction a series produced does not un-enter the occurrence; the posting records what happened                         |
 
 It also subscribes to `book.session.onDidChange` to clear its state when a book
 closes, and recompute the snapshot and the context keys when one opens.
@@ -1363,17 +1368,17 @@ closes, and recompute the snapshot and the context keys when one opens.
 
 Deliberately small; everything else is new code in a new plugin.
 
-| Change | Where |
-|---|---|
-| `TRANSACTION_ACTIONS_POINT`, `TransactionActionContribution`, `TransactionActionArgs` | `packages/accounts-api/protocol.ts` |
-| `NAVIGATOR_ITEMS_POINT`, `NavigatorItemContribution`, `ResolvedNavigatorItem` | `packages/accounts-api/protocol.ts` |
-| `ACCOUNTS_CHANNELS.transactionActions`, `.navigatorItems`, and `ACCOUNTS_EVENTS.navigatorItems` | `packages/accounts-api/protocol.ts` |
-| `ACCOUNTS_MENU` — the menu id and its group ids, published | `packages/accounts-api/protocol.ts`, used by `plugins/accounts/src/privileged/contributions.ts` instead of its local constants |
-| A `accounts.menu.recurring` group, `order: 40` | `plugins/accounts/src/privileged/contributions.ts` |
-| Resolving the new point (a small generalisation of `ReconcileActions`) | `plugins/accounts/src/privileged/reconcileActions.ts` → `rowActions.ts` |
-| Rendering the resolved actions in the row menu, after a `Divider` | `plugins/accounts/src/renderer/register/Register.tsx` |
-| Resolving `accounts.navigator.items`, and re-publishing them when a badge's context key changes | `plugins/accounts/src/privileged/navigatorItems.ts` (new) |
-| Rendering contributed rows above and below the tree | `plugins/accounts/src/renderer/Navigator.tsx` |
+| Change                                                                                          | Where                                                                                                                          |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `TRANSACTION_ACTIONS_POINT`, `TransactionActionContribution`, `TransactionActionArgs`           | `packages/accounts-api/protocol.ts`                                                                                            |
+| `NAVIGATOR_ITEMS_POINT`, `NavigatorItemContribution`, `ResolvedNavigatorItem`                   | `packages/accounts-api/protocol.ts`                                                                                            |
+| `ACCOUNTS_CHANNELS.transactionActions`, `.navigatorItems`, and `ACCOUNTS_EVENTS.navigatorItems` | `packages/accounts-api/protocol.ts`                                                                                            |
+| `ACCOUNTS_MENU` — the menu id and its group ids, published                                      | `packages/accounts-api/protocol.ts`, used by `plugins/accounts/src/privileged/contributions.ts` instead of its local constants |
+| A `accounts.menu.recurring` group, `order: 40`                                                  | `plugins/accounts/src/privileged/contributions.ts`                                                                             |
+| Resolving the new point (a small generalisation of `ReconcileActions`)                          | `plugins/accounts/src/privileged/reconcileActions.ts` → `rowActions.ts`                                                        |
+| Rendering the resolved actions in the row menu, after a `Divider`                               | `plugins/accounts/src/renderer/register/Register.tsx`                                                                          |
+| Resolving `accounts.navigator.items`, and re-publishing them when a badge's context key changes | `plugins/accounts/src/privileged/navigatorItems.ts` (new)                                                                      |
+| Rendering contributed rows above and below the tree                                             | `plugins/accounts/src/renderer/Navigator.tsx`                                                                                  |
 
 No document, no storage and no service method of `accounts` changes, so no
 schema version bump and no migration.
@@ -1382,31 +1387,31 @@ schema version bump and no migration.
 
 ## Alternatives considered
 
-| Alternative | Verdict |
-|---|---|
-| **Build it inside the `accounts` plugin** | Rejected. `accounts` is already the biggest plugin in the repository, and recurring transactions are a consumer of the account manager rather than a part of it. The cost of separating them is honest and small: one new extension point, and orphan cleanup that is reactive rather than transactional. The benefit is that `accounts.service` gets its first outside consumer, which is the only way to find out whether the boundary is real |
-| **Store every future occurrence as a row** (a "scheduled transactions" collection) | Rejected. Unbounded for a series that never ends, has to be regenerated whenever a schedule is edited, and makes a simple question ("what is due?") depend on whether a generation job has run. Computing from the rule is cheaper and cannot drift |
-| **Put future-dated transactions in the register itself**, as Money does, with a projected balance | Rejected for this release, not on the merits. It needs a future section in the register, a projected total, and a rule for what "cleared balance" means past today — a register change big enough for its own note. The Recurring view does not block it: a future phase can show the same occurrences in the register without changing anything here |
-| **Full RFC 5545 `RRULE`** | Rejected. It would be more capable than Money and than any user needs here, and `BYSETPOS`, `EXDATE`, `WKST` and the interaction between `BYDAY` and `BYMONTHDAY` are a large surface to get right and nearly impossible to describe in a sentence in the dialog. Five frequencies with an interval cover every choice Money offered. If an import format ever needs `RRULE`, it can be translated into a `Schedule` at the edge |
-| **A `seriesId` field on `Transaction`** | Rejected. It is another plugin's document. `recurring.postings` holds the link, answers more questions, and keeps `accounts` free of a dependency on a plugin that may not be installed |
-| **A left-bar panel rather than a main-area view** | Rejected. The list needs date, name, account, category and amount at once; a 260px bar cannot hold them. The bar gets the warning, not the list |
-| **A separate top-level "Recurring" menu** | Rejected for now. One feature does not earn a top-level menu; it joins the Accounts menu in a group of its own. Revisit when the finance menus are reviewed as a whole |
-| **Warn with a modal dialog on opening a book** | Rejected. Blocking the first interaction with the app on an "OK" is the behaviour users disable first, and there is no setting framework yet to disable it with |
+| Alternative                                                                                       | Verdict                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Build it inside the `accounts` plugin**                                                         | Rejected. `accounts` is already the biggest plugin in the repository, and recurring transactions are a consumer of the account manager rather than a part of it. The cost of separating them is honest and small: one new extension point, and orphan cleanup that is reactive rather than transactional. The benefit is that `accounts.service` gets its first outside consumer, which is the only way to find out whether the boundary is real |
+| **Store every future occurrence as a row** (a "scheduled transactions" collection)                | Rejected. Unbounded for a series that never ends, has to be regenerated whenever a schedule is edited, and makes a simple question ("what is due?") depend on whether a generation job has run. Computing from the rule is cheaper and cannot drift                                                                                                                                                                                              |
+| **Put future-dated transactions in the register itself**, as Money does, with a projected balance | Rejected for this release, not on the merits. It needs a future section in the register, a projected total, and a rule for what "cleared balance" means past today — a register change big enough for its own note. The Recurring view does not block it: a future phase can show the same occurrences in the register without changing anything here                                                                                            |
+| **Full RFC 5545 `RRULE`**                                                                         | Rejected. It would be more capable than Money and than any user needs here, and `BYSETPOS`, `EXDATE`, `WKST` and the interaction between `BYDAY` and `BYMONTHDAY` are a large surface to get right and nearly impossible to describe in a sentence in the dialog. Five frequencies with an interval cover every choice Money offered. If an import format ever needs `RRULE`, it can be translated into a `Schedule` at the edge                 |
+| **A `seriesId` field on `Transaction`**                                                           | Rejected. It is another plugin's document. `recurring.postings` holds the link, answers more questions, and keeps `accounts` free of a dependency on a plugin that may not be installed                                                                                                                                                                                                                                                          |
+| **A left-bar panel rather than a main-area view**                                                 | Rejected. The list needs date, name, account, category and amount at once; a 260px bar cannot hold them. The bar gets the warning, not the list                                                                                                                                                                                                                                                                                                  |
+| **A separate top-level "Recurring" menu**                                                         | Rejected for now. One feature does not earn a top-level menu; it joins the Accounts menu in a group of its own. Revisit when the finance menus are reviewed as a whole                                                                                                                                                                                                                                                                           |
+| **Warn with a modal dialog on opening a book**                                                    | Rejected. Blocking the first interaction with the app on an "OK" is the behaviour users disable first, and there is no setting framework yet to disable it with                                                                                                                                                                                                                                                                                  |
 
 ---
 
 ## Risks
 
-| # | Risk | Mitigation |
-|---|---|---|
-| 1 | **A double entry** if the app stops between writing the transaction and advancing the series | The gap is a single `await`. On the next attempt the `possibleDuplicate` confirmation catches a transaction with the same account, date and amount, and the user decides. The posting history shows what really happened |
-| 2 | **A long-dormant book** opens with hundreds of overdue occurrences across many series | The list is one row per series, so it stays short however many occurrences are missed; the count is a chip. *Skip to today* clears a series in one action, and the banner's figures are capped with "…" rather than computing an enormous total |
-| 3 | **The local date is ambiguous** across a time-zone change or a machine with a wrong clock | Dates are plain `YYYY-MM-DD` and never converted. "Today" is `todayIso()`, recomputed on open, on focus and at midnight. A clock a day out shows one day of wrong states and corrects itself |
-| 4 | **An edited schedule silently moves what is due** | Editing recomputes `nextIndex` as the first occurrence after `lastEnteredDate` (or after the start date when nothing has been entered). The dialog's preview shows the result before the user confirms, and the footer shows it after |
-| 5 | **Automatic entry writes to a register unattended** (phase 6) | Off by default, never into a closed account, never more than `MAX_AUTO_ENTER` occurrences per series per open, and always reported in a banner that names every transaction written, with Open Register |
-| 6 | **Opening Recurring hides the register**, because the main area has no tabs | The result banner offers *Open Register* for the account entered, and `Esc` returns to the previous main view. Properly solved by main-area tabs, already on the [todo](todo.md#views-and-the-renderer) |
-| 7 | **A series outlives its account** through a path we did not anticipate | The service treats a missing account as a blocked row rather than throwing, the view shows it with a reason, and a check on book open removes series whose account is gone |
-| 8 | **`accounts.transaction.actions` overlaps `accounts.reconcile.actions`** and plugin authors pick the wrong one | The reconcile point's `scope: 'transaction'` is documented as deprecated, both resolve into the same menu, and the plugin guide gets one paragraph saying which to use |
+| #   | Risk                                                                                                           | Mitigation                                                                                                                                                                                                                                      |
+| --- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **A double entry** if the app stops between writing the transaction and advancing the series                   | The gap is a single `await`. On the next attempt the `possibleDuplicate` confirmation catches a transaction with the same account, date and amount, and the user decides. The posting history shows what really happened                        |
+| 2   | **A long-dormant book** opens with hundreds of overdue occurrences across many series                          | The list is one row per series, so it stays short however many occurrences are missed; the count is a chip. _Skip to today_ clears a series in one action, and the banner's figures are capped with "…" rather than computing an enormous total |
+| 3   | **The local date is ambiguous** across a time-zone change or a machine with a wrong clock                      | Dates are plain `YYYY-MM-DD` and never converted. "Today" is `todayIso()`, recomputed on open, on focus and at midnight. A clock a day out shows one day of wrong states and corrects itself                                                    |
+| 4   | **An edited schedule silently moves what is due**                                                              | Editing recomputes `nextIndex` as the first occurrence after `lastEnteredDate` (or after the start date when nothing has been entered). The dialog's preview shows the result before the user confirms, and the footer shows it after           |
+| 5   | **Automatic entry writes to a register unattended** (phase 6)                                                  | Off by default, never into a closed account, never more than `MAX_AUTO_ENTER` occurrences per series per open, and always reported in a banner that names every transaction written, with Open Register                                         |
+| 6   | **Opening Recurring hides the register**, because the main area has no tabs                                    | The result banner offers _Open Register_ for the account entered, and `Esc` returns to the previous main view. Properly solved by main-area tabs, already on the [todo](todo.md#views-and-the-renderer)                                         |
+| 7   | **A series outlives its account** through a path we did not anticipate                                         | The service treats a missing account as a blocked row rather than throwing, the view shows it with a reason, and a check on book open removes series whose account is gone                                                                      |
+| 8   | **`accounts.transaction.actions` overlaps `accounts.reconcile.actions`** and plugin authors pick the wrong one | The reconcile point's `scope: 'transaction'` is documented as deprecated, both resolve into the same menu, and the plugin guide gets one paragraph saying which to use                                                                          |
 
 ---
 
@@ -1416,18 +1421,18 @@ The five questions this note opened with were answered on 2026-11-13. Each
 answer is folded into the sections above; they are collected here because they
 changed the shape of the feature.
 
-| # | Question | Answer | What it changed |
-|---|---|---|---|
-| A | Should an entered transaction carry its due date or the date it was entered on? | **The transaction's own date** — the date it is for, not the day the user got round to it | Confirms decision 6 and makes it the *only* behaviour: `EnterRequest.dateMode` is gone. The date is the occurrence's, and the user can change it in the enter dialog like any other field. A transaction entered for a future date therefore sits at that date in the register and counts towards the current balance, as any future-dated transaction entered by hand does today. A projected-balance treatment of the register stays out of scope |
-| B | Is 7 days the right reminder window? | **3 days**, and it should become a setting once there are settings | `DEFAULT_REMIND_DAYS` is 3. A todo item is filed against [settings-design.md](settings-design.md) for a book-wide default; `remindDays` stays per-series until then |
-| C | Should *Enter All Overdue* confirm before writing many transactions? | **Every entry is confirmed, and the amount is always adjustable** — for one occurrence and for each of several | The amounts dialog becomes the **enter dialog**, and it is no longer only for estimated series: *Enter in Register* always opens it, with one editable row per selected occurrence. It is both the confirmation step and the place to adjust an amount, so no separate "are you sure" dialog is needed |
-| D | Should the navigator show a Recurring row? | **Yes** | A new phase 0 prerequisite: `accounts.navigator.items`, an extension point for rows other plugins add to the Accounts navigator, with a badge driven by a context key. `recurring` contributes a *Recurring* row badged with `recurring.overdue.count` |
-| E | Should a series be able to write into several accounts? | **Yes, once splits exist**, treated as a transfer across several accounts | Stays a non-goal for this release. Recorded in [Later](#phases) so the template's shape does not preclude it: a split template's lines each name a category *or* an account, and entering writes one transaction per account involved, as a multi-account transfer |
+| #   | Question                                                                        | Answer                                                                                                         | What it changed                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A   | Should an entered transaction carry its due date or the date it was entered on? | **The transaction's own date** — the date it is for, not the day the user got round to it                      | Confirms decision 6 and makes it the _only_ behaviour: `EnterRequest.dateMode` is gone. The date is the occurrence's, and the user can change it in the enter dialog like any other field. A transaction entered for a future date therefore sits at that date in the register and counts towards the current balance, as any future-dated transaction entered by hand does today. A projected-balance treatment of the register stays out of scope |
+| B   | Is 7 days the right reminder window?                                            | **3 days**, and it should become a setting once there are settings                                             | `DEFAULT_REMIND_DAYS` is 3. A todo item is filed against [settings-design.md](settings-design.md) for a book-wide default; `remindDays` stays per-series until then                                                                                                                                                                                                                                                                                 |
+| C   | Should _Enter All Overdue_ confirm before writing many transactions?            | **Every entry is confirmed, and the amount is always adjustable** — for one occurrence and for each of several | The amounts dialog becomes the **enter dialog**, and it is no longer only for estimated series: _Enter in Register_ always opens it, with one editable row per selected occurrence. It is both the confirmation step and the place to adjust an amount, so no separate "are you sure" dialog is needed                                                                                                                                              |
+| D   | Should the navigator show a Recurring row?                                      | **Yes**                                                                                                        | A new phase 0 prerequisite: `accounts.navigator.items`, an extension point for rows other plugins add to the Accounts navigator, with a badge driven by a context key. `recurring` contributes a _Recurring_ row badged with `recurring.overdue.count`                                                                                                                                                                                              |
+| E   | Should a series be able to write into several accounts?                         | **Yes, once splits exist**, treated as a transfer across several accounts                                      | Stays a non-goal for this release. Recorded in [Later](#phases) so the template's shape does not preclude it: a split template's lines each name a category _or_ an account, and entering writes one transaction per account involved, as a multi-account transfer                                                                                                                                                                                  |
 
 Still open, and not blocking:
 
-- Whether the View menu item should read *Recurring* or *Recurring
-  Transactions*. The shorter one is used throughout this note.
+- Whether the View menu item should read _Recurring_ or _Recurring
+  Transactions_. The shorter one is used throughout this note.
 
 ---
 
@@ -1443,29 +1448,29 @@ notes have used:
 - **L** — two weeks or more. A plugin's whole privileged half, or several
   contracts at once.
 
-| Phase | Delivers | Effort | Depends on |
-|---|---|---|---|
-| 0 | **Prerequisites.** `@tessera/recurring-api` scaffolding and its entry in `API_PACKAGES`; `accounts.transaction.actions` in `accounts` (the point, the channel, resolving it, rendering it in the row menu); `accounts.navigator.items` (the point, the channel, the badge from a context key, rendering it in the navigator); `ACCOUNTS_MENU` published and the `accounts.menu.recurring` group added; `Repeat`, `Pause`, `PlayArrow`, `SkipNext` in the standard icons and `Chip` in `@tessera/ui`; the `recurring` plugin skeleton wired to all of it | **M** | — |
-| 1 | **The schedule engine.** `Schedule`, `Occurrence`, `occurrenceAt`, `occurrencesFrom`, `firstIndexOnOrAfter`, `countThrough`, `describeSchedule`, `validateSchedule`, and the date helpers they share. Pure, no storage, no clock | **S** | 0 |
-| 2 | **The domain and `recurring.service`.** The plugin, its schema and migrator, the `Series` and `Posting` documents, CRUD, `snapshot`, `forecast`, `enter`, `skip`, `setPaused`, `createFromTransaction`, the rules, the errors, reacting to `accounts.service.onDidChange`, the IPC, events, context keys and the date rollover. No UI; tested against the memory engine, with a real accounts service underneath | **L** | 1 |
-| 3 | **The Recurring view.** The list in ascending date order, tick-box selection, the toolbar, *Enter in Register*, *Skip*, *Skip All n Due*, the row context menu, the result banner, the overdue, due-soon and blocked banners, row styling, per-currency figures, the detail strip, the empty state, the keyboard map | **M** | 2 |
-| 4 | **The series dialog and the enter dialog.** Every field of the series dialog, the frequency control with *Custom…*, the monthly day control, the live preview, inline validation; and the enter dialog, one editable row per occurrence, through which every entry passes | **M** | 2 |
-| 5 | **Entry points and warnings.** *Make Recurring…* in the register's row menu and `createFromTransaction` end to end; the Accounts menu group and View ▸ Recurring; the bottom-bar warning item; revealing the view on a book opening with overdue work; the midnight and focus recomputation | **M** | 3, 4 |
-| 6 | **Automatic entry and bulk work.** `autoEnter` with its reporting banner and its caps; *Enter All Overdue* with confirmation; *Use this as the new estimate*; `history` in the UI; the `forecast` API documented for a later cash-flow feature | **M** | 5 |
-| 5a | **From the later list, done early:** business-day adjustment with a per-book holiday list and its dialog; the Upcoming panel in the right bar; the register's projected balance through `accounts.register.figures`; revealing the view when a book opens with something overdue | **M** | 5 |
-| 7+ | **Later.** Splits in a template (needs `Transaction.splits`), and with them a series that enters into **several accounts at once** — a paycheque split between chequing and savings — treated as a transfer across those accounts (review decision E); loan amortisation series; future occurrences *in the register itself*; detecting a repeating pattern and offering a series; `shell.notifications`; a book-wide default reminder window, and a shared holiday calendar, once `context.settings` exists (review decision B) | — | — |
+| Phase | Delivers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Effort | Depends on |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---------- |
+| 0     | **Prerequisites.** `@tessera/recurring-api` scaffolding and its entry in `API_PACKAGES`; `accounts.transaction.actions` in `accounts` (the point, the channel, resolving it, rendering it in the row menu); `accounts.navigator.items` (the point, the channel, the badge from a context key, rendering it in the navigator); `ACCOUNTS_MENU` published and the `accounts.menu.recurring` group added; `Repeat`, `Pause`, `PlayArrow`, `SkipNext` in the standard icons and `Chip` in `@tessera/ui`; the `recurring` plugin skeleton wired to all of it | **M**  | —          |
+| 1     | **The schedule engine.** `Schedule`, `Occurrence`, `occurrenceAt`, `occurrencesFrom`, `firstIndexOnOrAfter`, `countThrough`, `describeSchedule`, `validateSchedule`, and the date helpers they share. Pure, no storage, no clock                                                                                                                                                                                                                                                                                                                        | **S**  | 0          |
+| 2     | **The domain and `recurring.service`.** The plugin, its schema and migrator, the `Series` and `Posting` documents, CRUD, `snapshot`, `forecast`, `enter`, `skip`, `setPaused`, `createFromTransaction`, the rules, the errors, reacting to `accounts.service.onDidChange`, the IPC, events, context keys and the date rollover. No UI; tested against the memory engine, with a real accounts service underneath                                                                                                                                        | **L**  | 1          |
+| 3     | **The Recurring view.** The list in ascending date order, tick-box selection, the toolbar, _Enter in Register_, _Skip_, _Skip All n Due_, the row context menu, the result banner, the overdue, due-soon and blocked banners, row styling, per-currency figures, the detail strip, the empty state, the keyboard map                                                                                                                                                                                                                                    | **M**  | 2          |
+| 4     | **The series dialog and the enter dialog.** Every field of the series dialog, the frequency control with _Custom…_, the monthly day control, the live preview, inline validation; and the enter dialog, one editable row per occurrence, through which every entry passes                                                                                                                                                                                                                                                                               | **M**  | 2          |
+| 5     | **Entry points and warnings.** _Make Recurring…_ in the register's row menu and `createFromTransaction` end to end; the Accounts menu group and View ▸ Recurring; the bottom-bar warning item; revealing the view on a book opening with overdue work; the midnight and focus recomputation                                                                                                                                                                                                                                                             | **M**  | 3, 4       |
+| 6     | **Automatic entry and bulk work.** `autoEnter` with its reporting banner and its caps; _Enter All Overdue_ with confirmation; _Use this as the new estimate_; `history` in the UI; the `forecast` API documented for a later cash-flow feature                                                                                                                                                                                                                                                                                                          | **M**  | 5          |
+| 5a    | **From the later list, done early:** business-day adjustment with a per-book holiday list and its dialog; the Upcoming panel in the right bar; the register's projected balance through `accounts.register.figures`; revealing the view when a book opens with something overdue                                                                                                                                                                                                                                                                        | **M**  | 5          |
+| 7+    | **Later.** Splits in a template (needs `Transaction.splits`), and with them a series that enters into **several accounts at once** — a paycheque split between chequing and savings — treated as a transfer across those accounts (review decision E); loan amortisation series; future occurrences _in the register itself_; detecting a repeating pattern and offering a series; `shell.notifications`; a book-wide default reminder window, and a shared holiday calendar, once `context.settings` exists (review decision B)                        | —      | —          |
 
 ### Tests, by phase
 
-| Phase | What is tested |
-|---|---|
-| 0 | A contributed row action appears in the register's row menu, is disabled when its command is, is hidden for the wrong account type and while the account is closed; a transaction-scope reconcile contribution still appears; a contributed navigator item appears above or below the tree, runs its command, and shows its badge from the context key it names, updating when that key changes; an invalid contribution to either point is skipped with one warning |
-| 1 | Every frequency and interval; 31st clamping across February in a leap and a non-leap year; `'last'`; `nthWeekday` including `-1`; semi-monthly indices; both weekend rules, including that they do not compound; `onDate` and `afterCount` ends; `firstIndexOnOrAfter` on and around a boundary; `describeSchedule` for each case; `validateSchedule` rejecting each invalid field |
-| 2 | Creating, editing and deleting a series; entering one advances it exactly once and writes one transaction with the right date, amount, number, payee and category; entering a transfer writes both sides; entering several reports partial failure without rolling back what succeeded; entering a paused, ended or closed-account series fails with the right code; `skip` advances and writes a skipped posting; `afterCount` ends the series at the right occurrence; `createFromTransaction` does not duplicate and does not start overdue; deleting an account removes its series; closing one pauses them and reopening resumes only those; the snapshot sorts ascending and computes `dueCount` and the per-currency totals |
-| 3 | The list renders in ascending order with overdue first; the tick boxes and the keyboard select what is expected; entering calls the channel with the ticked ids; the result banner reports both halves of a partial failure; blocked rows cannot be ticked; the banner appears exactly when something is overdue |
-| 4 | Each frequency choice maps to the right `frequency`/`interval`; the preview matches the engine; invalid input is reported inline and the dialog cannot be confirmed; the enter dialog returns one request per selected occurrence, carries the occurrence's date through unchanged, and applies an edited amount to that entry only (and to the series when *Use as the new estimate* is ticked) |
-| 5 | *Make Recurring…* opens the dialog prefilled from the row; the bar item appears only while something is overdue and its text matches the count; the view is revealed when a book opens with overdue work and not otherwise; a date rollover recomputes the states |
-| 6 | `autoEnter` enters only what is due, never into a closed account, never more than the cap, and reports everything it wrote; nothing is entered when it is off |
+| Phase | What is tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | A contributed row action appears in the register's row menu, is disabled when its command is, is hidden for the wrong account type and while the account is closed; a transaction-scope reconcile contribution still appears; a contributed navigator item appears above or below the tree, runs its command, and shows its badge from the context key it names, updating when that key changes; an invalid contribution to either point is skipped with one warning                                                                                                                                                                                                                                                               |
+| 1     | Every frequency and interval; 31st clamping across February in a leap and a non-leap year; `'last'`; `nthWeekday` including `-1`; semi-monthly indices; both weekend rules, including that they do not compound; `onDate` and `afterCount` ends; `firstIndexOnOrAfter` on and around a boundary; `describeSchedule` for each case; `validateSchedule` rejecting each invalid field                                                                                                                                                                                                                                                                                                                                                 |
+| 2     | Creating, editing and deleting a series; entering one advances it exactly once and writes one transaction with the right date, amount, number, payee and category; entering a transfer writes both sides; entering several reports partial failure without rolling back what succeeded; entering a paused, ended or closed-account series fails with the right code; `skip` advances and writes a skipped posting; `afterCount` ends the series at the right occurrence; `createFromTransaction` does not duplicate and does not start overdue; deleting an account removes its series; closing one pauses them and reopening resumes only those; the snapshot sorts ascending and computes `dueCount` and the per-currency totals |
+| 3     | The list renders in ascending order with overdue first; the tick boxes and the keyboard select what is expected; entering calls the channel with the ticked ids; the result banner reports both halves of a partial failure; blocked rows cannot be ticked; the banner appears exactly when something is overdue                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 4     | Each frequency choice maps to the right `frequency`/`interval`; the preview matches the engine; invalid input is reported inline and the dialog cannot be confirmed; the enter dialog returns one request per selected occurrence, carries the occurrence's date through unchanged, and applies an edited amount to that entry only (and to the series when _Use as the new estimate_ is ticked)                                                                                                                                                                                                                                                                                                                                   |
+| 5     | _Make Recurring…_ opens the dialog prefilled from the row; the bar item appears only while something is overdue and its text matches the count; the view is revealed when a book opens with overdue work and not otherwise; a date rollover recomputes the states                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| 6     | `autoEnter` enters only what is due, never into a closed account, never more than the cap, and reports everything it wrote; nothing is entered when it is off                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
-Phase 5's tests also cover the navigator: the *Recurring* row appears, runs
+Phase 5's tests also cover the navigator: the _Recurring_ row appears, runs
 `recurring.open`, and its badge tracks `recurring.overdue.count`.

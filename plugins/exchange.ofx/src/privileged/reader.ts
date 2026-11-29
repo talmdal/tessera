@@ -3,7 +3,10 @@
 import { minorDigits } from '@tessera/accounts-api'
 import {
   ExchangeError,
-  type ExchangeDocument, type ExchangeStatement, type ExchangeTransaction, type ExchangeWarning,
+  type ExchangeDocument,
+  type ExchangeStatement,
+  type ExchangeTransaction,
+  type ExchangeWarning,
   type UnsupportedRecords
 } from '@tessera/exchange-api'
 import { decode } from './encoding'
@@ -18,7 +21,7 @@ export interface ReadOfxOptions {
 
 /** Counts of what was recognised and dropped, gathered as the read goes and reported as one list. */
 class Unsupported {
-  private readonly counts = new Map<string, { count: number, detail?: string }>()
+  private readonly counts = new Map<string, { count: number; detail?: string }>()
 
   add(kind: string, detail?: string, by = 1) {
     const found = this.counts.get(kind)
@@ -28,7 +31,9 @@ class Unsupported {
 
   list(): UnsupportedRecords[] {
     return [...this.counts.entries()].map(([kind, { count, detail }]) => ({
-      kind, count, ...(detail !== undefined && { detail })
+      kind,
+      count,
+      ...(detail !== undefined && { detail })
     }))
   }
 }
@@ -52,7 +57,8 @@ export function readOfx(data: Uint8Array, options: ReadOfxOptions): ExchangeDocu
   const statements: ExchangeStatement[] = []
 
   for (const node of findAll(ofx, 'STMTRS')) statements.push(readStatement(node, 'bank', signs, warnings, unsupported))
-  for (const node of findAll(ofx, 'CCSTMTRS')) statements.push(readStatement(node, 'card', signs, warnings, unsupported))
+  for (const node of findAll(ofx, 'CCSTMTRS'))
+    statements.push(readStatement(node, 'card', signs, warnings, unsupported))
 
   countTheRest(ofx, unsupported)
   if (statements.length === 0) refuse(ofx)
@@ -61,9 +67,10 @@ export function readOfx(data: Uint8Array, options: ReadOfxOptions): ExchangeDocu
   if (uniform !== undefined && signs === 'asGiven') {
     warnings.push({
       code: 'signs.uniform',
-      message: uniform === 'negative'
-        ? 'Every transaction in this file takes money out. If the statement shows money coming in too, the file’s signs are inverted.'
-        : 'Every transaction in this file puts money in. If the statement shows money going out too, the file’s signs are inverted.'
+      message:
+        uniform === 'negative'
+          ? 'Every transaction in this file takes money out. If the statement shows money coming in too, the file’s signs are inverted.'
+          : 'Every transaction in this file puts money in. If the statement shows money going out too, the file’s signs are inverted.'
     })
   }
 
@@ -102,12 +109,18 @@ const generatedAt = (ofx: OfxNode): string | undefined => {
 }
 
 function readStatement(
-  node: OfxNode, kind: 'bank' | 'card', signs: SignConvention,
-  warnings: ExchangeWarning[], unsupported: Unsupported
+  node: OfxNode,
+  kind: 'bank' | 'card',
+  signs: SignConvention,
+  warnings: ExchangeWarning[],
+  unsupported: Unsupported
 ): ExchangeStatement {
   const currency = text(node, 'CURDEF')?.toUpperCase()
   const digits = currency === undefined ? 2 : safeDigits(currency)
-  const from = find(node, kind === 'card' ? 'CCACCTFROM' : 'BANKACCTFROM') ?? findDeep(node, 'CCACCTFROM') ?? findDeep(node, 'BANKACCTFROM')
+  const from =
+    find(node, kind === 'card' ? 'CCACCTFROM' : 'BANKACCTFROM') ??
+    findDeep(node, 'CCACCTFROM') ??
+    findDeep(node, 'BANKACCTFROM')
 
   const rawType = text(from, 'ACCTTYPE')
   const account: ExchangeStatement['account'] = {
@@ -116,7 +129,11 @@ function readStatement(
     ...(currency !== undefined && { currency }),
     ...(rawType !== undefined && { rawType }),
     // A credit-card response is a credit card whatever else it says
-    ...(kind === 'card' ? { type: 'creditCard' as const } : accountTypeOf(rawType) !== undefined ? { type: accountTypeOf(rawType)! } : {})
+    ...(kind === 'card'
+      ? { type: 'creditCard' as const }
+      : accountTypeOf(rawType) !== undefined
+        ? { type: accountTypeOf(rawType)! }
+        : {})
   }
 
   const list = find(node, 'BANKTRANLIST') ?? findDeep(node, 'BANKTRANLIST')
@@ -140,7 +157,9 @@ function readStatement(
 function safeDigits(currency: string): number {
   try {
     return minorDigits(currency)
-  } catch { return 2 }
+  } catch {
+    return 2
+  }
 }
 
 function readPeriod(list: OfxNode | undefined): ExchangeStatement['period'] | undefined {
@@ -150,7 +169,11 @@ function readPeriod(list: OfxNode | undefined): ExchangeStatement['period'] | un
   return { ...(from !== undefined && { from }), ...(to !== undefined && { to }) }
 }
 
-function readBalances(node: OfxNode, digits: number, warnings: ExchangeWarning[]): ExchangeStatement['balances'] | undefined {
+function readBalances(
+  node: OfxNode,
+  digits: number,
+  warnings: ExchangeWarning[]
+): ExchangeStatement['balances'] | undefined {
   const one = (tag: string) => {
     const found = find(node, tag) ?? findDeep(node, tag)
     if (found === undefined) return undefined
@@ -158,7 +181,11 @@ function readBalances(node: OfxNode, digits: number, warnings: ExchangeWarning[]
     const asOf = parseDate(text(found, 'DTASOF'))
     if (!amount.ok) {
       if (text(found, 'BALAMT') !== undefined) {
-        warnings.push({ code: 'amount.unparsable', message: `The ${tag === 'LEDGERBAL' ? 'closing' : 'available'} balance “${text(found, 'BALAMT')}” could not be read.`, source: { line: found.line } })
+        warnings.push({
+          code: 'amount.unparsable',
+          message: `The ${tag === 'LEDGERBAL' ? 'closing' : 'available'} balance “${text(found, 'BALAMT')}” could not be read.`,
+          source: { line: found.line }
+        })
       }
       return undefined
     }
@@ -175,31 +202,51 @@ function readBalances(node: OfxNode, digits: number, warnings: ExchangeWarning[]
 }
 
 function readTransaction(
-  row: OfxNode, at: number, statementCurrency: string | undefined, digits: number,
-  signs: SignConvention, warnings: ExchangeWarning[], unsupported: Unsupported
+  row: OfxNode,
+  at: number,
+  statementCurrency: string | undefined,
+  digits: number,
+  signs: SignConvention,
+  warnings: ExchangeWarning[],
+  unsupported: Unsupported
 ): ExchangeTransaction | undefined {
   const source = { line: row.line, record: at + 1 }
 
   const date = parseDate(text(row, 'DTPOSTED'))
   if (date === undefined) {
-    warnings.push({ code: 'date.unparsable', message: `A transaction has no readable date (“${text(row, 'DTPOSTED') ?? 'none'}”) and was skipped.`, source })
+    warnings.push({
+      code: 'date.unparsable',
+      message: `A transaction has no readable date (“${text(row, 'DTPOSTED') ?? 'none'}”) and was skipped.`,
+      source
+    })
     return undefined
   }
 
   const amount = parseAmount(text(row, 'TRNAMT'), digits)
   if (!amount.ok) {
-    warnings.push({ code: 'amount.unparsable', message: `The transaction of ${date} has no readable amount (“${text(row, 'TRNAMT') ?? 'none'}”) and was skipped.`, source })
+    warnings.push({
+      code: 'amount.unparsable',
+      message: `The transaction of ${date} has no readable amount (“${text(row, 'TRNAMT') ?? 'none'}”) and was skipped.`,
+      source
+    })
     return undefined
   }
   if (amount.rounded === true) {
-    warnings.push({ code: 'amount.rounded', message: `The transaction of ${date} was written with more decimal places than ${statementCurrency ?? 'the currency'} has, and was rounded.`, source })
+    warnings.push({
+      code: 'amount.rounded',
+      message: `The transaction of ${date} was written with more decimal places than ${statementCurrency ?? 'the currency'} has, and was rounded.`,
+      source
+    })
   }
 
   // A row in a currency of its own is the multi-currency case this release does not handle. A row the bank
   // already converted says so with ORIGCURRENCY instead, and is an ordinary transaction.
   const own = currencyOf(row, 'CURRENCY')
   if (own !== undefined && statementCurrency !== undefined && own.symbol !== statementCurrency) {
-    unsupported.add('foreignCurrency', `${own.symbol} transactions cannot be imported yet: Tessera has one currency per account.`)
+    unsupported.add(
+      'foreignCurrency',
+      `${own.symbol} transactions cannot be imported yet: Tessera has one currency per account.`
+    )
     return undefined
   }
 
@@ -212,14 +259,18 @@ function readTransaction(
     date,
     ...(postedDate(row, date) !== undefined && { postedDate: postedDate(row, date) }),
     amount: applySign(amount.minor, trnType, signs),
-    ...(original !== undefined && original.rate !== undefined && {
-      originalAmount: { amount: Math.round(Math.abs(amount.minor) * original.rate), currency: original.symbol }
-    }),
+    ...(original !== undefined &&
+      original.rate !== undefined && {
+        originalAmount: { amount: Math.round(Math.abs(amount.minor) * original.rate), currency: original.symbol }
+      }),
     ...(text(row, 'FITID') !== undefined && { externalId: text(row, 'FITID') }),
     ...(correctsId !== undefined && {
       corrects: {
         externalId: correctsId,
-        action: (text(row, 'CORRECTACTION') ?? 'REPLACE').toUpperCase() === 'DELETE' ? 'delete' as const : 'replace' as const
+        action:
+          (text(row, 'CORRECTACTION') ?? 'REPLACE').toUpperCase() === 'DELETE'
+            ? ('delete' as const)
+            : ('replace' as const)
       }
     }),
     ...(payee !== undefined && { payee }),
@@ -246,8 +297,9 @@ const numberOf = (row: OfxNode) => text(row, 'CHECKNUM') ?? text(row, 'REFNUM')
 function readPayee(row: OfxNode, unsupported: Unsupported): string | undefined {
   const block = find(row, 'PAYEE')
   if (block !== undefined) {
-    const lines = ['ADDR1', 'ADDR2', 'ADDR3', 'CITY', 'STATE', 'POSTALCODE', 'COUNTRY', 'PHONE']
-      .filter(tag => text(block, tag) !== undefined).length
+    const lines = ['ADDR1', 'ADDR2', 'ADDR3', 'CITY', 'STATE', 'POSTALCODE', 'COUNTRY', 'PHONE'].filter(
+      tag => text(block, tag) !== undefined
+    ).length
     if (lines > 0) unsupported.add('payeeAddress', 'Payee addresses are not stored; the name was kept.', lines)
     return text(block, 'NAME') ?? text(row, 'NAME')
   }
@@ -255,7 +307,7 @@ function readPayee(row: OfxNode, unsupported: Unsupported): string | undefined {
 }
 
 /** A `CURRENCY` or `ORIGCURRENCY` block: the symbol, and the rate when the bank gave one. */
-function currencyOf(row: OfxNode, tag: 'CURRENCY' | 'ORIGCURRENCY'): { symbol: string, rate?: number } | undefined {
+function currencyOf(row: OfxNode, tag: 'CURRENCY' | 'ORIGCURRENCY'): { symbol: string; rate?: number } | undefined {
   const block = find(row, tag)
   const symbol = text(block, 'CURSYM') ?? text(row, tag)
   if (symbol === undefined || !/^[A-Za-z]{3}$/.test(symbol)) return undefined
@@ -265,10 +317,16 @@ function currencyOf(row: OfxNode, tag: 'CURRENCY' | 'ORIGCURRENCY'): { symbol: s
 
 /** Investments, securities and anything else the file carried that this release has no home for. */
 function countTheRest(ofx: OfxNode, unsupported: Unsupported) {
-  const investments = findAll(ofx, 'INVTRANLIST')
-    .reduce((total, list) => total + list.children.filter(child => child.tag !== 'DTSTART' && child.tag !== 'DTEND').length, 0)
+  const investments = findAll(ofx, 'INVTRANLIST').reduce(
+    (total, list) => total + list.children.filter(child => child.tag !== 'DTSTART' && child.tag !== 'DTEND').length,
+    0
+  )
   if (investments > 0) {
-    unsupported.add('investment', 'Tessera has no investment accounts yet, so buys, sells and dividends were skipped.', investments)
+    unsupported.add(
+      'investment',
+      'Tessera has no investment accounts yet, so buys, sells and dividends were skipped.',
+      investments
+    )
   } else if (findAll(ofx, 'INVSTMTRS').length > 0) {
     unsupported.add('investment', 'Tessera has no investment accounts yet.', findAll(ofx, 'INVSTMTRS').length)
   }
@@ -286,15 +344,19 @@ function refuse(ofx: OfxNode): never {
     const code = text(status, 'CODE')
     if (code === undefined || code === '0') continue
     const message = text(status, 'MESSAGE')
-    throw new ExchangeError('UNREADABLE',
-      `The bank reported a problem instead of a statement${message === undefined ? '' : `: ${message}`} (code ${code}).`)
+    throw new ExchangeError(
+      'UNREADABLE',
+      `The bank reported a problem instead of a statement${message === undefined ? '' : `: ${message}`} (code ${code}).`
+    )
   }
   throw new ExchangeError('EMPTY', 'This file holds no statement.')
 }
 
 /** `'negative'` or `'positive'` when every transaction in the file goes the same way, else undefined. */
 function uniformSigns(statements: readonly ExchangeStatement[]): 'negative' | 'positive' | undefined {
-  const amounts = statements.flatMap(statement => statement.transactions.map(row => row.amount)).filter(amount => amount !== 0)
+  const amounts = statements
+    .flatMap(statement => statement.transactions.map(row => row.amount))
+    .filter(amount => amount !== 0)
   if (amounts.length < 4) return undefined
   if (amounts.every(amount => amount < 0)) return 'negative'
   if (amounts.every(amount => amount > 0)) return 'positive'

@@ -12,7 +12,14 @@ import { OFX_FORMATS } from '../../../plugins/exchange.ofx/src/privileged/index'
 const FIXTURES = path.resolve(__dirname, '../../fixtures/exchange')
 const read = (file: string) => new Uint8Array(fs.readFileSync(path.join(FIXTURES, file)))
 const manifest = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'manifest.json'), 'utf8')) as {
-  statements: { file: string, format: string, account: { name: string, number: string, bankId: string, type: string }, month: string, rows: number, closingBalance: number }[]
+  statements: {
+    file: string
+    format: string
+    account: { name: string; number: string; bankId: string; type: string }
+    month: string
+    rows: number
+    closingBalance: number
+  }[]
 }
 const entryFor = (file: string) => manifest.statements.find(s => s.file === file)!
 
@@ -64,7 +71,9 @@ describe('the OFX 1.0.2 SGML statement', () => {
     expect(parse(SGML).warnings.filter(w => w.code === 'encoding.replaced')).toEqual([])
     // The owner's draw memo carries a curly apostrophe, which is 0x92 in the code page and a control
     // character in ISO-8859-1 — the byte that proves the file was not read as latin1 by accident
-    const memos = parse(SGML).statements[0].transactions.map(row => row.memo).filter(Boolean)
+    const memos = parse(SGML)
+      .statements[0].transactions.map(row => row.memo)
+      .filter(Boolean)
     expect(memos.some(memo => memo!.includes('’'))).toBe(true)
   })
 
@@ -148,8 +157,7 @@ describe('the Intuit files', () => {
   })
 
   it('keeps the accented payees of the card statement', () => {
-    const payees = readOfx(read(QFX), { formatId: OFX_FORMATS.qfx })
-      .statements[0].transactions.map(row => row.payee)
+    const payees = readOfx(read(QFX), { formatId: OFX_FORMATS.qfx }).statements[0].transactions.map(row => row.payee)
     expect(payees).toContain('Boulangerie Côté')
     expect(payees).toContain('Café Martin')
   })
@@ -165,7 +173,10 @@ describe('nothing is lost quietly', () => {
   it('reads every fixture without a single warning about the records themselves', () => {
     for (const file of [SGML, XML, QFX, QBO]) {
       const codes = parse(file).warnings.map(w => w.code)
-      expect(codes.filter(code => code !== 'signs.uniform'), `${file}`).toEqual([])
+      expect(
+        codes.filter(code => code !== 'signs.uniform'),
+        `${file}`
+      ).toEqual([])
     }
   })
 

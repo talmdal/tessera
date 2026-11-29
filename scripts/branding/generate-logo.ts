@@ -5,18 +5,9 @@ import sharp from 'sharp'
 import { OUTPUT, SOURCE } from './asset-paths.ts'
 
 export async function generateLogo(): Promise<void> {
-  await fs.mkdir(
-    OUTPUT.logo,
-    { recursive: true }
-  )
+  await fs.mkdir(OUTPUT.logo, { recursive: true })
 
-  await fs.copyFile(
-    SOURCE.logo,
-    path.join(
-      OUTPUT.logo,
-      'tessera-logo.svg'
-    )
-  )
+  await fs.copyFile(SOURCE.logo, path.join(OUTPUT.logo, 'tessera-logo.svg'))
 
   for (const size of [512, 1024]) {
     await sharp(SOURCE.logo)
@@ -24,11 +15,6 @@ export async function generateLogo(): Promise<void> {
         kernel: sharp.kernel.lanczos3
       })
       .png()
-      .toFile(
-        path.join(
-          OUTPUT.logo,
-          `tessera-logo-${size}.png`
-        )
-      )
+      .toFile(path.join(OUTPUT.logo, `tessera-logo-${size}.png`))
   }
 }

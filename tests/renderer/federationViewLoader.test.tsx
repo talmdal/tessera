@@ -31,8 +31,9 @@ describe('federation view loader', () => {
   it('rejects modules without a default-exported component', async () => {
     const entry = writeFakeRemote(path.join(createTempModulesDir(), 'hello'))
 
-    await expect(createFederationViewLoader().load(view(entry, { module: './NotAComponent' })))
-      .rejects.toThrow('has no default-exported component')
+    await expect(createFederationViewLoader().load(view(entry, { module: './NotAComponent' }))).rejects.toThrow(
+      'has no default-exported component'
+    )
   })
 
   it('surfaces errors for modules the remote does not expose', async () => {

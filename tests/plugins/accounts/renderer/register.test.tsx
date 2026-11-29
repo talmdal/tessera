@@ -2,17 +2,41 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
-  ACCOUNTS_CHANNELS, ACCOUNTS_EVENTS, type Account, type Category, type Chart, type RegisterSnapshot, type Transaction
+  ACCOUNTS_CHANNELS,
+  ACCOUNTS_EVENTS,
+  type Account,
+  type Category,
+  type Chart,
+  type RegisterSnapshot,
+  type Transaction
 } from '@tessera/accounts-api'
 import Register from '../../../../plugins/accounts/src/renderer/register/Register'
 import { createFakeRemote } from '../../../helpers/fakeBridge'
 
 const account = (over: Partial<Account> = {}): Account => ({
-  id: 'c', rev: 1, name: 'Chequing', type: 'chequing', subBookId: null, currency: 'CAD', openingDate: '2026-01-01',
-  openingBalance: 100000, order: 0, closed: false, ...over
+  id: 'c',
+  rev: 1,
+  name: 'Chequing',
+  type: 'chequing',
+  subBookId: null,
+  currency: 'CAD',
+  openingDate: '2026-01-01',
+  openingBalance: 100000,
+  order: 0,
+  closed: false,
+  ...over
 })
 const tx = (over: Partial<Transaction>): Transaction => ({
-  id: 't', rev: 1, accountId: 'c', date: '2026-10-02', amount: -5000, status: 'uncleared', voided: false, createdAt: '', updatedAt: '', ...over
+  id: 't',
+  rev: 1,
+  accountId: 'c',
+  date: '2026-10-02',
+  amount: -5000,
+  status: 'uncleared',
+  voided: false,
+  createdAt: '',
+  updatedAt: '',
+  ...over
 })
 const categories: Category[] = [
   { id: 'food', parentId: null, name: 'Food', kind: 'expense', rev: 1 },
@@ -21,53 +45,109 @@ const categories: Category[] = [
 const snapshot = (over: Partial<RegisterSnapshot> = {}): RegisterSnapshot => ({
   account: account(),
   rows: [
-    { transaction: tx({ id: 'a', amount: -5025, payeeId: 'p', categoryId: 'groc', number: '101', status: 'cleared' }), balance: 94975, available: 94975, payeeName: 'Metro', categoryLabel: 'Food : Groceries' },
-    { transaction: tx({ id: 'b', date: '2026-10-03', amount: -200000, voided: true }), balance: 94975, available: 94975, payeeName: 'Landlord' },
-    { transaction: tx({ id: 'c2', date: '2026-10-04', amount: 300000 }), balance: 394975, available: 394975, payeeName: 'Employer', categoryLabel: 'Transfer from: Savings' }
+    {
+      transaction: tx({ id: 'a', amount: -5025, payeeId: 'p', categoryId: 'groc', number: '101', status: 'cleared' }),
+      balance: 94975,
+      available: 94975,
+      payeeName: 'Metro',
+      categoryLabel: 'Food : Groceries'
+    },
+    {
+      transaction: tx({ id: 'b', date: '2026-10-03', amount: -200000, voided: true }),
+      balance: 94975,
+      available: 94975,
+      payeeName: 'Landlord'
+    },
+    {
+      transaction: tx({ id: 'c2', date: '2026-10-04', amount: 300000 }),
+      balance: 394975,
+      available: 394975,
+      payeeName: 'Employer',
+      categoryLabel: 'Transfer from: Savings'
+    }
   ],
   balances: { current: 394975, available: 394975, cleared: 94975, reconciled: 100000, transactionCount: 3 },
   ...over
 })
 /** A reconciliation of Chequing: a, cleared already (so marked), and c2 after the statement date. */
-export const reconcileState = (over: { paused?: boolean, starting?: number, statementBalance?: number } = {}) => {
+export const reconcileState = (over: { paused?: boolean; starting?: number; statementBalance?: number } = {}) => {
   const rows = snapshot().rows
   return {
     account: account(),
     reconciliation: {
-      id: 'r', rev: 1, accountId: 'c', reconcilerId: 'accounts.reconcile.statement', paused: over.paused ?? false, addedIds: [], startedAt: '',
-      statementDate: '2026-10-03', startingBalance: over.starting ?? 100000, statementBalance: over.statementBalance ?? 94975
+      id: 'r',
+      rev: 1,
+      accountId: 'c',
+      reconcilerId: 'accounts.reconcile.statement',
+      paused: over.paused ?? false,
+      addedIds: [],
+      startedAt: '',
+      statementDate: '2026-10-03',
+      startingBalance: over.starting ?? 100000,
+      statementBalance: over.statementBalance ?? 94975
     },
-    summary: { starting: over.starting ?? 100000, marked: -5025, markedCount: 1, difference: 0, lastReconciledBalance: 100000, adjustment: 0 },
+    summary: {
+      starting: over.starting ?? 100000,
+      marked: -5025,
+      markedCount: 1,
+      difference: 0,
+      lastReconciledBalance: 100000,
+      adjustment: 0
+    },
     candidates: [
-      { transaction: rows[0].transaction, payeeName: 'Metro', categoryLabel: 'Food : Groceries', marked: true, afterStatement: false },
-      { transaction: rows[2].transaction, payeeName: 'Employer', categoryLabel: 'Transfer from: Savings', marked: false, afterStatement: true }
+      {
+        transaction: rows[0].transaction,
+        payeeName: 'Metro',
+        categoryLabel: 'Food : Groceries',
+        marked: true,
+        afterStatement: false
+      },
+      {
+        transaction: rows[2].transaction,
+        payeeName: 'Employer',
+        categoryLabel: 'Transfer from: Savings',
+        marked: false,
+        afterStatement: true
+      }
     ]
   }
 }
 
 const chart = (accounts: Account[]): Chart => ({
-  book: { name: 'Home' }, subBooks: [], totals: {},
-  accounts: accounts.map(a => ({ account: a, balances: { current: 0, available: 0, cleared: 0, reconciled: 0, transactionCount: 0 } }))
+  book: { name: 'Home' },
+  subBooks: [],
+  totals: {},
+  accounts: accounts.map(a => ({
+    account: a,
+    balances: { current: 0, available: 0, cleared: 0, reconciled: 0, transactionCount: 0 }
+  }))
 })
 
 const STATEMENT_ACTION = {
-  id: 'accounts.reconcile.statement', label: 'Reconcile with Statement…', scope: 'account', command: 'accounts.reconcile.statement', icon: 'Check', enabled: true
+  id: 'accounts.reconcile.statement',
+  label: 'Reconcile with Statement…',
+  scope: 'account',
+  command: 'accounts.reconcile.statement',
+  icon: 'Check',
+  enabled: true
 }
 
-function setup(options: { snapshot?: RegisterSnapshot | null, answers?: Record<string, (data: any) => unknown> } = {}) {
+function setup(options: { snapshot?: RegisterSnapshot | null; answers?: Record<string, (data: any) => unknown> } = {}) {
   const remote = createFakeRemote({})
   const answers: Record<string, (data: any) => unknown> = {
     [ACCOUNTS_CHANNELS.registerAccount]: () => ({ accountId: options.snapshot === null ? null : 'c' }),
     [ACCOUNTS_CHANNELS.chart]: () => chart([account(), account({ id: 's', name: 'Savings' })]),
     [ACCOUNTS_CHANNELS.categories]: () => categories,
-    [ACCOUNTS_CHANNELS.loadRegister]: () => options.snapshot === undefined ? snapshot() : options.snapshot,
-    [ACCOUNTS_CHANNELS.searchPayees]: () => [{ id: 'p', name: 'Metro', rev: 1, lastCategoryId: 'groc', lastAmount: -5025 }],
+    [ACCOUNTS_CHANNELS.loadRegister]: () => (options.snapshot === undefined ? snapshot() : options.snapshot),
+    [ACCOUNTS_CHANNELS.searchPayees]: () => [
+      { id: 'p', name: 'Metro', rev: 1, lastCategoryId: 'groc', lastAmount: -5025 }
+    ],
     [ACCOUNTS_CHANNELS.saveTransaction]: data => ({ ok: true, value: tx({ id: data.id ?? 'new' }) }),
     [ACCOUNTS_CHANNELS.setStatus]: () => ({ ok: true }),
     [ACCOUNTS_CHANNELS.setVoided]: () => ({ ok: true }),
     [ACCOUNTS_CHANNELS.deleteTransactions]: () => ({ ok: true }),
     [ACCOUNTS_CHANNELS.reconcileState]: () => null,
-    [ACCOUNTS_CHANNELS.reconcileActions]: ({ scope }) => scope === 'account' ? [STATEMENT_ACTION] : [],
+    [ACCOUNTS_CHANNELS.reconcileActions]: ({ scope }) => (scope === 'account' ? [STATEMENT_ACTION] : []),
     [ACCOUNTS_CHANNELS.registerOverlays]: () => [],
     'shell:commands.execute': () => undefined,
     ...options.answers
@@ -79,11 +159,14 @@ function setup(options: { snapshot?: RegisterSnapshot | null, answers?: Record<s
   })
   ;(window as any).api = remote.bridge
   render(<Register />)
-  const calls = (channel: string) => remote.bridge.invoke.mock.calls.filter((c: unknown[]) => c[0] === channel).map((c: unknown[]) => c[1]) as any[]
+  const calls = (channel: string) =>
+    remote.bridge.invoke.mock.calls.filter((c: unknown[]) => c[0] === channel).map((c: unknown[]) => c[1]) as any[]
   return { ...remote, calls }
 }
 
-afterEach(() => { delete (window as any).api })
+afterEach(() => {
+  delete (window as any).api
+})
 
 const table = () => screen.findByRole('table', { name: 'Register of Chequing' })
 const line = (id: string) => document.querySelector(`[data-row="${id}"]`) as HTMLElement
@@ -97,17 +180,37 @@ describe('the register', () => {
   it('shows the opening balance, then one line per transaction with its running balance', async () => {
     setup()
     const grid = await table()
-    expect(within(grid).getAllByRole('columnheader').map(h => h.textContent)).toEqual(['St', 'Num', 'Date', 'Payee', 'Category', 'Payment', 'Deposit', 'Balance'])
+    expect(
+      within(grid)
+        .getAllByRole('columnheader')
+        .map(h => h.textContent)
+    ).toEqual(['St', 'Num', 'Date', 'Payee', 'Category', 'Payment', 'Deposit', 'Balance'])
     expect(line('opening')).toHaveTextContent(/Opening balance.*1,000\.00/)
-    const a = within(line('a')).getAllByRole('cell').map(c => c.textContent)
-    expect(a).toEqual(['C', '101', expect.stringMatching(/2026/), 'Metro', 'Food : Groceries', '50.25', '', expect.stringMatching(/949\.75/)])
+    const a = within(line('a'))
+      .getAllByRole('cell')
+      .map(c => c.textContent)
+    expect(a).toEqual([
+      'C',
+      '101',
+      expect.stringMatching(/2026/),
+      'Metro',
+      'Food : Groceries',
+      '50.25',
+      '',
+      expect.stringMatching(/949\.75/)
+    ])
     expect(line('b')).toHaveAttribute('data-voided', 'true')
     expect(within(line('b')).getAllByRole('cell')[0]).toHaveTextContent('V')
     expect(line('c2')).toHaveTextContent('Transfer from: Savings')
   })
 
   it('heads the register with the balances, the available one when the account has a minimum', async () => {
-    setup({ snapshot: snapshot({ account: account({ minimumBalance: 50000 }), balances: { current: 394975, available: 344975, cleared: 94975, reconciled: 100000, transactionCount: 3 } }) })
+    setup({
+      snapshot: snapshot({
+        account: account({ minimumBalance: 50000 }),
+        balances: { current: 394975, available: 344975, cleared: 94975, reconciled: 100000, transactionCount: 3 }
+      })
+    })
     await table()
     expect(screen.getByText('Current').parentElement).toHaveTextContent(/3,949\.75/)
     expect(screen.getByText(/Available \(above .*500\.00\)/).parentElement).toHaveTextContent(/3,449\.75/)
@@ -116,11 +219,21 @@ describe('the register', () => {
   it('shows the running balance above the minimum when the account asks for that, headed Available', async () => {
     // The case from review: a CA$4,000 minimum, opening at 4,000, then a 4,000 transfer in
     const minimum = account({ openingBalance: 400000, minimumBalance: 400000, showAvailableBalance: true })
-    setup({ snapshot: snapshot({
-      account: minimum,
-      rows: [{ transaction: tx({ id: 't', amount: 400000 }), balance: 800000, available: 400000, payeeName: 'Me', categoryLabel: 'Transfer from: Savings' }],
-      balances: { current: 800000, available: 400000, cleared: 400000, reconciled: 400000, transactionCount: 1 }
-    }) })
+    setup({
+      snapshot: snapshot({
+        account: minimum,
+        rows: [
+          {
+            transaction: tx({ id: 't', amount: 400000 }),
+            balance: 800000,
+            available: 400000,
+            payeeName: 'Me',
+            categoryLabel: 'Transfer from: Savings'
+          }
+        ],
+        balances: { current: 800000, available: 400000, cleared: 400000, reconciled: 400000, transactionCount: 1 }
+      })
+    })
     const grid = await table()
     expect(within(grid).getAllByRole('columnheader').at(-1)).toHaveTextContent('Available')
     expect(within(line('opening')).getAllByRole('cell').at(-1)).toHaveTextContent(/^\S*0\.00$/)
@@ -129,10 +242,12 @@ describe('the register', () => {
   })
 
   it('shows actual running balances, headed Balance, when the flag is off, even with a minimum', async () => {
-    setup({ snapshot: snapshot({
-      account: account({ openingBalance: 400000, minimumBalance: 400000 }),
-      rows: [{ transaction: tx({ id: 't', amount: 400000 }), balance: 800000, available: 400000 }]
-    }) })
+    setup({
+      snapshot: snapshot({
+        account: account({ openingBalance: 400000, minimumBalance: 400000 }),
+        rows: [{ transaction: tx({ id: 't', amount: 400000 }), balance: 800000, available: 400000 }]
+      })
+    })
     const grid = await table()
     expect(within(grid).getAllByRole('columnheader').at(-1)).toHaveTextContent('Balance')
     expect(within(line('opening')).getAllByRole('cell').at(-1)).toHaveTextContent(/4,000\.00/)
@@ -148,11 +263,19 @@ describe('the register', () => {
     await userEvent.type(within(entry).getByRole('combobox', { name: 'Payee' }), 'Hydro')
     await userEvent.type(within(entry).getByRole('textbox', { name: 'Payment' }), '80.5{Enter}')
 
-    expect(calls(ACCOUNTS_CHANNELS.saveTransaction)).toEqual([{
-      accountId: 'c', confirm: [], draft: { date: '2026-10-04', amount: -8050, status: 'uncleared', number: '102', payee: 'Hydro' }
-    }])
+    expect(calls(ACCOUNTS_CHANNELS.saveTransaction)).toEqual([
+      {
+        accountId: 'c',
+        confirm: [],
+        draft: { date: '2026-10-04', amount: -8050, status: 'uncleared', number: '102', payee: 'Hydro' }
+      }
+    ])
     // The next row keeps the date and goes on to the next cheque number
-    await waitFor(() => expect(within(document.querySelector('[data-editing="new"]') as HTMLElement).getByRole('textbox', { name: 'Number' })).toHaveValue('103'))
+    await waitFor(() =>
+      expect(
+        within(document.querySelector('[data-editing="new"]') as HTMLElement).getByRole('textbox', { name: 'Number' })
+      ).toHaveValue('103')
+    )
   })
 
   it('fills the category and amount from a known payee on a new entry', async () => {
@@ -175,7 +298,10 @@ describe('the register', () => {
     await userEvent.clear(payment)
     await userEvent.type(payment, '60{Enter}')
     expect(calls(ACCOUNTS_CHANNELS.saveTransaction).at(-1)).toEqual({
-      accountId: 'c', id: 'a', expectedRev: 1, confirm: [],
+      accountId: 'c',
+      id: 'a',
+      expectedRev: 1,
+      confirm: [],
       draft: { date: '2026-10-02', amount: -6000, status: 'cleared', number: '101', payee: 'Metro', categoryId: 'groc' }
     })
   })
@@ -185,7 +311,17 @@ describe('the register', () => {
     const { calls } = setup({
       answers: {
         [ACCOUNTS_CHANNELS.saveTransaction]: () => {
-          if (first) { first = false; return { ok: false, error: { code: 'CONFIRMATION_REQUIRED', message: 'The transaction of 2026-10-02 is reconciled.', reasons: ['reconciled'] } } }
+          if (first) {
+            first = false
+            return {
+              ok: false,
+              error: {
+                code: 'CONFIRMATION_REQUIRED',
+                message: 'The transaction of 2026-10-02 is reconciled.',
+                reasons: ['reconciled']
+              }
+            }
+          }
           return { ok: true, value: tx({ id: 'a' }) }
         }
       }
@@ -197,15 +333,26 @@ describe('the register', () => {
     await userEvent.type(within(memoLine).getByRole('textbox', { name: 'Memo' }), 'x{Enter}')
     const dialog = await screen.findByRole('dialog', { name: 'Change a reconciled transaction?' })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Change It' }))
-    await waitFor(() => expect(calls(ACCOUNTS_CHANNELS.saveTransaction).map(c => c.confirm)).toEqual([[], ['reconciled']]))
+    await waitFor(() =>
+      expect(calls(ACCOUNTS_CHANNELS.saveTransaction).map(c => c.confirm)).toEqual([[], ['reconciled']])
+    )
   })
 
   it('shows a problem on its field, and keeps the row open', async () => {
-    setup({ answers: { [ACCOUNTS_CHANNELS.saveTransaction]: () => ({ ok: false, error: { code: 'CURRENCY_MISMATCH', message: '“US” is in USD.', field: 'category' } }) } })
+    setup({
+      answers: {
+        [ACCOUNTS_CHANNELS.saveTransaction]: () => ({
+          ok: false,
+          error: { code: 'CURRENCY_MISMATCH', message: '“US” is in USD.', field: 'category' }
+        })
+      }
+    })
     await table()
     const entry = document.querySelector('[data-editing="new"]') as HTMLElement
     await userEvent.type(within(entry).getByRole('textbox', { name: 'Deposit' }), '5{Enter}')
-    expect(await within(entry.nextElementSibling as HTMLElement).findByRole('alert')).toHaveTextContent('“US” is in USD.')
+    expect(await within(entry.nextElementSibling as HTMLElement).findByRole('alert')).toHaveTextContent(
+      '“US” is in USD.'
+    )
     expect(within(entry).getByRole('combobox', { name: 'Category' })).toHaveAttribute('aria-invalid', 'true')
   })
 
@@ -222,7 +369,9 @@ describe('the register', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(calls(ACCOUNTS_CHANNELS.deleteTransactions)).toHaveLength(1))
-    expect(calls(ACCOUNTS_CHANNELS.setStatus)).toEqual([{ accountId: 'c', confirm: [], ids: ['c2'], status: 'cleared' }])
+    expect(calls(ACCOUNTS_CHANNELS.setStatus)).toEqual([
+      { accountId: 'c', confirm: [], ids: ['c2'], status: 'cleared' }
+    ])
     expect(calls(ACCOUNTS_CHANNELS.setVoided)).toEqual([{ accountId: 'c', confirm: [], ids: ['c2'], voided: true }])
     expect(calls(ACCOUNTS_CHANNELS.deleteTransactions)).toEqual([{ accountId: 'c', confirm: [], ids: ['c2'] }])
   })
@@ -236,7 +385,7 @@ describe('the register', () => {
     expect(document.querySelector('[data-editing]')).toBeNull()
   })
 
-  it('reloads when its account\'s transactions change, and not for another account\'s', async () => {
+  it("reloads when its account's transactions change, and not for another account's", async () => {
     const { calls, emit } = setup()
     await table()
     const before = calls(ACCOUNTS_CHANNELS.loadRegister).length
@@ -245,19 +394,22 @@ describe('the register', () => {
     await waitFor(() => expect(calls(ACCOUNTS_CHANNELS.loadRegister).length).toBe(before + 1))
   })
 
-  it('offers the selected row\'s actions on a toolbar, greyed out until a row is selected', async () => {
+  it("offers the selected row's actions on a toolbar, greyed out until a row is selected", async () => {
     const { calls } = setup()
     await table()
     const bar = screen.getByRole('toolbar', { name: 'Register actions' })
     // The entry row is selected to begin with
-    for (const name of ['Edit', 'Mark Cleared', 'Void', 'Delete']) expect(within(bar).getByRole('button', { name })).toBeDisabled()
+    for (const name of ['Edit', 'Mark Cleared', 'Void', 'Delete'])
+      expect(within(bar).getByRole('button', { name })).toBeDisabled()
 
     await userEvent.click(line('a'))
     // Row a is cleared: the toolbar offers the opposite
     expect(within(bar).getByRole('button', { name: 'Mark Uncleared' })).toBeEnabled()
     await userEvent.click(within(bar).getByRole('button', { name: 'Mark Uncleared' }))
     await userEvent.click(within(bar).getByRole('button', { name: 'Void' }))
-    expect(calls(ACCOUNTS_CHANNELS.setStatus)).toEqual([{ accountId: 'c', confirm: [], ids: ['a'], status: 'uncleared' }])
+    expect(calls(ACCOUNTS_CHANNELS.setStatus)).toEqual([
+      { accountId: 'c', confirm: [], ids: ['a'], status: 'uncleared' }
+    ])
     expect(calls(ACCOUNTS_CHANNELS.setVoided)).toEqual([{ accountId: 'c', confirm: [], ids: ['a'], voided: true }])
 
     await userEvent.click(line('b'))
@@ -273,9 +425,17 @@ describe('the register', () => {
     const { calls } = setup()
     await table()
     await userEvent.click(line('c2'))
-    await userEvent.click(within(screen.getByRole('toolbar', { name: 'Register actions' })).getByRole('button', { name: 'Delete' }))
-    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Delete this transaction?' })).getByRole('button', { name: 'Delete' }))
-    await waitFor(() => expect(calls(ACCOUNTS_CHANNELS.deleteTransactions)).toEqual([{ accountId: 'c', confirm: [], ids: ['c2'] }]))
+    await userEvent.click(
+      within(screen.getByRole('toolbar', { name: 'Register actions' })).getByRole('button', { name: 'Delete' })
+    )
+    await userEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Delete this transaction?' })).getByRole('button', {
+        name: 'Delete'
+      })
+    )
+    await waitFor(() =>
+      expect(calls(ACCOUNTS_CHANNELS.deleteTransactions)).toEqual([{ accountId: 'c', confirm: [], ids: ['c2'] }])
+    )
   })
 
   it('greys out the row actions in a closed account', async () => {
@@ -283,17 +443,28 @@ describe('the register', () => {
     await table()
     await userEvent.click(line('a'))
     const bar = screen.getByRole('toolbar', { name: 'Register actions' })
-    for (const name of ['New', 'Edit', 'Mark Uncleared', 'Void', 'Delete', 'Reconcile…']) expect(within(bar).getByRole('button', { name })).toBeDisabled()
+    for (const name of ['New', 'Edit', 'Mark Uncleared', 'Void', 'Delete', 'Reconcile…'])
+      expect(within(bar).getByRole('button', { name })).toBeDisabled()
   })
 
   it('shows a figure another plugin contributes, asks its command again when told to, and hides it when it has nothing', async () => {
-    let projected: { minor: number, currency: string, detail?: string } | undefined = { minor: 123456, currency: 'CAD', detail: 'after 2 scheduled transactions' }
+    let projected: { minor: number; currency: string; detail?: string } | undefined = {
+      minor: 123456,
+      currency: 'CAD',
+      detail: 'after 2 scheduled transactions'
+    }
     const b = setup({
       answers: {
         [ACCOUNTS_CHANNELS.registerFigures]: () => [
-          { id: 'recurring.projected', label: 'Projected (30 days)', command: 'recurring.projectBalance', refreshOn: 'recurring:snapshot.changed', enabled: true }
+          {
+            id: 'recurring.projected',
+            label: 'Projected (30 days)',
+            command: 'recurring.projectBalance',
+            refreshOn: 'recurring:snapshot.changed',
+            enabled: true
+          }
         ],
-        'shell:commands.execute': ({ id }) => id === 'recurring.projectBalance' ? projected : undefined
+        'shell:commands.execute': ({ id }) => (id === 'recurring.projectBalance' ? projected : undefined)
       }
     })
     await table()
@@ -305,11 +476,16 @@ describe('the register', () => {
     expect(figure).toHaveTextContent('Projected (30 days)')
     expect(figure).toHaveTextContent(/1,234\.56/)
     expect(figure).toHaveTextContent('after 2 scheduled transactions')
-    expect(b.calls('shell:commands.execute').at(-1)).toEqual({ id: 'recurring.projectBalance', args: [{ accountId: 'c' }] })
+    expect(b.calls('shell:commands.execute').at(-1)).toEqual({
+      id: 'recurring.projectBalance',
+      args: [{ accountId: 'c' }]
+    })
 
     // The event the contribution names makes the register ask again; nothing back means no figure
     projected = undefined
-    act(() => { b.emit('recurring:snapshot.changed', null) })
+    act(() => {
+      b.emit('recurring:snapshot.changed', null)
+    })
     await waitFor(() => expect(document.querySelector('[data-figure="recurring.projected"]')).toBeNull())
   })
 
@@ -318,23 +494,34 @@ describe('the register', () => {
     await table()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Reconcile…' })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: 'Reconcile…' }))
-    expect(calls('shell:commands.execute')).toEqual([{ id: 'accounts.reconcile.statement', args: [{ accountId: 'c' }] }])
+    expect(calls('shell:commands.execute')).toEqual([
+      { id: 'accounts.reconcile.statement', args: [{ accountId: 'c' }] }
+    ])
   })
 
-  it('lists several reconciliation options in a menu, and a plugin\'s row actions in the row menu', async () => {
+  it("lists several reconciliation options in a menu, and a plugin's row actions in the row menu", async () => {
     const { calls } = setup({
       answers: {
-        [ACCOUNTS_CHANNELS.reconcileActions]: () =>
-          [STATEMENT_ACTION, { id: 'bank.sync', label: 'Match Downloaded…', scope: 'account', command: 'bank.match', enabled: false }],
+        [ACCOUNTS_CHANNELS.reconcileActions]: () => [
+          STATEMENT_ACTION,
+          { id: 'bank.sync', label: 'Match Downloaded…', scope: 'account', command: 'bank.match', enabled: false }
+        ],
         // A row's contributed items come from `accounts.transaction.actions`, which also carries a reconciler's
         // transaction-scope options; the register asks for them each time the menu opens
-        [ACCOUNTS_CHANNELS.transactionActions]: ({ count }) => count === 1
-          ? [
-            { id: 'bank.find', label: 'Find on Statement', command: 'bank.find', enabled: true },
-            // What the recurring plugin contributes, as the register receives it
-            { id: 'recurring.fromTransaction', label: 'Make Recurring…', command: 'recurring.fromTransaction', icon: 'Repeat', enabled: true }
-          ]
-          : []
+        [ACCOUNTS_CHANNELS.transactionActions]: ({ count }) =>
+          count === 1
+            ? [
+                { id: 'bank.find', label: 'Find on Statement', command: 'bank.find', enabled: true },
+                // What the recurring plugin contributes, as the register receives it
+                {
+                  id: 'recurring.fromTransaction',
+                  label: 'Make Recurring…',
+                  command: 'recurring.fromTransaction',
+                  icon: 'Repeat',
+                  enabled: true
+                }
+              ]
+            : []
       }
     })
     await table()
@@ -353,12 +540,16 @@ describe('the register', () => {
     // The row's own items first, then a divider, then what other plugins added
     await userEvent.pointer({ keys: '[MouseRight]', target: line('a') })
     const rowMenu = await screen.findByRole('menu')
-    expect(within(rowMenu).getAllByRole('menuitem').map(i => i.textContent)).toEqual([
-      'Edit', 'Mark Uncleared', 'Void', 'Delete…', 'Find on Statement', 'Make Recurring…'
-    ])
+    expect(
+      within(rowMenu)
+        .getAllByRole('menuitem')
+        .map(i => i.textContent)
+    ).toEqual(['Edit', 'Mark Uncleared', 'Void', 'Delete…', 'Find on Statement', 'Make Recurring…'])
     await userEvent.click(within(rowMenu).getByRole('menuitem', { name: 'Make Recurring…' }))
-    expect(calls('shell:commands.execute').at(-1))
-      .toEqual({ id: 'recurring.fromTransaction', args: [{ accountId: 'c', transactionIds: ['a'] }] })
+    expect(calls('shell:commands.execute').at(-1)).toEqual({
+      id: 'recurring.fromTransaction',
+      args: [{ accountId: 'c', transactionIds: ['a'] }]
+    })
   })
 
   it('says when a reconciliation is paused, and resumes it', async () => {
@@ -371,7 +562,9 @@ describe('the register', () => {
     })
     expect(note).toHaveTextContent(/statement of .*2026 is paused/)
     await userEvent.click(within(note).getByRole('button', { name: 'Resume' }))
-    expect(calls('shell:commands.execute')).toEqual([{ id: 'accounts.reconcile.statement', args: [{ accountId: 'c' }] }])
+    expect(calls('shell:commands.execute')).toEqual([
+      { id: 'accounts.reconcile.statement', args: [{ accountId: 'c' }] }
+    ])
   })
 })
 
@@ -389,12 +582,13 @@ describe('provisional rows (accounts.register.overlays)', () => {
     ...over
   })
 
-  const withOverlay = (rows: unknown[] = [overlayRow()]) => setup({
-    answers: {
-      [ACCOUNTS_CHANNELS.registerOverlays]: () => [{ id: 'x.pending', channel: 'x:pending.rows' }],
-      'x:pending.rows': () => rows
-    }
-  })
+  const withOverlay = (rows: unknown[] = [overlayRow()]) =>
+    setup({
+      answers: {
+        [ACCOUNTS_CHANNELS.registerOverlays]: () => [{ id: 'x.pending', channel: 'x:pending.rows' }],
+        'x:pending.rows': () => rows
+      }
+    })
 
   const overlayLine = (key: string) => document.querySelector(`[data-overlay="${key}"]`) as HTMLElement
 
@@ -402,12 +596,15 @@ describe('provisional rows (accounts.register.overlays)', () => {
     withOverlay()
     await table()
     await waitFor(() => expect(overlayLine('ex:s1:r0')).not.toBeNull())
-    const cells = within(overlayLine('ex:s1:r0')).getAllByRole('cell').map(c => c.textContent)
+    const cells = within(overlayLine('ex:s1:r0'))
+      .getAllByRole('cell')
+      .map(c => c.textContent)
     expect(cells[0]).toBe('?')
     expect(cells[3]).toBe('Hydro Ottawa')
     // Between b (10-03) and c2 (10-04): same-date register rows come first
-    const order = [...document.querySelectorAll('[data-row], [data-overlay]')]
-      .map(el => el.getAttribute('data-row') ?? el.getAttribute('data-overlay'))
+    const order = [...document.querySelectorAll('[data-row], [data-overlay]')].map(
+      el => el.getAttribute('data-row') ?? el.getAttribute('data-overlay')
+    )
     expect(order).toEqual(['opening', 'a', 'b', 'ex:s1:r0', 'c2'])
   })
 
@@ -425,19 +622,38 @@ describe('provisional rows (accounts.register.overlays)', () => {
   })
 
   it('draws a matched row and its register transaction as one line, where the statement puts it', async () => {
-    withOverlay([overlayRow({ key: 'ex:s1:r1', date: '2026-10-05', amount: -5000, payee: 'METRO #4471', matchedId: 'a', note: 'Matches 2 Oct' })])
+    withOverlay([
+      overlayRow({
+        key: 'ex:s1:r1',
+        date: '2026-10-05',
+        amount: -5000,
+        payee: 'METRO #4471',
+        matchedId: 'a',
+        note: 'Matches 2 Oct'
+      })
+    ])
     await table()
     await waitFor(() => expect(overlayLine('ex:s1:r1')).not.toBeNull())
 
     // The transaction's own line is gone; the combined one sits at the bank's date
-    const order = [...document.querySelectorAll('[data-row], [data-overlay]')]
-      .map(el => el.getAttribute('data-row') ?? el.getAttribute('data-overlay'))
+    const order = [...document.querySelectorAll('[data-row], [data-overlay]')].map(
+      el => el.getAttribute('data-row') ?? el.getAttribute('data-overlay')
+    )
     expect(order).toEqual(['opening', 'b', 'c2', 'ex:s1:r1'])
     expect(overlayLine('ex:s1:r1')).toHaveAttribute('data-matched', 'a')
 
     // The bank's date and amount, the user's number, payee and category — every cell bold, ? in the gutter
     const cells = within(overlayLine('ex:s1:r1')).getAllByRole('cell')
-    expect(cells.map(c => c.textContent)).toEqual(['?', '101', expect.stringMatching(/2026/), 'Metro', 'Food : Groceries', '50.00', '', expect.stringMatching(/3,949\.75/)])
+    expect(cells.map(c => c.textContent)).toEqual([
+      '?',
+      '101',
+      expect.stringMatching(/2026/),
+      'Metro',
+      'Food : Groceries',
+      '50.00',
+      '',
+      expect.stringMatching(/3,949\.75/)
+    ])
     expect(cells[2]).toHaveTextContent(/Oct 5|5 Oct|10\/05|2026-10-05/)
     for (const cell of cells) expect(getComputedStyle(cell).fontWeight).toBe('600')
   })
@@ -450,23 +666,32 @@ describe('provisional rows (accounts.register.overlays)', () => {
 
     await userEvent.click(overlayLine('ex:s1:r0'))
     await userEvent.click(await screen.findByRole('button', { name: 'Accept' }))
-    expect(calls('shell:commands.execute').at(-1))
-      .toEqual({ id: 'x.accept', args: [{ accountId: 'c', key: 'ex:s1:r0' }] })
+    expect(calls('shell:commands.execute').at(-1)).toEqual({
+      id: 'x.accept',
+      args: [{ accountId: 'c', key: 'ex:s1:r0' }]
+    })
 
     await userEvent.click(screen.getByRole('button', { name: 'Change…' }))
-    expect(calls('shell:commands.execute').at(-1))
-      .toEqual({ id: 'x.change', args: [{ accountId: 'c', key: 'ex:s1:r0' }] })
+    expect(calls('shell:commands.execute').at(-1)).toEqual({
+      id: 'x.change',
+      args: [{ accountId: 'c', key: 'ex:s1:r0' }]
+    })
   })
 
   describe('what the statement said, under a matched row', () => {
-    const statementLine = (key: string) =>
-      document.querySelector(`[data-statement-line="${key}"]`) as HTMLElement
+    const statementLine = (key: string) => document.querySelector(`[data-statement-line="${key}"]`) as HTMLElement
 
     /** A matched row whose bank values differ from the register's in payee and amount, but not in date. */
-    const matchedRow = (over: Record<string, unknown> = {}) => overlayRow({
-      key: 'ex:s1:r1', date: '2026-10-02', amount: -5000, payee: 'METRO #4471',
-      matchedId: 'a', note: 'Matches 2 Oct', ...over
-    })
+    const matchedRow = (over: Record<string, unknown> = {}) =>
+      overlayRow({
+        key: 'ex:s1:r1',
+        date: '2026-10-02',
+        amount: -5000,
+        payee: 'METRO #4471',
+        matchedId: 'a',
+        note: 'Matches 2 Oct',
+        ...over
+      })
 
     it('appears only when a matched row is selected', async () => {
       withOverlay([matchedRow()])
@@ -496,8 +721,8 @@ describe('provisional rows (accounts.register.overlays)', () => {
       const below = within(statementLine('ex:s1:r1')).getAllByRole('cell')
       // Same number of columns, so every value sits under the one it should be compared with.
       expect(below).toHaveLength(above.length)
-      expect(below[3]).toHaveTextContent('METRO #4471')   // the bank's payee, under the register's
-      expect(below[5]).toHaveTextContent('50.00')          // and its amount, in the debit column
+      expect(below[3]).toHaveTextContent('METRO #4471') // the bank's payee, under the register's
+      expect(below[5]).toHaveTextContent('50.00') // and its amount, in the debit column
     })
 
     it('draws the cells the bank disagrees with in full strength, and the rest dimmed', async () => {
@@ -538,7 +763,9 @@ describe('provisional rows (accounts.register.overlays)', () => {
     setup({
       answers: {
         [ACCOUNTS_CHANNELS.registerOverlays]: () => [{ id: 'x.pending', channel: 'x:pending.rows' }],
-        'x:pending.rows': () => { throw new Error('boom') }
+        'x:pending.rows': () => {
+          throw new Error('boom')
+        }
       }
     })
     await table()

@@ -6,16 +6,43 @@
 import { randomUUID } from 'node:crypto'
 import type { Doc } from '@tessera/types'
 import {
-  AccountsError, CATEGORY_NAME_MAX_LENGTH, CATEGORY_SEPARATOR, CLEARED_STATUSES, CLEARING_STATUSES,
-  EXTERNAL_ID_MAX_LENGTH, MEMO_MAX_LENGTH,
-  PAYEE_NAME_MAX_LENGTH, TRANSACTION_NUMBER_MAX_LENGTH, accountNameKey, categoryLabel, isAmount, isIsoDate,
+  AccountsError,
+  CATEGORY_NAME_MAX_LENGTH,
+  CATEGORY_SEPARATOR,
+  CLEARED_STATUSES,
+  CLEARING_STATUSES,
+  EXTERNAL_ID_MAX_LENGTH,
+  MEMO_MAX_LENGTH,
+  PAYEE_NAME_MAX_LENGTH,
+  TRANSACTION_NUMBER_MAX_LENGTH,
+  accountNameKey,
+  categoryLabel,
+  isAmount,
+  isIsoDate,
   transferLabel,
-  type Account, type AccountBalances, type Category, type ClearingStatus, type Confirmation, type PayeeSuggestion,
-  type RegisterSnapshot, type Transaction, type TransactionDraft, type TransactionPatch, type WriteOptions
+  type Account,
+  type AccountBalances,
+  type Category,
+  type ClearingStatus,
+  type Confirmation,
+  type PayeeSuggestion,
+  type RegisterSnapshot,
+  type Transaction,
+  type TransactionDraft,
+  type TransactionPatch,
+  type WriteOptions
 } from '@tessera/accounts-api'
 import {
-  invalid, optionalText, toAccount, toCategory, toPayee, toTransaction,
-  type Collections, type StoredAccount, type StoredCategory, type StoredTransaction
+  invalid,
+  optionalText,
+  toAccount,
+  toCategory,
+  toPayee,
+  toTransaction,
+  type Collections,
+  type StoredAccount,
+  type StoredCategory,
+  type StoredTransaction
 } from './store'
 
 /** The accounts a write touched: their transactions, and so their balances, changed. */
@@ -34,25 +61,37 @@ export async function accountOf(c: Collections, id: string, field?: string): Pro
 /** An account that may be written to: it exists and isn't closed. */
 export async function openAccount(c: Collections, id: string, field?: string): Promise<Doc<StoredAccount>> {
   const account = await accountOf(c, id, field)
-  if (account.closed) throw new AccountsError('ACCOUNT_CLOSED', `“${account.name}” is closed. Reopen it to change its transactions.`, field)
+  if (account.closed)
+    throw new AccountsError(
+      'ACCOUNT_CLOSED',
+      `“${account.name}” is closed. Reopen it to change its transactions.`,
+      field
+    )
   return account
 }
 
 // ---- Balances
 
-interface Sums { current: number, cleared: number, reconciled: number, count: number }
+interface Sums {
+  current: number
+  cleared: number
+  reconciled: number
+  count: number
+}
 
 /** Each account's transaction sums, in one pass: non-voided amounts by status, and a count of everything. */
 export async function sumsByAccount(c: Collections): Promise<Map<string, Sums>> {
-  const rows = await c.transactions.aggregate<{ _id: string } & Sums>([{
-    $group: {
-      _id: '$accountId',
-      current: { $sum: { $cond: [{ voided: false }, '$amount', 0] } },
-      cleared: { $sum: { $cond: [{ voided: false, status: { $in: [...CLEARED_STATUSES] } }, '$amount', 0] } },
-      reconciled: { $sum: { $cond: [{ voided: false, status: 'reconciled' }, '$amount', 0] } },
-      count: { $count: {} }
+  const rows = await c.transactions.aggregate<{ _id: string } & Sums>([
+    {
+      $group: {
+        _id: '$accountId',
+        current: { $sum: { $cond: [{ voided: false }, '$amount', 0] } },
+        cleared: { $sum: { $cond: [{ voided: false, status: { $in: [...CLEARED_STATUSES] } }, '$amount', 0] } },
+        reconciled: { $sum: { $cond: [{ voided: false, status: 'reconciled' }, '$amount', 0] } },
+        count: { $count: {} }
+      }
     }
-  }])
+  ])
   return new Map(rows.map(({ _id, ...sums }) => [_id, sums]))
 }
 
@@ -95,7 +134,10 @@ export const newCaches = (): CreateCaches => ({ payees: new Map(), accounts: new
 
 /** Keep the opening row above every transaction, without changing the balance it represents. */
 async function moveOpeningDateBack(
-  c: Collections, account: Doc<StoredAccount>, date: string, caches?: CreateCaches
+  c: Collections,
+  account: Doc<StoredAccount>,
+  date: string,
+  caches?: CreateCaches
 ): Promise<boolean> {
   if (date >= account.openingDate) return false
   await c.accounts.updateOne({ id: account.id }, { $set: { openingDate: date } })
@@ -114,7 +156,12 @@ async function cachedPayee(c: Collections, name: string, caches?: CreateCaches):
   return id
 }
 
-async function cachedOpenAccount(c: Collections, id: string, field: string | undefined, caches?: CreateCaches): Promise<Doc<StoredAccount>> {
+async function cachedOpenAccount(
+  c: Collections,
+  id: string,
+  field: string | undefined,
+  caches?: CreateCaches
+): Promise<Doc<StoredAccount>> {
   const known = caches?.accounts.get(id)
   if (known) return known
   const account = await openAccount(c, id, field)
@@ -130,7 +177,9 @@ async function cachedCheckCategory(c: Collections, id: string, caches?: CreateCa
 
 export async function searchPayees(c: Collections, prefix: string, limit = 20): Promise<PayeeSuggestion[]> {
   const key = accountNameKey(String(prefix ?? ''))
-  const payees = (await c.payees.find(undefined, { sort: { nameKey: 1 } })).filter(p => p.nameKey.startsWith(key)).slice(0, Math.max(0, limit))
+  const payees = (await c.payees.find(undefined, { sort: { nameKey: 1 } }))
+    .filter(p => p.nameKey.startsWith(key))
+    .slice(0, Math.max(0, limit))
   const suggestions: PayeeSuggestion[] = []
   for (const payee of payees) {
     const last = await c.transactions.findOne({ payeeId: payee.id }, { sort: { date: -1, createdAt: -1 } })
@@ -149,19 +198,28 @@ export async function listCategories(c: Collections): Promise<Category[]> {
 }
 
 /** `Parent : Child`, each created if new (ignoring case); returns the leaf. */
-export async function createCategory(c: Collections, path: string, kind: Category['kind']): Promise<{ category: Category, created: boolean }> {
+export async function createCategory(
+  c: Collections,
+  path: string,
+  kind: Category['kind']
+): Promise<{ category: Category; created: boolean }> {
   if (kind !== 'income' && kind !== 'expense') throw invalid('kind', 'Choose income or expense.')
-  const names = String(path ?? '').split(CATEGORY_SEPARATOR.trim()).map(name => name.trim())
-  if (names.length === 0 || names.some(name => name === '')) throw invalid('category', 'Enter a category, like “Food : Groceries”.')
+  const names = String(path ?? '')
+    .split(CATEGORY_SEPARATOR.trim())
+    .map(name => name.trim())
+  if (names.length === 0 || names.some(name => name === ''))
+    throw invalid('category', 'Enter a category, like “Food : Groceries”.')
   for (const name of names) {
-    if (name.length > CATEGORY_NAME_MAX_LENGTH) throw invalid('category', `Use at most ${CATEGORY_NAME_MAX_LENGTH} characters for each part.`)
+    if (name.length > CATEGORY_NAME_MAX_LENGTH)
+      throw invalid('category', `Use at most ${CATEGORY_NAME_MAX_LENGTH} characters for each part.`)
+    // eslint-disable-next-line no-control-regex -- category names must reject control characters
     if (/[\u0000-\u001f\u007f]/.test(name)) throw invalid('category', 'Remove the control characters.')
   }
   let parentId: string | null = null
   let leaf: Doc<StoredCategory> | undefined
   let created = false
   for (const name of names) {
-    leaf = await c.categories.findOne({ parentId, nameKey: accountNameKey(name) }) ?? undefined
+    leaf = (await c.categories.findOne({ parentId, nameKey: accountNameKey(name) })) ?? undefined
     if (!leaf) {
       leaf = await c.categories.insert({ parentId, name, nameKey: accountNameKey(name), kind })
       created = true
@@ -191,13 +249,16 @@ export function checkDraft(draft: TransactionDraft): Checked {
   if (!isAmount(draft.amount)) throw invalid('amount', 'Enter an amount.')
   const status = draft.status ?? 'uncleared'
   if (!(CLEARING_STATUSES as readonly string[]).includes(status)) throw invalid('status', 'Choose a status.')
-  if (draft.categoryId != null && draft.transferAccountId != null) throw invalid('category', 'Choose a category or a transfer, not both.')
+  if (draft.categoryId != null && draft.transferAccountId != null)
+    throw invalid('category', 'Choose a category or a transfer, not both.')
   const number = optionalText(draft.number, 'number', TRANSACTION_NUMBER_MAX_LENGTH)
   const payee = optionalText(draft.payee, 'payee', PAYEE_NAME_MAX_LENGTH)
   const memo = optionalText(draft.memo, 'memo', MEMO_MAX_LENGTH)
   const externalId = optionalText(draft.externalId, 'externalId', EXTERNAL_ID_MAX_LENGTH)
   return {
-    date: draft.date, amount: draft.amount, status,
+    date: draft.date,
+    amount: draft.amount,
+    status,
     ...(number !== undefined && { number }),
     ...(payee !== undefined && { payee }),
     ...(memo !== undefined && { memo }),
@@ -224,17 +285,29 @@ async function checkCategory(c: Collections, id: string) {
 }
 
 /** The other account of a transfer: open, another account, and in the same currency. */
-async function transferTarget(c: Collections, from: Doc<StoredAccount>, id: string, caches?: CreateCaches): Promise<Doc<StoredAccount>> {
+async function transferTarget(
+  c: Collections,
+  from: Doc<StoredAccount>,
+  id: string,
+  caches?: CreateCaches
+): Promise<Doc<StoredAccount>> {
   if (id === from.id) throw invalid('category', 'A transfer needs another account.')
   const to = await cachedOpenAccount(c, id, 'category', caches)
   if (to.currency !== from.currency) {
-    throw new AccountsError('CURRENCY_MISMATCH', `“${to.name}” is in ${to.currency}; “${from.name}” is in ${from.currency}.`, 'category')
+    throw new AccountsError(
+      'CURRENCY_MISMATCH',
+      `“${to.name}” is in ${to.currency}; “${from.name}” is in ${from.currency}.`,
+      'category'
+    )
   }
   return to
 }
 
 /** The other side of a transfer. */
-async function otherSide(c: Collections, transaction: Doc<StoredTransaction>): Promise<Doc<StoredTransaction> | undefined> {
+async function otherSide(
+  c: Collections,
+  transaction: Doc<StoredTransaction>
+): Promise<Doc<StoredTransaction> | undefined> {
   if (transaction.transferId === undefined) return undefined
   return (await c.transactions.find({ transferId: transaction.transferId })).find(t => t.id !== transaction.id)
 }
@@ -242,34 +315,48 @@ async function otherSide(c: Collections, transaction: Doc<StoredTransaction>): P
 /** Refuses, unless confirmed, a change that alters a reconciled balance. */
 function guardReconciled(needed: boolean, options: WriteOptions, what: Pick<StoredTransaction, 'date'>) {
   if (needed && !options.confirm?.includes('reconciled')) {
-    throw new AccountsError('CONFIRMATION_REQUIRED',
+    throw new AccountsError(
+      'CONFIRMATION_REQUIRED',
       `The transaction of ${what.date} is reconciled. Changing it changes a reconciled balance, which the next statement starts from.`,
-      undefined, ['reconciled'] satisfies Confirmation[])
+      undefined,
+      ['reconciled'] satisfies Confirmation[]
+    )
   }
 }
-
-const sides = (mine: Pick<StoredTransaction, 'accountId'>, other?: Pick<StoredTransaction, 'accountId'>): string[] =>
-  other ? [mine.accountId, other.accountId] : [mine.accountId]
 
 // ---- Writing
 
 export async function createTransaction(
-  c: Collections, accountId: string, draft: TransactionDraft, now: string, caches?: CreateCaches
-): Promise<{ transaction: Transaction, touched: Touched, openingDateChanged: Touched }> {
+  c: Collections,
+  accountId: string,
+  draft: TransactionDraft,
+  now: string,
+  caches?: CreateCaches
+): Promise<{ transaction: Transaction; touched: Touched; openingDateChanged: Touched }> {
   const account = await cachedOpenAccount(c, accountId, undefined, caches)
   const fields = checkDraft(draft)
-  if (fields.status === 'reconciled') throw invalid('status', 'Transactions become reconciled by reconciling the account.')
+  if (fields.status === 'reconciled')
+    throw invalid('status', 'Transactions become reconciled by reconciling the account.')
   if (fields.categoryId !== undefined) await cachedCheckCategory(c, fields.categoryId, caches)
   if (fields.externalId !== undefined) await checkExternalId(c, accountId, fields.externalId)
-  const target = fields.transferAccountId === undefined ? undefined : await transferTarget(c, account, fields.transferAccountId, caches)
+  const target =
+    fields.transferAccountId === undefined
+      ? undefined
+      : await transferTarget(c, account, fields.transferAccountId, caches)
   const payeeId = fields.payee === undefined ? undefined : await cachedPayee(c, fields.payee, caches)
   const openingDateChanged: Touched = new Set()
   if (await moveOpeningDateBack(c, account, fields.date, caches)) openingDateChanged.add(accountId)
-  if (target && await moveOpeningDateBack(c, target, fields.date, caches)) openingDateChanged.add(target.id)
+  if (target && (await moveOpeningDateBack(c, target, fields.date, caches))) openingDateChanged.add(target.id)
 
   const transferId = target ? randomUUID() : undefined
   const doc: StoredTransaction = {
-    accountId, date: fields.date, amount: fields.amount, status: fields.status, voided: false, createdAt: now, updatedAt: now,
+    accountId,
+    date: fields.date,
+    amount: fields.amount,
+    status: fields.status,
+    voided: false,
+    createdAt: now,
+    updatedAt: now,
     ...(fields.number !== undefined && { number: fields.number }),
     ...(payeeId !== undefined && { payeeId }),
     ...(fields.memo !== undefined && { memo: fields.memo }),
@@ -281,13 +368,24 @@ export async function createTransaction(
   if (target) {
     // The other side carries no externalId: the source reported this side of the transfer, not that one
     await c.transactions.insert({
-      accountId: target.id, date: fields.date, amount: -fields.amount, status: 'uncleared', voided: false,
-      createdAt: now, updatedAt: now, transferId, transferAccountId: accountId,
+      accountId: target.id,
+      date: fields.date,
+      amount: -fields.amount,
+      status: 'uncleared',
+      voided: false,
+      createdAt: now,
+      updatedAt: now,
+      transferId,
+      transferAccountId: accountId,
       ...(payeeId !== undefined && { payeeId }),
       ...(fields.memo !== undefined && { memo: fields.memo })
     })
   }
-  return { transaction: toTransaction(created), touched: new Set([accountId, ...(target ? [target.id] : [])]), openingDateChanged }
+  return {
+    transaction: toTransaction(created),
+    touched: new Set([accountId, ...(target ? [target.id] : [])]),
+    openingDateChanged
+  }
 }
 
 /**
@@ -295,8 +393,11 @@ export async function createTransaction(
  * transaction, so a draft refused part-way leaves nothing behind.
  */
 export async function createTransactions(
-  c: Collections, accountId: string, drafts: TransactionDraft[], now: string
-): Promise<{ transactions: Transaction[], touched: Touched, openingDateChanged: Touched }> {
+  c: Collections,
+  accountId: string,
+  drafts: TransactionDraft[],
+  now: string
+): Promise<{ transactions: Transaction[]; touched: Touched; openingDateChanged: Touched }> {
   if (!Array.isArray(drafts)) throw invalid('date', 'Enter the transactions.')
   const caches = newCaches()
   // Checked even for an empty batch, so "that account is closed" is reported the same way whatever the size
@@ -311,7 +412,8 @@ export async function createTransactions(
   for (const [at, draft] of drafts.entries()) {
     const externalId = (draft as { externalId?: unknown } | null)?.externalId
     if (typeof externalId === 'string' && externalId !== '') {
-      if (seen.has(externalId)) throw invalid('externalId', `Two of these transactions share the reference “${externalId}” (number ${at + 1}).`)
+      if (seen.has(externalId))
+        throw invalid('externalId', `Two of these transactions share the reference “${externalId}” (number ${at + 1}).`)
       seen.add(externalId)
     }
     const one = await createTransaction(c, accountId, draft, now, caches)
@@ -330,8 +432,13 @@ async function ownTransaction(c: Collections, accountId: string, id: string): Pr
 }
 
 export async function updateTransaction(
-  c: Collections, accountId: string, id: string, patch: TransactionPatch, options: WriteOptions, now: string
-): Promise<{ transaction: Transaction, touched: Touched, openingDateChanged: Touched }> {
+  c: Collections,
+  accountId: string,
+  id: string,
+  patch: TransactionPatch,
+  options: WriteOptions,
+  now: string
+): Promise<{ transaction: Transaction; touched: Touched; openingDateChanged: Touched }> {
   const account = await openAccount(c, accountId)
   const current = await ownTransaction(c, accountId, id)
   if (options.expectedRev !== undefined && current.rev !== options.expectedRev) {
@@ -342,15 +449,23 @@ export async function updateTransaction(
   // The transaction as a draft, with the patch applied; choosing a category ends a transfer and the other way round
   const payeeName = current.payeeId === undefined ? undefined : (await c.payees.get(current.payeeId))?.name
   const merged: Record<string, unknown> = {
-    date: current.date, number: current.number, amount: current.amount, payee: payeeName, memo: current.memo,
-    categoryId: current.categoryId, transferAccountId: current.transferAccountId, status: current.status,
+    date: current.date,
+    number: current.number,
+    amount: current.amount,
+    payee: payeeName,
+    memo: current.memo,
+    categoryId: current.categoryId,
+    transferAccountId: current.transferAccountId,
+    status: current.status,
     externalId: current.externalId
   }
-  for (const [key, value] of Object.entries(patch)) if (value !== undefined) merged[key] = value === null ? undefined : value
+  for (const [key, value] of Object.entries(patch))
+    if (value !== undefined) merged[key] = value === null ? undefined : value
   if (patch.categoryId != null && patch.transferAccountId === undefined) merged.transferAccountId = undefined
   if (patch.transferAccountId != null && patch.categoryId === undefined) merged.categoryId = undefined
   const fields = checkDraft(merged as unknown as TransactionDraft)
-  if (fields.categoryId !== undefined && fields.categoryId !== current.categoryId) await checkCategory(c, fields.categoryId)
+  if (fields.categoryId !== undefined && fields.categoryId !== current.categoryId)
+    await checkCategory(c, fields.categoryId)
   // An import adopts the bank's reference on a transaction the user typed; it still has to be unique here
   if (fields.externalId !== undefined && fields.externalId !== current.externalId) {
     await checkExternalId(c, accountId, fields.externalId, id)
@@ -361,9 +476,11 @@ export async function updateTransaction(
   const amountOrDate = fields.amount !== current.amount || fields.date !== current.date
   guardReconciled(
     (current.status === 'reconciled' && (amountOrDate || fields.status !== current.status)) ||
-    (fields.status === 'reconciled' && current.status !== 'reconciled') ||
-    (other?.status === 'reconciled' && (!sameTransfer || amountOrDate)),
-    options, current)
+      (fields.status === 'reconciled' && current.status !== 'reconciled') ||
+      (other?.status === 'reconciled' && (!sameTransfer || amountOrDate)),
+    options,
+    current
+  )
 
   const payeeId = fields.payee === undefined ? undefined : await payeeNamed(c, fields.payee)
   const touched: Touched = new Set([accountId])
@@ -376,7 +493,12 @@ export async function updateTransaction(
     transferId = current.transferId
     if (await moveOpeningDateBack(c, other!, fields.date)) openingDateChanged.add(other!.id)
     const mirrored = { date: fields.date, amount: -fields.amount, payeeId, memo: fields.memo }
-    if (other.date !== mirrored.date || other.amount !== mirrored.amount || other.payeeId !== mirrored.payeeId || other.memo !== mirrored.memo) {
+    if (
+      other.date !== mirrored.date ||
+      other.amount !== mirrored.amount ||
+      other.payeeId !== mirrored.payeeId ||
+      other.memo !== mirrored.memo
+    ) {
       await openAccount(c, other.accountId)
       const { rev: _rev, ...rest } = other
       await c.transactions.replace(strip({ ...rest, ...mirrored, updatedAt: now }))
@@ -393,20 +515,43 @@ export async function updateTransaction(
       const target = await transferTarget(c, account, fields.transferAccountId)
       if (await moveOpeningDateBack(c, target, fields.date)) openingDateChanged.add(target.id)
       transferId = randomUUID()
-      await c.transactions.insert(strip({
-        accountId: target.id, date: fields.date, amount: -fields.amount, status: 'uncleared', voided: current.voided,
-        createdAt: now, updatedAt: now, transferId, transferAccountId: accountId, payeeId, memo: fields.memo
-      }))
+      await c.transactions.insert(
+        strip({
+          accountId: target.id,
+          date: fields.date,
+          amount: -fields.amount,
+          status: 'uncleared',
+          voided: current.voided,
+          createdAt: now,
+          updatedAt: now,
+          transferId,
+          transferAccountId: accountId,
+          payeeId,
+          memo: fields.memo
+        })
+      )
       touched.add(target.id)
     }
   }
 
   const { rev: _rev, ...keep } = current
   const next = strip({
-    id, accountId, date: fields.date, amount: fields.amount, status: fields.status, voided: current.voided,
-    createdAt: keep.createdAt, updatedAt: now, number: fields.number, payeeId, memo: fields.memo,
-    categoryId: fields.categoryId, transferId, transferAccountId: transferId === undefined ? undefined : fields.transferAccountId,
-    externalId: fields.externalId, splits: keep.splits
+    id,
+    accountId,
+    date: fields.date,
+    amount: fields.amount,
+    status: fields.status,
+    voided: current.voided,
+    createdAt: keep.createdAt,
+    updatedAt: now,
+    number: fields.number,
+    payeeId,
+    memo: fields.memo,
+    categoryId: fields.categoryId,
+    transferId,
+    transferAccountId: transferId === undefined ? undefined : fields.transferAccountId,
+    externalId: fields.externalId,
+    splits: keep.splits
   })
   const saved = await c.transactions.replace(next as StoredTransaction & { id: string })
   return { transaction: toTransaction(saved), touched, openingDateChanged }
@@ -417,7 +562,12 @@ function strip<T extends object>(doc: T): T {
   return Object.fromEntries(Object.entries(doc).filter(([, value]) => value !== undefined)) as T
 }
 
-export async function deleteTransactions(c: Collections, accountId: string, ids: string[], options: WriteOptions): Promise<Touched> {
+export async function deleteTransactions(
+  c: Collections,
+  accountId: string,
+  ids: string[],
+  options: WriteOptions
+): Promise<Touched> {
   await openAccount(c, accountId)
   const touched: Touched = new Set([accountId])
   for (const id of new Set(ids)) {
@@ -434,7 +584,14 @@ export async function deleteTransactions(c: Collections, accountId: string, ids:
   return touched
 }
 
-export async function setStatus(c: Collections, accountId: string, ids: string[], status: ClearingStatus, options: WriteOptions, now: string): Promise<Touched> {
+export async function setStatus(
+  c: Collections,
+  accountId: string,
+  ids: string[],
+  status: ClearingStatus,
+  options: WriteOptions,
+  now: string
+): Promise<Touched> {
   await openAccount(c, accountId)
   if (!(CLEARING_STATUSES as readonly string[]).includes(status)) throw invalid('status', 'Choose a status.')
   for (const id of new Set(ids)) {
@@ -447,7 +604,14 @@ export async function setStatus(c: Collections, accountId: string, ids: string[]
   return new Set([accountId])
 }
 
-export async function setVoided(c: Collections, accountId: string, ids: string[], voided: boolean, options: WriteOptions, now: string): Promise<Touched> {
+export async function setVoided(
+  c: Collections,
+  accountId: string,
+  ids: string[],
+  voided: boolean,
+  options: WriteOptions,
+  now: string
+): Promise<Touched> {
   await openAccount(c, accountId)
   const touched: Touched = new Set([accountId])
   for (const id of new Set(ids)) {
@@ -469,16 +633,23 @@ export async function setVoided(c: Collections, accountId: string, ids: string[]
  * Deletes an account's transactions. The other side of each transfer stays, in its own account, as an ordinary
  * uncategorised transaction with a note, so no other account's balance changes. Returns the accounts touched.
  */
-export async function deleteTransactionsOfAccount(c: Collections, account: Pick<Account, 'id' | 'name'>, now: string): Promise<Touched> {
+export async function deleteTransactionsOfAccount(
+  c: Collections,
+  account: Pick<Account, 'id' | 'name'>,
+  now: string
+): Promise<Touched> {
   const touched: Touched = new Set([account.id])
   for (const transaction of await c.transactions.find({ accountId: account.id })) {
     const other = await otherSide(c, transaction)
     if (other) {
       const note = `(transfer with deleted account “${account.name}”)`
-      await c.transactions.updateOne({ id: other.id }, {
-        $unset: { transferId: true, transferAccountId: true },
-        $set: { memo: other.memo ? `${other.memo} ${note}` : note, updatedAt: now }
-      })
+      await c.transactions.updateOne(
+        { id: other.id },
+        {
+          $unset: { transferId: true, transferAccountId: true },
+          $set: { memo: other.memo ? `${other.memo} ${note}` : note, updatedAt: now }
+        }
+      )
       touched.add(other.accountId)
     }
     await c.transactions.deleteOne({ id: transaction.id })
@@ -488,7 +659,11 @@ export async function deleteTransactionsOfAccount(c: Collections, account: Pick<
 
 // ---- Reading
 
-export async function listTransactions(c: Collections, accountId: string, range: { from?: string, to?: string } = {}): Promise<Transaction[]> {
+export async function listTransactions(
+  c: Collections,
+  accountId: string,
+  range: { from?: string; to?: string } = {}
+): Promise<Transaction[]> {
   const date: Record<string, string> = {}
   if (range.from !== undefined) date.$gte = range.from
   if (range.to !== undefined) date.$lte = range.to
@@ -507,12 +682,15 @@ export async function registerOf(c: Collections, accountId: string): Promise<Reg
   let running = account.openingBalance
   const rows = transactions.map(transaction => {
     if (!transaction.voided) running += transaction.amount
-    const label = transaction.transferAccountId !== undefined
-      ? transferLabel(transaction.amount, accountNames.get(transaction.transferAccountId) ?? 'another account')
-      : categoryLabel(categories, transaction.categoryId)
+    const label =
+      transaction.transferAccountId !== undefined
+        ? transferLabel(transaction.amount, accountNames.get(transaction.transferAccountId) ?? 'another account')
+        : categoryLabel(categories, transaction.categoryId)
     const payeeName = transaction.payeeId === undefined ? undefined : payees.get(transaction.payeeId)
     return {
-      transaction, balance: running, available: running - (account.minimumBalance ?? 0),
+      transaction,
+      balance: running,
+      available: running - (account.minimumBalance ?? 0),
       ...(payeeName !== undefined && { payeeName }),
       ...(label !== undefined && { categoryLabel: label })
     }

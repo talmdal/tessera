@@ -172,7 +172,7 @@ export interface SaveSeriesRequest {
  */
 export interface SaveFromTransactionRequest {
   input: SeriesInput
-  source: { accountId: string, transactionId: string }
+  source: { accountId: string; transactionId: string }
 }
 
 /** The series dialog: a new series, or the one to edit, with everything it needs to offer. */
@@ -185,10 +185,17 @@ export type SeriesDialogInput = {
   /** The book's holidays, so the preview moves dates the way the plugin will. */
   holidays: string[]
 } & (
-  | { mode: 'create', accountId?: string }
-  | { mode: 'edit', series: Series }
+  | { mode: 'create'; accountId?: string }
+  | { mode: 'edit'; series: Series }
   /** From a register row: the template and schedule are filled in, and the source transaction is already dated. */
-  | { mode: 'fromTransaction', accountId: string, transactionId: string, template: SeriesTemplate, schedule: Schedule, sourceDate: string }
+  | {
+      mode: 'fromTransaction'
+      accountId: string
+      transactionId: string
+      template: SeriesTemplate
+      schedule: Schedule
+      sourceDate: string
+    }
 )
 
 /** One row of the enter dialog: an occurrence about to be written, with what the user may change. */

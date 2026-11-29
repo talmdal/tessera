@@ -11,25 +11,39 @@ export function fakeThemePort(initiallyDark = false) {
   const listeners = new Set<() => void>()
   const sources: string[] = []
   const port: ThemePort = {
-    get systemPrefersDark() { return dark },
-    setSource: mode => { sources.push(mode) },
-    onSystemChange: listener => { listeners.add(listener); return () => { listeners.delete(listener) } }
+    get systemPrefersDark() {
+      return dark
+    },
+    setSource: mode => {
+      sources.push(mode)
+    },
+    onSystemChange: listener => {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    }
   }
   return {
     port,
     sources,
     listeners,
     /** The user flips the OS setting. */
-    setSystemDark(value: boolean) { dark = value; for (const l of [...listeners]) l() }
+    setSystemDark(value: boolean) {
+      dark = value
+      for (const l of [...listeners]) l()
+    }
   }
 }
 
 /** A persistence port backed by maps. */
-export function memoryThemePersistence(initial: { global?: unknown, overrides?: Record<string, unknown> } = {}) {
+export function memoryThemePersistence(initial: { global?: unknown; overrides?: Record<string, unknown> } = {}) {
   const store = { global: initial.global, overrides: new Map<string, unknown>(Object.entries(initial.overrides ?? {})) }
   const persistence: ThemePersistence = {
     loadGlobal: vi.fn(async () => store.global),
-    saveGlobal: vi.fn(async (selection: ThemeSelection) => { store.global = selection }),
+    saveGlobal: vi.fn(async (selection: ThemeSelection) => {
+      store.global = selection
+    }),
     loadOverride: vi.fn(async (key: string) => store.overrides.get(key)),
     saveOverride: vi.fn(async (key: string, selection: ThemeSelection | undefined) => {
       if (selection === undefined) store.overrides.delete(key)
@@ -41,7 +55,10 @@ export function memoryThemePersistence(initial: { global?: unknown, overrides?: 
 
 /** A theme with a dark variant only, so it cannot follow the system. */
 export const midnight = (extra: Partial<ThemeDescriptor> = {}): ThemeDescriptor => ({
-  id: 'p.midnight', label: 'Midnight', dark: { primary: '#8899ff', background: { default: '#000011' } }, ...extra
+  id: 'p.midnight',
+  label: 'Midnight',
+  dark: { primary: '#8899ff', background: { default: '#000011' } },
+  ...extra
 })
 
 /** A theme with both variants. */

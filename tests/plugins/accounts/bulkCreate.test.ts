@@ -31,10 +31,12 @@ describe('createMany', () => {
 
   it('writes nothing at all when one draft is refused', async () => {
     const { accounts, chq } = await setup()
-    const failure = await rejection(accounts.transactions(chq.id).createMany([
-      { date: '2026-11-01', amount: -100, payee: 'Good' },
-      { date: 'not a date', amount: -200, payee: 'Bad' }
-    ]))
+    const failure = await rejection(
+      accounts.transactions(chq.id).createMany([
+        { date: '2026-11-01', amount: -100, payee: 'Good' },
+        { date: 'not a date', amount: -200, payee: 'Bad' }
+      ])
+    )
 
     expect(failure.code).toBe('INVALID')
     expect((await accounts.transactions(chq.id).register()).rows).toEqual([])
@@ -53,9 +55,9 @@ describe('createMany', () => {
 
   it('writes both sides of a transfer, as `create` does', async () => {
     const { accounts, chq, savings } = await setup()
-    await accounts.transactions(chq.id).createMany([
-      { date: '2026-11-01', amount: -50000, payee: 'Transfer', transferAccountId: savings.id }
-    ])
+    await accounts
+      .transactions(chq.id)
+      .createMany([{ date: '2026-11-01', amount: -50000, payee: 'Transfer', transferAccountId: savings.id }])
 
     expect((await accounts.transactions(chq.id).register()).rows).toHaveLength(1)
     const other = (await accounts.transactions(savings.id).register()).rows
@@ -90,7 +92,9 @@ describe('externalId on a draft', () => {
     const first = await accounts.transactions(chq.id).create({ date: '2026-11-01', amount: -100, externalId: 'FIT-1' })
     expect(first.externalId).toBe('FIT-1')
 
-    const failure = await rejection(accounts.transactions(chq.id).create({ date: '2026-11-02', amount: -200, externalId: 'FIT-1' }))
+    const failure = await rejection(
+      accounts.transactions(chq.id).create({ date: '2026-11-02', amount: -200, externalId: 'FIT-1' })
+    )
     expect(failure.code).toBe('INVALID')
     expect(failure.field).toBe('externalId')
     expect(failure.message).toMatch(/already been imported/)
@@ -105,10 +109,12 @@ describe('externalId on a draft', () => {
 
   it('catches two rows of one batch sharing a reference, naming the row', async () => {
     const { accounts, chq } = await setup()
-    const failure = await rejection(accounts.transactions(chq.id).createMany([
-      { date: '2026-11-01', amount: -100, externalId: 'FIT-1' },
-      { date: '2026-11-02', amount: -200, externalId: 'FIT-1' }
-    ]))
+    const failure = await rejection(
+      accounts.transactions(chq.id).createMany([
+        { date: '2026-11-01', amount: -100, externalId: 'FIT-1' },
+        { date: '2026-11-02', amount: -200, externalId: 'FIT-1' }
+      ])
+    )
     expect(failure.field).toBe('externalId')
     expect(failure.message).toMatch(/number 2/)
   })
@@ -127,7 +133,9 @@ describe('externalId on a draft', () => {
 
   it('is cleared by a patch of null, which is how an undo takes it back off', async () => {
     const { accounts, chq } = await setup()
-    const imported = await accounts.transactions(chq.id).create({ date: '2026-11-01', amount: -100, externalId: 'FIT-1' })
+    const imported = await accounts
+      .transactions(chq.id)
+      .create({ date: '2026-11-01', amount: -100, externalId: 'FIT-1' })
     const restored = await accounts.transactions(chq.id).update(imported.id, { externalId: null, status: 'uncleared' })
 
     expect(restored.externalId).toBeUndefined()
@@ -138,7 +146,9 @@ describe('externalId on a draft', () => {
 
   it('survives an ordinary edit that does not mention it', async () => {
     const { accounts, chq } = await setup()
-    const imported = await accounts.transactions(chq.id).create({ date: '2026-11-01', amount: -100, externalId: 'FIT-1' })
+    const imported = await accounts
+      .transactions(chq.id)
+      .create({ date: '2026-11-01', amount: -100, externalId: 'FIT-1' })
     const edited = await accounts.transactions(chq.id).update(imported.id, { memo: 'a note' })
     expect(edited.externalId).toBe('FIT-1')
   })
@@ -146,7 +156,10 @@ describe('externalId on a draft', () => {
   it('is not copied onto the other side of a transfer, which the source never reported', async () => {
     const { accounts, chq, savings } = await setup()
     await accounts.transactions(chq.id).create({
-      date: '2026-11-01', amount: -50000, transferAccountId: savings.id, externalId: 'FIT-1'
+      date: '2026-11-01',
+      amount: -50000,
+      transferAccountId: savings.id,
+      externalId: 'FIT-1'
     })
     const other = (await accounts.transactions(savings.id).register()).rows[0]
     expect(other.transaction.externalId).toBeUndefined()

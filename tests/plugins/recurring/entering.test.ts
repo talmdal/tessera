@@ -18,17 +18,32 @@ describe('entering an occurrence', () => {
 
     // In the register, dated the day it fell due, uncleared: a scheduled transaction has not reached the bank
     const written = (await accounts.transactions(chq.id).get(result.entered[0].transactionId))!
-    expect(written).toMatchObject({ date: '2026-11-10', amount: -14200, memo: 'Account 55-1', status: 'uncleared', voided: false })
+    expect(written).toMatchObject({
+      date: '2026-11-10',
+      amount: -14200,
+      memo: 'Account 55-1',
+      status: 'uncleared',
+      voided: false
+    })
 
     const moved = (await service.get(series.id))!
-    expect(moved).toMatchObject({ nextIndex: 1, nextDate: '2026-12-10', enteredCount: 1, skippedCount: 0, lastEnteredDate: '2026-11-10' })
+    expect(moved).toMatchObject({
+      nextIndex: 1,
+      nextDate: '2026-12-10',
+      enteredCount: 1,
+      skippedCount: 0,
+      lastEnteredDate: '2026-11-10'
+    })
     expect(changes.at(-1)).toMatchObject({ updated: [series.id], accounts: [chq.id] })
   })
 
   it('creates the payee, and keeps the category', async () => {
     const { create, service, accounts, chq } = await setupRecurring()
     const groceries = await accounts.categories.create('Food : Groceries', 'expense')
-    const series = await create({ schedule: monthly('2026-11-10'), template: template({ payee: 'Metro', categoryId: groceries.id }) })
+    const series = await create({
+      schedule: monthly('2026-11-10'),
+      template: template({ payee: 'Metro', categoryId: groceries.id })
+    })
 
     const { entered } = await service.enter([{ seriesId: series.id }])
     const written = (await accounts.transactions(chq.id).get(entered[0].transactionId))!
@@ -39,7 +54,8 @@ describe('entering an occurrence', () => {
   it('writes both sides of a transfer', async () => {
     const { service, accounts, chq, savings } = await setupRecurring()
     const series = await service.create({
-      accountId: chq.id, schedule: monthly('2026-11-10'),
+      accountId: chq.id,
+      schedule: monthly('2026-11-10'),
       template: template({ payee: undefined, transferAccountId: savings.id, amount: -50000 })
     })
     const { entered } = await service.enter([{ seriesId: series.id }])
@@ -66,8 +82,12 @@ describe('entering an occurrence', () => {
       { seriesId: series.id, amount: -15075, date: '2026-11-12', number: 'EFT', memo: 'Paid late' }
     ])
 
-    expect((await accounts.transactions(chq.id).get(entered[0].transactionId))!)
-      .toMatchObject({ date: '2026-11-12', amount: -15075, number: 'EFT', memo: 'Paid late' })
+    expect((await accounts.transactions(chq.id).get(entered[0].transactionId))!).toMatchObject({
+      date: '2026-11-12',
+      amount: -15075,
+      number: 'EFT',
+      memo: 'Paid late'
+    })
     // The series keeps its own amount: one entry is not a change of plan
     expect((await service.get(series.id))!.template.amount).toBe(-14200)
     expect((await service.get(series.id))!.lastEnteredDate).toBe('2026-11-12')
@@ -91,8 +111,9 @@ describe('entering an occurrence', () => {
     const done = (await service.get(series.id))!
     expect(done).toMatchObject({ nextDate: null, endedOn: today, enteredCount: 1 })
     // `enter` reports rather than throws: one bad occurrence must not sink the others
-    expect((await service.enter([{ seriesId: series.id }])).failed)
-      .toEqual([{ seriesId: series.id, code: 'SERIES_ENDED', message: expect.stringMatching(/finished/) }])
+    expect((await service.enter([{ seriesId: series.id }])).failed).toEqual([
+      { seriesId: series.id, code: 'SERIES_ENDED', message: expect.stringMatching(/finished/) }
+    ])
   })
 
   it('records what it did, so the history can be read back', async () => {
@@ -131,7 +152,12 @@ describe('entering several at once', () => {
     await service.setPaused([paused.id], true)
     await accounts.closeAccount(savings.id, { confirm: ['closeWithBalance'] })
 
-    const result = await service.enter([{ seriesId: good.id }, { seriesId: onClosed.id }, { seriesId: paused.id }, { seriesId: 'gone' }])
+    const result = await service.enter([
+      { seriesId: good.id },
+      { seriesId: onClosed.id },
+      { seriesId: paused.id },
+      { seriesId: 'gone' }
+    ])
     expect(result.entered.map(e => e.seriesId)).toEqual([good.id])
     expect(result.failed.map(f => f.code).sort()).toEqual(['ACCOUNT_CLOSED', 'NOT_FOUND', 'SERIES_PAUSED'])
     expect(result.failed.find(f => f.seriesId === onClosed.id)!.message).toMatch(/Savings/)
@@ -177,8 +203,9 @@ describe('what it asks before writing', () => {
     expect(await accounts.transactions(chq.id).list()).toHaveLength(1)
     expect((await service.get(duplicate.id))!.nextIndex).toBe(0)
 
-    const done = await service.enter([{ seriesId: duplicate.id }, { seriesId: far.id }],
-      { confirm: ['possibleDuplicate', 'unusualDate'] })
+    const done = await service.enter([{ seriesId: duplicate.id }, { seriesId: far.id }], {
+      confirm: ['possibleDuplicate', 'unusualDate']
+    })
     expect(done.entered).toHaveLength(2)
     expect(await accounts.transactions(chq.id).list()).toHaveLength(3)
   })
@@ -210,7 +237,12 @@ describe('skipping', () => {
     const series = await create({ schedule: monthly('2026-09-15') })
     await service.skip([series.id])
 
-    expect(await service.get(series.id)).toMatchObject({ nextIndex: 1, nextDate: '2026-10-15', skippedCount: 1, enteredCount: 0 })
+    expect(await service.get(series.id)).toMatchObject({
+      nextIndex: 1,
+      nextDate: '2026-10-15',
+      skippedCount: 1,
+      enteredCount: 0
+    })
     expect(await accounts.transactions(chq.id).list()).toEqual([])
     expect((await service.history(series.id))[0]).toMatchObject({ index: 0, dueDate: '2026-09-15', outcome: 'skipped' })
   })
@@ -239,19 +271,27 @@ describe('making a series from a transaction already in a register', () => {
   /** What the dialog is prefilled with, then saved as — the service does both halves. */
   const fromTransaction = async (
     service: Awaited<ReturnType<typeof setupRecurring>>['service'],
-    accountId: string, transactionId: string, over: Partial<Parameters<typeof service.create>[0]> = {}
+    accountId: string,
+    transactionId: string,
+    over: Partial<Parameters<typeof service.create>[0]> = {}
   ) => {
     const { template: prefill } = await service.templateFrom(accountId, transactionId)
     return service.createFromTransaction(
       { accountId, template: prefill, schedule: monthly('2026-11-01'), ...over },
-      { accountId, transactionId })
+      { accountId, transactionId }
+    )
   }
 
   it('prefills from the transaction, leaving out what does not repeat', async () => {
     const { service, accounts, chq } = await setupRecurring()
     const rent = await accounts.categories.create('Housing : Rent', 'expense')
     const paid = await accounts.transactions(chq.id).create({
-      date: '2026-11-01', amount: -120000, payee: 'Landlord', categoryId: rent.id, memo: 'November', number: '0417'
+      date: '2026-11-01',
+      amount: -120000,
+      payee: 'Landlord',
+      categoryId: rent.id,
+      memo: 'November',
+      number: '0417'
     })
 
     const { date, template: prefill } = await service.templateFrom(chq.id, paid.id)
@@ -267,13 +307,21 @@ describe('making a series from a transaction already in a register', () => {
 
     const series = await fromTransaction(service, chq.id, paid.id)
     expect(series).toMatchObject({
-      name: 'Landlord', accountId: chq.id, nextDate: '2026-12-01', lastEnteredDate: '2026-11-01', enteredCount: 1
+      name: 'Landlord',
+      accountId: chq.id,
+      nextDate: '2026-12-01',
+      lastEnteredDate: '2026-11-01',
+      enteredCount: 1
     })
 
     // The register is untouched: one transaction, the one that was already there
     expect(await accounts.transactions(chq.id).list()).toHaveLength(1)
     // …and it is recorded as the series' first entry, so it reads back as history
-    expect((await service.history(series.id))[0]).toMatchObject({ transactionId: paid.id, outcome: 'entered', index: -1 })
+    expect((await service.history(series.id))[0]).toMatchObject({
+      transactionId: paid.id,
+      outcome: 'entered',
+      index: -1
+    })
   })
 
   it('stores what the user confirmed, not what the transaction said', async () => {
@@ -296,7 +344,9 @@ describe('making a series from a transaction already in a register', () => {
 
   it('carries a transfer over', async () => {
     const { service, accounts, chq, savings } = await setupRecurring()
-    const moved = await accounts.transactions(chq.id).create({ date: '2026-11-01', amount: -50000, transferAccountId: savings.id })
+    const moved = await accounts
+      .transactions(chq.id)
+      .create({ date: '2026-11-01', amount: -50000, transferAccountId: savings.id })
     const series = await fromTransaction(service, chq.id, moved.id)
 
     expect(series.template.transferAccountId).toBe(savings.id)
@@ -311,9 +361,13 @@ describe('making a series from a transaction already in a register', () => {
     const paid = await accounts.transactions(chq.id).create({ date: '2026-11-01', amount: -1000 })
     const good = { accountId: chq.id, template: template(), schedule: monthly('2026-11-01') }
     // A source that has gone, with an otherwise valid series
-    expect((await rejection(service.createFromTransaction(good, { accountId: chq.id, transactionId: 'nope' }))).code).toBe('NOT_FOUND')
+    expect(
+      (await rejection(service.createFromTransaction(good, { accountId: chq.id, transactionId: 'nope' }))).code
+    ).toBe('NOT_FOUND')
 
     await accounts.closeAccount(chq.id, { confirm: ['closeWithBalance'] })
-    expect((await rejection(service.createFromTransaction(good, { accountId: chq.id, transactionId: paid.id }))).code).toBe('ACCOUNT_CLOSED')
+    expect(
+      (await rejection(service.createFromTransaction(good, { accountId: chq.id, transactionId: paid.id }))).code
+    ).toBe('ACCOUNT_CLOSED')
   })
 })

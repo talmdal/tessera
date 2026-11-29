@@ -13,7 +13,9 @@ export function createMemoryOptionsStore(initial: OptionsDocument = {}): Options
   let document: OptionsDocument = { ...initial }
   return {
     read: () => document,
-    write: next => { document = next },
+    write: next => {
+      document = next
+    },
     flush: async () => {}
   }
 }

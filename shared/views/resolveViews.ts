@@ -20,10 +20,10 @@ export function resolveViews(
   remoteEntryFor: (pluginId: string) => string | undefined,
   iconUrlFor?: (pluginId: string, relativePath: string) => string | undefined,
   isRegisteredIcon?: (id: string) => boolean
-): { views: ViewDescriptor[], diagnostics: string[] } {
+): { views: ViewDescriptor[]; diagnostics: string[] } {
   const diagnostics: string[] = []
   const seen = new Set<string>()
-  const resolved: { view: ViewDescriptor, order: number, seq: number }[] = []
+  const resolved: { view: ViewDescriptor; order: number; seq: number }[] = []
 
   contributions.forEach(({ contributor, impl }, seq) => {
     const problem = validate(impl)
@@ -57,7 +57,12 @@ export function resolveViews(
     seen.add(view.id)
     resolved.push({
       view: {
-        id: view.id, title: view.title, slot: view.slot, module: view.module, pluginId: contributor, remoteEntry,
+        id: view.id,
+        title: view.title,
+        slot: view.slot,
+        module: view.module,
+        pluginId: contributor,
+        remoteEntry,
         ...(icon !== undefined && { icon }),
         ...(view.when !== undefined && { when: view.when })
       },
@@ -66,9 +71,7 @@ export function resolveViews(
     })
   })
 
-  const views = resolved
-    .sort((a, b) => a.order - b.order || a.seq - b.seq)
-    .map(r => r.view)
+  const views = resolved.sort((a, b) => a.order - b.order || a.seq - b.seq).map(r => r.view)
 
   return { views, diagnostics }
 }
@@ -83,10 +86,13 @@ function validate(raw: unknown): string | undefined {
   if (!isString(v.title)) return `View "${v.id}" is missing a title`
   if (!isString(v.slot)) return `View "${v.id}" is missing a slot`
   if (!SLOTS.includes(v.slot)) return `View "${v.id}" targets unknown slot "${v.slot}"`
-  if (!isString(v.module) || !v.module.startsWith('./')) return `View "${v.id}" must name an exposed module like "./MyView"`
+  if (!isString(v.module) || !v.module.startsWith('./'))
+    return `View "${v.id}" must name an exposed module like "./MyView"`
   if (v.icon !== undefined && !isString(v.icon)) return `View "${v.id}" has an invalid icon`
-  if (v.icon === undefined && v.slot !== MAIN_SLOT) return `View "${v.id}" in ${v.slot} needs an icon, for the rail of a collapsed bar`
-  if (v.order !== undefined && (typeof v.order !== 'number' || !Number.isFinite(v.order))) return `View "${v.id}" has an invalid order`
+  if (v.icon === undefined && v.slot !== MAIN_SLOT)
+    return `View "${v.id}" in ${v.slot} needs an icon, for the rail of a collapsed bar`
+  if (v.order !== undefined && (typeof v.order !== 'number' || !Number.isFinite(v.order)))
+    return `View "${v.id}" has an invalid order`
 
   if (v.when !== undefined) {
     if (!isString(v.when)) return `View "${v.id}" has an invalid when expression`

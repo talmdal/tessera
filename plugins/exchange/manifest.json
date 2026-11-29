@@ -22,15 +22,7 @@
     }
   },
   "services": {
-    "requires": [
-      "book.session",
-      "accounts.service",
-      "shell.prompts",
-      "shell.files"
-    ],
-    "provides": [
-      "exchange.service",
-      "exchange.migrator"
-    ]
+    "requires": ["book.session", "accounts.service", "shell.prompts", "shell.files"],
+    "provides": ["exchange.service", "exchange.migrator"]
   }
 }

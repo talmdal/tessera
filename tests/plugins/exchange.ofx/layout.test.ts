@@ -8,17 +8,24 @@ import { decode } from '../../../plugins/exchange.ofx/src/privileged/encoding'
 import { detokenizeLayout, escapeValue, tokenizeLayout } from '../../../plugins/exchange.ofx/src/privileged/layout'
 
 const FIXTURES = path.resolve(__dirname, '../../fixtures/exchange')
-const fixtureFiles = () => fs.readdirSync(FIXTURES, { recursive: true, withFileTypes: true })
-  .filter(entry => entry.isFile() && /\.(ofx|qfx|qbo)$/i.test(entry.name))
-  .map(entry => path.relative(FIXTURES, path.join(entry.parentPath, entry.name)))
+const fixtureFiles = () =>
+  fs
+    .readdirSync(FIXTURES, { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile() && /\.(ofx|qfx|qbo)$/i.test(entry.name))
+    .map(entry => path.relative(FIXTURES, path.join(entry.parentPath, entry.name)))
 
-const SGML = 'OFXHEADER:100\r\nDATA:OFXSGML\r\nVERSION:102\r\n\r\n<OFX>\r\n<SONRS><STATUS><CODE>0<SEVERITY>INFO</STATUS>\r\n' +
+const SGML =
+  'OFXHEADER:100\r\nDATA:OFXSGML\r\nVERSION:102\r\n\r\n<OFX>\r\n<SONRS><STATUS><CODE>0<SEVERITY>INFO</STATUS>\r\n' +
   '<FI><ORG>Bank &amp; Trust<FID>1</FI></SONRS>\r\n<STMTTRN>\r\n  <TRNAMT>-4.50\r\n  <NAME>Café <Martin\r\n</STMTTRN>\r\n</OFX>\r\n'
-const XML = '﻿<?xml version="1.0" encoding="UTF-8"?>\n<?OFX OFXHEADER="200" VERSION="211"?>\n<!-- a comment -->\n' +
+const XML =
+  '﻿<?xml version="1.0" encoding="UTF-8"?>\n<?OFX OFXHEADER="200" VERSION="211"?>\n<!-- a comment -->\n' +
   '<OFX>\n  <STMTTRN>\n    <TRNAMT>-4.50</TRNAMT>\n    <NAME>Café</NAME>\n    <EMPTY/>\n  </STMTTRN>\n</OFX>\n'
 
 describe('the layout token stream', () => {
-  it.each([['SGML', SGML], ['XML', XML]])('reassembles %s exactly', (_name, source) => {
+  it.each([
+    ['SGML', SGML],
+    ['XML', XML]
+  ])('reassembles %s exactly', (_name, source) => {
     expect(detokenizeLayout(tokenizeLayout(source))).toBe(source)
   })
 
@@ -51,7 +58,9 @@ describe('the layout token stream', () => {
   it('keeps the XML prolog, comments and self-closing tags', () => {
     const tokens = tokenizeLayout(XML)
     expect(tokens.filter(t => t.kind === 'prolog').map(t => t.raw)).toEqual([
-      '<?xml version="1.0" encoding="UTF-8"?>', '<?OFX OFXHEADER="200" VERSION="211"?>', '<!-- a comment -->'
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<?OFX OFXHEADER="200" VERSION="211"?>',
+      '<!-- a comment -->'
     ])
     expect(tokens).toContainEqual({ kind: 'open', tag: 'EMPTY', raw: '<EMPTY/>', selfClosing: true })
     expect(tokens).toContainEqual({ kind: 'close', tag: 'TRNAMT', raw: '</TRNAMT>' })

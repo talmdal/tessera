@@ -5,8 +5,14 @@ import type { AppState, PluginContext, ShellFiles, ShellPrompts, StorageEngine }
 import { SHELL_FILES_SERVICE, SHELL_PROMPTS_SERVICE } from '@tessera/types'
 import path from 'node:path'
 import {
-  BOOK_OPTIONS_DEFAULTS, BOOK_PLUGIN_ID, BOOK_SESSION_SERVICE, BOOK_VIEWS, DEFAULT_ARCHIVE_FOLDER_NAME,
-  validateBookOptions, type BookOptions, type BookSession
+  BOOK_OPTIONS_DEFAULTS,
+  BOOK_PLUGIN_ID,
+  BOOK_SESSION_SERVICE,
+  BOOK_VIEWS,
+  DEFAULT_ARCHIVE_FOLDER_NAME,
+  validateBookOptions,
+  type BookOptions,
+  type BookSession
 } from '@tessera/book-api'
 import { Archiver } from './archive/Archiver'
 import { ArchiveWriter } from './archive/ArchiveWriter'
@@ -26,12 +32,14 @@ import { BookSessionImpl, describeError, bookName } from './BookSessionImpl'
 import { RecentBooks } from './RecentBooks'
 import { SchemaRegistry } from './SchemaRegistry'
 
-let active: { session: BookSessionImpl, backups: Backups } | undefined
+let active: { session: BookSessionImpl; backups: Backups } | undefined
 
 /** Exactly the `BookSession` contract, so other plugins can't reach the implementation's internals. */
 export function publicSession(session: BookSessionImpl): BookSession {
   return {
-    get current() { return session.current },
+    get current() {
+      return session.current
+    },
     database: contributor => session.database(contributor),
     create: (file, options) => session.create(file, options),
     open: file => session.open(file),
@@ -43,7 +51,8 @@ export function publicSession(session: BookSessionImpl): BookSession {
     moveSubBook: (id, to, index) => session.moveSubBook(id, to, index),
     deleteSubBook: id => session.deleteSubBook(id),
     participate: (contributor, participant) => session.participate(contributor, participant),
-    participateInArchive: (contributor, participant, options) => session.participateInArchive(contributor, participant, options),
+    participateInArchive: (contributor, participant, options) =>
+      session.participateInArchive(contributor, participant, options),
     registerNavigator: contributor => session.registerNavigator(contributor),
     onWillClose: listener => session.onWillClose(listener),
     onDidChange: session.onDidChange,
@@ -51,7 +60,7 @@ export function publicSession(session: BookSessionImpl): BookSession {
   }
 }
 
-export async function activate(context: PluginContext, options: { disk?: BookDisk, backupDisk?: BackupDisk } = {}) {
+export async function activate(context: PluginContext, options: { disk?: BookDisk; backupDisk?: BackupDisk } = {}) {
   const engine = context.services.get<StorageEngine>('storage.engine')
   const appState = context.services.get<AppState>('app.state')
   const files = context.services.get<ShellFiles>(SHELL_FILES_SERVICE)
@@ -59,11 +68,18 @@ export async function activate(context: PluginContext, options: { disk?: BookDis
   const disk = options.disk ?? nodeDisk()
 
   // The user's backup settings, or the defaults where there is no options service (some tests)
-  const settings = context.options?.register<BookOptions>({ defaults: BOOK_OPTIONS_DEFAULTS, validate: validateBookOptions })
+  const settings = context.options?.register<BookOptions>({
+    defaults: BOOK_OPTIONS_DEFAULTS,
+    validate: validateBookOptions
+  })
   const ledger = new BackupLedger(appState)
   const backupDisk = options.backupDisk ?? nodeBackupDisk()
   const backups = new Backups({
-    disk: backupDisk, ledger, files, engineId: engine.id, log: context.logger,
+    disk: backupDisk,
+    ledger,
+    files,
+    engineId: engine.id,
+    log: context.logger,
     options: () => (settings?.get() ?? BOOK_OPTIONS_DEFAULTS).backups
   })
   const archiveOptions = () => (settings?.get() ?? BOOK_OPTIONS_DEFAULTS).archive
@@ -77,17 +93,33 @@ export async function activate(context: PluginContext, options: { disk?: BookDis
   // backup's runs after every other plugin's, and sees whatever they write as the book closes
   context.subscriptions.push(...backups.attach(session))
   const restorer = new Restorer({
-    session, engine, backupDisk, bookDisk: disk, backups, contributions: () => schema.contributions(), log: context.logger
+    session,
+    engine,
+    backupDisk,
+    bookDisk: disk,
+    backups,
+    contributions: () => schema.contributions(),
+    log: context.logger
   })
   const archiveWriter = new ArchiveWriter({
-    engine, bookDisk: disk, folders: backupDisk, probe: file => session.probeFile(file), log: context.logger
+    engine,
+    bookDisk: disk,
+    folders: backupDisk,
+    probe: file => session.probeFile(file),
+    log: context.logger
   })
   const archiver = new Archiver({
-    session, participants: session.archiveParticipants, writer: archiveWriter,
-    folder: archiveFolder, log: context.logger
+    session,
+    participants: session.archiveParticipants,
+    writer: archiveWriter,
+    folder: archiveFolder,
+    log: context.logger
   })
-  const archiveDeps: ArchiveIpcDeps & { prompts: typeof prompts, backupNow: () => Promise<unknown> } = {
-    session, archiver, backups, prompts,
+  const archiveDeps: ArchiveIpcDeps & { prompts: typeof prompts; backupNow: () => Promise<unknown> } = {
+    session,
+    archiver,
+    backups,
+    prompts,
     folder: archiveFolder,
     defaultFolder: defaultArchiveFolder,
     archiveOptions,
@@ -104,7 +136,8 @@ export async function activate(context: PluginContext, options: { disk?: BookDis
   context.subscriptions.push(
     session.onDidChange(change => {
       if (change.type === 'opened') publisher.setError(undefined)
-      else if (change.type === 'pruned') publisher.publishState()    // the book and its tree are still there
+      else if (change.type === 'pruned')
+        publisher.publishState() // the book and its tree are still there
       else {
         publisher.publishState()
         publisher.publishTree(null)
@@ -117,7 +150,12 @@ export async function activate(context: PluginContext, options: { disk?: BookDis
     ...registerCommands(context, session, prompts),
     ...registerIpc(context, session, publisher, recent),
     ...registerBackupsIpc(context, {
-      session, recent, backups, ledger, files, restorer,
+      session,
+      recent,
+      backups,
+      ledger,
+      files,
+      restorer,
       archiveFolder
     }),
     ...registerBackupCommands(context, { session, backups, files, prompts, restorer, archiveFolder }),

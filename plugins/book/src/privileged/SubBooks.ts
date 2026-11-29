@@ -1,8 +1,15 @@
 // The sub-book tree, stored in the book's own collection.
 import type { Collection, Database, Doc, Transaction } from '@tessera/types'
 import {
-  BOOK_COLLECTIONS, BookError, descendantIds, isBookError, nameKey, uniqueName, validateBookName,
-  type SubBook, type SubBookParticipant
+  BOOK_COLLECTIONS,
+  BookError,
+  descendantIds,
+  isBookError,
+  nameKey,
+  uniqueName,
+  validateBookName,
+  type SubBook,
+  type SubBookParticipant
 } from '@tessera/book-api'
 import { scopedTransaction } from './scopedDatabase'
 
@@ -15,14 +22,21 @@ interface Stored {
   notes?: string
 }
 
-const toSubBook = ({ id, parentId, name, order, notes, rev }: Doc<Stored>): SubBook =>
-  ({ id, parentId, name, order, rev, ...(notes !== undefined && { notes }) })
+const toSubBook = ({ id, parentId, name, order, notes, rev }: Doc<Stored>): SubBook => ({
+  id,
+  parentId,
+  name,
+  order,
+  rev,
+  ...(notes !== undefined && { notes })
+})
 
 /** Storage errors that mean something to the user, as book errors; anything else as it was. */
 export function translate(err: unknown): unknown {
   if (isBookError(err)) return err
   const code = (err as { code?: unknown } | null)?.code
-  if (code === 'UNIQUE_VIOLATION') return new BookError('DUPLICATE_NAME', 'A sub-book with this name is already there.', 'name')
+  if (code === 'UNIQUE_VIOLATION')
+    return new BookError('DUPLICATE_NAME', 'A sub-book with this name is already there.', 'name')
   if (code === 'CONFLICT') return new BookError('CONFLICT', 'This sub-book was changed elsewhere. Try again.')
   if (code === 'READ_ONLY') return new BookError('READ_ONLY', 'This book is open read-only.')
   if (code === 'NOT_OPEN') return new BookError('NO_BOOK', 'No book is open.')
@@ -53,13 +67,17 @@ export class SubBooks {
   async list(): Promise<SubBook[]> {
     try {
       return (await this.collection().find()).map(toSubBook)
-    } catch (err) { throw translate(err) }
+    } catch (err) {
+      throw translate(err)
+    }
   }
 
   private async write<T>(work: (tx: Transaction) => Promise<T>): Promise<T> {
     try {
       return await this.db().transaction(work)
-    } catch (err) { throw translate(err) }
+    } catch (err) {
+      throw translate(err)
+    }
   }
 
   private async existing(collection: Collection<Stored>, id: string): Promise<Doc<Stored>> {
@@ -70,14 +88,15 @@ export class SubBooks {
 
   private async parent(collection: Collection<Stored>, parentId: string | null): Promise<void> {
     if (parentId === null) return
-    if (!(await collection.get(parentId))) throw new BookError('NOT_FOUND', 'The parent book no longer exists.', 'parentId')
+    if (!(await collection.get(parentId)))
+      throw new BookError('NOT_FOUND', 'The parent book no longer exists.', 'parentId')
   }
 
   private async siblings(collection: Collection<Stored>, parentId: string | null) {
     return collection.find({ parentId }, { sort: { order: 1 } })
   }
 
-  async create(input: { name: string, parentId: string | null, notes?: string }): Promise<SubBook> {
+  async create(input: { name: string; parentId: string | null; notes?: string }): Promise<SubBook> {
     const name = checkedName(input?.name)
     const parentId = input.parentId ?? null
     return this.write(async tx => {
@@ -89,7 +108,10 @@ export class SubBooks {
       }
       const order = siblings.reduce((max, s) => Math.max(max, s.order), -1) + 1
       const created = await collection.insert({
-        parentId, name, nameKey: nameKey(name), order,
+        parentId,
+        name,
+        nameKey: nameKey(name),
+        order,
         ...(input.notes !== undefined && { notes: input.notes })
       })
       return toSubBook(created)
@@ -106,8 +128,10 @@ export class SubBooks {
         throw new BookError('DUPLICATE_NAME', `There is already a “${name}” there.`, 'name')
       }
       const { rev, ...rest } = current
-      const renamed = await collection.replace({ ...rest, name, nameKey: nameKey(name) },
-        options.expectedRev === undefined ? {} : { expectedRev: options.expectedRev })
+      const renamed = await collection.replace(
+        { ...rest, name, nameKey: nameKey(name) },
+        options.expectedRev === undefined ? {} : { expectedRev: options.expectedRev }
+      )
       return toSubBook(renamed)
     })
   }
@@ -173,7 +197,10 @@ export class SubBooks {
       for (const child of children) {
         const name = uniqueName(child.name, taken)
         taken.add(nameKey(name))
-        await collection.updateOne({ id: child.id }, { $set: { parentId, order: ++order, name, nameKey: nameKey(name) } })
+        await collection.updateOne(
+          { id: child.id },
+          { $set: { parentId, order: ++order, name, nameKey: nameKey(name) } }
+        )
       }
       return { movedTo: parentId }
     })

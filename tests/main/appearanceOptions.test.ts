@@ -10,7 +10,10 @@ import { createPluginRuntime } from '../../core/plugins/PluginContext'
 import { SHELL_OPTIONS_DEFAULTS } from '../../shared/options/types'
 import { THEMES_EXTENSION_POINT, DEFAULT_THEME_ID, THEME_STATE_KEY } from '../../shared/theme/types'
 import {
-  bindAppearanceToTheme, createThemeOptionsPersistence, importLegacyThemeSelection, registerShellOptions
+  bindAppearanceToTheme,
+  createThemeOptionsPersistence,
+  importLegacyThemeSelection,
+  registerShellOptions
 } from '../../shell/main/theme/appearanceOptions'
 import { createLogger } from '../helpers/runtime'
 import { fakeThemePort, midnight } from '../helpers/theme'
@@ -21,9 +24,13 @@ function fakeAppState(initial: Record<string, unknown> = {}) {
   const data = new Map(Object.entries(initial))
   const state = {
     get: vi.fn(async (key: string) => data.get(key)),
-    set: vi.fn(async (key: string, value: unknown) => { data.set(key, value) }),
+    set: vi.fn(async (key: string, value: unknown) => {
+      data.set(key, value)
+    }),
     update: vi.fn(),
-    remove: vi.fn(async (key: string) => { data.delete(key) })
+    remove: vi.fn(async (key: string) => {
+      data.delete(key)
+    })
   } as unknown as AppState
   return { data, state }
 }
@@ -59,8 +66,10 @@ describe('the shell options namespace', () => {
   it('checks the shape of a committed appearance, naming each problem', () => {
     const { options } = setup()
 
-    expect(options.commit('shell', { appearance: { theme: '', mode: 'dusk' } }))
-      .toEqual(['The appearance needs a theme', 'The appearance mode must be system, light or dark'])
+    expect(options.commit('shell', { appearance: { theme: '', mode: 'dusk' } })).toEqual([
+      'The appearance needs a theme',
+      'The appearance mode must be system, light or dark'
+    ])
   })
 
   it('accepts a theme id that is not registered: options outlive the plugin that owns a theme', () => {
@@ -150,11 +159,11 @@ describe('the option → theme bridge', () => {
 
     options.commit('shell', { appearance: { theme: 'p.midnight', mode: 'dark' } })
 
-    expect(theme.getGlobal()).toEqual({ theme: 'p.midnight', mode: 'dark' })  // the choice is kept…
-    expect(theme.resolveGlobal().theme).toBe(SHELL)                           // …the default is shown…
+    expect(theme.getGlobal()).toEqual({ theme: 'p.midnight', mode: 'dark' }) // the choice is kept…
+    expect(theme.resolveGlobal().theme).toBe(SHELL) // …the default is shown…
 
     contribute(midnight())
-    expect(theme.resolveGlobal()).toEqual({ theme: 'p.midnight', mode: 'dark' })  // …and it resolves itself
+    expect(theme.resolveGlobal()).toEqual({ theme: 'p.midnight', mode: 'dark' }) // …and it resolves itself
   })
 })
 
@@ -165,14 +174,15 @@ describe('importing the selection earlier builds kept in app-state', () => {
     await importLegacyThemeSelection(appState, options, handle, log)
 
     expect(handle.get().appearance).toEqual({ theme: SHELL, mode: 'dark' })
-    expect(theme.getGlobal().mode).toBe('dark')                          // applied through the bridge
-    expect(data.has(THEME_STATE_KEY)).toBe(false)                        // what makes it once
+    expect(theme.getGlobal().mode).toBe('dark') // applied through the bridge
+    expect(data.has(THEME_STATE_KEY)).toBe(false) // what makes it once
   })
 
   it('leaves an appearance the user has already chosen alone, still removing the legacy key', async () => {
     const { options, handle, data, appState, log } = setup(
       { shell: { version: 1, values: { appearance: { theme: SHELL, mode: 'light' } } } },
-      { [THEME_STATE_KEY]: 'dark' })
+      { [THEME_STATE_KEY]: 'dark' }
+    )
 
     await importLegacyThemeSelection(appState, options, handle, log)
 
@@ -200,7 +210,11 @@ describe('importing the selection earlier builds kept in app-state', () => {
 
   it('survives an app-state that fails, with a warning', async () => {
     const { options, handle, log } = setup()
-    const broken = { get: async () => { throw new Error('no store') } } as unknown as AppState
+    const broken = {
+      get: async () => {
+        throw new Error('no store')
+      }
+    } as unknown as AppState
 
     await importLegacyThemeSelection(() => broken, options, handle, log)
 

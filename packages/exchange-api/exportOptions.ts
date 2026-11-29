@@ -30,16 +30,16 @@ export interface ExportOptionChoice {
  */
 export type ExportOptionField =
   | {
-    kind: 'choice'
-    /** The key this lands under in `ExportRequest.formatOptions`. */
-    key: string
-    label: string
-    detail?: string
-    options: ExportOptionChoice[]
-    default: string
-  }
-  | { kind: 'boolean', key: string, label: string, detail?: string, default: boolean }
-  | { kind: 'text', key: string, label: string, detail?: string, default: string, maxLength?: number }
+      kind: 'choice'
+      /** The key this lands under in `ExportRequest.formatOptions`. */
+      key: string
+      label: string
+      detail?: string
+      options: ExportOptionChoice[]
+      default: string
+    }
+  | { kind: 'boolean'; key: string; label: string; detail?: string; default: boolean }
+  | { kind: 'text'; key: string; label: string; detail?: string; default: string; maxLength?: number }
 
 export interface ExportOptionsContribution {
   /**
@@ -59,7 +59,7 @@ export function validateExportOptions(raw: unknown, contributor: string): string
 
   if (!text(c.formatId)) return `Export options from “${contributor}” need the format they belong to`
   const formatId = c.formatId as string
-  if (!(formatId).startsWith(`${contributor}.`)) {
+  if (!formatId.startsWith(`${contributor}.`)) {
     return `Export options from “${contributor}” name the format “${formatId}”, which is not theirs`
   }
   if (!Array.isArray(c.fields) || c.fields.length === 0) {
@@ -127,14 +127,15 @@ export function exportOptionDefaults(fields: readonly ExportOptionField[]): Reco
 
 /** A field's value out of a `formatOptions` bag, falling back to the default when it is absent or the wrong type. */
 export function exportOptionValue(field: ExportOptionField, options: Json | undefined): Json {
-  const bag = typeof options === 'object' && options !== null && !Array.isArray(options)
-    ? options as Record<string, Json>
-    : {}
+  const bag =
+    typeof options === 'object' && options !== null && !Array.isArray(options) ? (options as Record<string, Json>) : {}
   const given = bag[field.key]
   if (given === undefined) return field.default
   switch (field.kind) {
-    case 'boolean': return typeof given === 'boolean' ? given : field.default
-    case 'text': return typeof given === 'string' ? given : field.default
+    case 'boolean':
+      return typeof given === 'boolean' ? given : field.default
+    case 'text':
+      return typeof given === 'string' ? given : field.default
     case 'choice':
       return typeof given === 'string' && field.options.some(o => o.value === given) ? given : field.default
   }

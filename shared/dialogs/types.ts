@@ -38,9 +38,9 @@ export interface DialogOpen {
 }
 
 export type DialogClose =
-  | { requestId: string, result?: unknown }
+  | { requestId: string; result?: unknown }
   /** The dialog could not be shown (its module failed to load or threw). The caller gets undefined. */
-  | { requestId: string, error: string }
+  | { requestId: string; error: string }
 
 /** The shell's own text prompt, shown by `shell.prompts.prompt`. Its component is built into the renderer. */
 export const PROMPT_DIALOG = 'shell.prompt'

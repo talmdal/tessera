@@ -1,10 +1,10 @@
 # Implementation outline: the account manager
 
-| | |
-|---|---|
-| **Status** | Phases 0–2 done, phase 3 all but the home view, phases 4 (the register) and 5 (reconciliation) done ([phase 0](#phase-0-results), [phase 1](#phase-1-results), [accounts](#accounts-results-phase-2-accounts-half-and-most-of-phase-3), [transactions and register](#transactions-and-register-results-phase-2-transactions-half-and-phase-4), [reconciliation](#reconciliation-results-phase-5) results). Next: the home view, then phase 6. Review decisions of 2026-11-04 applied (Book and Sub-book with one *New Book…*, SQLite default, delete to trash, Money-style balances, no encryption) |
-| **Date** | 2026-11-04 |
-| **Design** | [account-manager-design.md](account-manager-design.md). Read it first; this note says *how and in what order*, the design says *what and why* |
+|            |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status** | Phases 0–2 done, phase 3 all but the home view, phases 4 (the register) and 5 (reconciliation) done ([phase 0](#phase-0-results), [phase 1](#phase-1-results), [accounts](#accounts-results-phase-2-accounts-half-and-most-of-phase-3), [transactions and register](#transactions-and-register-results-phase-2-transactions-half-and-phase-4), [reconciliation](#reconciliation-results-phase-5) results). Next: the home view, then phase 6. Review decisions of 2026-11-04 applied (Book and Sub-book with one _New Book…_, SQLite default, delete to trash, Money-style balances, no encryption) |
+| **Date**   | 2026-11-04                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **Design** | [account-manager-design.md](account-manager-design.md). Read it first; this note says _how and in what order_, the design says _what and why_                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 ## Ground rules
 
@@ -26,7 +26,7 @@
   theme tokens, never literal colours.
 - **Type-check what you touch** with `npx tsc --noEmit -p plugins` (and
   `-p shell` / `-p tests` for shell work). Those projects have known stale
-  errors (todo.md), so *don't add new ones*.
+  errors (todo.md), so _don't add new ones_.
 - **Each phase ends with a manual smoke test** in `npm run dev`. There is no
   e2e suite yet. The checklists below are the minimum.
 - Sizes are relative: **S** is about a day, **M** a few days, **L** about a
@@ -52,66 +52,66 @@ Generic additions. Nothing here mentions books or accounts.
 
 ### 0.1 API packages (S)
 
-| Task | Files |
-|---|---|
-| Create `packages/book-api/` (`package.json` name `@tessera/book-api`, `index.ts`) and `packages/accounts-api/` the same way. Each is empty apart from a version constant for now | `packages/book-api/*`, `packages/accounts-api/*` |
-| Alias both like `@tessera/storage-kit` | `tsconfig.base.json` (`paths`), `vitest.config.ts`, `scripts/build-plugins.mts` (privileged alias map, **and** the renderer `resolve.alias`, which today aliases only `@tessera/types`) |
-| Architecture test: both packages are platform-free and import only `@tessera/types` (and, for accounts-api, `@tessera/book-api`) | `tests/architecture/boundaries.test.ts` |
-| Build test: a plugin importing a value (not only a type) from an API package builds in both halves | `tests/main/buildPlugins.test.ts` |
+| Task                                                                                                                                                                             | Files                                                                                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Create `packages/book-api/` (`package.json` name `@tessera/book-api`, `index.ts`) and `packages/accounts-api/` the same way. Each is empty apart from a version constant for now | `packages/book-api/*`, `packages/accounts-api/*`                                                                                                                                        |
+| Alias both like `@tessera/storage-kit`                                                                                                                                           | `tsconfig.base.json` (`paths`), `vitest.config.ts`, `scripts/build-plugins.mts` (privileged alias map, **and** the renderer `resolve.alias`, which today aliases only `@tessera/types`) |
+| Architecture test: both packages are platform-free and import only `@tessera/types` (and, for accounts-api, `@tessera/book-api`)                                                 | `tests/architecture/boundaries.test.ts`                                                                                                                                                 |
+| Build test: a plugin importing a value (not only a type) from an API package builds in both halves                                                                               | `tests/main/buildPlugins.test.ts`                                                                                                                                                       |
 
 ### 0.2 `shell.files` service (S)
 
-| Task | Files |
-|---|---|
-| Interface `ShellFiles`: `showOpenDialog`, `showSaveDialog` (`{ title, defaultPath, filters }` → `string \| undefined`), `exists(path)`, `trash(path)`, `documentsPath()` | `tessera-types/files.ts`, export from `tessera-types/index.ts` |
-| Electron adapter: dialogs parented to the focused window; `trash` through `shell.trashItem` | `shell/main/files/electronFiles.ts` |
-| Provide as `shell.files` from the shell context **before** `pluginManager.activateAll()`, so `planActivation` counts it as available | `shell/main/app.ts` |
-| Tests with the Electron mock: cancel → `undefined`; filters passed; `trash` called with the path | `tests/main/electronFiles.test.ts`, extend `tests/setup/mockElectron.ts` (`dialog.showOpenDialog`, `showSaveDialog`, `shell.trashItem`) |
-| Test that a plugin requiring `shell.files` activates | `tests/core/activationPlan.test.ts` (a case for a shell-provided service) |
+| Task                                                                                                                                                                     | Files                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Interface `ShellFiles`: `showOpenDialog`, `showSaveDialog` (`{ title, defaultPath, filters }` → `string \| undefined`), `exists(path)`, `trash(path)`, `documentsPath()` | `tessera-types/files.ts`, export from `tessera-types/index.ts`                                                                          |
+| Electron adapter: dialogs parented to the focused window; `trash` through `shell.trashItem`                                                                              | `shell/main/files/electronFiles.ts`                                                                                                     |
+| Provide as `shell.files` from the shell context **before** `pluginManager.activateAll()`, so `planActivation` counts it as available                                     | `shell/main/app.ts`                                                                                                                     |
+| Tests with the Electron mock: cancel → `undefined`; filters passed; `trash` called with the path                                                                         | `tests/main/electronFiles.test.ts`, extend `tests/setup/mockElectron.ts` (`dialog.showOpenDialog`, `showSaveDialog`, `shell.trashItem`) |
+| Test that a plugin requiring `shell.files` activates                                                                                                                     | `tests/core/activationPlan.test.ts` (a case for a shell-provided service)                                                               |
 
 ### 0.3 `shell.prompts` service: `confirm` and `message` (S)
 
-| Task | Files |
-|---|---|
-| Interface `ShellPrompts` with `confirm(ConfirmOptions): Promise<boolean>`, `message(...)`, and `show(...)` (0.4) | `tessera-types/prompts.ts` |
+| Task                                                                                                                                                            | Files                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Interface `ShellPrompts` with `confirm(ConfirmOptions): Promise<boolean>`, `message(...)`, and `show(...)` (0.4)                                                | `tessera-types/prompts.ts`              |
 | Electron adapter over `dialog.showMessageBox`: Cancel is the default and cancel button; `destructive` puts the confirm label first on Windows/Linux conventions | `shell/main/prompts/electronPrompts.ts` |
-| Provide `shell.prompts` before activation | `shell/main/app.ts` |
-| Tests: button order, default/cancel ids, result mapping | `tests/main/electronPrompts.test.ts` |
+| Provide `shell.prompts` before activation                                                                                                                       | `shell/main/app.ts`                     |
+| Tests: button order, default/cancel ids, result mapping                                                                                                         | `tests/main/electronPrompts.test.ts`    |
 
 ### 0.4 `shell.dialogs` extension point and dialog host (M)
 
 The theme chooser's pattern, made generic.
 
-| Task | Files |
-|---|---|
-| Contract: `DIALOGS_EXTENSION_POINT = 'shell.dialogs'`; contribution `{ id, title, module }`; `DialogProps<TInput, TResult> = { input, close(result?) }` (in `@tessera/types`, because plugin renderers need it); channels `shell:dialog.open` (event) and `shell:dialog.close` (request) | `shared/dialogs/types.ts`, `tessera-types/dialogs.ts` |
-| Resolver: validate contributions (id prefix, `module` starts with `./`, plugin has a renderer) and produce descriptors with `remoteEntry`, as views do | `shared/dialogs/resolveDialogs.ts` |
-| Main: `show(dialogId, input)` creates a request id, publishes `shell:dialog.open { windowId, requestId, dialog, input }` to the focused window, and resolves on `shell:dialog.close { requestId, result }`. It resolves `undefined` when the window closes or the renderer reports a load failure. Requests from another window's `close` are rejected | `shell/main/dialogs/dialogsHost.ts`, wired in `shell/main/app.ts` |
-| Renderer: `DialogHost` listens for opens addressed to this window, queues them, loads the module with `createFederationViewLoader`'s federation, renders it in an error boundary, and sends the result on `close`. Mounted beside `ThemeChooser` | `shell/renderer/dialogs/DialogHost.tsx`, `shell/renderer/main.tsx` |
-| Tests: resolver diagnostics; main host resolves, times out on window close, ignores foreign windows; renderer host queues two dialogs, passes `input`, reports failure | `tests/shared/dialogs.test.ts`, `tests/main/dialogsHost.test.ts`, `tests/renderer/dialogHost.test.tsx` |
-| Fixture: a minimal dialog in `tests/fixtures/ui-plugins/themed` (or a new fixture) built by `buildUiFixture` | `tests/fixtures/…` |
-| Plugin guide section "Contributing dialogs" | `docs/plugin-creation.md` |
+| Task                                                                                                                                                                                                                                                                                                                                                   | Files                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Contract: `DIALOGS_EXTENSION_POINT = 'shell.dialogs'`; contribution `{ id, title, module }`; `DialogProps<TInput, TResult> = { input, close(result?) }` (in `@tessera/types`, because plugin renderers need it); channels `shell:dialog.open` (event) and `shell:dialog.close` (request)                                                               | `shared/dialogs/types.ts`, `tessera-types/dialogs.ts`                                                  |
+| Resolver: validate contributions (id prefix, `module` starts with `./`, plugin has a renderer) and produce descriptors with `remoteEntry`, as views do                                                                                                                                                                                                 | `shared/dialogs/resolveDialogs.ts`                                                                     |
+| Main: `show(dialogId, input)` creates a request id, publishes `shell:dialog.open { windowId, requestId, dialog, input }` to the focused window, and resolves on `shell:dialog.close { requestId, result }`. It resolves `undefined` when the window closes or the renderer reports a load failure. Requests from another window's `close` are rejected | `shell/main/dialogs/dialogsHost.ts`, wired in `shell/main/app.ts`                                      |
+| Renderer: `DialogHost` listens for opens addressed to this window, queues them, loads the module with `createFederationViewLoader`'s federation, renders it in an error boundary, and sends the result on `close`. Mounted beside `ThemeChooser`                                                                                                       | `shell/renderer/dialogs/DialogHost.tsx`, `shell/renderer/main.tsx`                                     |
+| Tests: resolver diagnostics; main host resolves, times out on window close, ignores foreign windows; renderer host queues two dialogs, passes `input`, reports failure                                                                                                                                                                                 | `tests/shared/dialogs.test.ts`, `tests/main/dialogsHost.test.ts`, `tests/renderer/dialogHost.test.tsx` |
+| Fixture: a minimal dialog in `tests/fixtures/ui-plugins/themed` (or a new fixture) built by `buildUiFixture`                                                                                                                                                                                                                                           | `tests/fixtures/…`                                                                                     |
+| Plugin guide section "Contributing dialogs"                                                                                                                                                                                                                                                                                                            | `docs/plugin-creation.md`                                                                              |
 
 ### 0.5 `@tessera/ui` additions (S)
 
-| Task | Files |
-|---|---|
-| Export `TextField`, `Autocomplete`, `Checkbox`, `Menu`, `MenuItem`, `List`, `ListItemButton`, `ListItemIcon`, `ListItemText`, `Collapse`, `Tooltip`, `InputAdornment`, `Table`, `TableHead`, `TableBody`, `TableRow`, `TableCell`, `TableContainer` | `tessera-ui/index.ts` |
-| Update the curated-exports list; bump `TESSERA_UI_VERSION` and `tessera-ui/package.json` (minor, since the change is additive) | `tests/shared/tesseraUi.test.ts`, `tessera-ui/version.ts` |
-| Add standard icons the views use (`Folder`, `CreditCard`, `Savings`, `ShowChart`, `MoreVert`, `Check`, `Block`) | `tessera-ui/standardIcons.ts`, `IconName` in `tessera-types/icons.ts`, `tests/shared/standardIcons.test.ts` |
-| Plugin guide: extend the component list | `docs/plugin-creation.md` |
+| Task                                                                                                                                                                                                                                                | Files                                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Export `TextField`, `Autocomplete`, `Checkbox`, `Menu`, `MenuItem`, `List`, `ListItemButton`, `ListItemIcon`, `ListItemText`, `Collapse`, `Tooltip`, `InputAdornment`, `Table`, `TableHead`, `TableBody`, `TableRow`, `TableCell`, `TableContainer` | `tessera-ui/index.ts`                                                                                       |
+| Update the curated-exports list; bump `TESSERA_UI_VERSION` and `tessera-ui/package.json` (minor, since the change is additive)                                                                                                                      | `tests/shared/tesseraUi.test.ts`, `tessera-ui/version.ts`                                                   |
+| Add standard icons the views use (`Folder`, `CreditCard`, `Savings`, `ShowChart`, `MoreVert`, `Check`, `Block`)                                                                                                                                     | `tessera-ui/standardIcons.ts`, `IconName` in `tessera-types/icons.ts`, `tests/shared/standardIcons.test.ts` |
+| Plugin guide: extend the component list                                                                                                                                                                                                             | `docs/plugin-creation.md`                                                                                   |
 
 ### 0.6 SQLite as the default storage engine (S)
 
 Decided in review. Both storage plugins stay bundled; the bootstrap file
 still has the last word.
 
-| Task | Files |
-|---|---|
-| `BUILT_IN_PREFERRED_PLUGINS = ['storage-sqlite']`. `toPluginSelection` appends it after the user's `preferredPlugins`, skipping ids the user already listed or disabled | `shell/main/bootstrap/bootstrapConfig.ts` |
-| Tests: no bootstrap file → `preferred` is `['storage-sqlite']`; a user preferring `storage-loki` → `['storage-loki', 'storage-sqlite']` (Loki wins); disabling `storage-sqlite` removes it from `preferred` | `tests/main/bootstrapConfig.test.ts` |
-| Smoke test: the real pipeline with the shell's default selection picks `storage-sqlite` and skips `storage-loki` with a warning. The existing cases that pass `preferred` explicitly stay as they are | `tests/plugins/pipeline.smoke.test.ts` |
-| Docs: the storage note's *Configuration tiers* and *Pluggable backends* name SQLite as the default; README's "Services" and "Project layout" say the same. Note in the storage note that app state starts fresh once (`app.loki.json` is ignored) | `docs/storage-engine-redesign.md`, `README.md` |
+| Task                                                                                                                                                                                                                                              | Files                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `BUILT_IN_PREFERRED_PLUGINS = ['storage-sqlite']`. `toPluginSelection` appends it after the user's `preferredPlugins`, skipping ids the user already listed or disabled                                                                           | `shell/main/bootstrap/bootstrapConfig.ts`      |
+| Tests: no bootstrap file → `preferred` is `['storage-sqlite']`; a user preferring `storage-loki` → `['storage-loki', 'storage-sqlite']` (Loki wins); disabling `storage-sqlite` removes it from `preferred`                                       | `tests/main/bootstrapConfig.test.ts`           |
+| Smoke test: the real pipeline with the shell's default selection picks `storage-sqlite` and skips `storage-loki` with a warning. The existing cases that pass `preferred` explicitly stay as they are                                             | `tests/plugins/pipeline.smoke.test.ts`         |
+| Docs: the storage note's _Configuration tiers_ and _Pluggable backends_ name SQLite as the default; README's "Services" and "Project layout" say the same. Note in the storage note that app state starts fresh once (`app.loki.json` is ignored) | `docs/storage-engine-redesign.md`, `README.md` |
 
 **Exit criteria:** all tests green. A throwaway command in `test-layout`
 (removed after the check) can open a save dialog, a confirm box, and a
@@ -123,17 +123,17 @@ contributed dialog, and receive each result. A fresh user-data folder
 
 Done on 2026-11-04. What was built, and where it differs from the tasks above:
 
-| Piece | Where | Notes |
-|---|---|---|
-| `@tessera/book-api` | `packages/book-api/` | The whole contract: `BookSession` (files and the sub-book tree), `SubBookParticipant`, `SchemaContribution`, `Migrator`, `BookErrorCode` with `Result`/`ok`/`fail`, and every id, command, key, channel, event, view and dialog name, plus the dialogs' input and result types. The state event is `book:state.changed` (`book:state` is the request) |
-| `@tessera/accounts-api` | `packages/accounts-api/` | Types and constants: the model (with `ACCOUNT_CLASS`, the Money-style `AMOUNT_COLUMNS`, `STATUS_LETTERS`), `AccountsService`, `TransactionManager`, reconciliation, `ReconcileActionContribution`, errors and protocol. **The money helpers are not here yet**: they are behaviour, and stay phase 2's first task, test-first |
-| Aliases and guards | `tsconfig.base.json`, `vitest.config.ts`, `scripts/build-plugins.mts` (both halves) | Architecture test: the packages import only `@tessera/types` (and accounts-api, book-api). Contract tests hold every name to the plugin's prefix |
-| Plugin-facing types | `tessera-types/dialogs.ts` | `ShellPrompts`, `ShellFiles`, `DialogContribution`, `DialogProps`, and the service and extension point ids. One file rather than a separate `files.ts` |
-| `DialogService` | `core/dialogs/` | Platform-free. Holds a request until its window's renderer is ready (an earlier event would be lost), sends it again if the page reloads, accepts an answer only from that window, and resolves `undefined` when the window closes |
-| Electron adapters | `shell/main/dialogs/` | `shell.prompts` over `dialog.showMessageBox`; `shell.files` over the file dialogs and `shell.trashItem`. Both provided from `app.ts` before plugins activate |
-| Dialog host | `shell/renderer/dialogs/` | Mounted beside the theme chooser. The **shell draws the frame** (title, size, Escape, clicking outside); the plugin's component draws `DialogContent` and `DialogActions` |
-| `@tessera/ui` 1.1.0 | `tessera-ui/` | The planned components plus `FormHelperText` and prop types; icons as planned plus `Delete`, `Edit`, `Error`, `Warning` |
-| SQLite default | `core/plugins/PluginManager.ts`, `shell/main/bootstrap/bootstrapConfig.ts` | A new `defaultPreferred` tier in the plugin selection, ranked after the user's `preferredPlugins`, rather than appending to the user's list: that would have warned "the bootstrap configuration names storage-sqlite" in builds without it |
+| Piece                   | Where                                                                               | Notes                                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@tessera/book-api`     | `packages/book-api/`                                                                | The whole contract: `BookSession` (files and the sub-book tree), `SubBookParticipant`, `SchemaContribution`, `Migrator`, `BookErrorCode` with `Result`/`ok`/`fail`, and every id, command, key, channel, event, view and dialog name, plus the dialogs' input and result types. The state event is `book:state.changed` (`book:state` is the request) |
+| `@tessera/accounts-api` | `packages/accounts-api/`                                                            | Types and constants: the model (with `ACCOUNT_CLASS`, the Money-style `AMOUNT_COLUMNS`, `STATUS_LETTERS`), `AccountsService`, `TransactionManager`, reconciliation, `ReconcileActionContribution`, errors and protocol. **The money helpers are not here yet**: they are behaviour, and stay phase 2's first task, test-first                         |
+| Aliases and guards      | `tsconfig.base.json`, `vitest.config.ts`, `scripts/build-plugins.mts` (both halves) | Architecture test: the packages import only `@tessera/types` (and accounts-api, book-api). Contract tests hold every name to the plugin's prefix                                                                                                                                                                                                      |
+| Plugin-facing types     | `tessera-types/dialogs.ts`                                                          | `ShellPrompts`, `ShellFiles`, `DialogContribution`, `DialogProps`, and the service and extension point ids. One file rather than a separate `files.ts`                                                                                                                                                                                                |
+| `DialogService`         | `core/dialogs/`                                                                     | Platform-free. Holds a request until its window's renderer is ready (an earlier event would be lost), sends it again if the page reloads, accepts an answer only from that window, and resolves `undefined` when the window closes                                                                                                                    |
+| Electron adapters       | `shell/main/dialogs/`                                                               | `shell.prompts` over `dialog.showMessageBox`; `shell.files` over the file dialogs and `shell.trashItem`. Both provided from `app.ts` before plugins activate                                                                                                                                                                                          |
+| Dialog host             | `shell/renderer/dialogs/`                                                           | Mounted beside the theme chooser. The **shell draws the frame** (title, size, Escape, clicking outside); the plugin's component draws `DialogContent` and `DialogActions`                                                                                                                                                                             |
+| `@tessera/ui` 1.1.0     | `tessera-ui/`                                                                       | The planned components plus `FormHelperText` and prop types; icons as planned plus `Delete`, `Edit`, `Error`, `Warning`                                                                                                                                                                                                                               |
+| SQLite default          | `core/plugins/PluginManager.ts`, `shell/main/bootstrap/bootstrapConfig.ts`          | A new `defaultPreferred` tier in the plugin selection, ranked after the user's `preferredPlugins`, rather than appending to the user's list: that would have warned "the bootstrap configuration names storage-sqlite" in builds without it                                                                                                           |
 
 Additions beyond the plan, each small:
 
@@ -177,8 +177,8 @@ dialog opens, takes focus, and returns its result.
 
 ## Phase 1: the `book` plugin (L)
 
-The book file *and* its sub-book tree. Sub-books belong here because
-*New Book…* creates them (design, decision 1a).
+The book file _and_ its sub-book tree. Sub-books belong here because
+_New Book…_ creates them (design, decision 1a).
 
 ### Files
 
@@ -220,7 +220,7 @@ plugins/book/
 3. **`schema.ts`**: collect `book.schema` contributions and reject any whose
    collection names lack `<id>.`, or whose version isn't a positive integer,
    with `[book]` warnings. Add `ledger.subledgers` (`byParent [parentId,
-   order]`, unique `[parentId, nameKey]`) as part of the book format.
+order]`, unique `[parentId, nameKey]`) as part of the book format.
 4. **`BookSessionImpl`**:
    - `create`: if a book is open, confirm "Close “X” and create a new
      book?" (Cancel stops); save dialog suggesting `<name>.tessera`; if
@@ -278,28 +278,29 @@ plugins/book/
 
 ### Tests (`tests/plugins/book/`)
 
-| File | Covers |
-|---|---|
-| `session.test.ts` | create → open → close → reopen round trip on the memory driver; schema applied (including `ledger.subledgers`); undeclared collection rejected; other contributors' existing collections left alone; `database('x')` refuses `'y.things'`, including inside `transaction` |
-| `subBooks.test.ts` | create at the root and nested; sibling names unique ignoring case, including at the root (`parentId: null`); rename conflicts; move into self or a descendant → `CYCLE`; delete moves child sub-books up with suffixes; two fake participants are called inside one transaction with scoped `tx`s; a participant that throws rolls back everything, the participants' writes included; disposed participants aren't called |
-| `newBook.test.ts` | **with a parent: a sub-book is created and no file, no close, no save dialog**; with None and a book open: the close confirmation is asked, Cancel changes nothing, Accept closes then creates; with no book open: no dialog, straight to the save dialog; the `parentId` argument preselects; without it, None is preselected |
-| `migrations.test.ts` | from-0 seeding on create; older file → backup, then migrators in order, then versions recorded; newer file refused and left untouched; a throwing migrator leaves the book closed and the backup in place |
-| `probe.test.ts` | missing file is not created; non-book SQLite/JSON files refused without being modified; engine mismatch message |
-| `commands.test.ts` | activation with fake `shell.files`/`shell.prompts`: enablement follows `book.isOpen`; cancelled dialogs change nothing; delete asks, then calls `trash` (never `engine.drop`) for the file and its side files, and updates recent |
-| `startup.test.ts` | reopen-last when present; missing file → start view error, no throw |
-| `StartView.test.tsx`, `NewBookDialog.test.tsx` | recent list renders, missing entries marked, buttons invoke the right channels; the dialog lists None plus the tree, shows `DUPLICATE_NAME` on the name, and closes with the right result for each choice |
+| File                                           | Covers                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `session.test.ts`                              | create → open → close → reopen round trip on the memory driver; schema applied (including `ledger.subledgers`); undeclared collection rejected; other contributors' existing collections left alone; `database('x')` refuses `'y.things'`, including inside `transaction`                                                                                                                                                  |
+| `subBooks.test.ts`                             | create at the root and nested; sibling names unique ignoring case, including at the root (`parentId: null`); rename conflicts; move into self or a descendant → `CYCLE`; delete moves child sub-books up with suffixes; two fake participants are called inside one transaction with scoped `tx`s; a participant that throws rolls back everything, the participants' writes included; disposed participants aren't called |
+| `newBook.test.ts`                              | **with a parent: a sub-book is created and no file, no close, no save dialog**; with None and a book open: the close confirmation is asked, Cancel changes nothing, Accept closes then creates; with no book open: no dialog, straight to the save dialog; the `parentId` argument preselects; without it, None is preselected                                                                                             |
+| `migrations.test.ts`                           | from-0 seeding on create; older file → backup, then migrators in order, then versions recorded; newer file refused and left untouched; a throwing migrator leaves the book closed and the backup in place                                                                                                                                                                                                                  |
+| `probe.test.ts`                                | missing file is not created; non-book SQLite/JSON files refused without being modified; engine mismatch message                                                                                                                                                                                                                                                                                                            |
+| `commands.test.ts`                             | activation with fake `shell.files`/`shell.prompts`: enablement follows `book.isOpen`; cancelled dialogs change nothing; delete asks, then calls `trash` (never `engine.drop`) for the file and its side files, and updates recent                                                                                                                                                                                          |
+| `startup.test.ts`                              | reopen-last when present; missing file → start view error, no throw                                                                                                                                                                                                                                                                                                                                                        |
+| `StartView.test.tsx`, `NewBookDialog.test.tsx` | recent list renders, missing entries marked, buttons invoke the right channels; the dialog lists None plus the tree, shows `DUPLICATE_NAME` on the name, and closes with the right result for each choice                                                                                                                                                                                                                  |
 
 Add a file-level test against the real SQLite driver: create, write, close,
 reopen, then a read-only probe of a foreign SQLite file leaves it
 byte-identical.
 
 **Exit criteria (manual):**
+
 - File › New Book… with nothing open creates `My Finances.tessera`. The
   start view disappears and the status bar shows the name.
-- New Book… again, with parent *My Finances* and name *Business*: no file
+- New Book… again, with parent _My Finances_ and name _Business_: no file
   appears on disk (check the folder), and `book:tree` lists the
   sub-book (DevTools; the navigator comes in phase 3).
-- New Book… with parent *None*: it asks to close *My Finances*, then
+- New Book… with parent _None_: it asks to close _My Finances_, then
   creates the new file.
 - Close, then reopen from the start view's recent list. Restart the app and
   the book reopens.
@@ -312,17 +313,17 @@ byte-identical.
 
 Done on 2026-11-04. The plugin is `plugins/book/` (id `book`), built like the others into `modules/book/`.
 
-| Piece | File | What it does |
-|---|---|---|
-| Session | `privileged/BookSessionImpl.ts` | `book.session`. File operations run one at a time. Open checks before it closes anything: the file exists, its first bytes match the engine, and a **read-only** open finds `ledger.format`. Only then does the open book close. Create asks to close the open book, then shows the save dialog, then trashes any file it replaces. Close forgets the last book; quitting remembers it |
-| Sub-books | `privileged/SubBooks.ts` | Create, rename (`expectedRev`), move (cycle check, dense reordering) and delete, each one storage transaction. Delete calls every participant, deletes the record, then moves its children up, renaming clashes " (2)" |
-| `book.schema` manager | `privileged/SchemaRegistry.ts` | Validates contributions: the id is the contributor, names are prefixed, the version is whole, the migrator is a service id. Warns once per problem. Adds the book's own `ledger.subledgers` |
-| Migrations | `privileged/migrations.ts` | Plans before anything is written: a newer file is refused, and a backup is needed only when existing data changes. Runs one version at a time, recording each |
-| Scoped database | `privileged/scopedDatabase.ts` | A contributor's view: its own collections, meta keys and change events; it can't close the database |
-| Disk | `privileged/disk.ts` | Existence, header sniff (`sqlite`/`json`/`empty`/`unknown`), side files (`-wal`, `-shm`, `-journal`, `~`) and backups that never overwrite. A port, so the session is tested on the memory engine |
-| Recent books | `privileged/RecentBooks.ts` | `book.recent` and `book.last` in `app.state`, read defensively |
-| Commands, IPC, contributions | `privileged/commands.ts`, `ipc.ts`, `contributions.ts`, `index.ts` | As designed; failures the user caused go to a message box. The service is a facade with exactly the `BookSession` members |
-| Views and dialogs | `renderer/StartView.tsx`, `BookTree.tsx`, `NewBookDialog.tsx`, `RenameDialog.tsx` | The dialogs save through IPC and show `DUPLICATE_NAME` and `CONFLICT` on the field, staying open |
+| Piece                        | File                                                                              | What it does                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Session                      | `privileged/BookSessionImpl.ts`                                                   | `book.session`. File operations run one at a time. Open checks before it closes anything: the file exists, its first bytes match the engine, and a **read-only** open finds `ledger.format`. Only then does the open book close. Create asks to close the open book, then shows the save dialog, then trashes any file it replaces. Close forgets the last book; quitting remembers it |
+| Sub-books                    | `privileged/SubBooks.ts`                                                          | Create, rename (`expectedRev`), move (cycle check, dense reordering) and delete, each one storage transaction. Delete calls every participant, deletes the record, then moves its children up, renaming clashes " (2)"                                                                                                                                                                 |
+| `book.schema` manager        | `privileged/SchemaRegistry.ts`                                                    | Validates contributions: the id is the contributor, names are prefixed, the version is whole, the migrator is a service id. Warns once per problem. Adds the book's own `ledger.subledgers`                                                                                                                                                                                            |
+| Migrations                   | `privileged/migrations.ts`                                                        | Plans before anything is written: a newer file is refused, and a backup is needed only when existing data changes. Runs one version at a time, recording each                                                                                                                                                                                                                          |
+| Scoped database              | `privileged/scopedDatabase.ts`                                                    | A contributor's view: its own collections, meta keys and change events; it can't close the database                                                                                                                                                                                                                                                                                    |
+| Disk                         | `privileged/disk.ts`                                                              | Existence, header sniff (`sqlite`/`json`/`empty`/`unknown`), side files (`-wal`, `-shm`, `-journal`, `~`) and backups that never overwrite. A port, so the session is tested on the memory engine                                                                                                                                                                                      |
+| Recent books                 | `privileged/RecentBooks.ts`                                                       | `book.recent` and `book.last` in `app.state`, read defensively                                                                                                                                                                                                                                                                                                                         |
+| Commands, IPC, contributions | `privileged/commands.ts`, `ipc.ts`, `contributions.ts`, `index.ts`                | As designed; failures the user caused go to a message box. The service is a facade with exactly the `BookSession` members                                                                                                                                                                                                                                                              |
+| Views and dialogs            | `renderer/StartView.tsx`, `BookTree.tsx`, `NewBookDialog.tsx`, `RenameDialog.tsx` | The dialogs save through IPC and show `DUPLICATE_NAME` and `CONFLICT` on the field, staying open                                                                                                                                                                                                                                                                                       |
 
 Differences from the plan:
 
@@ -335,7 +336,7 @@ Differences from the plan:
     `flattenTree`, `pathOf`);
   - the `FILE_NOT_FOUND` and `MIGRATION_FAILED` codes;
   - `create(path, { name })`, `RecentBook.exists`, the `book:recent.changed` event and the `ledger.tree` view id.
-- **Dialogs start in the most recently opened book's folder**, even after *Close Book* has cleared the book
+- **Dialogs start in the most recently opened book's folder**, even after _Close Book_ has cleared the book
   to reopen at start-up.
 - **`createdWith` records the book API version** (`book 1.0.0`), because plugins aren't told the application's
   version.
@@ -360,6 +361,7 @@ Verification:
   repo-wide "no declaration file for 'react'" errors are the only ones.
 
 **Still to do by hand, in `npm run dev`:**
+
 - New Book with nothing open, then with a parent, then with None;
 - rename and delete sub-books from the Book panel;
 - restart, and the book reopens;
@@ -447,20 +449,20 @@ plugins/accounts/
 
 ### Tests (`tests/plugins/accounts/`)
 
-| File | Covers |
-|---|---|
-| `money.test.ts` | parse/format round trips for CAD, JPY (0 digits), BHD (3 digits); rejection cases; no float artefacts (`0.1 + 0.2` style inputs); balances signed (`-540.00`), column amounts unsigned |
-| `chart.test.ts` | accounts directly in the book (`subBookId: null`) and in nested sub-books; unknown sub-book → `NOT_FOUND`; account name uniqueness across the book, ignoring case; move; close/reopen; currency lock; per-currency sub-book totals; tree changes produce `chart: true` |
-| `participant.test.ts` | against the real `book` session on the memory engine: deleting a sub-book moves its accounts to the parent (or the book) in one transaction, after the parent's existing accounts; `describe` counts closed accounts; a failure in `reparent` leaves sub-books and accounts untouched |
-| `transactions.test.ts` | CRUD; validation errors carry `field`; closed account read-only; `expectedRev` conflicts; status transitions; void keeps status and amount and is excluded from balances; unvoid restores |
-| `reconciledGuards.test.ts` | every guarded change without `confirm` → `CONFIRMATION_REQUIRED` with the right reasons, including via a transfer's reconciled counterpart; with `confirm` it succeeds |
-| `transfers.test.ts` | each row of the mirror table; currency mismatch; closed target; **invariant check after every operation**: pairs complete, amounts opposite, dates equal |
-| `deleteAccount.test.ts` | transactions gone; counterparts unlinked with their status kept; other balances unchanged |
-| `balances.test.ts` | current/cleared/reconciled with every status and voids; running balances in date-then-entry order; chart totals per currency |
-| `payees.test.ts` | create on first use; case-insensitive reuse; last category and amount |
-| `events.test.ts` | one `onDidChange` per operation with the right accounts; none on a failed write |
-| `activation.test.ts` | real `activate` with a fake book session: schema contributed, services provided, `NO_BOOK` before open |
-| `scale.test.ts` | 10,000 transactions in one account: `register()` under a stated budget (e.g. 200 ms on the memory engine); skipped in CI if flaky, but recorded |
+| File                       | Covers                                                                                                                                                                                                                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `money.test.ts`            | parse/format round trips for CAD, JPY (0 digits), BHD (3 digits); rejection cases; no float artefacts (`0.1 + 0.2` style inputs); balances signed (`-540.00`), column amounts unsigned                                                                                                |
+| `chart.test.ts`            | accounts directly in the book (`subBookId: null`) and in nested sub-books; unknown sub-book → `NOT_FOUND`; account name uniqueness across the book, ignoring case; move; close/reopen; currency lock; per-currency sub-book totals; tree changes produce `chart: true`                |
+| `participant.test.ts`      | against the real `book` session on the memory engine: deleting a sub-book moves its accounts to the parent (or the book) in one transaction, after the parent's existing accounts; `describe` counts closed accounts; a failure in `reparent` leaves sub-books and accounts untouched |
+| `transactions.test.ts`     | CRUD; validation errors carry `field`; closed account read-only; `expectedRev` conflicts; status transitions; void keeps status and amount and is excluded from balances; unvoid restores                                                                                             |
+| `reconciledGuards.test.ts` | every guarded change without `confirm` → `CONFIRMATION_REQUIRED` with the right reasons, including via a transfer's reconciled counterpart; with `confirm` it succeeds                                                                                                                |
+| `transfers.test.ts`        | each row of the mirror table; currency mismatch; closed target; **invariant check after every operation**: pairs complete, amounts opposite, dates equal                                                                                                                              |
+| `deleteAccount.test.ts`    | transactions gone; counterparts unlinked with their status kept; other balances unchanged                                                                                                                                                                                             |
+| `balances.test.ts`         | current/cleared/reconciled with every status and voids; running balances in date-then-entry order; chart totals per currency                                                                                                                                                          |
+| `payees.test.ts`           | create on first use; case-insensitive reuse; last category and amount                                                                                                                                                                                                                 |
+| `events.test.ts`           | one `onDidChange` per operation with the right accounts; none on a failed write                                                                                                                                                                                                       |
+| `activation.test.ts`       | real `activate` with a fake book session: schema contributed, services provided, `NO_BOOK` before open                                                                                                                                                                                |
+| `scale.test.ts`            | 10,000 transactions in one account: `register()` under a stated budget (e.g. 200 ms on the memory engine); skipped in CI if flaky, but recorded                                                                                                                                       |
 
 **Exit criteria:** the suite passes. No UI yet, so the manual check is a dev
 IPC call from DevTools (`window.api.invoke('accounts:chart')`) after opening
@@ -504,21 +506,21 @@ dialog and renamed with its rename dialog (phase 1).
 1. `selection.ts` and the context keys. The navigator calls `accounts:select`
    on every selection change, including selecting the book itself.
 2. Account commands per the design's table:
-   - *New Account…* → `shell.prompts.show('accounts.dialog.account', { mode: 'create', subBookId })`
+   - _New Account…_ → `shell.prompts.show('accounts.dialog.account', { mode: 'create', subBookId })`
      → select and open the new account.
-   - *Close Account…* → confirm, with a second confirmation for a non-zero
+   - _Close Account…_ → confirm, with a second confirmation for a non-zero
      balance (`closeWithBalance`).
-   - *Delete Account…* → confirm, stating the transaction count, the
+   - _Delete Account…_ → confirm, stating the transaction count, the
      accounts whose transfers will be unlinked, and that it can't be undone.
 3. Sub-book commands, thin wrappers that turn the selection into
    arguments:
-   - *New Sub-Book…* → `book.new { parentId }`: the selected sub-book,
+   - _New Sub-Book…_ → `book.new { parentId }`: the selected sub-book,
      the selected account's sub-book, or `null` when the book itself is
      selected. **The same New Book dialog** opens, with the parent chosen.
-   - *Rename Sub-Book…* → `book.subBook.rename { id }`.
-   - *Delete Sub-Book…* → `book.subBook.delete { id }`. Its
+   - _Rename Sub-Book…_ → `book.subBook.rename { id }`.
+   - _Delete Sub-Book…_ → `book.subBook.delete { id }`. Its
      confirmation includes `accounts`' "4 accounts" from the participant.
-   - *Move To…* → the move dialog; accounts move through
+   - _Move To…_ → the move dialog; accounts move through
      `accounts.service.moveAccount`, sub-books through
      `book.session.moveSubBook`.
 4. The Accounts menu (top level, `&Accounts`), with menu groups as in the
@@ -526,7 +528,7 @@ dialog and renamed with its rename dialog (phase 1).
 5. The navigator view (`shell.left`, icon `AccountBalance`,
    `when: 'book.isOpen'`): the open book as the root, type icons, closed
    accounts dimmed, sub-book totals, negative balances in red, and a
-   context menu that runs the same commands with `{ id }`. *[+ Book]* runs
+   context menu that runs the same commands with `{ id }`. _[+ Book]_ runs
    `accounts.subBook.new`. Keyboard: arrows, `Enter` opens the register,
    `F2` edits or renames.
 6. The home view, and `accounts.open` in the View menu.
@@ -537,15 +539,16 @@ dialog and renamed with its rename dialog (phase 1).
 
 ### Tests
 
-| File | Covers |
-|---|---|
-| `tests/plugins/accounts/commands.test.ts` | enablement for every command across selection states (none, book, sub-book, open account, closed account); commands use `{ id }` over the selection; *New Sub-Book…* runs `book.new` with the right `parentId` for each selection; cancelled dialogs and declined confirmations change nothing |
-| `tests/plugins/accounts/menus.test.ts` | contributions pass the shell's `resolveMenus` with no diagnostics; no bare-key accelerators |
-| `tests/plugins/accounts/renderer/Navigator.test.tsx` | tree renders the book as root with sub-books and accounts; selection invokes `accounts:select`; `chart.changed` re-renders; closed accounts hidden until toggled; negative balances styled with the error colour |
-| `tests/plugins/accounts/renderer/AccountDialog.test.tsx` | validation; `DUPLICATE_NAME` shown on the name field; liability opening balance entered as owed is sent negative; success closes with the id |
+| File                                                     | Covers                                                                                                                                                                                                                                                                                         |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/plugins/accounts/commands.test.ts`                | enablement for every command across selection states (none, book, sub-book, open account, closed account); commands use `{ id }` over the selection; _New Sub-Book…_ runs `book.new` with the right `parentId` for each selection; cancelled dialogs and declined confirmations change nothing |
+| `tests/plugins/accounts/menus.test.ts`                   | contributions pass the shell's `resolveMenus` with no diagnostics; no bare-key accelerators                                                                                                                                                                                                    |
+| `tests/plugins/accounts/renderer/Navigator.test.tsx`     | tree renders the book as root with sub-books and accounts; selection invokes `accounts:select`; `chart.changed` re-renders; closed accounts hidden until toggled; negative balances styled with the error colour                                                                               |
+| `tests/plugins/accounts/renderer/AccountDialog.test.tsx` | validation; `DUPLICATE_NAME` shown on the name field; liability opening balance entered as owed is sent negative; success closes with the id                                                                                                                                                   |
 
 **Exit criteria (manual):**
-- Build a chart with two nested sub-books, made through *New Sub-Book…*
+
+- Build a chart with two nested sub-books, made through _New Sub-Book…_
   and through File › New Book… with a parent, and four accounts of
   different types, including a credit card with a balance owed. The card
   shows negative and red in the navigator and the home view, and in the
@@ -561,14 +564,14 @@ Done on 2026-11-04. The accounts half of phase 2 and the account-management UI o
 (`plugins/accounts/`). **Still open from these phases:** the transactions half of phase 2 (transactions, transfers,
 payees, categories, balances from transactions), and from phase 3 the home view and the placeholder register.
 
-| Piece | Where | What it does |
-|---|---|---|
-| The contract | `packages/accounts-api/` | `service.ts`: `AccountsService` as implemented, with `AccountFilter` for importers and reports, and `AccountsChange` listing created, updated, deleted and balance-changed ids. `planned.ts`: the transactions half, not yet on the service. `money.ts`: text to minor units and back, locale-aware, without floating point. `rules.ts`: the account rules the service and dialogs share. `errors.ts`: `AccountsError`, `isAccountsError`, `toAccountsResult` |
-| Schema | `privileged/schema.ts` | `book.schema` version 1: `accounts.accounts`, unique `nameKey`, `bySubBook`. The migrator has nothing to seed yet |
-| Service | `privileged/AccountsServiceImpl.ts` | Every rule: names unique in the book ignoring case; type, currency, dates and amounts valid; credit limits only on cards and lines of credit; closed accounts read-only; closing with a balance needs confirmation. Writes are transactions, events come after commit, and ordering stays dense. It is also the sub-book participant: deleting a sub-book moves its accounts up in the book's transaction |
-| Selection and commands | `privileged/selection.ts`, `commands.ts` | The selection, published as context keys, and valid after deletes and closes. Commands for every Accounts menu item; the sub-book ones hand over to the book's commands |
-| Navigator and dialogs | `renderer/Navigator.tsx`, `AccountDialog.tsx`, `MoveDialog.tsx`, `display.tsx` | As designed: balances Money-style (negative in `error.main`); "Amount owed" for liabilities, stored negative |
-| Book changes | `@tessera/book-api`, `plugins/book/` | `registerNavigator` and `book.hasNavigator`, so the Book panel hides while the navigator shows the tree. The tree helpers accept any `{ id, parentId, name, order }`. The panel no longer repeats the book's name in its toolbar. Moving a sub-book out of the middle no longer leaves a gap in its old siblings' order |
+| Piece                  | Where                                                                          | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The contract           | `packages/accounts-api/`                                                       | `service.ts`: `AccountsService` as implemented, with `AccountFilter` for importers and reports, and `AccountsChange` listing created, updated, deleted and balance-changed ids. `planned.ts`: the transactions half, not yet on the service. `money.ts`: text to minor units and back, locale-aware, without floating point. `rules.ts`: the account rules the service and dialogs share. `errors.ts`: `AccountsError`, `isAccountsError`, `toAccountsResult` |
+| Schema                 | `privileged/schema.ts`                                                         | `book.schema` version 1: `accounts.accounts`, unique `nameKey`, `bySubBook`. The migrator has nothing to seed yet                                                                                                                                                                                                                                                                                                                                             |
+| Service                | `privileged/AccountsServiceImpl.ts`                                            | Every rule: names unique in the book ignoring case; type, currency, dates and amounts valid; credit limits only on cards and lines of credit; closed accounts read-only; closing with a balance needs confirmation. Writes are transactions, events come after commit, and ordering stays dense. It is also the sub-book participant: deleting a sub-book moves its accounts up in the book's transaction                                                     |
+| Selection and commands | `privileged/selection.ts`, `commands.ts`                                       | The selection, published as context keys, and valid after deletes and closes. Commands for every Accounts menu item; the sub-book ones hand over to the book's commands                                                                                                                                                                                                                                                                                       |
+| Navigator and dialogs  | `renderer/Navigator.tsx`, `AccountDialog.tsx`, `MoveDialog.tsx`, `display.tsx` | As designed: balances Money-style (negative in `error.main`); "Amount owed" for liabilities, stored negative                                                                                                                                                                                                                                                                                                                                                  |
+| Book changes           | `@tessera/book-api`, `plugins/book/`                                           | `registerNavigator` and `book.hasNavigator`, so the Book panel hides while the navigator shows the tree. The tree helpers accept any `{ id, parentId, name, order }`. The panel no longer repeats the book's name in its toolbar. Moving a sub-book out of the middle no longer leaves a gap in its old siblings' order                                                                                                                                       |
 
 Decisions made on the way:
 
@@ -597,6 +600,7 @@ Verification:
 - **Builds:** every bundled plugin builds.
 
 **Still to do by hand, in `npm run dev`:**
+
 - The Accounts panel replaces the Book panel.
 - New Account in a sub-book: a credit card with an amount owed shows negative and red, and the sub-book and
   book totals follow.
@@ -606,6 +610,7 @@ Verification:
 ### Transactions and register results (phase 2, transactions half, and phase 4)
 
 Done on 2026-11-04, with two review requests:
+
 - **The currency field's alignment in the account dialog.**
   - Cause: the shell theme gives every `TextField` a dense top margin, and a `Stack` row removes it only from its
     direct children. The currency field is nested in an `Autocomplete`, so it kept 8 px.
@@ -614,22 +619,23 @@ Done on 2026-11-04, with two review requests:
 - **Minimum balances.** `minimumBalance` and `showAvailableBalance` on asset accounts; `available` in every
   `AccountBalances`; the navigator marks an account shown that way "avail.".
   - Follow-up from review: the register's running balance follows the flag too. Each `RegisterRow` has `available`
-    beside `balance`, the column is headed *Available* while adjusted, and the opening row is adjusted as well. The
+    beside `balance`, the column is headed _Available_ while adjusted, and the opening row is adjusted as well. The
     choice is `showsAvailable` / `shownRunningBalance` in the API, shared with the navigator.
 
 **Assumed, as agreed: no migration.** Books start fresh, so the transaction collections and the starter categories
 joined schema version 1 rather than a version 2.
 
-| Piece | Where | What it does |
-|---|---|---|
-| The contract | `packages/accounts-api/transactions.ts`, `service.ts`, `rules.ts` | `TransactionManager`, `PayeeDirectory` and `CategoryDirectory` moved from `planned.ts` onto `AccountsService` (`planned.ts` now holds reconciliation only). `AccountsChange` gained `transactions` and `categories`. The rules gained the transaction limits, `categoryLabel`, `transferLabel` and `MINIMUM_BALANCE_TYPES`, and the model gained `shownBalance` |
-| Schema and seed | `privileged/schema.ts` | Four collections with the design's indexes, and the starter categories, seeded once |
-| Transaction rules | `privileged/transactionsCore.ts` | Create, update, delete, status and void as functions over one storage transaction. Transfers are pairs sharing a `transferId`: amount, date, payee, memo and void are mirrored, and number and status are each side's own; a transfer can end, move to another account, or begin from an ordinary transaction. Changes that reach a reconciled balance need confirmation, on either side of a transfer. Deleting an account unlinks its transfers' other sides, with a note. Balances come from one aggregate pass |
-| Service | `privileged/AccountsServiceImpl.ts`, `store.ts` | Each transaction operation is one storage transaction, announced after commit with every account it touched. The currency is locked once an account has transactions, and the minimum-balance rules are enforced |
-| Register state, IPC, commands | `privileged/register.ts`, `ipc.ts`, `commands.ts` | Which account the register shows (`accounts.register.account`, `accounts.register.editable`); Open Register; New Transaction (Ctrl+N); the register's requests; a change published as the chart, the accounts whose transactions changed, and categories |
-| Register view | `renderer/register/` | `Register.tsx` (header balances, the table, row keys, context menu, the in-view question), `TransactionEditor.tsx` (inline editing, payee and category autocomplete, creating a category, date and number keys), `model.ts` (pure), `useRegister.ts` |
+| Piece                         | Where                                                             | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ----------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The contract                  | `packages/accounts-api/transactions.ts`, `service.ts`, `rules.ts` | `TransactionManager`, `PayeeDirectory` and `CategoryDirectory` moved from `planned.ts` onto `AccountsService` (`planned.ts` now holds reconciliation only). `AccountsChange` gained `transactions` and `categories`. The rules gained the transaction limits, `categoryLabel`, `transferLabel` and `MINIMUM_BALANCE_TYPES`, and the model gained `shownBalance`                                                                                                                                                    |
+| Schema and seed               | `privileged/schema.ts`                                            | Four collections with the design's indexes, and the starter categories, seeded once                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Transaction rules             | `privileged/transactionsCore.ts`                                  | Create, update, delete, status and void as functions over one storage transaction. Transfers are pairs sharing a `transferId`: amount, date, payee, memo and void are mirrored, and number and status are each side's own; a transfer can end, move to another account, or begin from an ordinary transaction. Changes that reach a reconciled balance need confirmation, on either side of a transfer. Deleting an account unlinks its transfers' other sides, with a note. Balances come from one aggregate pass |
+| Service                       | `privileged/AccountsServiceImpl.ts`, `store.ts`                   | Each transaction operation is one storage transaction, announced after commit with every account it touched. The currency is locked once an account has transactions, and the minimum-balance rules are enforced                                                                                                                                                                                                                                                                                                   |
+| Register state, IPC, commands | `privileged/register.ts`, `ipc.ts`, `commands.ts`                 | Which account the register shows (`accounts.register.account`, `accounts.register.editable`); Open Register; New Transaction (Ctrl+N); the register's requests; a change published as the chart, the accounts whose transactions changed, and categories                                                                                                                                                                                                                                                           |
+| Register view                 | `renderer/register/`                                              | `Register.tsx` (header balances, the table, row keys, context menu, the in-view question), `TransactionEditor.tsx` (inline editing, payee and category autocomplete, creating a category, date and number keys), `model.ts` (pure), `useRegister.ts`                                                                                                                                                                                                                                                               |
 
 Found and fixed on the way:
+
 - **A change published just as the book closed logged "No book is open" as an error.** The publisher now treats a
   book that closed meanwhile as closed.
 - **MUI 9 passes an Autocomplete's input props as `params.slotProps`.** Overriding `slotProps` would have dropped the
@@ -649,6 +655,7 @@ Verification:
 - **Builds:** every bundled plugin builds.
 
 **Still to do by hand, in `npm run dev` (with a fresh book):**
+
 - The currency field lines up with its row.
 - A savings account with a minimum, shown as available.
 - Enter a month of transactions by keyboard, including a transfer, and check its other side.
@@ -701,7 +708,7 @@ plugins/accounts/src/renderer/
    starts another.
 5. **Row actions**: `Space` toggles cleared, `Delete` with confirmation,
    `Ctrl+Shift+V` void toggle, all also in `RowMenu` and the toolbar.
-   *New Transaction* from the Accounts menu arrives as
+   _New Transaction_ from the Accounts menu arrives as
    `accounts:transaction.new` and focuses the entry row.
 6. **Read-only states**: closed account or read-only book: no entry row;
    editing refused with a message.
@@ -709,13 +716,13 @@ plugins/accounts/src/renderer/
 
 ### Tests (`tests/plugins/accounts/renderer/`)
 
-| File | Covers |
-|---|---|
-| `editorState.test.ts` | every transition of the reducer |
-| `Register.test.tsx` | renders rows, running balances and the opening row; headers per account type; amounts unsigned in their columns, negative balances signed and red; reloads on `transactions.changed` for its account only |
-| `TransactionEditor.test.tsx` | Enter saves with the right payload (minor units, payee name, category or transfer); Esc cancels; Tab order; field errors shown; conflict keeps the draft; confirmation round trip |
-| `PayeeField.test.tsx` / `CategoryField.test.tsx` | autocomplete, fill-from-last-payee only into empty fields, transfer entries exclude closed and other-currency accounts, create-category offer |
-| `keyboard.test.tsx` | arrows, Space, Delete, `+`/`−`/`T` in date and number fields |
+| File                                             | Covers                                                                                                                                                                                                    |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `editorState.test.ts`                            | every transition of the reducer                                                                                                                                                                           |
+| `Register.test.tsx`                              | renders rows, running balances and the opening row; headers per account type; amounts unsigned in their columns, negative balances signed and red; reloads on `transactions.changed` for its account only |
+| `TransactionEditor.test.tsx`                     | Enter saves with the right payload (minor units, payee name, category or transfer); Esc cancels; Tab order; field errors shown; conflict keeps the draft; confirmation round trip                         |
+| `PayeeField.test.tsx` / `CategoryField.test.tsx` | autocomplete, fill-from-last-payee only into empty fields, transfer entries exclude closed and other-currency accounts, create-category offer                                                             |
+| `keyboard.test.tsx`                              | arrows, Space, Delete, `+`/`−`/`T` in date and number fields                                                                                                                                              |
 
 Performance check: 10,000 rows render and scroll acceptably in
 `npm run dev`. If not, add virtualisation here (a windowed list in the plugin,
@@ -770,11 +777,11 @@ plugins/accounts/src/
 
 ### Tests
 
-| File | Covers |
-|---|---|
-| `tests/plugins/accounts/reconciliation.test.ts` | begin refuses a second session; candidates exclude voided and reconciled; mark persists; summary arithmetic from `lastReconciled`; finish is atomic (inject a failure and nothing changes); adjustment path; postpone then resume after "restart" (a new service instance over the same memory driver) |
-| `tests/plugins/accounts/reconcileActions.test.ts` | a **fixture plugin** contributes an account action and a transaction action: both resolve for matching account types, are hidden for others, follow command enablement, and run with the right arguments; invalid contributions are warned and skipped |
-| `tests/plugins/accounts/renderer/ReconcileMode.test.tsx` | check column calls mark; difference updates from events; Finish disabled until the difference is 0 or an adjustment is accepted |
+| File                                                     | Covers                                                                                                                                                                                                                                                                                                 |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tests/plugins/accounts/reconciliation.test.ts`          | begin refuses a second session; candidates exclude voided and reconciled; mark persists; summary arithmetic from `lastReconciled`; finish is atomic (inject a failure and nothing changes); adjustment path; postpone then resume after "restart" (a new service instance over the same memory driver) |
+| `tests/plugins/accounts/reconcileActions.test.ts`        | a **fixture plugin** contributes an account action and a transaction action: both resolve for matching account types, are hidden for others, follow command enablement, and run with the right arguments; invalid contributions are warned and skipped                                                 |
+| `tests/plugins/accounts/renderer/ReconcileMode.test.tsx` | check column calls mark; difference updates from events; Finish disabled until the difference is 0 or an adjustment is accepted                                                                                                                                                                        |
 
 **Exit criteria (manual):** reconcile a chequing account against a real
 statement with Balance Account. Postpone midway, restart the app, and resume.
@@ -785,6 +792,7 @@ Reconcile menu and in row menus.
 ### Reconciliation results (phase 5)
 
 Done on 2026-11-04, together with three review requests from trying the register:
+
 - **One click opens a register.** Clicking an account in the navigator shows its register. The arrow keys only move
   the selection (so browsing doesn't load registers), Enter shows the register, and F2 edits the account. The click
   waits for the plugin to have the selection before running `accounts.register.show`, whose enablement depends on it.
@@ -796,24 +804,25 @@ Done on 2026-11-04, together with three review requests from trying the register
 
 How it differs from the plan above, and why:
 
-| Planned | Built | Why |
-|---|---|---|
-| A `ReconcileSession` object with methods | `reconciliation.get/begin/mark/pause/finish/cancel(accountId, …)` on the service, returning a `ReconcileState` snapshot | A snapshot crosses IPC as it is, and any view or plugin can pick a reconciliation up by account, including after a restart |
-| Balance Account: statement date and ending balance, interest, service charge | Reconcile with Statement: statement date, **starting** and ending balance, service charge and interest (added in a follow-up, below); anything else through the entry row, which stays in reconcile mode | Requested in review. The starting balance catches a statement that starts elsewhere than the book |
-| A summary bar in the register with Finish / Postpone / Cancel | The Reconcile panel in the left bar (`accounts.reconcile`, shown while `accounts.reconciling`), with Complete / Pause / Cancel | Requested in review. It keeps the register's width for the list |
-| Cancel keeps the marks | Cancel puts back each status the reconciliation changed | Requested in review: cancelling should leave the account as it was |
-| `finish({ adjustment })` | `finish({ confirm: ['adjustBalance'] })`, adding a reconciled "Balance adjustment" for `summary.adjustment` | The same confirmation pattern as every other guarded change |
+| Planned                                                                      | Built                                                                                                                                                                                                    | Why                                                                                                                        |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| A `ReconcileSession` object with methods                                     | `reconciliation.get/begin/mark/pause/finish/cancel(accountId, …)` on the service, returning a `ReconcileState` snapshot                                                                                  | A snapshot crosses IPC as it is, and any view or plugin can pick a reconciliation up by account, including after a restart |
+| Balance Account: statement date and ending balance, interest, service charge | Reconcile with Statement: statement date, **starting** and ending balance, service charge and interest (added in a follow-up, below); anything else through the entry row, which stays in reconcile mode | Requested in review. The starting balance catches a statement that starts elsewhere than the book                          |
+| A summary bar in the register with Finish / Postpone / Cancel                | The Reconcile panel in the left bar (`accounts.reconcile`, shown while `accounts.reconciling`), with Complete / Pause / Cancel                                                                           | Requested in review. It keeps the register's width for the list                                                            |
+| Cancel keeps the marks                                                       | Cancel puts back each status the reconciliation changed                                                                                                                                                  | Requested in review: cancelling should leave the account as it was                                                         |
+| `finish({ adjustment })`                                                     | `finish({ confirm: ['adjustBalance'] })`, adding a reconciled "Balance adjustment" for `summary.adjustment`                                                                                              | The same confirmation pattern as every other guarded change                                                                |
 
-| Piece | Where | What it does |
-|---|---|---|
-| The contract | `packages/accounts-api/reconciliation.ts`, `protocol.ts` | `ReconciliationService`, `ReconcileState`, `StatementFigures`; the channels (`reconcile.*`, `transaction.patch`), the `reconcile.changed` event, the dialog, view and command ids, `ResolvedReconcileAction`. `planned.ts` is gone: everything it held is implemented. API version 1.3.0 |
-| Reconciliation rules | `privileged/reconcileCore.ts` | Begin or resume, mark (recording each status before its first change), pause, cancel (restoring them), finish (the adjustment guard, statuses, adjustment, `lastReconciled`, the finished record) |
-| Service | `privileged/AccountsServiceImpl.ts` | `reconciliation`, each operation one storage transaction, announced with `reconciliations` in `AccountsChange`. Deleting an account deletes its reconciliations |
-| Extension point | `privileged/reconcileActions.ts`, `contributions.ts` | Validates `accounts.reconcile.actions` (one warning per problem), resolves them per account type and scope with their commands' enablement. The built-in reconciler is contributed through it |
-| Command, keys, IPC | `commands.ts`, `register.ts`, `ipc.ts` | `accounts.reconcile.statement`; `accounts.reconciling` and `accounts.reconciler`; the requests, and `reconcile.changed` for every account whose reconciliation or transactions changed |
-| Views | `renderer/reconcile/` | `ReconcileDialog.tsx`, `ReconcilePanel.tsx`, `ReconcileList.tsx` (reconcile mode), `useReconcile.ts`. `Register.tsx` gained the toolbar, the Reconcile button or menu, the paused note, and transaction-scope options in the row menu; `Navigator.tsx` the one-click register and the account's reconcile options |
+| Piece                | Where                                                    | What it does                                                                                                                                                                                                                                                                                                      |
+| -------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The contract         | `packages/accounts-api/reconciliation.ts`, `protocol.ts` | `ReconciliationService`, `ReconcileState`, `StatementFigures`; the channels (`reconcile.*`, `transaction.patch`), the `reconcile.changed` event, the dialog, view and command ids, `ResolvedReconcileAction`. `planned.ts` is gone: everything it held is implemented. API version 1.3.0                          |
+| Reconciliation rules | `privileged/reconcileCore.ts`                            | Begin or resume, mark (recording each status before its first change), pause, cancel (restoring them), finish (the adjustment guard, statuses, adjustment, `lastReconciled`, the finished record)                                                                                                                 |
+| Service              | `privileged/AccountsServiceImpl.ts`                      | `reconciliation`, each operation one storage transaction, announced with `reconciliations` in `AccountsChange`. Deleting an account deletes its reconciliations                                                                                                                                                   |
+| Extension point      | `privileged/reconcileActions.ts`, `contributions.ts`     | Validates `accounts.reconcile.actions` (one warning per problem), resolves them per account type and scope with their commands' enablement. The built-in reconciler is contributed through it                                                                                                                     |
+| Command, keys, IPC   | `commands.ts`, `register.ts`, `ipc.ts`                   | `accounts.reconcile.statement`; `accounts.reconciling` and `accounts.reconciler`; the requests, and `reconcile.changed` for every account whose reconciliation or transactions changed                                                                                                                            |
+| Views                | `renderer/reconcile/`                                    | `ReconcileDialog.tsx`, `ReconcilePanel.tsx`, `ReconcileList.tsx` (reconcile mode), `useReconcile.ts`. `Register.tsx` gained the toolbar, the Reconcile button or menu, the paused note, and transaction-scope options in the row menu; `Navigator.tsx` the one-click register and the account's reconcile options |
 
 Found and fixed on the way:
+
 - **The amount field saved twice.** Enter saved, then focus left the field, whose blur saved again from stale state;
   Escape was followed by a save too. The field's state is now kept in a ref as well, and a save in flight blocks
   another.
@@ -835,9 +844,10 @@ Verification:
 
 **Follow-up: service charge and interest on the statement dialog.** Requested after the first round, as Money's
 Balance Account has them:
-- **The dialog** (now `sm` wide) has a row each for the service charge and interest (*Interest earned*, or *Interest
-  charged* on a liability): amount, date (following the statement date unless changed) and category (suggested by the
-  command: *Bank fees*; *Interest*, or the new starter category *Interest paid* on a liability, else *Bank fees*).
+
+- **The dialog** (now `sm` wide) has a row each for the service charge and interest (_Interest earned_, or _Interest
+  charged_ on a liability): amount, date (following the statement date unless changed) and category (suggested by the
+  command: _Bank fees_; _Interest_, or the new starter category _Interest paid_ on a liability, else _Bank fees_).
 - **`begin`** takes them as `StatementInput.serviceCharge` / `.interest` (unsigned; `chargeAmount` in the API gives
   the sign) and adds each as a cleared transaction in the same storage transaction, or nothing if one is invalid. The
   reconciliation records them in `addedIds`; **Cancel deletes them**, and the panel's Cancel question says so.
@@ -847,6 +857,7 @@ Balance Account has them:
   suggested categories; the dialog's rows, defaults, labels and errors.
 
 **Still to do by hand, in `npm run dev`:**
+
 - Reconcile a chequing account against a statement with a service charge and interest; correct an amount and void a
   transaction on the way.
 - Pause, restart the app, and resume from the register's note.
@@ -858,28 +869,28 @@ Balance Account has them:
 
 ## Phase 6 and later (not scheduled)
 
-| Item | Notes |
-|---|---|
-| Split transactions | `splits` is already reserved; an editor with a splits sub-grid; balances unaffected, category reports via `$unwind` |
-| Category manager | a main view or dialog; merge categories; hidden categories |
-| Statement import | `accounts.importers` from vault-design.md; sets `externalId` and `electronic`; a transaction-scope "match" reconcile action |
-| Per-file storage formats (`book.formats`) | first move storage drivers into packages, so a format plugin isn't skipped by the `storage.engine` contest |
-| File locks | `shell.files.lock`; open read-only when held elsewhere (`book.isReadOnly`) |
-| Book encryption | Not in the first release (review decision 5). SQLCipher or an encrypting format would arrive through `book.formats`, together with a password prompt in `shell.prompts` |
-| Renaming a book file from the app | Close, rename through `shell.files`, reopen, update the recent list |
-| Undo last reconciliation | uses the reconciled ids recorded by `finish` |
-| Two-line register, sort and filter options, drag-and-drop ordering in the navigator | |
-| Investment holdings, loan schedules | their own plugins on `accounts.service`; likely an `accounts.types` extension point then |
+| Item                                                                                | Notes                                                                                                                                                                   |
+| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Split transactions                                                                  | `splits` is already reserved; an editor with a splits sub-grid; balances unaffected, category reports via `$unwind`                                                     |
+| Category manager                                                                    | a main view or dialog; merge categories; hidden categories                                                                                                              |
+| Statement import                                                                    | `accounts.importers` from vault-design.md; sets `externalId` and `electronic`; a transaction-scope "match" reconcile action                                             |
+| Per-file storage formats (`book.formats`)                                           | first move storage drivers into packages, so a format plugin isn't skipped by the `storage.engine` contest                                                              |
+| File locks                                                                          | `shell.files.lock`; open read-only when held elsewhere (`book.isReadOnly`)                                                                                              |
+| Book encryption                                                                     | Not in the first release (review decision 5). SQLCipher or an encrypting format would arrive through `book.formats`, together with a password prompt in `shell.prompts` |
+| Renaming a book file from the app                                                   | Close, rename through `shell.files`, reopen, update the recent list                                                                                                     |
+| Undo last reconciliation                                                            | uses the reconciled ids recorded by `finish`                                                                                                                            |
+| Two-line register, sort and filter options, drag-and-drop ordering in the navigator |                                                                                                                                                                         |
+| Investment holdings, loan schedules                                                 | their own plugins on `accounts.service`; likely an `accounts.types` extension point then                                                                                |
 
 ---
 
 ## Documentation changes, alongside the phases
 
-| When | Change |
-|---|---|
-| Phase 0 | `plugin-creation.md`: contributing dialogs, `shell.files` and `shell.prompts`, the new `@tessera/ui` components. `storage-engine-redesign.md` and `README.md`: SQLite is the default engine (0.6) |
-| Phase 1 | `vault-design.md`: status "Superseded by account-manager-design.md" at the top. `README.md`, `plugin-creation.md` and `todo.md`: replace the `vault.*` examples (`vault.isOpen`, `vault.save`, `vault.store`…) with `book.*` equivalents, and the *Vault and storage* section of `todo.md` with the phases here. Document `book.schema` and sub-book participants for plugin authors |
-| Each phase | Tick the phase in `todo.md`; record results and deviations in the design note, as the theming and layout notes do |
+| When       | Change                                                                                                                                                                                                                                                                                                                                                                               |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Phase 0    | `plugin-creation.md`: contributing dialogs, `shell.files` and `shell.prompts`, the new `@tessera/ui` components. `storage-engine-redesign.md` and `README.md`: SQLite is the default engine (0.6)                                                                                                                                                                                    |
+| Phase 1    | `vault-design.md`: status "Superseded by account-manager-design.md" at the top. `README.md`, `plugin-creation.md` and `todo.md`: replace the `vault.*` examples (`vault.isOpen`, `vault.save`, `vault.store`…) with `book.*` equivalents, and the _Vault and storage_ section of `todo.md` with the phases here. Document `book.schema` and sub-book participants for plugin authors |
+| Each phase | Tick the phase in `todo.md`; record results and deviations in the design note, as the theming and layout notes do                                                                                                                                                                                                                                                                    |
 
 ## Definition of done (every phase)
 

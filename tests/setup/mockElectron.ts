@@ -48,25 +48,30 @@ vi.mock('electron', () => {
     // -----------------------------
     // BrowserWindow mock
     // -----------------------------
-    BrowserWindow: Object.assign(vi.fn(function () { return {
-      id: 1,
-      loadURL: vi.fn(),
-      setBackgroundColor: vi.fn(),
-      show: vi.fn(),
-      maximize: vi.fn(),
-      once: vi.fn(),
-      isDestroyed: () => false,
-      getNativeWindowHandle: vi.fn(() => Buffer.alloc(8)),
-      on: vi.fn(),
-      webContents: {
-        openDevTools: vi.fn()
+    BrowserWindow: Object.assign(
+      vi.fn(function () {
+        return {
+          id: 1,
+          loadURL: vi.fn(),
+          setBackgroundColor: vi.fn(),
+          show: vi.fn(),
+          maximize: vi.fn(),
+          once: vi.fn(),
+          isDestroyed: () => false,
+          getNativeWindowHandle: vi.fn(() => Buffer.alloc(8)),
+          on: vi.fn(),
+          webContents: {
+            openDevTools: vi.fn()
+          }
+        }
+      }),
+      {
+        getAllWindows: () => [],
+        fromWebContents: () => ({ id: 1 }),
+        getFocusedWindow: vi.fn(() => null),
+        fromId: vi.fn(() => null)
       }
-    } }), {
-      getAllWindows: () => [],
-      fromWebContents: () => ({ id: 1 }),
-      getFocusedWindow: vi.fn(() => null),
-      fromId: vi.fn(() => null)
-    }),
+    ),
 
     // -----------------------------
     // Menu / dialog mocks
@@ -108,6 +113,7 @@ vi.mock('electron', () => {
       whenReady: () => Promise.resolve(),
       on: vi.fn(),
       quit: vi.fn(),
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       getPath: vi.fn((key: string) => 'C:/fake/userData')
     }
   }

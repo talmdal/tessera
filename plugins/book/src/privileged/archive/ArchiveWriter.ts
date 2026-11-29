@@ -9,7 +9,12 @@
 import path from 'node:path'
 import type { Database, DatabaseSnapshot, Logger, StorageEngine } from '@tessera/types'
 import {
-  BOOK_API_VERSION, BOOK_META, BookError, isArchiveMarker, type ArchiveMarker, type BookInfo
+  BOOK_API_VERSION,
+  BOOK_META,
+  BookError,
+  isArchiveMarker,
+  type ArchiveMarker,
+  type BookInfo
 } from '@tessera/book-api'
 import { bookName } from '../BookSessionImpl'
 import type { BookDisk } from '../disk'
@@ -51,7 +56,7 @@ export interface ArchiveWriteOutcome {
   collections: number
 }
 
-const describe = (err: unknown) => err instanceof Error ? err.message : String(err)
+const describe = (err: unknown) => (err instanceof Error ? err.message : String(err))
 
 const countDocuments = (snapshot: DatabaseSnapshot) =>
   snapshot.collections.reduce((total, collection) => total + collection.docs.length, 0)
@@ -59,7 +64,9 @@ const countDocuments = (snapshot: DatabaseSnapshot) =>
 export class ArchiveWriter {
   constructor(private readonly deps: ArchiveWriterDeps) {}
 
-  private get now() { return this.deps.now ?? (() => new Date()) }
+  private get now() {
+    return this.deps.now ?? (() => new Date())
+  }
 
   /**
    * Writes a complete, frozen copy of `db` (the open book, unscoped) and resolves where it went. Rejects having
@@ -122,8 +129,10 @@ export class ArchiveWriter {
       await this.verify(file, snapshot, marker)
     } catch (err) {
       await this.deps.bookDisk.removeWithSideFiles(file).catch(() => {})
-      throw new BookError('INVALID',
-        `The archive of “${book.name}” couldn’t be verified after writing, so it was deleted and nothing was removed from the book: ${describe(err)}`)
+      throw new BookError(
+        'INVALID',
+        `The archive of “${book.name}” couldn’t be verified after writing, so it was deleted and nothing was removed from the book: ${describe(err)}`
+      )
     }
 
     this.deps.log.info(`[book] Archived “${book.name}” through ${before} to ${file} (${documents} documents)`)
@@ -148,7 +157,7 @@ export class ArchiveWriter {
         throw new Error('it was written without a usable archive marker')
       }
       if ((await db.meta.get(BOOK_META.readOnly)) !== true) throw new Error('it was written without the read-only flag')
-      if (await db.meta.get(BOOK_META.id) === original.meta[BOOK_META.id]) {
+      if ((await db.meta.get(BOOK_META.id)) === original.meta[BOOK_META.id]) {
         throw new Error('it kept the book’s own id instead of being given its own')
       }
 
@@ -167,7 +176,11 @@ export class ArchiveWriter {
         }
       }
     } finally {
-      await db.close().catch(err => this.deps.log.warn(`[book] Could not close ${bookName(file)} after verifying it: ${describe(err)}`))
+      await db
+        .close()
+        .catch(err =>
+          this.deps.log.warn(`[book] Could not close ${bookName(file)} after verifying it: ${describe(err)}`)
+        )
     }
   }
 }

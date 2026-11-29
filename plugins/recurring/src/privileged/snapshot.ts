@@ -2,13 +2,27 @@
 // sorted, with the figures the warnings are built from. Pure, given the accounts and categories to resolve against.
 import { categoryLabel, transferLabel, type Account, type Category, type CurrencyTotals } from '@tessera/accounts-api'
 import {
-  countThrough, describeSchedule, dueStateOf, occurrenceAt, seriesKind,
-  type BusinessCalendar, type DueState, type PayeeHint, type RecurringRow, type RecurringSnapshot, type Series
+  countThrough,
+  describeSchedule,
+  dueStateOf,
+  occurrenceAt,
+  seriesKind,
+  type BusinessCalendar,
+  type DueState,
+  type PayeeHint,
+  type RecurringRow,
+  type RecurringSnapshot,
+  type Series
 } from '@tessera/recurring-api'
 
 /** Where a row sorts: live series first, then ones the user paused, then ones that have finished. */
 const GROUPS: Readonly<Record<DueState, number>> = {
-  overdue: 0, dueToday: 0, dueSoon: 0, upcoming: 0, paused: 1, ended: 2
+  overdue: 0,
+  dueToday: 0,
+  dueSoon: 0,
+  upcoming: 0,
+  paused: 1,
+  ended: 2
 }
 
 /** Why a series can't be entered right now, or undefined. */
@@ -29,7 +43,11 @@ export function blockedReason(series: Series, byId: ReadonlyMap<string, Account>
 
 /** One series as the view shows it. `account` is absent only when the account has gone, which `blocked` reports. */
 export function rowOf(
-  series: Series, accounts: ReadonlyMap<string, Account>, categories: readonly Category[], today: string, calendar?: BusinessCalendar
+  series: Series,
+  accounts: ReadonlyMap<string, Account>,
+  categories: readonly Category[],
+  today: string,
+  calendar?: BusinessCalendar
 ): RecurringRow {
   const account = accounts.get(series.accountId)
   const state = dueStateOf(series, today)
@@ -37,9 +55,10 @@ export function rowOf(
   const blocked = blockedReason(series, accounts)
 
   const transferId = series.template.transferAccountId
-  const label = transferId !== undefined
-    ? transferLabel(series.template.amount, accounts.get(transferId)?.name ?? 'a deleted account')
-    : categoryLabel(categories, series.template.categoryId)
+  const label =
+    transferId !== undefined
+      ? transferLabel(series.template.amount, accounts.get(transferId)?.name ?? 'a deleted account')
+      : categoryLabel(categories, series.template.categoryId)
 
   return {
     series,
@@ -47,10 +66,25 @@ export function rowOf(
     ...(occurrence && { occurrence }),
     state,
     // A paused or finished series has nothing due, whatever its dates say
-    dueCount: state === 'paused' || state === 'ended' ? 0 : countThrough(series.schedule, series.nextIndex, today, calendar),
+    dueCount:
+      state === 'paused' || state === 'ended' ? 0 : countThrough(series.schedule, series.nextIndex, today, calendar),
     account: account
-      ? { id: account.id, name: account.name, type: account.type, currency: account.currency, closed: account.closed, openingDate: account.openingDate }
-      : { id: series.accountId, name: 'A deleted account', type: 'chequing', currency: 'CAD', closed: true, openingDate: '' },
+      ? {
+          id: account.id,
+          name: account.name,
+          type: account.type,
+          currency: account.currency,
+          closed: account.closed,
+          openingDate: account.openingDate
+        }
+      : {
+          id: series.accountId,
+          name: 'A deleted account',
+          type: 'chequing',
+          currency: 'CAD',
+          closed: true,
+          openingDate: ''
+        },
     ...(series.template.payee !== undefined && { payeeName: series.template.payee }),
     ...(label !== undefined && { categoryLabel: label }),
     scheduleLabel: describeSchedule(series.schedule),
@@ -70,7 +104,11 @@ const add = (totals: CurrencyTotals, currency: string, amount: number) => {
  * actually outstanding: three months of a £142 bill is £426.
  */
 export function buildSnapshot(
-  series: readonly Series[], accountList: readonly Account[], categories: readonly Category[], today: string, calendar?: BusinessCalendar,
+  series: readonly Series[],
+  accountList: readonly Account[],
+  categories: readonly Category[],
+  today: string,
+  calendar?: BusinessCalendar,
   payeeHints: ReadonlyMap<string, PayeeHint> = new Map()
 ): RecurringSnapshot {
   const accounts = new Map(accountList.map(account => [account.id, account]))

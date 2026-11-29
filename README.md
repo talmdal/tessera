@@ -20,16 +20,16 @@ platform.
 
 - **Books** (the `book` plugin): File › New, Open, Close and Delete
   Book. A book is one SQLite file (`.tessera`) holding everything, with
-  **sub-books** nested inside it, created with the same *New Book…* by
+  **sub-books** nested inside it, created with the same _New Book…_ by
   choosing a parent. Deleting sends the file to the OS trash. The last book
-  reopens at start-up; a start view lists recent books; a *Book* panel in
+  reopens at start-up; a start view lists recent books; a _Book_ panel in
   the left bar manages sub-books. Other plugins store their data in the open
   book through the `book.session` service and the `book.schema`
   extension point ([@tessera/book-api](packages/book-api/),
   [design](docs/account-manager-design.md#the-book)).
 - **Accounts** (the `accounts` plugin): chequing, savings, credit card,
   mortgage, investment and other accounts, in the book or any sub-book.
-  An *Accounts* menu and an *Accounts* navigator in the left bar (which
+  An _Accounts_ menu and an _Accounts_ navigator in the left bar (which
   replaces the Book panel) create, edit, move, close, reopen and delete
   them. Balances are shown the Microsoft Money way (what you owe is negative,
   in red), with totals per currency. Reports and importers use the
@@ -43,7 +43,7 @@ platform.
   between accounts (kept consistent on both sides). A toolbar edits, clears,
   voids and deletes the selected row (also Space, Ctrl+Shift+V and Delete);
   voiding keeps the amount but drops it from balances.
-- **Reconciliation**: *Reconcile…* asks for a statement's date, starting
+- **Reconciliation**: _Reconcile…_ asks for a statement's date, starting
   and ending balances, and any service charge and interest (added as
   transactions), then the register lists what the statement can include. Tick what it shows, correct an amount or void a transaction on the
   way, and a panel beside the accounts shows the difference, with Complete
@@ -149,14 +149,14 @@ enforces this on every test run.
 
 How a plugin connects:
 
-| Mechanism | Use it to… | Example |
-|---|---|---|
-| Extension point | add something the shell, or another plugin, shows or collects | a menu item, a view |
-| Command | let the user trigger an action | `book.open` |
-| Context key | publish state that enablement depends on | `book.isOpen` |
-| Service | let other plugins call into your code | `book.session` |
-| IPC | connect your view to your own privileged code | `window.api.invoke('book:tree')` |
-| Lifecycle | run code once everything has started, or before quitting | `context.lifecycle.onShuttingDown` |
+| Mechanism       | Use it to…                                                    | Example                            |
+| --------------- | ------------------------------------------------------------- | ---------------------------------- |
+| Extension point | add something the shell, or another plugin, shows or collects | a menu item, a view                |
+| Command         | let the user trigger an action                                | `book.open`                        |
+| Context key     | publish state that enablement depends on                      | `book.isOpen`                      |
+| Service         | let other plugins call into your code                         | `book.session`                     |
+| IPC             | connect your view to your own privileged code                 | `window.api.invoke('book:tree')`   |
+| Lifecycle       | run code once everything has started, or before quitting      | `context.lifecycle.onShuttingDown` |
 
 The full guide to writing a plugin is
 **[docs/plugin-creation.md](docs/plugin-creation.md)**.
@@ -186,11 +186,11 @@ bundles and the bundled plugins, starts the Vite renderer dev server on port
 Plugins are loaded from the `modules` folder in Electron's user-data
 directory:
 
-| OS | Folder |
-|---|---|
-| Windows | `%APPDATA%\tessera\modules\` |
-| macOS | `~/Library/Application Support/tessera/modules/` |
-| Linux | `~/.config/tessera/modules/` |
+| OS      | Folder                                           |
+| ------- | ------------------------------------------------ |
+| Windows | `%APPDATA%\tessera\modules\`                     |
+| macOS   | `~/Library/Application Support/tessera/modules/` |
+| Linux   | `~/.config/tessera/modules/`                     |
 
 Copy a plugin folder there (each needs a `manifest.json`) and restart.
 Plugins that ship with Tessera are built from `plugins/` into `modules/`
@@ -202,21 +202,21 @@ try.
 
 ## Scripts
 
-| Script | What it does |
-|---|---|
-| `npm run dev` | Generate branding assets, build main, preload and bundled plugins, start the renderer dev server, launch Electron |
-| `npm run build:plugins` | Build `plugins/<id>/` into `modules/<id>/` |
-| `npm run build:branding` | Generate the Linux, macOS, Windows and web branding assets |
-| `npm run seed:book` | Build the “Household” test book (four years, five accounts, reconciled) and the bank files that go with it |
-| `npm run bench:backup` | Benchmark backup and restore, including shutdown timing |
-| `npm run archive:book` | Archive a Tessera book |
-| `npm run anonymize` | Anonymise a real statement into a safe test fixture, or verify fixtures |
-| `npm test` | Run the test suite once (Vitest) |
-| `npm run test:watch` | Run tests in watch mode |
-| `npm run test:ui` | Vitest UI |
-| `npm run dev:main` / `dev:preload` | Rebuild one bundle in watch mode |
-| `npm run dev:renderer` | Renderer dev server only |
-| `npm run dev:electron` | Launch Electron against the current build |
+| Script                             | What it does                                                                                                      |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                      | Generate branding assets, build main, preload and bundled plugins, start the renderer dev server, launch Electron |
+| `npm run build:plugins`            | Build `plugins/<id>/` into `modules/<id>/`                                                                        |
+| `npm run build:branding`           | Generate the Linux, macOS, Windows and web branding assets                                                        |
+| `npm run seed:book`                | Build the “Household” test book (four years, five accounts, reconciled) and the bank files that go with it        |
+| `npm run bench:backup`             | Benchmark backup and restore, including shutdown timing                                                           |
+| `npm run archive:book`             | Archive a Tessera book                                                                                            |
+| `npm run anonymize`                | Anonymise a real statement into a safe test fixture, or verify fixtures                                           |
+| `npm test`                         | Run the test suite once (Vitest)                                                                                  |
+| `npm run test:watch`               | Run tests in watch mode                                                                                           |
+| `npm run test:ui`                  | Vitest UI                                                                                                         |
+| `npm run dev:main` / `dev:preload` | Rebuild one bundle in watch mode                                                                                  |
+| `npm run dev:renderer`             | Renderer dev server only                                                                                          |
+| `npm run dev:electron`             | Launch Electron against the current build                                                                         |
 
 Type-check with `npx tsc --noEmit -p <core|shared|shell|plugins|scripts|tests>`.
 Always pass `--noEmit`: the tsconfigs don't set an output directory yet, so a

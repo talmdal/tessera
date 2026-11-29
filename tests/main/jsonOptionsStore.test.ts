@@ -2,7 +2,12 @@
 import { describe, it, expect, vi } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
-import { OPTIONS_FILE, createJsonOptionsStore, optionsFilePath, quarantinePath } from '../../shell/main/options/JsonOptionsStore'
+import {
+  OPTIONS_FILE,
+  createJsonOptionsStore,
+  optionsFilePath,
+  quarantinePath
+} from '../../shell/main/options/JsonOptionsStore'
 import { createLogger } from '../helpers/runtime'
 import { createTempModulesDir } from '../helpers/tempModules'
 
@@ -42,7 +47,7 @@ describe('the options file (tier 0)', () => {
     expect(createJsonOptionsStore(dir, log).read()).toEqual({})
     expect(log.warn).toHaveBeenCalled()
     expect(fs.readFileSync(quarantinePath(dir), 'utf8')).toBe(text)
-    expect(fs.existsSync(optionsFilePath(dir))).toBe(true)      // the original is left for the user
+    expect(fs.existsSync(optionsFilePath(dir))).toBe(true) // the original is left for the user
   })
 
   it('writes the document, and reads back what it wrote', async () => {
@@ -53,7 +58,9 @@ describe('the options file (tier 0)', () => {
     await store.flush()
 
     expect(read(dir)).toEqual({ book: { version: 1, values: { autoBackup: false } } })
-    expect(createJsonOptionsStore(dir, createLogger()).read()).toEqual({ book: { version: 1, values: { autoBackup: false } } })
+    expect(createJsonOptionsStore(dir, createLogger()).read()).toEqual({
+      book: { version: 1, values: { autoBackup: false } }
+    })
   })
 
   it('creates the folder if it is not there yet', async () => {
@@ -73,7 +80,7 @@ describe('the options file (tier 0)', () => {
     store.write({ a: { version: 1, values: { n: 1 } } })
     store.write({ a: { version: 1, values: { n: 2 } } })
     store.write({ a: { version: 1, values: { n: 3 } } })
-    expect(fs.existsSync(optionsFilePath(dir))).toBe(false)     // nothing written yet
+    expect(fs.existsSync(optionsFilePath(dir))).toBe(false) // nothing written yet
 
     await store.flush()
     expect(read(dir)).toEqual({ a: { version: 1, values: { n: 3 } } })
@@ -126,13 +133,15 @@ describe('the options file (tier 0)', () => {
     const dir = createTempModulesDir()
     const log = createLogger()
     const store = createJsonOptionsStore(dir, log, { delayMs: 0 })
-    const rename = vi.spyOn(fs, 'renameSync').mockImplementation(() => { throw new Error('disk full') })
+    const rename = vi.spyOn(fs, 'renameSync').mockImplementation(() => {
+      throw new Error('disk full')
+    })
 
     store.write({ a: { version: 1, values: {} } })
     await expect(store.flush()).resolves.toBeUndefined()
 
     expect(log.error).toHaveBeenCalled()
-    expect(fs.readdirSync(dir)).toEqual([])                     // the temporary file is cleaned up
+    expect(fs.readdirSync(dir)).toEqual([]) // the temporary file is cleaned up
     rename.mockRestore()
   })
 

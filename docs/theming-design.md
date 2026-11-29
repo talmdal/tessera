@@ -1,11 +1,11 @@
 # Design note: theming and Material UI
 
-| | |
-|---|---|
-| **Status** | Phases 0 (spike), 1 (theme manager), 2 (MUI foundation, no flash), 3 (`@tessera/ui` and icons) and 4 (shell components) done; phase 5 (plugins) done; phase 6 (polish) done except the items that wait on other work (listed in its results). The earlier open questions are answered (see [Decisions](#decisions)); a few new ones are at the end |
-| **Date** | 2026-11-04 (first draft 2026-11-03) |
-| **Scope** | One component library and icon set (Material UI) for the shell and plugin views, exposed to plugins through `@tessera/ui`; a theme manager that follows the OS light or dark setting, lets plugins contribute themes, and lets a window override the theme |
-| **Related** | [layout-controller-design.md](layout-controller-design.md) ([Icons](layout-controller-design.md#icons)), [plugin-creation.md](plugin-creation.md) ([Shared dependencies](plugin-creation.md#shared-dependencies)), [settings-design.md](settings-design.md), [todo.md](todo.md) |
+|             |                                                                                                                                                                                                                                                                                                                                                    |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status**  | Phases 0 (spike), 1 (theme manager), 2 (MUI foundation, no flash), 3 (`@tessera/ui` and icons) and 4 (shell components) done; phase 5 (plugins) done; phase 6 (polish) done except the items that wait on other work (listed in its results). The earlier open questions are answered (see [Decisions](#decisions)); a few new ones are at the end |
+| **Date**    | 2026-11-04 (first draft 2026-11-03)                                                                                                                                                                                                                                                                                                                |
+| **Scope**   | One component library and icon set (Material UI) for the shell and plugin views, exposed to plugins through `@tessera/ui`; a theme manager that follows the OS light or dark setting, lets plugins contribute themes, and lets a window override the theme                                                                                         |
+| **Related** | [layout-controller-design.md](layout-controller-design.md) ([Icons](layout-controller-design.md#icons)), [plugin-creation.md](plugin-creation.md) ([Shared dependencies](plugin-creation.md#shared-dependencies)), [settings-design.md](settings-design.md), [todo.md](todo.md)                                                                    |
 
 - [Summary](#summary)
 - [Context](#context)
@@ -43,7 +43,7 @@ window looks like.**
   `@tessera/ui`. `@tessera/ui` is a facade over MUI that the shell provides
   at runtime as a Module Federation singleton. The shell can upgrade or
   reshape MUI behind it, and the sharing problem reduces to one specifier.
-- **Themes are data.** A *theme* (colour scheme) is a named set of palette
+- **Themes are data.** A _theme_ (colour scheme) is a named set of palette
   tokens for light, dark or both. The shell ships one (`tessera`); plugins
   contribute more through a `shell.themes` extension point.
 - **Global setting plus window override.** The application has one theme
@@ -106,27 +106,27 @@ Today the renderer has no styling beyond layout:
 
 Answers to the first draft's questions, followed by the design decisions.
 
-| # | Decision | Notes |
-|---|---|---|
-| 1 | Latest stable MUI at build time, **open-source tier only** | `@mui/material`, `@mui/icons-material`, and `@mui/x-*` community (MIT) packages only. No Pro or Premium components, so a data grid is limited to the community features |
-| 2 | Plugins **register their own icons** beyond the shell's set; they are **retrieved lazily and cached** | See [Icons](#icons) |
-| 3 | A plugin **bundles the icons it needs** beyond the standard set; `@mui/icons-material` is not shared with plugins | Because plugins can't import it anyway (see 4) |
-| 4 | Plugins import only `@tessera/types` and `@tessera/ui` | New package `tessera-ui/`; see [below](#tesseraui-what-plugins-import) |
-| 5 | **Plugins can register a theme / colour scheme** | `shell.themes` extension point; `ThemeState` carries a theme id |
-| 6 | The theme is **global, with a per-window override**; an override may use a theme that doesn't follow the system | See [Themes](#themes) |
-| 7 | Plugins **get the theme state** as data | `useThemeState()` in `@tessera/ui` |
-| 8 | Windows chrome follows the OS | Revisit later |
-| 9 | The OS font stack | |
-| 10 | Compact density for the whole shell | A todo item re-evaluates it later |
-| 11 | No bundle budget | |
-| 12 | Nothing is shown until the window is ready (no flash) | Splash screen later |
-| 13 | The main process owns theme state, backed by Electron `nativeTheme` | Mirrors the layout controller; keeps native menus and dialogs in step with the global setting |
-| 14 | One plain MUI theme is built per theme and mode, and the mode is driven by the manager, not by MUI's browser storage | One owner of the preference. (`cssVariables` was dropped in phase 2: the window is hidden until themed and a change re-renders cheaply, so it bought nothing yet) |
-| 15 | `@tessera/ui` is **curated**: an export is added when a view needs it, never `export *` from MUI | A test pins the list. The shell's own components import from `@tessera/ui` too, so there is one import style |
-| 16 | Prefer MUI equivalents to native UI (dialogs, menus) where possible | Native menus and dialogs follow only the global setting and can't follow a window override, so the less native UI the fewer mismatches |
-| 17 | **Plugins cannot change the theme.** They read it (`useTheme`, `useThemeState`); the commands and IPC requests that change it are for the user's own gestures | A plugin switching the theme under the user would be hostile |
-| 18 | Theme tokens start at palette, background, text and divider | Widen later if needed |
-| 19 | A window override is persisted with that window's state | |
+| #   | Decision                                                                                                                                                      | Notes                                                                                                                                                                   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Latest stable MUI at build time, **open-source tier only**                                                                                                    | `@mui/material`, `@mui/icons-material`, and `@mui/x-*` community (MIT) packages only. No Pro or Premium components, so a data grid is limited to the community features |
+| 2   | Plugins **register their own icons** beyond the shell's set; they are **retrieved lazily and cached**                                                         | See [Icons](#icons)                                                                                                                                                     |
+| 3   | A plugin **bundles the icons it needs** beyond the standard set; `@mui/icons-material` is not shared with plugins                                             | Because plugins can't import it anyway (see 4)                                                                                                                          |
+| 4   | Plugins import only `@tessera/types` and `@tessera/ui`                                                                                                        | New package `tessera-ui/`; see [below](#tesseraui-what-plugins-import)                                                                                                  |
+| 5   | **Plugins can register a theme / colour scheme**                                                                                                              | `shell.themes` extension point; `ThemeState` carries a theme id                                                                                                         |
+| 6   | The theme is **global, with a per-window override**; an override may use a theme that doesn't follow the system                                               | See [Themes](#themes)                                                                                                                                                   |
+| 7   | Plugins **get the theme state** as data                                                                                                                       | `useThemeState()` in `@tessera/ui`                                                                                                                                      |
+| 8   | Windows chrome follows the OS                                                                                                                                 | Revisit later                                                                                                                                                           |
+| 9   | The OS font stack                                                                                                                                             |                                                                                                                                                                         |
+| 10  | Compact density for the whole shell                                                                                                                           | A todo item re-evaluates it later                                                                                                                                       |
+| 11  | No bundle budget                                                                                                                                              |                                                                                                                                                                         |
+| 12  | Nothing is shown until the window is ready (no flash)                                                                                                         | Splash screen later                                                                                                                                                     |
+| 13  | The main process owns theme state, backed by Electron `nativeTheme`                                                                                           | Mirrors the layout controller; keeps native menus and dialogs in step with the global setting                                                                           |
+| 14  | One plain MUI theme is built per theme and mode, and the mode is driven by the manager, not by MUI's browser storage                                          | One owner of the preference. (`cssVariables` was dropped in phase 2: the window is hidden until themed and a change re-renders cheaply, so it bought nothing yet)       |
+| 15  | `@tessera/ui` is **curated**: an export is added when a view needs it, never `export *` from MUI                                                              | A test pins the list. The shell's own components import from `@tessera/ui` too, so there is one import style                                                            |
+| 16  | Prefer MUI equivalents to native UI (dialogs, menus) where possible                                                                                           | Native menus and dialogs follow only the global setting and can't follow a window override, so the less native UI the fewer mismatches                                  |
+| 17  | **Plugins cannot change the theme.** They read it (`useTheme`, `useThemeState`); the commands and IPC requests that change it are for the user's own gestures | A plugin switching the theme under the user would be hostile                                                                                                            |
+| 18  | Theme tokens start at palette, background, text and divider                                                                                                   | Widen later if needed                                                                                                                                                   |
+| 19  | A window override is persisted with that window's state                                                                                                       |                                                                                                                                                                         |
 
 ## `@tessera/ui`: what plugins import
 
@@ -140,12 +140,12 @@ import { Button, Stack, Typography, Icon, useThemeState } from '@tessera/ui'
 
 It exports:
 
-| Export | What |
-|---|---|
+| Export     | What                                                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Components | A curated set re-exported from `@mui/material` (`Button`, `TextField`, `Stack`, `Typography`, `Dialog`, `Table*`, …). Grows on demand |
-| Styling | `sx` prop support, `styled`, `useTheme`, and the theme type |
-| Icons | `Icon` (looks an icon up by name), `createSvgIcon` (build a component from path data, for icons a plugin bundles) |
-| Theme | `useThemeState()` returning `{ theme, mode }`, and the theme and token types |
+| Styling    | `sx` prop support, `styled`, `useTheme`, and the theme type                                                                           |
+| Icons      | `Icon` (looks an icon up by name), `createSvgIcon` (build a component from path data, for icons a plugin bundles)                     |
+| Theme      | `useThemeState()` returning `{ theme, mode }`, and the theme and token types                                                          |
 
 **Runtime.** `@tessera/ui` has real code, unlike `@tessera/types`, which is
 interfaces only. At runtime the shell supplies the one implementation, as a
@@ -178,8 +178,8 @@ export interface ThemeTokens {
   warning?: string
   info?: string
   success?: string
-  background?: { default?: string, paper?: string }
-  text?: { primary?: string, secondary?: string }
+  background?: { default?: string; paper?: string }
+  text?: { primary?: string; secondary?: string }
   divider?: string
 }
 
@@ -193,7 +193,10 @@ export interface ThemeDescriptor {
 }
 
 /** A choice of theme and mode. Used for the global setting and for a window override. */
-export interface ThemeSelection { theme: string, mode: ThemeModePreference }
+export interface ThemeSelection {
+  theme: string
+  mode: ThemeModePreference
+}
 
 export interface ThemeState {
   /** The application-wide setting. */
@@ -221,7 +224,7 @@ Rules:
   with a `[theme]` warning for: a missing `id`, `label` or variant; an id not
   prefixed by the plugin; an id of the shell's own theme; an unknown field or
   token (strict, so typos are caught); or a colour that isn't hex or
-  `rgb()`/`rgba()`/`hsl()`/`hsla()`. Colour *names* such as `red` are
+  `rgb()`/`rgba()`/`hsl()`/`hsla()`. Colour _names_ such as `red` are
   rejected so every colour can be parsed and adjusted by the UI library. The
   first of two themes with the same id wins.
 - **Fallbacks.** If the selected theme is no longer registered (its plugin
@@ -294,13 +297,13 @@ cannot differ per window (see open questions).
 
 ### Commands, context keys and menu
 
-| Command | Effect |
-|---|---|
-| `shell.theme.useSystem` / `useLight` / `useDark` | global mode (current theme) |
-| `shell.theme.toggle` | flip to the opposite explicit mode |
-| `shell.theme.select` | choose the global theme (a quick pick when the quick-pick UI exists; the argument form works now) |
-| `shell.theme.setForWindow` | override this window's selection (focused window, as the layout commands do) |
-| `shell.theme.clearWindowOverride` | return this window to the global setting |
+| Command                                          | Effect                                                                                            |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `shell.theme.useSystem` / `useLight` / `useDark` | global mode (current theme)                                                                       |
+| `shell.theme.toggle`                             | flip to the opposite explicit mode                                                                |
+| `shell.theme.select`                             | choose the global theme (a quick pick when the quick-pick UI exists; the argument form works now) |
+| `shell.theme.setForWindow`                       | override this window's selection (focused window, as the layout commands do)                      |
+| `shell.theme.clearWindowOverride`                | return this window to the global setting                                                          |
 
 Context keys: `shell.theme.mode`, `shell.theme.id`, `shell.theme.overridden`
 (true while the focused window has an override).
@@ -313,10 +316,10 @@ current choice isn't ticked until they do.
 
 Following the layout channels, attributed to the window by `IpcMessage.sender`:
 
-| Channel | Direction | Payload |
-|---|---|---|
-| `shell:theme.get` | renderer → main | none; returns a `ThemeSnapshot`: the sending window's `ThemeState` and every registered `ThemeDescriptor` |
-| `shell:theme.changed` | main → renderer (event) | a `ThemeSnapshot`, for each window whose state changed |
+| Channel               | Direction               | Payload                                                                                                   |
+| --------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------- |
+| `shell:theme.get`     | renderer → main         | none; returns a `ThemeSnapshot`: the sending window's `ThemeState` and every registered `ThemeDescriptor` |
+| `shell:theme.changed` | main → renderer (event) | a `ThemeSnapshot`, for each window whose state changed                                                    |
 
 Events go to every window and carry the window id, as the layout's do;
 targeted delivery is the open todo "Events to one window".
@@ -335,12 +338,12 @@ The global selection is stored in `app-state` under the existing `theme`
 key; a window's override is stored with that window's state, keyed like its
 layout (`PRIMARY_WINDOW_KEY` for the first window), so it survives a restart.
 
-| Stored `theme` | Meaning |
-|---|---|
-| absent | `{ theme: 'tessera.default', mode: 'system' }` |
-| `'light'`, `'dark'` (the old hook's values) | `{ theme: 'tessera.default', mode }` |
-| a `ThemeSelection` object | itself |
-| anything else | ignored with a `[theme]` warning, treated as absent |
+| Stored `theme`                              | Meaning                                             |
+| ------------------------------------------- | --------------------------------------------------- |
+| absent                                      | `{ theme: 'tessera.default', mode: 'system' }`      |
+| `'light'`, `'dark'` (the old hook's values) | `{ theme: 'tessera.default', mode }`                |
+| a `ThemeSelection` object                   | itself                                              |
+| anything else                               | ignored with a `[theme]` warning, treated as absent |
 
 It is read **before the first window is created**, and the manager runs with
 defaults, unpersisted, if `app-state` is unavailable, as the layout
@@ -401,11 +404,11 @@ A `ShellThemeProvider` wraps the tree in [main.tsx](../shell/renderer/main.tsx):
 
 Three kinds of icon, one `icon` string everywhere:
 
-| `icon` value | Source | When loaded |
-|---|---|---|
-| `'Save'` | The shell's standard set, from `@mui/icons-material` | In the shell bundle |
-| `'./icons/x.svg'` | A file in the plugin's renderer folder (existing behaviour) | Lazily, on first use |
-| `'<pluginId>.<name>'` | An icon the plugin **registered** (new) | Lazily, on first use |
+| `icon` value          | Source                                                      | When loaded          |
+| --------------------- | ----------------------------------------------------------- | -------------------- |
+| `'Save'`              | The shell's standard set, from `@mui/icons-material`        | In the shell bundle  |
+| `'./icons/x.svg'`     | A file in the plugin's renderer folder (existing behaviour) | Lazily, on first use |
+| `'<pluginId>.<name>'` | An icon the plugin **registered** (new)                     | Lazily, on first use |
 
 **Standard set.** [iconGlyphs.ts](../shell/renderer/layout/iconGlyphs.ts)
 becomes a registry of per-icon imports
@@ -438,7 +441,7 @@ the standard set:
   Multi-colour icons are out of scope.
 - Until an icon loads, `Icon` shows the existing initial-letter placeholder at
   the same size, so nothing shifts.
-- **Bundled icons.** A plugin that prefers to ship an icon *inside* its view
+- **Bundled icons.** A plugin that prefers to ship an icon _inside_ its view
   code builds it with `createSvgIcon(path, name)` from `@tessera/ui`. It
   can't import `@mui/icons-material`; the package is the shell's private
   dependency.
@@ -450,12 +453,12 @@ Today the shell shares `react`, `react/jsx-runtime` and `react-dom`
 `SHARED_MODULES` in [build-plugins.mts](../scripts/build-plugins.mts)). One
 specifier is added:
 
-| Package | Why it must be a singleton |
-|---|---|
+| Package       | Why it must be a singleton                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `@tessera/ui` | The shell's instance of MUI and Emotion is the one with the `ThemeProvider` and the style cache. A second copy would render unthemed |
 
 MUI, Emotion and the icon package are not shared individually; they are
-*inside* the shell's `@tessera/ui`. That removes the earlier worry about
+_inside_ the shell's `@tessera/ui`. That removes the earlier worry about
 sub-path imports (`@mui/material/Button`) resolving to the shell's copy.
 
 Consequences:
@@ -469,7 +472,7 @@ Consequences:
 - **Content-Security-Policy.** Emotion injects `<style>` tags at runtime.
   The CSP the [todo](todo.md#security) calls for must allow that, preferably
   with a nonce passed to Emotion's cache rather than `style-src
-  'unsafe-inline'`. Plan the two together; plugins inherit the nonce because
+'unsafe-inline'`. Plan the two together; plugins inherit the nonce because
   they share the cache.
 - **Isolation.** Views are error-bounded. A plugin reads the theme
   (`useTheme`, `useThemeState`) but can't change it: changes go through the
@@ -485,16 +488,16 @@ The layout components keep their structure, roles, labels and `data-*`
 attributes, which the tests and keyboard handling rely on. Only the elements
 change.
 
-| Today | Becomes |
-|---|---|
-| `Bar`: `<aside>`/`<header>` with inline flex | same landmark element via `Box component=…` with `sx`, theme borders |
-| `Bar` tab strip: `div[role=tablist]` + `button[role=tab]` | MUI `Tabs`/`Tab` (supplies `role`, `aria-selected`, arrow keys; keep ids and `aria-controls`) |
-| Collapse `×` and rail buttons | `IconButton` with the chevron pointing away from the main area to collapse and towards it to expand (`ChevronLeft`/`ChevronRight`/`ExpandLess`/`ExpandMore`), keeping `aria-label` and adding a `title` |
-| `ItemStrip` buttons and text | `Button`/`IconButton` and `Typography` in a dense `Toolbar` |
-| `Splitter` | stays custom (MUI has none); grip uses `divider` and `primary`, focus ring from the theme |
-| `Welcome` in `App.tsx` | `Typography` |
-| "Loading…" paragraph | a small spinner and message (`Loading`) |
-| `test-layout` plugin panels | `@tessera/ui` components and theme tokens; no hex colours |
+| Today                                                     | Becomes                                                                                                                                                                                                 |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Bar`: `<aside>`/`<header>` with inline flex              | same landmark element via `Box component=…` with `sx`, theme borders                                                                                                                                    |
+| `Bar` tab strip: `div[role=tablist]` + `button[role=tab]` | MUI `Tabs`/`Tab` (supplies `role`, `aria-selected`, arrow keys; keep ids and `aria-controls`)                                                                                                           |
+| Collapse `×` and rail buttons                             | `IconButton` with the chevron pointing away from the main area to collapse and towards it to expand (`ChevronLeft`/`ChevronRight`/`ExpandLess`/`ExpandMore`), keeping `aria-label` and adding a `title` |
+| `ItemStrip` buttons and text                              | `Button`/`IconButton` and `Typography` in a dense `Toolbar`                                                                                                                                             |
+| `Splitter`                                                | stays custom (MUI has none); grip uses `divider` and `primary`, focus ring from the theme                                                                                                               |
+| `Welcome` in `App.tsx`                                    | `Typography`                                                                                                                                                                                            |
+| "Loading…" paragraph                                      | a small spinner and message (`Loading`)                                                                                                                                                                 |
+| `test-layout` plugin panels                               | `@tessera/ui` components and theme tokens; no hex colours                                                                                                                                               |
 
 The shell's components import from `@tessera/ui` like plugins do, so there is one
 import style and the curated list is exercised by the shell itself. What only
@@ -599,13 +602,13 @@ Phase 2 needs 1 (it reads the state the manager publishes); 3 and 4 need 2;
 
 The spike answered the questions it was set. The tests named here keep the answers true.
 
-| Question | Answer |
-|---|---|
+| Question                                                   | Answer                                                                                                                                                                                                                                                                                                                                                                              |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Does a plugin's component see the shell's `ThemeProvider`? | **Yes.** A fixture plugin ([tests/fixtures/ui-plugins/themed](../tests/fixtures/ui-plugins/themed)), built with the real plugin build and loaded through the shell's federation loader, reads the palette of a `ThemeProvider` the test puts around it, and follows a change of theme without reloading ([tests/renderer/tesseraUi.test.tsx](../tests/renderer/tesseraUi.test.tsx)) |
-| Is MUI bundled into the plugin? | **No** (once the alias is removed, below). The view's chunk is under 1 KB; it reads `Button`, `useTheme` and the rest as properties of the shared module ([tests/main/buildUiPlugins.test.ts](../tests/main/buildUiPlugins.test.ts)) |
-| Does the build refuse a direct MUI or Emotion import? | **Yes**, for `@mui/*` and `@emotion/*`, with an error that points at `@tessera/ui`. The boundary test also checks plugin source ([tests/architecture/boundaries.test.ts](../tests/architecture/boundaries.test.ts)) |
-| Do MUI sub-path imports matter? | **No.** Only `@tessera/ui` is shared, so there are no MUI specifiers to share |
-| What does the shell bundle weigh? | Not measured: the renderer has no production build yet ([todo.md](todo.md#build-and-packaging)), and there is no budget. Measure when it does |
+| Is MUI bundled into the plugin?                            | **No** (once the alias is removed, below). The view's chunk is under 1 KB; it reads `Button`, `useTheme` and the rest as properties of the shared module ([tests/main/buildUiPlugins.test.ts](../tests/main/buildUiPlugins.test.ts))                                                                                                                                                |
+| Does the build refuse a direct MUI or Emotion import?      | **Yes**, for `@mui/*` and `@emotion/*`, with an error that points at `@tessera/ui`. The boundary test also checks plugin source ([tests/architecture/boundaries.test.ts](../tests/architecture/boundaries.test.ts))                                                                                                                                                                 |
+| Do MUI sub-path imports matter?                            | **No.** Only `@tessera/ui` is shared, so there are no MUI specifiers to share                                                                                                                                                                                                                                                                                                       |
+| What does the shell bundle weigh?                          | Not measured: the renderer has no production build yet ([todo.md](todo.md#build-and-packaging)), and there is no budget. Measure when it does                                                                                                                                                                                                                                       |
 
 Findings that shaped the code:
 
@@ -615,7 +618,7 @@ Findings that shaped the code:
   shared. Types still resolve through the `tsconfig.base.json` paths. The build
   has a comment saying so, and the bundle test fails if it regresses.
 - **A federation warning is expected.** The build prints `Shared dependency
-  "@tessera/ui" has import: false but is not installed locally`, and says named
+"@tessera/ui" has import: false but is not installed locally`, and says named
   imports won't work in production builds. They do: the built code reads members
   of the shared module (`__moduleExports.Button`), and the test above renders
   it. The warning is about static export detection, which we don't use.
@@ -633,14 +636,14 @@ The theme manager is built and tested without any change to the renderer. What
 changes today: Electron's `nativeTheme` follows the application's mode, so
 native menus and dialogs switch with it, and View ▸ Theme works.
 
-| Piece | Where |
-|---|---|
-| Types: `ThemeDescriptor`, `ThemeSelection`, `ThemeState`, `ThemeSnapshot`, `ThemePersistence` | [tessera-types/theme.ts](../tessera-types/theme.ts) |
-| Ids, channels, commands, context keys, the shell's theme | [shared/theme/types.ts](../shared/theme/types.ts) |
-| Validation of contributions | [shared/theme/resolveThemes.ts](../shared/theme/resolveThemes.ts) |
-| Reading saved choices, checking and resolving selections | [shared/theme/selection.ts](../shared/theme/selection.ts) |
-| `ThemeService` and `ThemePort` | [core/theme/ThemeService.ts](../core/theme/ThemeService.ts), [core/ports.ts](../core/ports.ts) |
-| Electron adapter, persistence adapter, menu, wiring | [shell/main/theme/](../shell/main/theme/) |
+| Piece                                                                                         | Where                                                                                          |
+| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Types: `ThemeDescriptor`, `ThemeSelection`, `ThemeState`, `ThemeSnapshot`, `ThemePersistence` | [tessera-types/theme.ts](../tessera-types/theme.ts)                                            |
+| Ids, channels, commands, context keys, the shell's theme                                      | [shared/theme/types.ts](../shared/theme/types.ts)                                              |
+| Validation of contributions                                                                   | [shared/theme/resolveThemes.ts](../shared/theme/resolveThemes.ts)                              |
+| Reading saved choices, checking and resolving selections                                      | [shared/theme/selection.ts](../shared/theme/selection.ts)                                      |
+| `ThemeService` and `ThemePort`                                                                | [core/theme/ThemeService.ts](../core/theme/ThemeService.ts), [core/ports.ts](../core/ports.ts) |
+| Electron adapter, persistence adapter, menu, wiring                                           | [shell/main/theme/](../shell/main/theme/)                                                      |
 
 Findings and departures from the first design:
 
@@ -660,7 +663,7 @@ Findings and departures from the first design:
   `useSystem` warn and do nothing when the theme has no such variant.
 - **View ▸ Theme** has the three modes, a toggle and "Use the Application Theme
   in This Window" (enabled while the window has an override). Choosing a
-  *theme* or giving a window its own are commands with an argument
+  _theme_ or giving a window its own are commands with an argument
   (`shell.theme.select`, `shell.theme.setForWindow`), reachable from the
   command registry until a picker exists.
 - **The saved `theme` key keeps its meaning.** Absent is `system`; the old
@@ -676,14 +679,14 @@ Findings and departures from the first design:
 
 The renderer is themed and the window no longer shows before it is ready.
 
-| Piece | Where |
-|---|---|
-| MUI theme from a theme descriptor and a mode (palette, OS font stack, compact defaults) | [shell/renderer/theme/createShellTheme.ts](../shell/renderer/theme/createShellTheme.ts) |
-| `<ShellThemeProvider>`, `useThemeState()` | [shell/renderer/theme/ShellThemeProvider.tsx](../shell/renderer/theme/ShellThemeProvider.tsx) |
-| Tells main the first frame is ready | [shell/renderer/WindowReady.tsx](../shell/renderer/WindowReady.tsx) |
-| Tokens merged over the shell's, window background | [shared/theme/tokens.ts](../shared/theme/tokens.ts) |
-| Hidden window until ready | [shell/main/window/windowReveal.ts](../shell/main/window/windowReveal.ts) |
-| Synchronous initial theme | [shell/main/theme/initialTheme.ts](../shell/main/theme/initialTheme.ts), [shell/preload/preload.ts](../shell/preload/preload.ts) |
+| Piece                                                                                   | Where                                                                                                                            |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| MUI theme from a theme descriptor and a mode (palette, OS font stack, compact defaults) | [shell/renderer/theme/createShellTheme.ts](../shell/renderer/theme/createShellTheme.ts)                                          |
+| `<ShellThemeProvider>`, `useThemeState()`                                               | [shell/renderer/theme/ShellThemeProvider.tsx](../shell/renderer/theme/ShellThemeProvider.tsx)                                    |
+| Tells main the first frame is ready                                                     | [shell/renderer/WindowReady.tsx](../shell/renderer/WindowReady.tsx)                                                              |
+| Tokens merged over the shell's, window background                                       | [shared/theme/tokens.ts](../shared/theme/tokens.ts)                                                                              |
+| Hidden window until ready                                                               | [shell/main/window/windowReveal.ts](../shell/main/window/windowReveal.ts)                                                        |
+| Synchronous initial theme                                                               | [shell/main/theme/initialTheme.ts](../shell/main/theme/initialTheme.ts), [shell/preload/preload.ts](../shell/preload/preload.ts) |
 
 **Verified in the real app,** not just in tests: Electron was launched with the
 renderer dev server and driven over the DevTools protocol.
@@ -724,20 +727,20 @@ Findings and departures:
 
 ## Phase 6 results
 
-| Piece | Where |
-|---|---|
-| WCAG contrast of a theme's colours | [shared/theme/contrast.ts](../shared/theme/contrast.ts) |
-| Warning for contributed themes, `onDidChangeThemes` | [core/theme/ThemeService.ts](../core/theme/ThemeService.ts) |
-| Theme picker (View ▸ Theme) | [shell/main/theme/themeMenus.ts](../shell/main/theme/themeMenus.ts), [shell/main/theme/registerTheme.ts](../shell/main/theme/registerTheme.ts) |
-| Reduced motion, forced colours | [shell/renderer/theme/createShellTheme.ts](../shell/renderer/theme/createShellTheme.ts), [ShellThemeProvider.tsx](../shell/renderer/theme/ShellThemeProvider.tsx), [Splitter.tsx](../shell/renderer/layout/Splitter.tsx) |
+| Piece                                               | Where                                                                                                                                                                                                                    |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| WCAG contrast of a theme's colours                  | [shared/theme/contrast.ts](../shared/theme/contrast.ts)                                                                                                                                                                  |
+| Warning for contributed themes, `onDidChangeThemes` | [core/theme/ThemeService.ts](../core/theme/ThemeService.ts)                                                                                                                                                              |
+| Theme picker (View ▸ Theme)                         | [shell/main/theme/themeMenus.ts](../shell/main/theme/themeMenus.ts), [shell/main/theme/registerTheme.ts](../shell/main/theme/registerTheme.ts)                                                                           |
+| Reduced motion, forced colours                      | [shell/renderer/theme/createShellTheme.ts](../shell/renderer/theme/createShellTheme.ts), [ShellThemeProvider.tsx](../shell/renderer/theme/ShellThemeProvider.tsx), [Splitter.tsx](../shell/renderer/layout/Splitter.tsx) |
 
 **Contrast.** The shell's own colours were reviewed with real figures (WCAG AA asks
 for 4.5:1 for text and 3:1 for interface parts), and a test now holds them there:
 
-| | text on background | text on paper | secondary text | primary on paper |
-|---|---|---|---|---|
-| light | 15.5 | 16.1 | 5.7 | 4.6 |
-| dark | 14.2 | 12.8 | 6.8 to 7.2 | 9.5 |
+|       | text on background | text on paper | secondary text | primary on paper |
+| ----- | ------------------ | ------------- | -------------- | ---------------- |
+| light | 15.5               | 16.1          | 5.7            | 4.6              |
+| dark  | 14.2               | 12.8          | 6.8 to 7.2     | 9.5              |
 
 The open question "reject or warn" is answered **warn**: a contributed theme below
 those figures is registered and can be chosen, and the log says which pair, in which
@@ -755,10 +758,10 @@ window's own mode. Each theme gets a pair of commands (`shell.theme.use.<id>`,
 `shell.theme.window.use.<id>`) and a pair of menu items, added and removed as themes
 come and go, and a plugin's `&` in a label is shown as an ampersand, not a mnemonic.
 **Verified in the real app:** the native menu read from the main process lists
-*Theme ▸ [Follow System, Light, Dark, Toggle | Tessera, Sunrise, Midnight | This Window ▸
-Tessera, Sunrise, Midnight, Use the Application Theme]*. Clicking Sunrise applied that
+_Theme ▸ [Follow System, Light, Dark, Toggle | Tessera, Sunrise, Midnight | This Window ▸
+Tessera, Sunrise, Midnight, Use the Application Theme]_. Clicking Sunrise applied that
 theme (warm dark background, orange accents; screenshot checked); clicking
-*This Window ▸ Midnight* gave only the window Midnight while the application stayed on
+_This Window ▸ Midnight_ gave only the window Midnight while the application stayed on
 Sunrise; clearing returned it; everything was restored to the defaults.
 
 **Reduced motion.** The shell follows the system's "show animations" setting, live
@@ -771,7 +774,7 @@ are given the system's `Highlight` colour there.
 
 **Not verified:** reduced motion and forced colours are covered by tests of the theme and
 the generated CSS, but I did not run the app under Windows' "show animations off" or
-high-contrast themes, so how they *look* is unchecked.
+high-contrast themes, so how they _look_ is unchecked.
 
 **Not done, because each waits on something else:**
 
@@ -806,10 +809,10 @@ native one, as decision 16 prefers.
 > remains of the menu is **View ▸ Theme for This Window**, the per-window
 > override being state rather than an option.
 
-| Piece | Where |
-|---|---|
-| The dialog, and the host that opens it | [shell/renderer/theme/ThemeChooser.tsx](../shell/renderer/theme/ThemeChooser.tsx) |
-| The preview | [shell/renderer/theme/ThemePreview.tsx](../shell/renderer/theme/ThemePreview.tsx) |
+| Piece                                                   | Where                                                                                                                        |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| The dialog, and the host that opens it                  | [shell/renderer/theme/ThemeChooser.tsx](../shell/renderer/theme/ThemeChooser.tsx)                                            |
+| The preview                                             | [shell/renderer/theme/ThemePreview.tsx](../shell/renderer/theme/ThemePreview.tsx)                                            |
 | `shell.theme.choose`, `shell.theme.set`, the open event | [shell/main/theme/registerTheme.ts](../shell/main/theme/registerTheme.ts), [shared/theme/types.ts](../shared/theme/types.ts) |
 
 **What it does.**
@@ -822,7 +825,7 @@ native one, as decision 16 prefers.
   three colour dots (background, paper, primary) in the mode it would show, and a note
   for a theme that shows one mode only.
 - **Mode:** System, Light or Dark, with the ones a theme lacks switched off. The mode you
-  *wanted* is remembered: picking a dark-only theme shows Dark, and going back to a
+  _wanted_ is remembered: picking a dark-only theme shows Dark, and going back to a
   theme that has Light gives Light back.
 - **Use it:** everywhere, or in this window only. A window that has a theme of its own
   opens on "this window only" with that theme selected; choosing Everywhere then replaces
@@ -890,16 +893,16 @@ test needed a selector change:** roles, accessible names, `data-*` attributes,
 inline grid tracks and gestures all held, which is the contract the design asked
 to keep.
 
-| Was | Now |
-|---|---|
-| `Bar`: landmark with inline styles | the same landmark via `Box component`, paper background and a divider on its inner edge |
-| tab strip of `button[role=tab]` | MUI `Tabs`/`Tab` with the view's icon; arrow keys move focus |
-| `×` and `»` | `IconButton` with chevrons that point away from the main area to collapse, towards it to expand |
-| rail buttons | `IconButton`s; the active view in the primary colour |
-| `ItemStrip` | a dense `Toolbar` of `Button`s (icon at the start) and `Typography` for plain text |
-| `Splitter` | still custom; invisible until hovered, dragged or keyboard-focused, then the primary colour |
-| `Welcome`, "Loading…", the failure message | `Typography`; a spinner with the message; `Typography` as an alert in the error colour |
-| `test-layout` | no bare buttons or tables left |
+| Was                                        | Now                                                                                             |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `Bar`: landmark with inline styles         | the same landmark via `Box component`, paper background and a divider on its inner edge         |
+| tab strip of `button[role=tab]`            | MUI `Tabs`/`Tab` with the view's icon; arrow keys move focus                                    |
+| `×` and `»`                                | `IconButton` with chevrons that point away from the main area to collapse, towards it to expand |
+| rail buttons                               | `IconButton`s; the active view in the primary colour                                            |
+| `ItemStrip`                                | a dense `Toolbar` of `Button`s (icon at the start) and `Typography` for plain text              |
+| `Splitter`                                 | still custom; invisible until hovered, dragged or keyboard-focused, then the primary colour     |
+| `Welcome`, "Loading…", the failure message | `Typography`; a spinner with the message; `Typography` as an alert in the error colour          |
+| `test-layout`                              | no bare buttons or tables left                                                                  |
 
 **Looked at, not just tested:** screenshots of the running app in dark and light
 mode, and with a bar collapsed, a ping pressed (the "most recent" highlight) and the
@@ -912,7 +915,7 @@ Findings and departures:
 - **A real bug: plugin files were served from the HTTP cache.** While checking the
   last bare button the app kept loading an old build. `tessera-plugin://` responses
   carried no cache header, so Electron's cache kept the previous launch's
-  `remoteEntry.js` and chunks, and a rebuilt or *updated* plugin could keep running
+  `remoteEntry.js` and chunks, and a rebuilt or _updated_ plugin could keep running
   old code. They now send `cache-control: no-cache` (a test checks). Checked in the
   app: after the caches were cleared once, a plugin rebuilt with new chunk hashes
   loaded correctly on the next launch with no clearing. (Under the old behaviour the
@@ -932,17 +935,17 @@ Findings and departures:
 `@tessera/ui` is now the plugin-facing API for components, icons and theme
 data, and the shell's glyph paths are gone.
 
-| Piece | Where |
-|---|---|
-| Standard names, `RegisteredIcon` | [tessera-types/icons.ts](../tessera-types/icons.ts) |
-| Standard icon components (per-icon imports) | [tessera-ui/standardIcons.ts](../tessera-ui/standardIcons.ts) |
-| `Icon` (standard, registered, file URL) | [tessera-ui/Icon.tsx](../tessera-ui/Icon.tsx) |
-| Lazy fetch, cache, size and type checks | [tessera-ui/iconSource.ts](../tessera-ui/iconSource.ts) |
-| `useThemeState` and the registry context | [tessera-ui/themeState.tsx](../tessera-ui/themeState.tsx), [tessera-ui/iconRegistry.tsx](../tessera-ui/iconRegistry.tsx) |
-| Shell-only providers | [tessera-ui/internal.ts](../tessera-ui/internal.ts) |
-| Validating `shell.icons` | [shared/layout/resolveIcons.ts](../shared/layout/resolveIcons.ts) |
-| `shell:icons.list` / `.changed` | [shell/main/layout/iconsIpc.ts](../shell/main/layout/iconsIpc.ts) |
-| Mirrors the list in the renderer | [shell/renderer/icons/IconsProvider.tsx](../shell/renderer/icons/IconsProvider.tsx) |
+| Piece                                       | Where                                                                                                                    |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Standard names, `RegisteredIcon`            | [tessera-types/icons.ts](../tessera-types/icons.ts)                                                                      |
+| Standard icon components (per-icon imports) | [tessera-ui/standardIcons.ts](../tessera-ui/standardIcons.ts)                                                            |
+| `Icon` (standard, registered, file URL)     | [tessera-ui/Icon.tsx](../tessera-ui/Icon.tsx)                                                                            |
+| Lazy fetch, cache, size and type checks     | [tessera-ui/iconSource.ts](../tessera-ui/iconSource.ts)                                                                  |
+| `useThemeState` and the registry context    | [tessera-ui/themeState.tsx](../tessera-ui/themeState.tsx), [tessera-ui/iconRegistry.tsx](../tessera-ui/iconRegistry.tsx) |
+| Shell-only providers                        | [tessera-ui/internal.ts](../tessera-ui/internal.ts)                                                                      |
+| Validating `shell.icons`                    | [shared/layout/resolveIcons.ts](../shared/layout/resolveIcons.ts)                                                        |
+| `shell:icons.list` / `.changed`             | [shell/main/layout/iconsIpc.ts](../shell/main/layout/iconsIpc.ts)                                                        |
+| Mirrors the list in the renderer            | [shell/renderer/icons/IconsProvider.tsx](../shell/renderer/icons/IconsProvider.tsx)                                      |
 
 **Verified in the real app:** the `test-layout` sample registers an icon
 (`test-layout.ping`, a file in its `public/` folder) and uses it on the "Reset
@@ -983,7 +986,7 @@ The earlier questions are answered and recorded in [Decisions](#decisions).
 Still open, none blocking phase 1:
 
 1. **Contrast.** Answered: warn, not reject (see [Phase 6 results](#phase-6-results)).
-   Whether to *also* show the warning somewhere the plugin author sees it, such as a
+   Whether to _also_ show the warning somewhere the plugin author sees it, such as a
    badge in the picker, is open.
 2. **Plugin icon limits.** Settled for now (monochrome SVG, 100 KB, placeholder on
    failure; see [Phase 3 results](#phase-3-results)). Revisit if multi-colour icons are wanted.

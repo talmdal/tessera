@@ -12,22 +12,27 @@ const shell = (event: string) => channelFor(SHELL_CONTRIBUTOR_ID, event)
 
 // Application lifecycle
 export const LIFECYCLE_GET_EVENT = 'lifecycle.get'
-export const LIFECYCLE_GET = shell(LIFECYCLE_GET_EVENT)          // request → AppPhase
-export const LIFECYCLE_CHANGED = shell('lifecycle.changed')      // push → LifecycleChanged
-export interface LifecycleChanged { phase: AppPhase }
+export const LIFECYCLE_GET = shell(LIFECYCLE_GET_EVENT) // request → AppPhase
+export const LIFECYCLE_CHANGED = shell('lifecycle.changed') // push → LifecycleChanged
+export interface LifecycleChanged {
+  phase: AppPhase
+}
 
 // Context keys
 export const CONTEXT_KEYS_SNAPSHOT_EVENT = 'contextKeys.snapshot'
-export const CONTEXT_KEYS_SNAPSHOT = shell(CONTEXT_KEYS_SNAPSHOT_EVENT)   // request → ContextKeySnapshot
-export const CONTEXT_KEYS_CHANGED = shell('contextKeys.changed')          // push → ContextKeysChanged
+export const CONTEXT_KEYS_SNAPSHOT = shell(CONTEXT_KEYS_SNAPSHOT_EVENT) // request → ContextKeySnapshot
+export const CONTEXT_KEYS_CHANGED = shell('contextKeys.changed') // push → ContextKeysChanged
 export type ContextKeySnapshot = Record<string, ContextKeyValue>
 /** The new value of each key that changed; `null` means the key was removed. */
 export type ContextKeysChanged = Record<string, ContextKeyValue | null>
 
 // Commands
 export const COMMANDS_EXECUTE_EVENT = 'commands.execute'
-export const COMMANDS_EXECUTE = shell(COMMANDS_EXECUTE_EVENT)   // ExecuteCommandRequest → the command's result
-export interface ExecuteCommandRequest { id: string, args?: unknown[] }
+export const COMMANDS_EXECUTE = shell(COMMANDS_EXECUTE_EVENT) // ExecuteCommandRequest → the command's result
+export interface ExecuteCommandRequest {
+  id: string
+  args?: unknown[]
+}
 
 // Windows
 export const WINDOW_READY_EVENT = 'window.ready'

@@ -5,10 +5,18 @@ import { getPath, stableStringify } from './json'
 export type IndexSpec = Required<IndexDefinition>
 
 /** One document's change: absent `before` is an insert, absent `after` a delete. */
-export interface Change { before?: Doc, after?: Doc }
+export interface Change {
+  before?: Doc
+  after?: Doc
+}
 
 export function toIndexSpec(index: IndexDefinition): IndexSpec {
-  if (!index || !Array.isArray(index.fields) || index.fields.length === 0 || index.fields.some(f => typeof f !== 'string' || !f)) {
+  if (
+    !index ||
+    !Array.isArray(index.fields) ||
+    index.fields.length === 0 ||
+    index.fields.some(f => typeof f !== 'string' || !f)
+  ) {
     throw new StorageError('INVALID_ARGUMENT', 'an index needs a non-empty list of field names')
   }
   return { name: index.name || index.fields.join('+'), fields: [...index.fields], unique: Boolean(index.unique) }
@@ -42,7 +50,9 @@ export class CollectionState {
     return copy
   }
 
-  get(id: string): Doc | undefined { return this.docs.get(id) }
+  get(id: string): Doc | undefined {
+    return this.docs.get(id)
+  }
 
   /** The key a document has in an index; undefined if it lacks a field (sparse). */
   keyOf(index: IndexSpec, doc: Doc): string | undefined {
@@ -51,14 +61,20 @@ export class CollectionState {
   }
 
   /** The id of the document holding `key` in a unique index. */
-  owner(index: string, key: string): string | undefined { return this.keys.get(index)?.get(key) }
+  owner(index: string, key: string): string | undefined {
+    return this.keys.get(index)?.get(key)
+  }
 
   private rebuild(index: IndexSpec) {
     const map = new Map<string, string>()
     for (const doc of this.docs.values()) {
       const key = this.keyOf(index, doc)
       if (key === undefined) continue
-      if (map.has(key)) throw new StorageError('UNIQUE_VIOLATION', `unique index "${index.name}" would be violated by existing documents`)
+      if (map.has(key))
+        throw new StorageError(
+          'UNIQUE_VIOLATION',
+          `unique index "${index.name}" would be violated by existing documents`
+        )
       map.set(key, doc.id)
     }
     this.keys.set(index.name, map)
@@ -85,7 +101,7 @@ export class CollectionState {
     for (const index of this.indexes.values()) {
       if (!index.unique) continue
       const overrides = new Map<string, string | null>()
-      const ownerOf = (key: string) => overrides.has(key) ? overrides.get(key)! : this.owner(index.name, key)
+      const ownerOf = (key: string) => (overrides.has(key) ? overrides.get(key)! : this.owner(index.name, key))
       for (const { before, after } of changes) {
         const was = before && this.keyOf(index, before)
         if (before && was !== undefined && ownerOf(was) === before.id) overrides.set(was, null)
@@ -93,7 +109,10 @@ export class CollectionState {
         if (after && now !== undefined) {
           const holder = ownerOf(now)
           if (holder !== undefined && holder !== null && holder !== after.id) {
-            throw new StorageError('UNIQUE_VIOLATION', `unique index "${index.name}" already has a document with ${index.fields.join(', ')} = ${now}`)
+            throw new StorageError(
+              'UNIQUE_VIOLATION',
+              `unique index "${index.name}" already has a document with ${index.fields.join(', ')} = ${now}`
+            )
           }
           overrides.set(now, after.id)
         }
@@ -108,7 +127,8 @@ export class CollectionState {
         for (const index of this.indexes.values()) {
           if (!index.unique) continue
           const key = this.keyOf(index, before)
-          if (key !== undefined && this.keys.get(index.name)?.get(key) === before.id) this.keys.get(index.name)!.delete(key)
+          if (key !== undefined && this.keys.get(index.name)?.get(key) === before.id)
+            this.keys.get(index.name)!.delete(key)
         }
         this.docs.delete(before.id)
       }

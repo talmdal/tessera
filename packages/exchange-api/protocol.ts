@@ -5,7 +5,13 @@ import type { Json } from '@tessera/types'
 import type { ExchangeConfirmation } from './errors'
 import type { ExportOptionField } from './exportOptions'
 import type {
-  Disposition, ExchangeQuestion, ImportBatch, MatchingCandidate, NewPayeeRule, PayeeRule, RenamePreview
+  Disposition,
+  ExchangeQuestion,
+  ImportBatch,
+  MatchingCandidate,
+  NewPayeeRule,
+  PayeeRule,
+  RenamePreview
 } from './model'
 import type { ExportRequest } from './service'
 
@@ -72,9 +78,15 @@ export const EXCHANGE_COMMANDS = {
   skip: 'exchange.skip'
 } as const
 
-export interface ImportIntoArgs { accountId: string }
-export interface ExportAccountArgs { accountId: string }
-export interface UndoArgs { batchId?: string }
+export interface ImportIntoArgs {
+  accountId: string
+}
+export interface ExportAccountArgs {
+  accountId: string
+}
+export interface UndoArgs {
+  batchId?: string
+}
 
 /** Argument of `exchange.accept` and `exchange.change`: the register's `OverlayActionArgs`, by shape. */
 export interface PendingRowArgs {
@@ -158,7 +170,7 @@ export interface SourcesDialogInput {
 
 export interface SourcesDialogResult {
   /** Only the sources whose window changed; `null` goes back to the option. */
-  windows: { id: string, dateWindow: number | null }[]
+  windows: { id: string; dateWindow: number | null }[]
   /** Links to forget. The next statement from such a source asks which account it belongs to again. */
   removed: string[]
 }
@@ -167,9 +179,9 @@ export interface SourcesDialogResult {
 export interface RulesDialogInput {
   rules: PayeeRule[]
   /** The book's categories, so a rule can pick one: `Parent : Child`, by id. */
-  categories: { id: string, label: string }[]
+  categories: { id: string; label: string }[]
   /** The book's accounts, so a rule can be scoped to one. */
-  accounts: { id: string, name: string }[]
+  accounts: { id: string; name: string }[]
 }
 
 /** The whole list as the user left it, in order. `order` is assigned from the position, so it is not sent. */
@@ -202,7 +214,7 @@ export interface RenameDialogInput {
   /** The category as it stands, when anything chose one. */
   categoryId?: string
   /** The book's categories to choose among: `Parent : Child`, by id. */
-  categories: { id: string, label: string }[]
+  categories: { id: string; label: string }[]
   /** The row as it stands now, before any change. */
   preview: RenamePreview
   /** Whether to offer *Always rename this payee*: the `import.learnRules` option. */
@@ -266,8 +278,8 @@ export interface ExportDialogInput {
     multiAccount: boolean
     fields: ExportOptionField[]
   }[]
-  accounts: { id: string, name: string, subBookId: string | null, closed?: boolean }[]
-  subBooks: { id: string, name: string }[]
+  accounts: { id: string; name: string; subBookId: string | null; closed?: boolean }[]
+  subBooks: { id: string; name: string }[]
   /** Defaulted from the navigator's selection, so the common case is already chosen. */
   scope?: ExportRequest['scope']
   /** Today, as the dialog's ideas of “this year” and “last year” have to agree with the book's clock. */
@@ -289,20 +301,20 @@ export interface ChooseAccountInput {
   /** The statement's currency, when it names one: accounts in another currency can't take it. */
   currency?: string
   /** The book's accounts, open ones first. */
-  accounts: { id: string, name: string, number?: string, currency: string, closed?: boolean }[]
+  accounts: { id: string; name: string; number?: string; currency: string; closed?: boolean }[]
   /** Whether Create a New Account is offered (the accounts plugin's dialog is available). */
   canCreate: boolean
 }
 
 export type ChooseAccountResult =
-  | { kind: 'existing', accountId: string, remember: boolean }
+  | { kind: 'existing'; accountId: string; remember: boolean }
   /** Open the New Account dialog, prefilled from the statement. */
-  | { kind: 'create', remember: boolean }
+  | { kind: 'create'; remember: boolean }
 
 /** Change Transaction Matching: keep the row unmatched, or match it to one item in the register. */
 export interface MatchingDialogInput {
   /** The bank's entry, pinned at the top, as the file wrote it. */
-  entry: { date: string, payee?: string, memo?: string, number?: string, amount: number }
+  entry: { date: string; payee?: string; memo?: string; number?: string; amount: number }
   currency: string
   /** Register transactions the row could match, in date order. */
   candidates: MatchingCandidate[]

@@ -7,7 +7,12 @@
 // list would fill with occurrences whose period was just archived, and Enter would write transactions into it.
 import type { Doc, Transaction as StorageTransaction } from '@tessera/types'
 import type {
-  ArchiveContext, ArchiveParticipant, ArchiveRequest, ArchiveResult, ArchiveSurvey, ArchiveWarning
+  ArchiveContext,
+  ArchiveParticipant,
+  ArchiveRequest,
+  ArchiveResult,
+  ArchiveSurvey,
+  ArchiveWarning
 } from '@tessera/book-api'
 import { SOURCE_POSTING_INDEX, occurrenceAt, type BusinessCalendar, type Occurrence } from '@tessera/recurring-api'
 import { collectionsOf, type Collections, type StoredPosting, type StoredSeries } from './store'
@@ -69,7 +74,10 @@ export async function planRecurringArchive(c: Collections, request: ArchiveReque
     let next: Occurrence | undefined
     for (let steps = 0; steps < MAX_ROLL; steps++) {
       const occurrence = occurrenceAt(one.schedule, index, calendar)
-      if (occurrence === undefined || occurrence.date >= request.before) { next = occurrence; break }
+      if (occurrence === undefined || occurrence.date >= request.before) {
+        next = occurrence
+        break
+      }
       skipped.push(occurrence)
       index++
     }
@@ -91,7 +99,8 @@ export function recurringArchiveParticipant(deps: {
       const plan = await planRecurringArchive(deps.collections(), request)
       const warnings: ArchiveWarning[] = plan.rolls.map(({ series, skipped }) => ({
         kind: 'other' as const,
-        message: `${series.name}: ${count(skipped.length, 'occurrence')} before ${humanDate(request.before)} ` +
+        message:
+          `${series.name}: ${count(skipped.length, 'occurrence')} before ${humanDate(request.before)} ` +
           `${skipped.length === 1 ? 'was' : 'were'} never entered. ${skipped.length === 1 ? 'It' : 'They'} will be marked skipped.`
       }))
       return {
@@ -119,8 +128,12 @@ export function recurringArchiveParticipant(deps: {
       for (const { series, skipped, next, nextIndex } of plan.rolls) {
         for (const occurrence of skipped) {
           await c.postings.insert({
-            seriesId: series.id, accountId: series.accountId, index: occurrence.index, dueDate: occurrence.date,
-            outcome: 'skipped', at: now
+            seriesId: series.id,
+            accountId: series.accountId,
+            index: occurrence.index,
+            dueDate: occurrence.date,
+            outcome: 'skipped',
+            at: now
           })
         }
         const { id: _id, rev: _rev, endedOn: _ended, ...rest } = series

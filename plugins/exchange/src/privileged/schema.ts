@@ -5,8 +5,13 @@
 import type { Database } from '@tessera/types'
 import type { Migrator, SchemaContribution } from '@tessera/book-api'
 import {
-  EXCHANGE_COLLECTIONS, EXCHANGE_MIGRATOR_SERVICE, EXCHANGE_PLUGIN_ID, EXCHANGE_SCHEMA_VERSION,
-  type ExchangeTransaction, type PendingRow, type PendingStatement
+  EXCHANGE_COLLECTIONS,
+  EXCHANGE_MIGRATOR_SERVICE,
+  EXCHANGE_PLUGIN_ID,
+  EXCHANGE_SCHEMA_VERSION,
+  type ExchangeTransaction,
+  type PendingRow,
+  type PendingStatement
 } from '@tessera/exchange-api'
 
 export const EXCHANGE_SCHEMA: SchemaContribution = {
@@ -92,7 +97,7 @@ export async function stampAcceptedRows(db: Database): Promise<void> {
         ...doc,
         lastAcceptedAt: isText(doc.lastAcceptedAt) ? doc.lastAcceptedAt : at,
         created: created.map(raw => {
-          const group = raw as { accountId?: unknown, ids?: unknown, rows?: unknown }
+          const group = raw as { accountId?: unknown; ids?: unknown; rows?: unknown }
           if (Array.isArray(group.rows)) return group
           const ids = Array.isArray(group.ids) ? group.ids : []
           return {
@@ -104,7 +109,7 @@ export async function stampAcceptedRows(db: Database): Promise<void> {
           const record = raw as { at?: unknown }
           return isText(record.at) ? record : { ...record, at }
         })
-      } as Record<string, unknown> & { id: string, rev: number })
+      } as Record<string, unknown> & { id: string; rev: number })
     }
   })
 }
@@ -118,8 +123,8 @@ interface LegacyStatement {
   fileName: string
   fileHash: string
   importedAt: string
-  period?: { from?: string, to?: string }
-  balance?: { amount: number, asOf: string }
+  period?: { from?: string; to?: string }
+  balance?: { amount: number; asOf: string }
 }
 
 /** One row as the earlier build stored it. */
@@ -155,7 +160,7 @@ export async function convertPerRowPending(db: Database): Promise<void> {
 
     const rows: LegacyRow[] = []
     for (const doc of await pending.find()) {
-      if (Array.isArray(doc.rows)) continue   // already in this build's shape
+      if (Array.isArray(doc.rows)) continue // already in this build's shape
       if (!isText(doc.statementId) || typeof doc.incoming !== 'object' || doc.incoming === null) continue
       rows.push(doc as unknown as LegacyRow)
     }

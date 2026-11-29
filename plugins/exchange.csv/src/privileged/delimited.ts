@@ -12,7 +12,7 @@ export type CsvEncoding = CsvProfile['encoding']
  * UTF-8 when the bytes are valid UTF-8, and Windows-1252 when they are not, which is what a bank's older
  * export is. The encoding is returned as well as the text so a saved profile can record it.
  */
-export function decodeCsv(data: Uint8Array): { text: string, encoding: CsvEncoding } {
+export function decodeCsv(data: Uint8Array): { text: string; encoding: CsvEncoding } {
   if (data.length >= 2 && data[0] === 0xff && data[1] === 0xfe) {
     return { text: strip(new TextDecoder('utf-16le').decode(data)), encoding: 'utf-16le' }
   }
@@ -23,7 +23,7 @@ export function decodeCsv(data: Uint8Array): { text: string, encoding: CsvEncodi
   }
 }
 
-const strip = (text: string) => text.startsWith(BOM) ? text.slice(1) : text
+const strip = (text: string) => (text.startsWith(BOM) ? text.slice(1) : text)
 
 /**
  * The text as rows of cells. Quotes are RFC 4180: a quoted cell may hold the delimiter and newlines, and a
@@ -37,26 +37,51 @@ export function parseDelimited(text: string, delimiter: string, quote = '"'): st
   let quoted = false
   let at = 0
 
-  const endCell = () => { row.push(cell); cell = '' }
-  const endRow = () => { endCell(); rows.push(row); row = [] }
+  const endCell = () => {
+    row.push(cell)
+    cell = ''
+  }
+  const endRow = () => {
+    endCell()
+    rows.push(row)
+    row = []
+  }
 
   while (at < text.length) {
     const char = text[at]
     if (quoted) {
       if (char === quote) {
-        if (text[at + 1] === quote) { cell += quote; at += 2; continue }
-        quoted = false; at += 1; continue
+        if (text[at + 1] === quote) {
+          cell += quote
+          at += 2
+          continue
+        }
+        quoted = false
+        at += 1
+        continue
       }
-      cell += char; at += 1; continue
+      cell += char
+      at += 1
+      continue
     }
-    if (char === quote && cell.trim() === '') { quoted = true; cell = ''; at += 1; continue }
-    if (text.startsWith(delimiter, at)) { endCell(); at += delimiter.length; continue }
+    if (char === quote && cell.trim() === '') {
+      quoted = true
+      cell = ''
+      at += 1
+      continue
+    }
+    if (text.startsWith(delimiter, at)) {
+      endCell()
+      at += delimiter.length
+      continue
+    }
     if (char === '\r' || char === '\n') {
       endRow()
       at += char === '\r' && text[at + 1] === '\n' ? 2 : 1
       continue
     }
-    cell += char; at += 1
+    cell += char
+    at += 1
   }
   // A file ending in a newline must not produce a trailing empty row; one ending mid-row must keep it.
   if (cell !== '' || row.length > 0) endRow()
@@ -69,7 +94,10 @@ export function parseDelimited(text: string, delimiter: string, quote = '"'): st
  * than a semicolon-delimited file holds semicolons, but only the real delimiter squares the rows up.
  */
 export function inferDelimiter(text: string, quote = '"'): string {
-  const head = text.split(/\r\n|\n|\r/).slice(0, 20).join('\n')
+  const head = text
+    .split(/\r\n|\n|\r/)
+    .slice(0, 20)
+    .join('\n')
   let best = ','
   let bestScore = -1
   for (const candidate of CSV_DELIMITERS) {
@@ -81,7 +109,10 @@ export function inferDelimiter(text: string, quote = '"'): string {
     // How many rows agree on the column count, then how many columns — more columns means a finer split.
     const agreeing = counts.filter(n => n === columns).length / counts.length
     const score = agreeing * 100 + columns
-    if (score > bestScore) { bestScore = score; best = candidate }
+    if (score > bestScore) {
+      bestScore = score
+      best = candidate
+    }
   }
   return best
 }
@@ -93,7 +124,10 @@ function mode(values: number[]): number {
   let best = 0
   let bestCount = 0
   for (const [value, count] of counts) {
-    if (count > bestCount || (count === bestCount && value > best)) { best = value; bestCount = count }
+    if (count > bestCount || (count === bestCount && value > best)) {
+      best = value
+      bestCount = count
+    }
   }
   return best
 }

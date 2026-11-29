@@ -212,9 +212,7 @@ export interface NewBookDialogInput {
  * What the New Book dialog closed with. A sub-book has already been created by the dialog (so a duplicate name
  * could be shown inline); a file is created by the command afterwards, after asking to close the open book.
  */
-export type NewBookDialogResult =
-  | { kind: 'subBook', id: string }
-  | { kind: 'file', name: string }
+export type NewBookDialogResult = { kind: 'subBook'; id: string } | { kind: 'file'; name: string }
 
 export interface RenameSubBookDialogInput {
   id: string

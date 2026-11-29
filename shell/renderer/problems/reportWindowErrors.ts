@@ -3,23 +3,35 @@
 import type { TesseraBridge } from '@tessera/types'
 import { PROBLEMS_REPORT, REPORT_LIMIT, type ProblemReport } from '../../../shared/problems/types'
 
-const describe = (reason: unknown): { message: string, detail?: string } => {
-  if (reason instanceof Error) return { message: reason.message || reason.name, ...(reason.stack !== undefined && { detail: reason.stack }) }
+const describe = (reason: unknown): { message: string; detail?: string } => {
+  if (reason instanceof Error)
+    return { message: reason.message || reason.name, ...(reason.stack !== undefined && { detail: reason.stack }) }
   if (typeof reason === 'string') return { message: reason }
-  try { return { message: JSON.stringify(reason) ?? String(reason) } } catch { return { message: String(reason) } }
+  try {
+    return { message: JSON.stringify(reason) ?? String(reason) }
+  } catch {
+    return { message: String(reason) }
+  }
 }
 
 /** How many reports a window may send in a burst before it stops, so an error thrown every frame can't flood the log. */
 const BURST = 20
 const BURST_WINDOW_MS = 10_000
 
-export function reportWindowErrors(target: Pick<Window, 'addEventListener' | 'removeEventListener'>, bridge: Pick<TesseraBridge, 'invoke'>, now: () => number = Date.now) {
+export function reportWindowErrors(
+  target: Pick<Window, 'addEventListener' | 'removeEventListener'>,
+  bridge: Pick<TesseraBridge, 'invoke'>,
+  now: () => number = Date.now
+) {
   let windowStart = 0
   let sent = 0
 
   const send = (report: ProblemReport) => {
     const at = now()
-    if (at - windowStart > BURST_WINDOW_MS) { windowStart = at; sent = 0 }
+    if (at - windowStart > BURST_WINDOW_MS) {
+      windowStart = at
+      sent = 0
+    }
     if (++sent > BURST) return
     const clipped: ProblemReport = {
       ...report,
@@ -31,12 +43,23 @@ export function reportWindowErrors(target: Pick<Window, 'addEventListener' | 're
 
   const onError = (event: Event) => {
     const { error, message } = event as ErrorEvent
-    const described = error !== undefined && error !== null ? describe(error) : { message: message || 'An error occurred in this window' }
-    send({ level: 'error', message: `Uncaught error: ${described.message}`, ...(described.detail !== undefined && { detail: described.detail }) })
+    const described =
+      error !== undefined && error !== null
+        ? describe(error)
+        : { message: message || 'An error occurred in this window' }
+    send({
+      level: 'error',
+      message: `Uncaught error: ${described.message}`,
+      ...(described.detail !== undefined && { detail: described.detail })
+    })
   }
   const onRejection = (event: Event) => {
     const described = describe((event as PromiseRejectionEvent).reason)
-    send({ level: 'error', message: `Unhandled rejection: ${described.message}`, ...(described.detail !== undefined && { detail: described.detail }) })
+    send({
+      level: 'error',
+      message: `Unhandled rejection: ${described.message}`,
+      ...(described.detail !== undefined && { detail: described.detail })
+    })
   }
 
   target.addEventListener('error', onError)
@@ -66,5 +89,7 @@ export function reportCaught(message: string, error: unknown, componentStack?: s
 
 /** A report that cannot be delivered has nowhere else to go (the console already has it), so failure is ignored. */
 function deliver(bridge: Pick<TesseraBridge, 'invoke'>, report: ProblemReport) {
-  Promise.resolve().then(() => bridge.invoke(PROBLEMS_REPORT, report)).catch(() => undefined)
+  Promise.resolve()
+    .then(() => bridge.invoke(PROBLEMS_REPORT, report))
+    .catch(() => undefined)
 }

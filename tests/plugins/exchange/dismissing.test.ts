@@ -7,14 +7,19 @@ import { document, registerOf, rejection, row, setupExchange, statement } from '
 
 /** A statement of two rows, filed against the chequing account. */
 async function twoRows(env: Awaited<ReturnType<typeof setupExchange>>, path = '/in/statement.fake') {
-  await env.fileOf(document({
-    statements: [statement({
-      transactions: [
-        row({ date: '2026-11-03', amount: -14200, payee: 'Hydro', externalId: 'A' }),
-        row({ date: '2026-11-04', amount: -2500, payee: 'Coffee', externalId: 'B' })
+  await env.fileOf(
+    document({
+      statements: [
+        statement({
+          transactions: [
+            row({ date: '2026-11-03', amount: -14200, payee: 'Hydro', externalId: 'A' }),
+            row({ date: '2026-11-04', amount: -2500, payee: 'Coffee', externalId: 'B' })
+          ]
+        })
       ]
-    })]
-  }), { path })
+    }),
+    { path }
+  )
   return (await env.service.pendingFor(env.chq.id))[0]
 }
 
@@ -107,9 +112,14 @@ describe('reading the same file again', () => {
     await env.service.accept(env.chq.id, waiting.id, waiting.rows[0].key)
     await env.service.accept(env.chq.id, (await env.service.pendingFor(env.chq.id))[0].id, 'r1')
 
-    const refused = await rejection(env.fileOf(document({
-      statements: [statement({ transactions: [row({ externalId: 'A' })] })]
-    }), { path: '/in/statement.fake' }))
+    const refused = await rejection(
+      env.fileOf(
+        document({
+          statements: [statement({ transactions: [row({ externalId: 'A' })] })]
+        }),
+        { path: '/in/statement.fake' }
+      )
+    )
 
     expect(refused.code).toBe('ALREADY_IMPORTED')
     expect(refused.message).toContain('statement.fake')
@@ -120,9 +130,14 @@ describe('reading the same file again', () => {
     const waiting = await twoRows(env)
     await env.service.dismiss(env.chq.id, waiting.id)
 
-    const refused = await rejection(env.fileOf(document({
-      statements: [statement({ transactions: [row({ externalId: 'A' })] })]
-    }), { path: '/in/statement.fake' }))
+    const refused = await rejection(
+      env.fileOf(
+        document({
+          statements: [statement({ transactions: [row({ externalId: 'A' })] })]
+        }),
+        { path: '/in/statement.fake' }
+      )
+    )
     expect(refused.code).toBe('ALREADY_IMPORTED')
   })
 
@@ -131,9 +146,12 @@ describe('reading the same file again', () => {
     const waiting = await twoRows(env)
     await env.service.accept(env.chq.id, waiting.id, waiting.rows[0].key)
 
-    const read = await env.readOf(document({
-      statements: [statement({ transactions: [row({ externalId: 'A' }), row({ externalId: 'C', amount: -999 })] })]
-    }), '/in/december.fake')
+    const read = await env.readOf(
+      document({
+        statements: [statement({ transactions: [row({ externalId: 'A' }), row({ externalId: 'C', amount: -999 })] })]
+      }),
+      '/in/december.fake'
+    )
     const result = await env.service.file(read.document.statements[0], env.chq.id, {
       source: { fileName: read.fileName, fileHash: read.fileHash, formatId: read.document.formatId },
       force: true
@@ -150,9 +168,12 @@ describe('reading the same file again', () => {
     const [batch] = await env.service.history()
     await env.service.undo(batch.id)
 
-    const again = await env.fileOf(document({
-      statements: [statement({ transactions: [row({ externalId: 'A' })] })]
-    }), { path: '/in/statement.fake' })
+    const again = await env.fileOf(
+      document({
+        statements: [statement({ transactions: [row({ externalId: 'A' })] })]
+      }),
+      { path: '/in/statement.fake' }
+    )
     expect(again.filed).toBe(1)
   })
 
@@ -162,9 +183,12 @@ describe('reading the same file again', () => {
     await env.service.dismiss(env.chq.id, waiting.id)
 
     // The savings account has never seen this file, so nothing is in its way.
-    const read = await env.readOf(document({
-      statements: [statement({ transactions: [row({ externalId: 'A' })] })]
-    }), '/in/statement.fake')
+    const read = await env.readOf(
+      document({
+        statements: [statement({ transactions: [row({ externalId: 'A' })] })]
+      }),
+      '/in/statement.fake'
+    )
     const result = await env.service.file(read.document.statements[0], env.savings.id, {
       source: { fileName: read.fileName, fileHash: read.fileHash, formatId: read.document.formatId }
     })
@@ -177,9 +201,11 @@ describe('what an import brought into being', () => {
     const env = await setupExchange()
     const category = await env.accounts.categories.create('Food : Groceries', 'expense')
 
-    const read = await env.readOf(document({
-      statements: [statement({ transactions: [row({ externalId: 'A' })] })]
-    }))
+    const read = await env.readOf(
+      document({
+        statements: [statement({ transactions: [row({ externalId: 'A' })] })]
+      })
+    )
     await env.service.file(read.document.statements[0], env.chq.id, {
       source: { fileName: read.fileName, fileHash: read.fileHash, formatId: read.document.formatId },
       created: { accounts: [env.chq.id], categories: [category.id] }

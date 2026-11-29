@@ -5,7 +5,12 @@ import { isBackupDue, type BackupHistory } from '../../../../plugins/book/src/pr
 
 /** Local time, as the schedule reads it. */
 const at = (y: number, m: number, d: number, h = 12, min = 0) => new Date(y, m - 1, d, h, min)
-const backedUp = (when: Date, more: Partial<BackupHistory> = {}): BackupHistory => ({ lastBackupAt: when.toISOString(), lastResult: 'ok', changed: true, ...more })
+const backedUp = (when: Date, more: Partial<BackupHistory> = {}): BackupHistory => ({
+  lastBackupAt: when.toISOString(),
+  lastResult: 'ok',
+  changed: true,
+  ...more
+})
 const due = (history: BackupHistory | undefined, frequency: BackupFrequency, now: Date, automatic = true) =>
   isBackupDue(history, { automatic, frequency }, now)
 
@@ -35,7 +40,7 @@ describe('when an automatic backup is due', () => {
   it('daily: on a later local calendar day, not 24 hours later', () => {
     const last = backedUp(at(2026, 11, 16, 21, 0))
     expect(due(last, 'daily', at(2026, 11, 16, 23, 59))).toBe(false)
-    expect(due(last, 'daily', at(2026, 11, 17, 8, 0))).toBe(true)      // 11 hours later, but Tuesday
+    expect(due(last, 'daily', at(2026, 11, 17, 8, 0))).toBe(true) // 11 hours later, but Tuesday
   })
 
   it('weekly: from seven calendar days on', () => {
@@ -54,8 +59,8 @@ describe('when an automatic backup is due', () => {
     const lastOfJanuary = backedUp(at(2026, 1, 31))
     expect(due(lastOfJanuary, 'monthly', at(2026, 2, 27))).toBe(false)
     expect(due(lastOfJanuary, 'monthly', at(2026, 2, 28))).toBe(true)
-    expect(due(backedUp(at(2028, 1, 31)), 'monthly', at(2028, 2, 29))).toBe(true)    // a leap year
-    expect(due(backedUp(at(2026, 12, 31)), 'monthly', at(2027, 1, 30))).toBe(false)  // across the year end
+    expect(due(backedUp(at(2028, 1, 31)), 'monthly', at(2028, 2, 29))).toBe(true) // a leap year
+    expect(due(backedUp(at(2026, 12, 31)), 'monthly', at(2027, 1, 30))).toBe(false) // across the year end
     expect(due(backedUp(at(2026, 12, 31)), 'monthly', at(2027, 1, 31))).toBe(true)
   })
 

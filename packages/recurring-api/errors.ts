@@ -57,7 +57,10 @@ export function isRecurringError(err: unknown): err is RecurringError {
 /** A recurring reply: as `Result`, and for CONFIRMATION_REQUIRED, the confirmations needed. */
 export type RecurringResult<T> =
   | Extract<Result<T, RecurringErrorCode>, { ok: true }>
-  | { ok: false, error: { code: RecurringErrorCode, message: string, field?: string, reasons?: RecurringConfirmation[] } }
+  | {
+      ok: false
+      error: { code: RecurringErrorCode; message: string; field?: string; reasons?: RecurringConfirmation[] }
+    }
 
 /** Runs `work`, turning a `RecurringError` into a failed result for a view; anything else (a bug) is rethrown. */
 export async function toRecurringResult<T>(work: () => Promise<T>): Promise<RecurringResult<T>> {
@@ -68,7 +71,8 @@ export async function toRecurringResult<T>(work: () => Promise<T>): Promise<Recu
     return {
       ok: false,
       error: {
-        code: err.code, message: err.message,
+        code: err.code,
+        message: err.message,
         ...(err.field !== undefined && { field: err.field }),
         ...(err.reasons !== undefined && { reasons: err.reasons })
       }

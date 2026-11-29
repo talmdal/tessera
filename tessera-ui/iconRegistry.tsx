@@ -5,7 +5,7 @@ import type { RegisteredIcon } from '@tessera/types'
 export const IconRegistryContext = createContext<ReadonlyMap<string, string>>(new Map())
 
 /** Provided by the shell, from the list the main process sends. Plugins don't need it. */
-export function IconRegistryProvider({ icons, children }: { icons: readonly RegisteredIcon[], children: ReactNode }) {
+export function IconRegistryProvider({ icons, children }: { icons: readonly RegisteredIcon[]; children: ReactNode }) {
   const registry = useMemo(() => new Map(icons.map(icon => [icon.id, icon.url])), [icons])
   return <IconRegistryContext.Provider value={registry}>{children}</IconRegistryContext.Provider>
 }

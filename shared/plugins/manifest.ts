@@ -43,7 +43,8 @@ export function parseManifest(raw: unknown): PluginManifest {
 
   const m = raw as Record<string, unknown>
   const isString = (v: unknown): v is string => typeof v === 'string' && v.length > 0
-  const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+  const isObject = (v: unknown): v is Record<string, unknown> =>
+    typeof v === 'object' && v !== null && !Array.isArray(v)
   const hasEntry = (v: unknown) => isObject(v) && isString(v.entry)
 
   if (!isString(m.id) || !PLUGIN_ID_PATTERN.test(m.id)) throw new Error(`Manifest id "${String(m.id)}" is invalid`)
@@ -51,7 +52,8 @@ export function parseManifest(raw: unknown): PluginManifest {
   if (!isString(m.name)) throw new Error(`Manifest "${m.id}" is missing a name`)
   if (!isString(m.version)) throw new Error(`Manifest "${m.id}" is missing a version`)
   if (!hasEntry(m.privileged)) throw new Error(`Manifest "${m.id}" is missing privileged.entry`)
-  if (m.renderer !== undefined && !hasEntry(m.renderer)) throw new Error(`Manifest "${m.id}" has an invalid renderer.entry`)
+  if (m.renderer !== undefined && !hasEntry(m.renderer))
+    throw new Error(`Manifest "${m.id}" has an invalid renderer.entry`)
 
   if (m.services !== undefined) {
     if (!isObject(m.services)) throw new Error(`Manifest "${m.id}" has an invalid services section`)
@@ -60,7 +62,8 @@ export function parseManifest(raw: unknown): PluginManifest {
       if (list === undefined) continue
       if (!Array.isArray(list)) throw new Error(`Manifest "${m.id}" services.${key} must be an array`)
       const bad = list.find(s => !isString(s) || !SERVICE_ID_PATTERN.test(s))
-      if (bad !== undefined) throw new Error(`Manifest "${m.id}" services.${key} has invalid service id "${String(bad)}"`)
+      if (bad !== undefined)
+        throw new Error(`Manifest "${m.id}" services.${key} has invalid service id "${String(bad)}"`)
     }
   }
 

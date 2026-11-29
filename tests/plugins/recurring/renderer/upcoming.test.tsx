@@ -2,7 +2,11 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
-  RECURRING_CHANNELS, RECURRING_COMMANDS as C, RECURRING_EVENTS, type ForecastEntry, type RecurringSnapshot
+  RECURRING_CHANNELS,
+  RECURRING_COMMANDS as C,
+  RECURRING_EVENTS,
+  type ForecastEntry,
+  type RecurringSnapshot
 } from '@tessera/recurring-api'
 import UpcomingPanel, { byDay, netOf } from '../../../../plugins/recurring/src/renderer/UpcomingPanel'
 import { createFakeRemote } from '../../../helpers/fakeBridge'
@@ -10,11 +14,20 @@ import { createFakeRemote } from '../../../helpers/fakeBridge'
 const EXECUTE = 'shell:commands.execute'
 
 const snapshot = (overdue = 0): RecurringSnapshot => ({
-  rows: [], today: '2026-11-13',
+  rows: [],
+  today: '2026-11-13',
   summary: { overdueCount: overdue, overdueTotals: {}, dueSoonCount: 0, dueSoonTotals: {}, blockedCount: 0 }
 })
 const entry = (over: Partial<ForecastEntry>): ForecastEntry => ({
-  seriesId: 's', accountId: 'c', name: 'Hydro', kind: 'payment', date: '2026-11-20', amount: -14200, currency: 'CAD', estimated: false, ...over
+  seriesId: 's',
+  accountId: 'c',
+  name: 'Hydro',
+  kind: 'payment',
+  date: '2026-11-20',
+  amount: -14200,
+  currency: 'CAD',
+  estimated: false,
+  ...over
 })
 const ENTRIES: ForecastEntry[] = [
   entry({ seriesId: 'a', date: '2026-11-15', name: 'Rent', amount: -120000 }),
@@ -32,12 +45,15 @@ function setup(initial: RecurringSnapshot | null = snapshot(), entries: Forecast
     return undefined
   })
   ;(window as any).api = remote.bridge
-  const calls = (channel: string) => remote.bridge.invoke.mock.calls.filter((c: unknown[]) => c[0] === channel).map((c: unknown[]) => c[1])
+  const calls = (channel: string) =>
+    remote.bridge.invoke.mock.calls.filter((c: unknown[]) => c[0] === channel).map((c: unknown[]) => c[1])
   render(<UpcomingPanel />)
   return { ...remote, calls }
 }
 
-afterEach(() => { delete (window as any).api })
+afterEach(() => {
+  delete (window as any).api
+})
 
 describe('the Upcoming panel', () => {
   it('asks for the forecast from today over the default horizon, and groups what comes back by day', async () => {
@@ -62,7 +78,9 @@ describe('the Upcoming panel', () => {
     const b = setup()
     await screen.findByRole('list')
     await userEvent.click(screen.getByRole('button', { name: '7d' }))
-    await waitFor(() => expect(b.calls(RECURRING_CHANNELS.forecast).at(-1)).toEqual({ from: '2026-11-13', to: '2026-11-20' }))
+    await waitFor(() =>
+      expect(b.calls(RECURRING_CHANNELS.forecast).at(-1)).toEqual({ from: '2026-11-13', to: '2026-11-20' })
+    )
     await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(3))
   })
 
@@ -70,7 +88,9 @@ describe('the Upcoming panel', () => {
     const b = setup()
     await screen.findByRole('list')
     const before = b.calls(RECURRING_CHANNELS.forecast).length
-    act(() => { b.emit(RECURRING_EVENTS.snapshot, snapshot()) })
+    act(() => {
+      b.emit(RECURRING_EVENTS.snapshot, snapshot())
+    })
     await waitFor(() => expect(b.calls(RECURRING_CHANNELS.forecast).length).toBe(before + 1))
   })
 

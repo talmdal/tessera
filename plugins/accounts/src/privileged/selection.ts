@@ -12,7 +12,7 @@ const BOOK: Selection = { kind: 'book' }
 export const local = (event: string) => event.slice(`${ACCOUNTS_PLUGIN_ID}:`.length)
 
 export function isSelection(value: unknown): value is Selection {
-  const v = value as { kind?: unknown, id?: unknown } | null
+  const v = value as { kind?: unknown; id?: unknown } | null
   if (v?.kind === 'book') return true
   return (v?.kind === 'subBook' || v?.kind === 'account') && typeof v.id === 'string' && v.id !== ''
 }
@@ -50,7 +50,8 @@ export class SelectionState {
   async targetSubBook(): Promise<string | null> {
     const selection = this.current
     if (selection.kind === 'subBook') return selection.id
-    if (selection.kind === 'account') return (await this.accounts.get(selection.id).catch(() => undefined))?.subBookId ?? null
+    if (selection.kind === 'account')
+      return (await this.accounts.get(selection.id).catch(() => undefined))?.subBookId ?? null
     return null
   }
 
@@ -70,7 +71,8 @@ export class SelectionState {
     const open = this.session.current !== undefined
     keys.set(K.selectionKind, open ? selection.kind : undefined)
     keys.set(K.selectionId, selection.kind === 'book' ? undefined : selection.id)
-    const closed = selection.kind === 'account' && (await this.accounts.get(selection.id).catch(() => undefined))?.closed === true
+    const closed =
+      selection.kind === 'account' && (await this.accounts.get(selection.id).catch(() => undefined))?.closed === true
     keys.set(K.selectionIsClosed, closed)
   }
 }

@@ -4,8 +4,13 @@ import type { Collection, Database, Doc, Event, Logger, Transaction as StorageTr
 import { isBookError } from '@tessera/book-api'
 import { isAccountsError } from '@tessera/accounts-api'
 import {
-  RECURRING_COLLECTIONS, RecurringError, isRecurringError,
-  type Holiday, type Posting, type RecurringChange, type Series
+  RECURRING_COLLECTIONS,
+  RecurringError,
+  isRecurringError,
+  type Holiday,
+  type Posting,
+  type RecurringChange,
+  type Series
 } from '@tessera/recurring-api'
 
 /** A series as stored. `id` and `rev` are the document's. */
@@ -57,13 +62,20 @@ export function translate(err: unknown): unknown {
   }
   if (isAccountsError(err)) {
     switch (err.code) {
-      case 'NO_BOOK': return new RecurringError('NO_BOOK', err.message)
-      case 'READ_ONLY': return new RecurringError('READ_ONLY', err.message)
-      case 'ACCOUNT_CLOSED': return new RecurringError('ACCOUNT_CLOSED', err.message, err.field)
-      case 'CURRENCY_MISMATCH': return new RecurringError('TRANSFER_UNAVAILABLE', err.message, err.field)
-      case 'NOT_FOUND': return new RecurringError('NOT_FOUND', err.message, err.field)
-      case 'CONFLICT': return new RecurringError('CONFLICT', err.message, err.field)
-      default: return new RecurringError('INVALID', err.message, err.field)
+      case 'NO_BOOK':
+        return new RecurringError('NO_BOOK', err.message)
+      case 'READ_ONLY':
+        return new RecurringError('READ_ONLY', err.message)
+      case 'ACCOUNT_CLOSED':
+        return new RecurringError('ACCOUNT_CLOSED', err.message, err.field)
+      case 'CURRENCY_MISMATCH':
+        return new RecurringError('TRANSFER_UNAVAILABLE', err.message, err.field)
+      case 'NOT_FOUND':
+        return new RecurringError('NOT_FOUND', err.message, err.field)
+      case 'CONFLICT':
+        return new RecurringError('CONFLICT', err.message, err.field)
+      default:
+        return new RecurringError('INVALID', err.message, err.field)
     }
   }
   const code = (err as { code?: unknown } | null)?.code
@@ -81,6 +93,7 @@ export function optionalText(value: unknown, field: string, max: number, multili
   const trimmed = value.trim()
   if (trimmed === '') return undefined
   if (trimmed.length > max) throw invalid(field, `Use at most ${max} characters.`)
+  // eslint-disable-next-line no-control-regex -- optional text must reject control characters
   if ((multiline ? /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/ : /[\u0000-\u001f\u007f]/).test(trimmed)) {
     throw invalid(field, 'Remove the control characters.')
   }
@@ -92,11 +105,19 @@ export class Emitter<T> {
   constructor(private readonly log: Pick<Logger, 'error'>) {}
   readonly event: Event<T> = listener => {
     this.listeners.add(listener)
-    return { dispose: () => { this.listeners.delete(listener) } }
+    return {
+      dispose: () => {
+        this.listeners.delete(listener)
+      }
+    }
   }
   fire(value: T) {
     for (const listener of [...this.listeners]) {
-      try { listener(value) } catch (err) { this.log.error('[recurring] A change listener failed', err) }
+      try {
+        listener(value)
+      } catch (err) {
+        this.log.error('[recurring] A change listener failed', err)
+      }
     }
   }
 }
@@ -105,8 +126,11 @@ export class Emitter<T> {
 export function change(partial: Partial<RecurringChange>): RecurringChange {
   const unique = (ids: string[] = []) => [...new Set(ids)]
   return {
-    created: unique(partial.created), updated: unique(partial.updated), deleted: unique(partial.deleted),
-    accounts: unique(partial.accounts), snapshot: partial.snapshot ?? true,
+    created: unique(partial.created),
+    updated: unique(partial.updated),
+    deleted: unique(partial.deleted),
+    accounts: unique(partial.accounts),
+    snapshot: partial.snapshot ?? true,
     ...(partial.holidays && { holidays: true })
   }
 }

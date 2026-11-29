@@ -2,20 +2,58 @@
 // dialogs, an importer, a future plugin) gets the same checks.
 import type { Collection, Database, Disposable, Event, Logger, Transaction } from '@tessera/types'
 import {
-  descendantIds, type ArchiveParticipant, type BookSession, type BookTree, type SubBookParticipant
+  descendantIds,
+  type ArchiveParticipant,
+  type BookSession,
+  type BookTree,
+  type SubBookParticipant
 } from '@tessera/book-api'
 import {
-  ACCOUNT_CLASS, ACCOUNT_NOTES_MAX_LENGTH, ACCOUNT_NUMBER_MAX_LENGTH, ACCOUNT_TEXT_MAX_LENGTH, AccountsError,
-  CREDIT_LIMIT_TYPES, MINIMUM_BALANCE_TYPES, accountNameKey, accountNumberKey, formatAmount, isAccountType, isAmount,
-  isCurrencyCode, isIsoDate, todayIso, validateAccountName,
-  type Account, type AccountBalances, type AccountFilter, type AccountInput, type AccountPatch, type AccountsChange,
-  type AccountsService, type AccountSummary, type CategoryDirectory, type Chart, type ClearingStatus, type CurrencyTotals,
-  type PayeeDirectory, type ReconciliationService, type TransactionDraft, type TransactionManager, type TransactionPatch,
+  ACCOUNT_CLASS,
+  ACCOUNT_NOTES_MAX_LENGTH,
+  ACCOUNT_NUMBER_MAX_LENGTH,
+  ACCOUNT_TEXT_MAX_LENGTH,
+  AccountsError,
+  CREDIT_LIMIT_TYPES,
+  MINIMUM_BALANCE_TYPES,
+  accountNameKey,
+  accountNumberKey,
+  formatAmount,
+  isAccountType,
+  isAmount,
+  isCurrencyCode,
+  isIsoDate,
+  todayIso,
+  validateAccountName,
+  type Account,
+  type AccountBalances,
+  type AccountFilter,
+  type AccountInput,
+  type AccountPatch,
+  type AccountsChange,
+  type AccountsService,
+  type AccountSummary,
+  type CategoryDirectory,
+  type Chart,
+  type ClearingStatus,
+  type CurrencyTotals,
+  type PayeeDirectory,
+  type ReconciliationService,
+  type TransactionDraft,
+  type TransactionManager,
+  type TransactionPatch,
   type WriteOptions
 } from '@tessera/accounts-api'
 import {
-  Emitter, change, collectionsOf, invalid, optionalText, toAccount, translate,
-  type Collections, type StoredAccount
+  Emitter,
+  change,
+  collectionsOf,
+  invalid,
+  optionalText,
+  toAccount,
+  translate,
+  type Collections,
+  type StoredAccount
 } from './store'
 import * as reconcile from './reconcileCore'
 import * as core from './transactionsCore'
@@ -24,10 +62,20 @@ import { accountsArchiveParticipant } from './archiveParticipant'
 export { translate }
 
 /** The fields a patch clears with `null`. Elsewhere `null` is a value: `subBookId: null` is the book itself. */
-const CLEARABLE: ReadonlySet<string> = new Set(['institution', 'routingNumber', 'accountNumber', 'notes', 'creditLimit', 'minimumBalance', 'showAvailableBalance'])
+const CLEARABLE: ReadonlySet<string> = new Set([
+  'institution',
+  'routingNumber',
+  'accountNumber',
+  'notes',
+  'creditLimit',
+  'minimumBalance',
+  'showAvailableBalance'
+])
 
 /** Checks and normalises every field of an account. Throws INVALID naming the field at fault. */
-export function checkAccountInput(input: AccountInput): Omit<StoredAccount, 'order' | 'closed' | 'closedOn' | 'lastReconciled'> {
+export function checkAccountInput(
+  input: AccountInput
+): Omit<StoredAccount, 'order' | 'closed' | 'closedOn' | 'lastReconciled'> {
   if (typeof input !== 'object' || input === null) throw invalid('name', 'Enter the account’s details.')
   const nameProblem = validateAccountName(input.name)
   if (nameProblem) throw invalid('name', nameProblem)
@@ -36,22 +84,31 @@ export function checkAccountInput(input: AccountInput): Omit<StoredAccount, 'ord
   if (!isCurrencyCode(currency)) throw invalid('currency', 'Choose a currency, like CAD.')
   if (!isIsoDate(input.openingDate)) throw invalid('openingDate', 'Enter the date the account opened.')
   if (!isAmount(input.openingBalance)) throw invalid('openingBalance', 'Enter the opening balance.')
-  if (input.subBookId !== null && typeof input.subBookId !== 'string') throw invalid('subBookId', 'Choose where the account goes.')
+  if (input.subBookId !== null && typeof input.subBookId !== 'string')
+    throw invalid('subBookId', 'Choose where the account goes.')
 
   let creditLimit: number | undefined
   if (input.creditLimit !== undefined && input.creditLimit !== null) {
-    if (!CREDIT_LIMIT_TYPES.includes(input.type)) throw invalid('creditLimit', 'Only credit cards and lines of credit have a credit limit.')
-    if (!isAmount(input.creditLimit) || input.creditLimit < 0) throw invalid('creditLimit', 'Enter a credit limit of zero or more.')
+    if (!CREDIT_LIMIT_TYPES.includes(input.type))
+      throw invalid('creditLimit', 'Only credit cards and lines of credit have a credit limit.')
+    if (!isAmount(input.creditLimit) || input.creditLimit < 0)
+      throw invalid('creditLimit', 'Enter a credit limit of zero or more.')
     creditLimit = input.creditLimit
   }
 
   let minimumBalance: number | undefined
   if (input.minimumBalance !== undefined && input.minimumBalance !== null) {
-    if (!MINIMUM_BALANCE_TYPES.includes(input.type)) throw invalid('minimumBalance', 'Only asset accounts, such as chequing and savings, have a minimum balance.')
-    if (!isAmount(input.minimumBalance) || input.minimumBalance < 0) throw invalid('minimumBalance', 'Enter a minimum balance of zero or more.')
+    if (!MINIMUM_BALANCE_TYPES.includes(input.type))
+      throw invalid('minimumBalance', 'Only asset accounts, such as chequing and savings, have a minimum balance.')
+    if (!isAmount(input.minimumBalance) || input.minimumBalance < 0)
+      throw invalid('minimumBalance', 'Enter a minimum balance of zero or more.')
     minimumBalance = input.minimumBalance
   }
-  if (input.showAvailableBalance !== undefined && input.showAvailableBalance !== null && typeof input.showAvailableBalance !== 'boolean') {
+  if (
+    input.showAvailableBalance !== undefined &&
+    input.showAvailableBalance !== null &&
+    typeof input.showAvailableBalance !== 'boolean'
+  ) {
     throw invalid('showAvailableBalance', 'Choose whether to show the balance above the minimum.')
   }
   if (input.showAvailableBalance === true && minimumBalance === undefined) {
@@ -64,8 +121,13 @@ export function checkAccountInput(input: AccountInput): Omit<StoredAccount, 'ord
   const accountNumber = optionalText(input.accountNumber, 'accountNumber', ACCOUNT_NUMBER_MAX_LENGTH)
   const notes = optionalText(input.notes, 'notes', ACCOUNT_NOTES_MAX_LENGTH, true)
   return {
-    name, nameKey: accountNameKey(name), type: input.type, subBookId: input.subBookId, currency,
-    openingDate: input.openingDate, openingBalance: input.openingBalance,
+    name,
+    nameKey: accountNameKey(name),
+    type: input.type,
+    subBookId: input.subBookId,
+    currency,
+    openingDate: input.openingDate,
+    openingBalance: input.openingBalance,
     ...(creditLimit !== undefined && { creditLimit }),
     ...(minimumBalance !== undefined && { minimumBalance }),
     ...(input.showAvailableBalance === true && { showAvailableBalance: true }),
@@ -80,34 +142,51 @@ export function checkAccountInput(input: AccountInput): Omit<StoredAccount, 'ord
 function applyPatch(account: Account, patch: AccountPatch): AccountInput {
   if (typeof patch !== 'object' || patch === null) throw invalid('name', 'Nothing to change.')
   const merged: Record<string, unknown> = {
-    name: account.name, type: account.type, subBookId: account.subBookId, currency: account.currency,
-    openingDate: account.openingDate, openingBalance: account.openingBalance,
-    creditLimit: account.creditLimit, minimumBalance: account.minimumBalance, showAvailableBalance: account.showAvailableBalance,
-    institution: account.institution, routingNumber: account.routingNumber,
-    accountNumber: account.accountNumber, notes: account.notes
+    name: account.name,
+    type: account.type,
+    subBookId: account.subBookId,
+    currency: account.currency,
+    openingDate: account.openingDate,
+    openingBalance: account.openingBalance,
+    creditLimit: account.creditLimit,
+    minimumBalance: account.minimumBalance,
+    showAvailableBalance: account.showAvailableBalance,
+    institution: account.institution,
+    routingNumber: account.routingNumber,
+    accountNumber: account.accountNumber,
+    notes: account.notes
   }
   for (const [key, value] of Object.entries(patch)) {
     if (value === undefined) continue
     merged[key] = value === null && CLEARABLE.has(key) ? undefined : value
   }
   // A type without a credit limit drops the one the account had, rather than refusing the change
-  if (patch.type !== undefined && !CREDIT_LIMIT_TYPES.includes(patch.type) && patch.creditLimit === undefined) delete merged.creditLimit
+  if (patch.type !== undefined && !CREDIT_LIMIT_TYPES.includes(patch.type) && patch.creditLimit === undefined)
+    delete merged.creditLimit
   if (patch.type !== undefined && !MINIMUM_BALANCE_TYPES.includes(patch.type) && patch.minimumBalance === undefined) {
     delete merged.minimumBalance
     delete merged.showAvailableBalance
   }
-  if (merged.minimumBalance === undefined && patch.showAvailableBalance === undefined) delete merged.showAvailableBalance
+  if (merged.minimumBalance === undefined && patch.showAvailableBalance === undefined)
+    delete merged.showAvailableBalance
   return merged as unknown as AccountInput
 }
 
-const add = (totals: CurrencyTotals, currency: string, amount: number) => { totals[currency] = (totals[currency] ?? 0) + amount }
+const add = (totals: CurrencyTotals, currency: string, amount: number) => {
+  totals[currency] = (totals[currency] ?? 0) + amount
+}
 
 /** Accounts in navigator order: under each node, its sub-books (each with its contents) first, then its accounts. */
 export function navigatorOrder(tree: BookTree, accounts: readonly Account[]): Account[] {
   const ordered: Account[] = []
   const visit = (parentId: string | null) => {
-    for (const sub of tree.subBooks.filter(s => s.parentId === parentId).sort((a, b) => a.order - b.order)) visit(sub.id)
-    ordered.push(...accounts.filter(a => a.subBookId === parentId).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name)))
+    for (const sub of tree.subBooks.filter(s => s.parentId === parentId).sort((a, b) => a.order - b.order))
+      visit(sub.id)
+    ordered.push(
+      ...accounts
+        .filter(a => a.subBookId === parentId)
+        .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
+    )
   }
   visit(null)
   // Accounts whose sub-book is gone (shouldn't happen) are kept, last
@@ -150,13 +229,19 @@ export class AccountsServiceImpl implements AccountsService {
     for (const subscription of this.subscriptions.splice(0)) subscription.dispose()
   }
 
-  private get today() { return this.deps.today ?? (() => todayIso()) }
-  private get now() { return this.deps.now ?? (() => new Date().toISOString()) }
+  private get today() {
+    return this.deps.today ?? (() => todayIso())
+  }
+  private get now() {
+    return this.deps.now ?? (() => new Date().toISOString())
+  }
 
   private db(): Database {
     try {
       return this.deps.session.database('accounts')
-    } catch (err) { throw translate(err) }
+    } catch (err) {
+      throw translate(err)
+    }
   }
 
   /** The collections, read directly or, inside a write, through its transaction. */
@@ -165,21 +250,34 @@ export class AccountsServiceImpl implements AccountsService {
   }
 
   private async read<T>(work: (c: Collections) => Promise<T>): Promise<T> {
-    try { return await work(this.c()) } catch (err) { throw translate(err) }
+    try {
+      return await work(this.c())
+    } catch (err) {
+      throw translate(err)
+    }
   }
 
   /** Runs a write in one storage transaction, then announces what it touched. */
-  private async write<T>(work: (c: Collections) => Promise<T>, announce: (result: T) => Partial<AccountsChange>): Promise<T> {
+  private async write<T>(
+    work: (c: Collections) => Promise<T>,
+    announce: (result: T) => Partial<AccountsChange>
+  ): Promise<T> {
     let result: T
     try {
       result = await this.db().transaction(tx => work(this.c(tx)))
-    } catch (err) { throw translate(err) }
+    } catch (err) {
+      throw translate(err)
+    }
     this.changes.fire(change(announce(result)))
     return result
   }
 
   private async tree(): Promise<BookTree> {
-    try { return await this.deps.session.tree() } catch (err) { throw translate(err) }
+    try {
+      return await this.deps.session.tree()
+    } catch (err) {
+      throw translate(err)
+    }
   }
 
   private async checkSubBook(subBookId: string | null) {
@@ -191,7 +289,8 @@ export class AccountsServiceImpl implements AccountsService {
 
   private async checkNameFree(accounts: Collection<StoredAccount>, nameKey: string, except?: string) {
     const clash = await accounts.findOne({ nameKey })
-    if (clash && clash.id !== except) throw new AccountsError('DUPLICATE_NAME', `There is already an account named “${clash.name}”.`, 'name')
+    if (clash && clash.id !== except)
+      throw new AccountsError('DUPLICATE_NAME', `There is already an account named “${clash.name}”.`, 'name')
   }
 
   private async endOf(accounts: Collection<StoredAccount>, subBookId: string | null, except?: string) {
@@ -251,7 +350,10 @@ export class AccountsServiceImpl implements AccountsService {
       const totals: CurrencyTotals = {}
       const bySubBook = new Map<string | null, CurrencyTotals>()
       const parentOf = new Map(tree.subBooks.map(s => [s.id, s.parentId]))
-      const summaries: AccountSummary[] = accounts.map(account => ({ account, balances: core.balancesFor(account, sums.get(account.id)) }))
+      const summaries: AccountSummary[] = accounts.map(account => ({
+        account,
+        balances: core.balancesFor(account, sums.get(account.id))
+      }))
       for (const { account, balances } of summaries) {
         add(totals, account.currency, balances.current)
         for (let at: string | null | undefined = account.subBookId; at != null; at = parentOf.get(at)) {
@@ -263,7 +365,13 @@ export class AccountsServiceImpl implements AccountsService {
 
       return {
         book: { name: tree.book.name },
-        subBooks: tree.subBooks.map(({ id, parentId, name, order }) => ({ id, parentId, name, order, totals: bySubBook.get(id) ?? {} })),
+        subBooks: tree.subBooks.map(({ id, parentId, name, order }) => ({
+          id,
+          parentId,
+          name,
+          order,
+          totals: bySubBook.get(id) ?? {}
+        })),
         accounts: options.includeClosed === false ? summaries.filter(s => !s.account.closed) : summaries,
         totals
       }
@@ -279,117 +387,176 @@ export class AccountsServiceImpl implements AccountsService {
   async createAccount(input: AccountInput): Promise<Account> {
     const fields = checkAccountInput(input)
     await this.checkSubBook(fields.subBookId)
-    return this.write(async c => {
-      await this.checkNameFree(c.accounts, fields.nameKey)
-      const order = await this.endOf(c.accounts, fields.subBookId)
-      return toAccount(await c.accounts.insert({ ...fields, order, closed: false }))
-    }, account => ({ created: [account.id], balances: [account.id] }))
+    return this.write(
+      async c => {
+        await this.checkNameFree(c.accounts, fields.nameKey)
+        const order = await this.endOf(c.accounts, fields.subBookId)
+        return toAccount(await c.accounts.insert({ ...fields, order, closed: false }))
+      },
+      account => ({ created: [account.id], balances: [account.id] })
+    )
   }
 
   async updateAccount(id: string, patch: AccountPatch, options: WriteOptions = {}): Promise<Account> {
     const current = await this.get(id)
     if (!current) throw new AccountsError('NOT_FOUND', 'That account no longer exists.')
-    if (current.closed) throw new AccountsError('ACCOUNT_CLOSED', `“${current.name}” is closed. Reopen it to change it.`)
+    if (current.closed)
+      throw new AccountsError('ACCOUNT_CLOSED', `“${current.name}” is closed. Reopen it to change it.`)
     const fields = checkAccountInput(applyPatch(current, patch))
     if (fields.subBookId !== current.subBookId) await this.checkSubBook(fields.subBookId)
 
-    return this.write(async c => {
-      const stored = await core.accountOf(c, id)
-      if (fields.currency !== stored.currency && (await core.sumsByAccount(c)).get(id)?.count) {
-        throw invalid('currency', 'The currency can’t change once the account has transactions.')
-      }
-      await this.checkNameFree(c.accounts, fields.nameKey, id)
-      const order = fields.subBookId === stored.subBookId ? stored.order : await this.endOf(c.accounts, fields.subBookId, id)
-      // Carry what a form doesn't edit (closing, reconciliation); replace the rest, so cleared fields are gone
-      const next: StoredAccount & { id: string } = {
-        id, ...fields, order, closed: stored.closed,
-        ...(stored.closedOn !== undefined && { closedOn: stored.closedOn }),
-        ...(stored.lastReconciled !== undefined && { lastReconciled: stored.lastReconciled })
-      }
-      return toAccount(await c.accounts.replace(next, options.expectedRev === undefined ? {} : { expectedRev: options.expectedRev }))
-    }, account => ({
-      updated: [account.id],
-      balances: account.openingBalance !== current.openingBalance || account.minimumBalance !== current.minimumBalance ? [account.id] : []
-    }))
+    return this.write(
+      async c => {
+        const stored = await core.accountOf(c, id)
+        if (fields.currency !== stored.currency && (await core.sumsByAccount(c)).get(id)?.count) {
+          throw invalid('currency', 'The currency can’t change once the account has transactions.')
+        }
+        await this.checkNameFree(c.accounts, fields.nameKey, id)
+        const order =
+          fields.subBookId === stored.subBookId ? stored.order : await this.endOf(c.accounts, fields.subBookId, id)
+        // Carry what a form doesn't edit (closing, reconciliation); replace the rest, so cleared fields are gone
+        const next: StoredAccount & { id: string } = {
+          id,
+          ...fields,
+          order,
+          closed: stored.closed,
+          ...(stored.closedOn !== undefined && { closedOn: stored.closedOn }),
+          ...(stored.lastReconciled !== undefined && { lastReconciled: stored.lastReconciled })
+        }
+        return toAccount(
+          await c.accounts.replace(next, options.expectedRev === undefined ? {} : { expectedRev: options.expectedRev })
+        )
+      },
+      account => ({
+        updated: [account.id],
+        balances:
+          account.openingBalance !== current.openingBalance || account.minimumBalance !== current.minimumBalance
+            ? [account.id]
+            : []
+      })
+    )
   }
 
   async closeAccount(id: string, options: WriteOptions & { closedOn?: string } = {}): Promise<Account> {
     const closedOn = options.closedOn ?? this.today()
     if (!isIsoDate(closedOn)) throw invalid('closedOn', 'Enter the date the account closed.')
-    return this.write(async c => {
-      const account = toAccount(await core.accountOf(c, id))
-      if (account.closed) return account
-      const { current } = await core.balancesOf(c, account)
-      if (current !== 0 && !options.confirm?.includes('closeWithBalance')) {
-        throw new AccountsError('CONFIRMATION_REQUIRED',
-          `“${account.name}” has a balance of ${formatAmount(current, account.currency)}.`, undefined, ['closeWithBalance'])
-      }
-      await c.accounts.updateOne({ id }, { $set: { closed: true, closedOn } }, options.expectedRev === undefined ? {} : { expectedRev: options.expectedRev })
-      return toAccount(await core.accountOf(c, id))
-    }, account => ({ updated: [account.id] }))
+    return this.write(
+      async c => {
+        const account = toAccount(await core.accountOf(c, id))
+        if (account.closed) return account
+        const { current } = await core.balancesOf(c, account)
+        if (current !== 0 && !options.confirm?.includes('closeWithBalance')) {
+          throw new AccountsError(
+            'CONFIRMATION_REQUIRED',
+            `“${account.name}” has a balance of ${formatAmount(current, account.currency)}.`,
+            undefined,
+            ['closeWithBalance']
+          )
+        }
+        await c.accounts.updateOne(
+          { id },
+          { $set: { closed: true, closedOn } },
+          options.expectedRev === undefined ? {} : { expectedRev: options.expectedRev }
+        )
+        return toAccount(await core.accountOf(c, id))
+      },
+      account => ({ updated: [account.id] })
+    )
   }
 
   async reopenAccount(id: string, options: WriteOptions = {}): Promise<Account> {
-    return this.write(async c => {
-      const account = await core.accountOf(c, id)
-      if (!account.closed) return toAccount(account)
-      await c.accounts.updateOne({ id }, { $set: { closed: false }, $unset: { closedOn: true } }, options.expectedRev === undefined ? {} : { expectedRev: options.expectedRev })
-      return toAccount(await core.accountOf(c, id))
-    }, account => ({ updated: [account.id] }))
+    return this.write(
+      async c => {
+        const account = await core.accountOf(c, id)
+        if (!account.closed) return toAccount(account)
+        await c.accounts.updateOne(
+          { id },
+          { $set: { closed: false }, $unset: { closedOn: true } },
+          options.expectedRev === undefined ? {} : { expectedRev: options.expectedRev }
+        )
+        return toAccount(await core.accountOf(c, id))
+      },
+      account => ({ updated: [account.id] })
+    )
   }
 
   async deleteAccount(id: string, options: WriteOptions = {}): Promise<void> {
-    await this.write(async c => {
-      const account = await core.accountOf(c, id)
-      const touched = await core.deleteTransactionsOfAccount(c, account, this.now())
-      await c.reconciliations.deleteMany({ accountId: id })
-      await c.accounts.deleteOne({ id }, options.expectedRev === undefined ? {} : { expectedRev: options.expectedRev })
-      return touched
-    }, touched => ({ deleted: [id], transactions: [...touched], balances: [id], reconciliations: [id] }))
+    await this.write(
+      async c => {
+        const account = await core.accountOf(c, id)
+        const touched = await core.deleteTransactionsOfAccount(c, account, this.now())
+        await c.reconciliations.deleteMany({ accountId: id })
+        await c.accounts.deleteOne(
+          { id },
+          options.expectedRev === undefined ? {} : { expectedRev: options.expectedRev }
+        )
+        return touched
+      },
+      touched => ({ deleted: [id], transactions: [...touched], balances: [id], reconciliations: [id] })
+    )
   }
 
   async moveAccount(id: string, to: string | null, index?: number): Promise<void> {
     const target = to ?? null
     await this.checkSubBook(target)
-    await this.write(async c => {
-      const moving = await core.accountOf(c, id)
-      const siblings = (await c.accounts.find({ subBookId: target }, { sort: { order: 1 } })).filter(a => a.id !== id)
-      const at = index === undefined ? siblings.length : Math.max(0, Math.min(Math.trunc(index), siblings.length))
-      const ordered = [...siblings.slice(0, at), moving, ...siblings.slice(at)]
-      for (const [order, account] of ordered.entries()) {
-        const subBookId = account.id === id ? target : account.subBookId
-        if (account.order === order && account.subBookId === subBookId) continue
-        await c.accounts.updateOne({ id: account.id }, { $set: { order, subBookId } })
-      }
-      // Close the gap it left behind
-      if (moving.subBookId !== target) {
-        const left = await c.accounts.find({ subBookId: moving.subBookId }, { sort: { order: 1 } })
-        for (const [order, account] of left.entries()) {
-          if (account.order !== order) await c.accounts.updateOne({ id: account.id }, { $set: { order } })
+    await this.write(
+      async c => {
+        const moving = await core.accountOf(c, id)
+        const siblings = (await c.accounts.find({ subBookId: target }, { sort: { order: 1 } })).filter(a => a.id !== id)
+        const at = index === undefined ? siblings.length : Math.max(0, Math.min(Math.trunc(index), siblings.length))
+        const ordered = [...siblings.slice(0, at), moving, ...siblings.slice(at)]
+        for (const [order, account] of ordered.entries()) {
+          const subBookId = account.id === id ? target : account.subBookId
+          if (account.order === order && account.subBookId === subBookId) continue
+          await c.accounts.updateOne({ id: account.id }, { $set: { order, subBookId } })
         }
-      }
-    }, () => ({ updated: [id] }))
+        // Close the gap it left behind
+        if (moving.subBookId !== target) {
+          const left = await c.accounts.find({ subBookId: moving.subBookId }, { sort: { order: 1 } })
+          for (const [order, account] of left.entries()) {
+            if (account.order !== order) await c.accounts.updateOne({ id: account.id }, { $set: { order } })
+          }
+        }
+      },
+      () => ({ updated: [id] })
+    )
   }
 
   // ---- Transactions
 
   transactions(accountId: string): TransactionManager {
-    const touchedChange = (touched: core.Touched): Partial<AccountsChange> => ({ transactions: [...touched], balances: [...touched] })
+    const touchedChange = (touched: core.Touched): Partial<AccountsChange> => ({
+      transactions: [...touched],
+      balances: [...touched]
+    })
     return {
       accountId,
-      list: range => this.read(async c => { await core.accountOf(c, accountId); return core.listTransactions(c, accountId, range) }),
+      list: range =>
+        this.read(async c => {
+          await core.accountOf(c, accountId)
+          return core.listTransactions(c, accountId, range)
+        }),
       register: () => this.read(c => core.registerOf(c, accountId)),
-      get: id => this.read(async c => {
-        const found = typeof id === 'string' ? await c.transactions.get(id) : undefined
-        return found && found.accountId === accountId ? { ...found } : undefined
-      }),
-      create: (draft: TransactionDraft) => this.write(c => core.createTransaction(c, accountId, draft, this.now()),
-        result => ({ ...touchedChange(result.touched), updated: [...result.openingDateChanged] })).then(result => result.transaction),
-      createMany: (drafts: TransactionDraft[]) => this.write(c => core.createTransactions(c, accountId, drafts, this.now()),
-        result => ({ ...touchedChange(result.touched), updated: [...result.openingDateChanged] })).then(result => result.transactions),
+      get: id =>
+        this.read(async c => {
+          const found = typeof id === 'string' ? await c.transactions.get(id) : undefined
+          return found && found.accountId === accountId ? { ...found } : undefined
+        }),
+      create: (draft: TransactionDraft) =>
+        this.write(
+          c => core.createTransaction(c, accountId, draft, this.now()),
+          result => ({ ...touchedChange(result.touched), updated: [...result.openingDateChanged] })
+        ).then(result => result.transaction),
+      createMany: (drafts: TransactionDraft[]) =>
+        this.write(
+          c => core.createTransactions(c, accountId, drafts, this.now()),
+          result => ({ ...touchedChange(result.touched), updated: [...result.openingDateChanged] })
+        ).then(result => result.transactions),
       update: (id: string, patch: TransactionPatch, options: WriteOptions = {}) =>
-        this.write(c => core.updateTransaction(c, accountId, id, patch, options, this.now()),
-          result => ({ ...touchedChange(result.touched), updated: [...result.openingDateChanged] })).then(result => result.transaction),
+        this.write(
+          c => core.updateTransaction(c, accountId, id, patch, options, this.now()),
+          result => ({ ...touchedChange(result.touched), updated: [...result.openingDateChanged] })
+        ).then(result => result.transaction),
       delete: async (ids: string[], options: WriteOptions = {}) => {
         await this.write(c => core.deleteTransactions(c, accountId, ids, options), touchedChange)
       },
@@ -410,30 +577,55 @@ export class AccountsServiceImpl implements AccountsService {
 
   readonly categories: CategoryDirectory = {
     list: () => this.read(c => core.listCategories(c)),
-    create: (path, kind) => this.write(c => core.createCategory(c, path, kind),
-      ({ created }) => ({ categories: created, chart: false })).then(result => result.category)
+    create: (path, kind) =>
+      this.write(
+        c => core.createCategory(c, path, kind),
+        ({ created }) => ({ categories: created, chart: false })
+      ).then(result => result.category)
   }
 
   // ---- Reconciliation
 
   readonly reconciliation: ReconciliationService = {
-    get: accountId => this.read(async c => {
-      const session = await reconcile.inProgress(c, accountId)
-      return session ? reconcile.stateOf(c, accountId, session) : undefined
-    }),
+    get: accountId =>
+      this.read(async c => {
+        const session = await reconcile.inProgress(c, accountId)
+        return session ? reconcile.stateOf(c, accountId, session) : undefined
+      }),
     // Begin can add the statement's service charge and interest, so the balances and the register may change
-    begin: (accountId, statement) => this.write(c => reconcile.begin(c, accountId, statement, this.now()),
-      result => result.state.reconciliation.addedIds.length > 0
-        ? { reconciliations: [accountId], transactions: [accountId], balances: [accountId], updated: result.openingDateChanged }
-        : { reconciliations: [accountId], chart: false, updated: result.openingDateChanged }).then(result => result.state),
-    mark: (accountId, ids, marked) => this.write(c => reconcile.mark(c, accountId, ids, marked, this.now()),
-      () => ({ transactions: [accountId], balances: [accountId], reconciliations: [accountId] })),
-    pause: accountId => this.write(c => reconcile.pause(c, accountId),
-      () => ({ reconciliations: [accountId], chart: false })),
-    finish: (accountId, options = {}) => this.write(c => reconcile.finish(c, accountId, options.confirm ?? [], this.now()),
-      () => ({ transactions: [accountId], balances: [accountId], reconciliations: [accountId], updated: [accountId] })),
-    cancel: accountId => this.write(c => reconcile.cancel(c, accountId, this.now()),
-      touched => ({ transactions: [...touched], balances: [...touched], reconciliations: [accountId] })).then(() => undefined)
+    begin: (accountId, statement) =>
+      this.write(
+        c => reconcile.begin(c, accountId, statement, this.now()),
+        result =>
+          result.state.reconciliation.addedIds.length > 0
+            ? {
+                reconciliations: [accountId],
+                transactions: [accountId],
+                balances: [accountId],
+                updated: result.openingDateChanged
+              }
+            : { reconciliations: [accountId], chart: false, updated: result.openingDateChanged }
+      ).then(result => result.state),
+    mark: (accountId, ids, marked) =>
+      this.write(
+        c => reconcile.mark(c, accountId, ids, marked, this.now()),
+        () => ({ transactions: [accountId], balances: [accountId], reconciliations: [accountId] })
+      ),
+    pause: accountId =>
+      this.write(
+        c => reconcile.pause(c, accountId),
+        () => ({ reconciliations: [accountId], chart: false })
+      ),
+    finish: (accountId, options = {}) =>
+      this.write(
+        c => reconcile.finish(c, accountId, options.confirm ?? [], this.now()),
+        () => ({ transactions: [accountId], balances: [accountId], reconciliations: [accountId], updated: [accountId] })
+      ),
+    cancel: accountId =>
+      this.write(
+        c => reconcile.cancel(c, accountId, this.now()),
+        touched => ({ transactions: [...touched], balances: [...touched], reconciliations: [accountId] })
+      ).then(() => undefined)
   }
 
   // ---- Taking part in sub-books

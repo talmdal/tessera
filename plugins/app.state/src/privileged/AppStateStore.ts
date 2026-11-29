@@ -33,7 +33,7 @@ export class AppStateStore implements AppState {
     await this.db.transaction(async tx => {
       const entries = tx.collection<Entry>(COLLECTION)
       const existing = await entries.get(key)
-      const next = { ...(existing?.value as object ?? {}), ...patch } as Json
+      const next = { ...((existing?.value as object) ?? {}), ...patch } as Json
       await entries.replace({ id: key, value: next }, { upsert: true })
     })
   }

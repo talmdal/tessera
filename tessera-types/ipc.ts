@@ -1,4 +1,4 @@
-import { Disposable } from "."
+import { Disposable } from '.'
 
 export interface IpcMessage<T = unknown> {
   channel: string
@@ -13,8 +13,7 @@ export interface IpcSender {
   windowId: number
 }
 
-export type IpcHandler<TReq = unknown, TRes = unknown> =
-  (msg: IpcMessage<TReq>) => Promise<TRes> | TRes
+export type IpcHandler<TReq = unknown, TRes = unknown> = (msg: IpcMessage<TReq>) => Promise<TRes> | TRes
 
 export interface IpcRequest<T = unknown> {
   channel: string
@@ -25,8 +24,8 @@ export interface IpcRequest<T = unknown> {
 export type IpcErrorCode = 'BAD_REQUEST' | 'NO_HANDLER' | 'HANDLER_ERROR'
 
 export type IpcResponse<T = unknown> =
-  | { ok: true, data: T, correlationId?: string }
-  | { ok: false, error: { code: IpcErrorCode, message: string }, correlationId?: string }
+  | { ok: true; data: T; correlationId?: string }
+  | { ok: false; error: { code: IpcErrorCode; message: string }; correlationId?: string }
 
 /** A push event from the main process. Named `<pluginId>:<event>`, like request channels. */
 export interface IpcEvent<T = unknown> {
@@ -38,7 +37,7 @@ export interface IpcEvent<T = unknown> {
 export interface TesseraBridge {
   invoke<TRes = unknown, TReq = unknown>(channel: string, data?: TReq): Promise<TRes>
   /** Listens for a push event from the main process. Returns a function that stops listening. */
-  on<T = unknown>(name: string, listener: ( data: T) => void): () => void
+  on<T = unknown>(name: string, listener: (data: T) => void): () => void
   // send(channel: string, data?: any): void
 }
 
@@ -48,7 +47,7 @@ export function channelFor(pluginId: string, event: string) {
 }
 
 export interface IpcRouter {
-  register<TReq, TRes>(channel: string, handler: IpcHandler<TReq, TRes>): Disposable 
+  register<TReq, TRes>(channel: string, handler: IpcHandler<TReq, TRes>): Disposable
 
   has(channel: string): boolean
 

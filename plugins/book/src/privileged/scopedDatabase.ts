@@ -6,7 +6,10 @@ function guard(contributor: string) {
   const prefix = `${contributor}.`
   return (name: string) => {
     if (typeof name !== 'string' || !name.startsWith(prefix)) {
-      throw new BookError('INVALID', `"${contributor}" may only use names starting with "${prefix}", not "${String(name)}"`)
+      throw new BookError(
+        'INVALID',
+        `"${contributor}" may only use names starting with "${prefix}", not "${String(name)}"`
+      )
     }
     return name
   }
@@ -35,25 +38,36 @@ export function scopedDatabase(db: Database, contributor: string): Database {
   }
 
   return {
-    get name() { return db.name },
-    get readOnly() { return db.readOnly },
+    get name() {
+      return db.name
+    },
+    get readOnly() {
+      return db.readOnly
+    },
     collection: name => db.collection(check(name)),
     listCollections: async () => (await db.listCollections()).filter(mine),
     createCollection: (schema: CollectionSchema) => db.createCollection({ ...schema, name: check(schema.name) }),
     dropCollection: name => db.dropCollection(check(name)),
     renameCollection: (from, to) => db.renameCollection(check(from), check(to)),
     transaction: work => db.transaction(tx => work(scopedTransaction(tx, contributor))),
-    onDidChange: listener => db.onDidChange(event => {
-      const own: ChangeEvent = {
-        changes: event.changes.filter(change => mine(change.collection)),
-        structure: event.structure.filter(change => mine(change.collection))
-      }
-      if (own.changes.length + own.structure.length > 0) listener(own)
-    }),
+    onDidChange: listener =>
+      db.onDidChange(event => {
+        const own: ChangeEvent = {
+          changes: event.changes.filter(change => mine(change.collection)),
+          structure: event.structure.filter(change => mine(change.collection))
+        }
+        if (own.changes.length + own.structure.length > 0) listener(own)
+      }),
     meta,
     // The whole book is the book's to copy and replace (its backups), never one contributor's
-    snapshot: () => Promise.reject(new BookError('INVALID', 'Only the book can copy the whole book; a contributor sees its own collections')),
-    load: () => Promise.reject(new BookError('INVALID', 'Only the book can replace the whole book; a contributor sees its own collections')),
+    snapshot: () =>
+      Promise.reject(
+        new BookError('INVALID', 'Only the book can copy the whole book; a contributor sees its own collections')
+      ),
+    load: () =>
+      Promise.reject(
+        new BookError('INVALID', 'Only the book can replace the whole book; a contributor sees its own collections')
+      ),
     flush: () => db.flush(),
     close: () => Promise.reject(new BookError('INVALID', 'The book closes its database; use book.session.close()'))
   }

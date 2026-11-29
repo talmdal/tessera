@@ -5,7 +5,10 @@ import { forwardEventsToWindows } from '../../shell/main/events/forwardEvents'
 import { registerShellEvents } from '../../shell/main/events/shellEvents'
 import { createLogger, createRuntime } from '../helpers/runtime'
 
-const fakeWindow = (destroyed = false, send: (...args: any[]) => unknown = vi.fn()) => ({ isDestroyed: () => destroyed, webContents: { send } })
+const fakeWindow = (destroyed = false, send: (...args: any[]) => unknown = vi.fn()) => ({
+  isDestroyed: () => destroyed,
+  webContents: { send }
+})
 
 describe('forwardEventsToWindows', () => {
   it('sends each event to every live window on the push channel', () => {
@@ -23,7 +26,12 @@ describe('forwardEventsToWindows', () => {
   it('logs a payload Electron cannot send, and still reaches the other windows', () => {
     const hub = new EventHubImpl()
     const log = createLogger()
-    const broken = fakeWindow(false, vi.fn(() => { throw new Error('could not be cloned') }))
+    const broken = fakeWindow(
+      false,
+      vi.fn(() => {
+        throw new Error('could not be cloned')
+      })
+    )
     const fine = fakeWindow()
     forwardEventsToWindows(hub, () => [broken, fine], log)
 
@@ -49,7 +57,7 @@ describe('registerShellEvents', () => {
     const runtime = createRuntime()
     const shell = createPluginContext('shell', runtime).context
     registerShellEvents(shell, runtime)
-    const events: { name: string, data?: unknown }[] = []
+    const events: { name: string; data?: unknown }[] = []
     runtime.events.subscribe(event => events.push(event))
     return { runtime, events, request: (channel: string) => runtime.ipc.dispatch({ channel }) }
   }
@@ -59,7 +67,10 @@ describe('registerShellEvents', () => {
     runtime.contextKeys.set('vault.isOpen', true)
 
     await expect(request('shell:lifecycle.get')).resolves.toMatchObject({ ok: true, data: 'starting' })
-    await expect(request('shell:contextKeys.snapshot')).resolves.toMatchObject({ ok: true, data: { 'vault.isOpen': true } })
+    await expect(request('shell:contextKeys.snapshot')).resolves.toMatchObject({
+      ok: true,
+      data: { 'vault.isOpen': true }
+    })
   })
 
   it('publishes each lifecycle phase change', async () => {

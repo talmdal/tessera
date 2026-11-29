@@ -9,7 +9,13 @@
 //      entering a second copy;
 //   4. the user, through the review's Change… button — applied by the planner, not here, but this module knows
 //      not to recompute a row the user has settled.
-import { MIN_PAYEE_PREFIX, type Disposition, type ExchangeTransaction, type MatchCandidate, type MatchedBy } from '@tessera/exchange-api'
+import {
+  MIN_PAYEE_PREFIX,
+  type Disposition,
+  type ExchangeTransaction,
+  type MatchCandidate,
+  type MatchedBy
+} from '@tessera/exchange-api'
 import type { Transaction } from '@tessera/accounts-api'
 
 export interface MatchOptions {
@@ -41,7 +47,7 @@ export interface Proposal {
 export interface MatchOutcome {
   proposals: Proposal[]
   /** Rows of the file that repeat a reference already used earlier in the same file. */
-  duplicateIdWarnings: { index: number, externalId: string }[]
+  duplicateIdWarnings: { index: number; externalId: string }[]
 }
 
 // ---- Dates ------------------------------------------------------------------------------------
@@ -62,7 +68,10 @@ export function shiftDate(date: string, days: number): string {
 
 /** A payee reduced to what identifies it: letters, digits and single spaces, lower case. */
 export function payeeKey(name: string | undefined): string {
-  return (name ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+  return (name ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
 }
 
 /**
@@ -73,7 +82,11 @@ export function payeeKey(name: string | undefined): string {
  * An empty payee on either side is compatible with anything: plenty of rows have none, and refusing to match
  * them would duplicate every bank fee in the register.
  */
-export function payeesCompatible(a: string | undefined, b: string | undefined, truncatedAt?: number): 'exact' | 'prefix' | 'empty' | false {
+export function payeesCompatible(
+  a: string | undefined,
+  b: string | undefined,
+  truncatedAt?: number
+): 'exact' | 'prefix' | 'empty' | false {
   const left = payeeKey(a)
   const right = payeeKey(b)
   if (left === '' || right === '') return 'empty'
@@ -98,9 +111,9 @@ export function payeesCompatible(a: string | undefined, b: string | undefined, t
  */
 export function scoreCandidate(
   incoming: Pick<ExchangeTransaction, 'date' | 'amount' | 'payee' | 'number'>,
-  existing: Pick<Transaction, 'date' | 'amount' | 'number'> & { payeeName?: string, transferAccountId?: string },
+  existing: Pick<Transaction, 'date' | 'amount' | 'number'> & { payeeName?: string; transferAccountId?: string },
   options: Pick<MatchOptions, 'dateWindow' | 'truncatedAt'>
-): { score: number, reason: string } | undefined {
+): { score: number; reason: string } | undefined {
   if (existing.amount !== incoming.amount) return undefined
 
   const drift = Math.abs(daysBetween(incoming.date, existing.date))
@@ -108,9 +121,10 @@ export function scoreCandidate(
 
   // One side of a transfer carries whatever payee the other side was given — "To savings" against the bank's
   // "From chequing" — so a transfer's payee says nothing about whether this is the same money
-  const payees = existing.transferAccountId !== undefined
-    ? 'empty' as const
-    : payeesCompatible(incoming.payee, existing.payeeName, options.truncatedAt)
+  const payees =
+    existing.transferAccountId !== undefined
+      ? ('empty' as const)
+      : payeesCompatible(incoming.payee, existing.payeeName, options.truncatedAt)
   if (payees === false) return undefined
 
   const sameNumber = incoming.number !== undefined && incoming.number !== '' && incoming.number === existing.number
@@ -141,9 +155,13 @@ export interface ExistingRow extends Transaction {
  * Matches a statement's rows against one account's transactions. Rows are taken in date order, each claiming the
  * best candidate no earlier row has taken, so the result never depends on hash order.
  */
-export function matchStatement(incoming: ExchangeTransaction[], existing: ExistingRow[], options: MatchOptions): MatchOutcome {
+export function matchStatement(
+  incoming: ExchangeTransaction[],
+  existing: ExistingRow[],
+  options: MatchOptions
+): MatchOutcome {
   const proposals: Proposal[] = new Array(incoming.length)
-  const duplicateIdWarnings: { index: number, externalId: string }[] = []
+  const duplicateIdWarnings: { index: number; externalId: string }[] = []
 
   const byExternalId = new Map<string, ExistingRow>()
   for (const row of existing) if (row.externalId !== undefined) byExternalId.set(row.externalId, row)
@@ -158,9 +176,10 @@ export function matchStatement(incoming: ExchangeTransaction[], existing: Existi
         disposition: 'conflict',
         existingId: corrected.id,
         matchedBy: 'externalId',
-        reason: row.corrects.action === 'delete'
-          ? 'The source says this transaction was withdrawn; accepting voids it'
-          : 'The source has restated this transaction'
+        reason:
+          row.corrects.action === 'delete'
+            ? 'The source says this transaction was withdrawn; accepting voids it'
+            : 'The source has restated this transaction'
       }
       continue
     }
@@ -200,8 +219,7 @@ export function matchStatement(incoming: ExchangeTransaction[], existing: Existi
   // Offering it merged the two and lost a transaction.
   const available = existing.filter(row => row.externalId === undefined && row.status !== 'electronic')
   const claimed = new Set<string>()
-  const inDateOrder = [...undecided].sort((a, b) =>
-    incoming[a].date.localeCompare(incoming[b].date) || a - b)
+  const inDateOrder = [...undecided].sort((a, b) => incoming[a].date.localeCompare(incoming[b].date) || a - b)
 
   for (const index of inDateOrder) {
     const row = incoming[index]
@@ -253,8 +271,13 @@ interface Best {
   ambiguous: boolean
 }
 
-function bestCandidate(row: ExchangeTransaction, available: ExistingRow[], claimed: Set<string>, options: MatchOptions): Best | undefined {
-  let best: { row: ExistingRow, score: number, reason: string } | undefined
+function bestCandidate(
+  row: ExchangeTransaction,
+  available: ExistingRow[],
+  claimed: Set<string>,
+  options: MatchOptions
+): Best | undefined {
+  let best: { row: ExistingRow; score: number; reason: string } | undefined
   let tied = false
 
   for (const candidate of available) {
@@ -281,7 +304,7 @@ function bestCandidate(row: ExchangeTransaction, available: ExistingRow[], claim
 export function rankCandidates(
   row: ExchangeTransaction,
   existing: ExistingRow[],
-  options: { dateWindow: number, truncatedAt?: number, currentId?: string }
+  options: { dateWindow: number; truncatedAt?: number; currentId?: string }
 ): MatchCandidate[] {
   const ranked = existing.map(candidate => {
     const exact = scoreCandidate(row, candidate, { dateWindow: options.dateWindow, truncatedAt: options.truncatedAt })
@@ -290,16 +313,15 @@ export function rankCandidates(
     const sameNumber = row.number !== undefined && row.number !== '' && row.number === candidate.number
 
     // Outside the matcher's reach, so scored loosely: something is better than an unordered list
-    const score = exact?.score ?? (
+    const score =
+      exact?.score ??
       (sameAmount ? 0.4 : 0) +
-      (sameNumber ? 0.3 : 0) +
-      Math.max(0, 0.25 - drift * 0.01) +
-      (payeesCompatible(row.payee, candidate.payeeName, options.truncatedAt) ? 0.05 : 0)
-    )
+        (sameNumber ? 0.3 : 0) +
+        Math.max(0, 0.25 - drift * 0.01) +
+        (payeesCompatible(row.payee, candidate.payeeName, options.truncatedAt) ? 0.05 : 0)
     const reason = exact?.reason ?? looseReason(sameAmount, sameNumber, drift)
-    const caution = candidate.status === 'reconciled'
-      ? 'reconciled' as const
-      : sameAmount ? undefined : 'amountDiffers' as const
+    const caution =
+      candidate.status === 'reconciled' ? ('reconciled' as const) : sameAmount ? undefined : ('amountDiffers' as const)
 
     const { payeeName, ...transaction } = candidate
     return {
@@ -312,11 +334,13 @@ export function rankCandidates(
     }
   })
 
-  return ranked.sort((a, b) =>
-    (a.current === true ? -1 : 0) - (b.current === true ? -1 : 0) ||
-    b.score - a.score ||
-    a.transaction.date.localeCompare(b.transaction.date) ||
-    a.transaction.id.localeCompare(b.transaction.id))
+  return ranked.sort(
+    (a, b) =>
+      (a.current === true ? -1 : 0) - (b.current === true ? -1 : 0) ||
+      b.score - a.score ||
+      a.transaction.date.localeCompare(b.transaction.date) ||
+      a.transaction.id.localeCompare(b.transaction.id)
+  )
 }
 
 function looseReason(sameAmount: boolean, sameNumber: boolean, drift: number): string {
@@ -351,22 +375,27 @@ export function pairTransfers(rows: PairableRow[], dateWindow: number): Map<stri
   const taken = new Set<string>()
 
   // Rows naming their other account go first: the file told us, so those pairs are certain
-  const ordered = [...rows].sort((a, b) =>
-    (a.transferAccountId === undefined ? 1 : 0) - (b.transferAccountId === undefined ? 1 : 0) ||
-    a.date.localeCompare(b.date) || a.key.localeCompare(b.key))
+  const ordered = [...rows].sort(
+    (a, b) =>
+      (a.transferAccountId === undefined ? 1 : 0) - (b.transferAccountId === undefined ? 1 : 0) ||
+      a.date.localeCompare(b.date) ||
+      a.key.localeCompare(b.key)
+  )
 
   for (const row of ordered) {
     if (taken.has(row.key)) continue
     const wanted = row.transferAccountId ?? row.payeeAccountId
     if (wanted === undefined || wanted === row.accountId) continue
 
-    const matches = rows.filter(other =>
-      !taken.has(other.key) &&
-      other.key !== row.key &&
-      other.accountId === wanted &&
-      other.amount === -row.amount &&
-      Math.abs(daysBetween(other.date, row.date)) <= dateWindow &&
-      (other.transferAccountId ?? other.payeeAccountId ?? row.accountId) === row.accountId)
+    const matches = rows.filter(
+      other =>
+        !taken.has(other.key) &&
+        other.key !== row.key &&
+        other.accountId === wanted &&
+        other.amount === -row.amount &&
+        Math.abs(daysBetween(other.date, row.date)) <= dateWindow &&
+        (other.transferAccountId ?? other.payeeAccountId ?? row.accountId) === row.accountId
+    )
 
     if (matches.length !== 1) continue
     taken.add(row.key)

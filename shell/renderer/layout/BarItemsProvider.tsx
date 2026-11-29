@@ -20,7 +20,7 @@ export function createIpcBarItemSource(bridge: Pick<TesseraBridge, 'invoke' | 'o
 const BarItemsContext = createContext<BorderItemDescriptor[] | null>(null)
 
 /** Fetches the catalogue of bar items and keeps it current, for the bars below to draw from. */
-export function BarItemsProvider({ source, children }: { source: BarItemSource, children: ReactNode }) {
+export function BarItemsProvider({ source, children }: { source: BarItemSource; children: ReactNode }) {
   const [items, setItems] = useState<BorderItemDescriptor[]>([])
 
   useEffect(() => {
@@ -31,8 +31,11 @@ export function BarItemsProvider({ source, children }: { source: BarItemSource, 
     const load = () => {
       const request = ++latest
       source.listItems().then(
-        list => { if (live && request === latest) setItems(list) },
-        err => console.error('[layout] Failed to list bar items', err))
+        list => {
+          if (live && request === latest) setItems(list)
+        },
+        err => console.error('[layout] Failed to list bar items', err)
+      )
     }
 
     load()

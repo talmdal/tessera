@@ -32,7 +32,10 @@ import { createJsonOptionsStore } from './options/JsonOptionsStore'
 import { registerOptions } from './options/registerOptions'
 import { createElectronThemePort } from './theme/electronTheme'
 import {
-  bindAppearanceToTheme, createThemeOptionsPersistence, importLegacyThemeSelection, registerShellOptions
+  bindAppearanceToTheme,
+  createThemeOptionsPersistence,
+  importLegacyThemeSelection,
+  registerShellOptions
 } from './theme/appearanceOptions'
 import { registerInitialTheme } from './theme/initialTheme'
 import { ThemeHost, registerTheme } from './theme/registerTheme'
@@ -80,10 +83,13 @@ const bundledPluginsDir = app.isPackaged
   ? path.join(process.resourcesPath, 'modules')
   : path.resolve(__dirname, '../modules')
 
-const pluginSource = new FsPluginSource([
-  { dir: bundledPluginsDir, origin: 'bundled' },
-  { dir: path.join(app.getPath('userData'), 'modules'), origin: 'user' }
-], log)
+const pluginSource = new FsPluginSource(
+  [
+    { dir: bundledPluginsDir, origin: 'bundled' },
+    { dir: path.join(app.getPath('userData'), 'modules'), origin: 'user' }
+  ],
+  log
+)
 // Tier-0 configuration, read before anything activates: which plugins are left out, and which are activated
 // first (so which of several `storage.engine` providers wins). It can't live in app-state, which needs storage.
 const bootstrapConfig = loadBootstrapConfig(app.getPath('userData'), log)
@@ -115,12 +121,17 @@ if (process.platform === 'linux') app.commandLine.appendSwitch('ozone-platform-h
 
 // Layouts are kept by the app-state plugin. Its service is looked up on each use, since it only exists once
 // that plugin has activated; the shell is not a manifest plugin, so it reads the registry directly.
-const appState = () => runtime.services.has('app.state') ? runtime.services.get<AppState>('app.state') : undefined
+const appState = () => (runtime.services.has('app.state') ? runtime.services.get<AppState>('app.state') : undefined)
 
-const layout = new LayoutService(runtime.extensions, runtime.contextKeys, { remoteEntryFor, iconUrlFor }, {
-  persistence: createAppStatePersistence(appState),
-  log
-})
+const layout = new LayoutService(
+  runtime.extensions,
+  runtime.contextKeys,
+  { remoteEntryFor, iconUrlFor },
+  {
+    persistence: createAppStatePersistence(appState),
+    log
+  }
+)
 let layoutHost: LayoutHost
 
 const theme = new ThemeService(runtime.extensions, createElectronThemePort(nativeTheme), {
@@ -152,7 +163,7 @@ async function bootstrap() {
   registerViewsIpc(shell, remoteEntryFor, iconUrlFor, log)
   registerCommandsIpc(shell, log)
   layoutHost = registerLayout(shell, runtime, layout, iconUrlFor)
-  themeHost = registerTheme(shell, runtime, theme, log)
+  themeHost = registerTheme(shell, runtime, theme)
   registerInitialTheme(windowId => themeHost.snapshotFor(windowId), log)
   registerWindowReady(shell, reveal, dialogs)
   registerOptions(shell, runtime, {
@@ -174,7 +185,7 @@ async function bootstrap() {
   // resolves to the default until that plugin registers it, then the theme manager re-resolves on its own.
   await themeHost.load()
   await pluginManager.activateAll()
-  layout.refresh()   // a plugin's renderer is only known once it has activated
+  layout.refresh() // a plugin's renderer is only known once it has activated
   // Builds that kept the theme in app-state: brought over once, now that app-state is awake.
   await importLegacyThemeSelection(appState, options, shellOptions, log)
   applyApplicationMenu(runtime.extensions, runtime.commands, log)
@@ -192,9 +203,13 @@ async function createWindow() {
   const key = windowsCreated++ === 0 ? PRIMARY_WINDOW_KEY : `window-${windowsCreated}`
 
   const state = restoreWindowState(
-    await windowStates.load(key).catch(err => { log.warn(`[window] Could not load the window state: ${err}`); return undefined }),
+    await windowStates.load(key).catch(err => {
+      log.warn(`[window] Could not load the window state: ${err}`)
+      return undefined
+    }),
     DEFAULT_WINDOW_SIZE,
-    screen.getAllDisplays().map(display => display.workArea))
+    screen.getAllDisplays().map(display => display.workArea)
+  )
 
   const win = new BrowserWindow({
     ...DEFAULT_WINDOW_SIZE,
@@ -217,27 +232,36 @@ async function createWindow() {
   // Attached, with its saved layout loaded, before the page loads so its first layout request is right.
   const id = win.id
   await layoutHost.attachWindow(id, key)
-  win.on('closed', () => { layoutHost.detachWindow(id).catch(err => log.error('[layout] Could not save the layout', err)) })
+  win.on('closed', () => {
+    layoutHost.detachWindow(id).catch(err => log.error('[layout] Could not save the layout', err))
+  })
 
   const themed = await themeHost.attachWindow(id, key)
   win.setBackgroundColor(windowBackground(themed, theme.list()))
   // Maximizing shows a hidden window, so it waits for the reveal.
-  reveal.track(win, { show: () => { if (state.maximized) win.maximize(); win.show() } })
-  win.on('closed', () => { themeHost.detachWindow(id).catch(err => log.error('[theme] Could not save the theme', err)) })
+  reveal.track(win, {
+    show: () => {
+      if (state.maximized) win.maximize()
+      win.show()
+    }
+  })
+  win.on('closed', () => {
+    themeHost.detachWindow(id).catch(err => log.error('[theme] Could not save the theme', err))
+  })
   win.on('closed', () => dialogs.windowClosed(id))
 
   win.loadURL('http://localhost:5173')
   return win
 }
 
-app.whenReady().then((async () => {
+app.whenReady().then(async () => {
   await bootstrap()
   const win = await createWindow()
   // Quitting runs the ShuttingDown listeners, deactivates every plugin, then quits.
   // Inside ready, because powerMonitor can't be used before it.
   installQuitHandling(app, runtime.lifecycle, pluginManager, log, osShutdownSources(win))
   await runtime.lifecycle.markStarted()
-}))
+})
 
 app.on('browser-window-focus', (_event, win) => {
   layoutHost?.focus(win.id)

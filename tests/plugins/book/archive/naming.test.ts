@@ -1,7 +1,13 @@
 // @vitest-environment node
 // Archive file names and the suggested cut-off. See docs/archive-design.md, "The archive file" and "Options".
 import { describe, expect, it } from 'vitest'
-import { archiveFileName, archiveStagingName, isIsoDate, isoDay, suggestedCutoff } from '../../../../plugins/book/src/privileged/archive/naming'
+import {
+  archiveFileName,
+  archiveStagingName,
+  isIsoDate,
+  isoDay,
+  suggestedCutoff
+} from '../../../../plugins/book/src/privileged/archive/naming'
 
 describe('the suggested cut-off', () => {
   it('offers the first day of the current year by default', () => {
@@ -58,7 +64,9 @@ describe('the archive file name', () => {
   })
 
   it('never contains a character Windows rejects, and never ends in a dot or space', () => {
-    expect(archiveFileName('Q1/Q2: "work" <2026>', '2026-01-01')).toBe('Q1_Q2_ _work_ _2026_ Archive through 2026-01-01.tessera')
+    expect(archiveFileName('Q1/Q2: "work" <2026>', '2026-01-01')).toBe(
+      'Q1_Q2_ _work_ _2026_ Archive through 2026-01-01.tessera'
+    )
     expect(archiveFileName('Accounts. ', '2026-01-01')).toBe('Accounts Archive through 2026-01-01.tessera')
     expect(archiveFileName('', '2026-01-01')).toBe('Book Archive through 2026-01-01.tessera')
     expect(archiveFileName('con', '2026-01-01')).toBe('con_ Archive through 2026-01-01.tessera')

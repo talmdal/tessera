@@ -9,9 +9,13 @@ function manual(options: { limit?: number } = {}) {
   const problems = new ProblemLog({
     ...options,
     now: () => `2026-11-17T10:00:0${tick++}.000Z`,
-    defer: work => { queued.push(work) }
+    defer: work => {
+      queued.push(work)
+    }
   })
-  const flush = () => { for (const work of queued.splice(0)) work() }
+  const flush = () => {
+    for (const work of queued.splice(0)) work()
+  }
   return { problems, flush }
 }
 
@@ -19,9 +23,14 @@ describe('recording', () => {
   it('takes the source from the message’s [prefix], and keeps the rest as the message', () => {
     const { problems } = manual()
     problems.record('warning', '[plugins] Skipping "budget": required service "ledger.session" is not available')
-    expect(problems.list()).toEqual([expect.objectContaining({
-      level: 'warning', source: 'plugins', message: 'Skipping "budget": required service "ledger.session" is not available', count: 1
-    })])
+    expect(problems.list()).toEqual([
+      expect.objectContaining({
+        level: 'warning',
+        source: 'plugins',
+        message: 'Skipping "budget": required service "ledger.session" is not available',
+        count: 1
+      })
+    ])
   })
 
   it('calls a message with no prefix the shell’s', () => {
@@ -42,7 +51,10 @@ describe('recording', () => {
     problems.record('warning', '[views] View "x" ignored')
     problems.record('warning', '[views] View "x" ignored')
     problems.record('warning', '[views] View "y" ignored')
-    expect(problems.list().map(p => [p.message, p.count])).toEqual([['View "x" ignored', 2], ['View "y" ignored', 1]])
+    expect(problems.list().map(p => [p.message, p.count])).toEqual([
+      ['View "x" ignored', 2],
+      ['View "y" ignored', 1]
+    ])
   })
 
   it('keeps only the most recent, so a noisy loop cannot grow it without bound', () => {
@@ -81,14 +93,19 @@ describe('announcing changes', () => {
 
   it('keeps a listener that logs to one line with a count, announced once per round', () => {
     const { problems, flush } = manual()
-    const heard = vi.fn(() => { problems.record('error', '[events] Could not send to a window') })
+    const heard = vi.fn(() => {
+      problems.record('error', '[events] Could not send to a window')
+    })
     problems.onDidChange(heard)
     problems.record('warning', 'a')
     for (let round = 0; round < 5; round++) flush()
 
     // Each round is one delayed announcement, never a tight loop; and the list does not grow
     expect(heard).toHaveBeenCalledTimes(5)
-    expect(problems.list().map(p => [p.message, p.count])).toEqual([['a', 1], ['Could not send to a window', 5]])
+    expect(problems.list().map(p => [p.message, p.count])).toEqual([
+      ['a', 1],
+      ['Could not send to a window', 5]
+    ])
   })
 
   it('waits a moment before announcing, by default', () => {
@@ -101,7 +118,9 @@ describe('announcing changes', () => {
       expect(heard).not.toHaveBeenCalled()
       vi.advanceTimersByTime(NOTIFY_DELAY_MS)
       expect(heard).toHaveBeenCalledTimes(1)
-    } finally { vi.useRealTimers() }
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('says nothing when clearing an empty log', () => {

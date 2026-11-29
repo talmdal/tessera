@@ -1,16 +1,15 @@
 // core/lifecycle/AppLifecycle.ts
 import type {
-  AppPhase, 
+  AppPhase,
   AppLifecycle,
   Disposable,
   Logger,
   ShutdownReason,
-  StartedListener, 
-  ShuttingDownListener, 
+  StartedListener,
+  ShuttingDownListener,
   ShutDownListener,
   ShutdownEvent
 } from '@tessera/types'
-
 
 export interface AppLifecycleOptions {
   log?: Logger
@@ -49,7 +48,11 @@ export class AppLifecycleImpl implements AppLifecycle {
   /** Calls `listener` with the new phase each time it changes (including a vetoed shutdown returning to `started`). */
   onDidChangePhase(listener: (phase: AppPhase) => void): Disposable {
     this.phaseListeners.add(listener)
-    return { dispose: () => { this.phaseListeners.delete(listener) } }
+    return {
+      dispose: () => {
+        this.phaseListeners.delete(listener)
+      }
+    }
   }
 
   /**
@@ -62,7 +65,11 @@ export class AppLifecycleImpl implements AppLifecycle {
       return { dispose() {} }
     }
     this.started.add(listener)
-    return { dispose: () => { this.started.delete(listener) } }
+    return {
+      dispose: () => {
+        this.started.delete(listener)
+      }
+    }
   }
 
   /**
@@ -72,13 +79,21 @@ export class AppLifecycleImpl implements AppLifecycle {
    */
   onShuttingDown(listener: ShuttingDownListener): Disposable {
     this.shuttingDown.add(listener)
-    return { dispose: () => { this.shuttingDown.delete(listener) } }
+    return {
+      dispose: () => {
+        this.shuttingDown.delete(listener)
+      }
+    }
   }
 
   /** Shell-internal: runs after the last plugin has deactivated, for final flushes. */
   onShutDown(listener: ShutDownListener): Disposable {
     this.shutDown.add(listener)
-    return { dispose: () => { this.shutDown.delete(listener) } }
+    return {
+      dispose: () => {
+        this.shutDown.delete(listener)
+      }
+    }
   }
 
   /** Called by the shell once all plugins have activated. */
@@ -137,7 +152,8 @@ export class AppLifecycleImpl implements AppLifecycle {
 
     const timedOut = await this.withTimeout(work)
     open = false
-    if (timedOut) this.log?.warn(`[lifecycle] Shutdown listeners exceeded ${this.timeoutMs} ms; continuing without them`)
+    if (timedOut)
+      this.log?.warn(`[lifecycle] Shutdown listeners exceeded ${this.timeoutMs} ms; continuing without them`)
 
     if (vetoed !== undefined) {
       this.log?.info(`[lifecycle] Shutdown cancelled: ${vetoed}`)
@@ -151,7 +167,9 @@ export class AppLifecycleImpl implements AppLifecycle {
   /** Resolves true if `work` didn't finish within the shutdown time limit. */
   private async withTimeout(work: Promise<void>): Promise<boolean> {
     let timer: ReturnType<typeof setTimeout> | undefined
-    const timeout = new Promise<boolean>(resolve => { timer = setTimeout(() => resolve(true), this.timeoutMs) })
+    const timeout = new Promise<boolean>(resolve => {
+      timer = setTimeout(() => resolve(true), this.timeoutMs)
+    })
     try {
       return await Promise.race([work.then(() => false), timeout])
     } finally {

@@ -22,7 +22,9 @@ const tempDir = () => {
   dirs.push(dir)
   return dir
 }
-afterEach(() => { for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true }) })
+afterEach(() => {
+  for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true })
+})
 
 /**
  * Each engine that writes real files, over storage that outlives the engine object, so a fresh one is a restart.
@@ -49,7 +51,12 @@ describe('an archive is a book, written by the active engine', () => {
       const db = await engine.open({ path: bookFile })
       await fillBook(db)
       const original = await db.snapshot()
-      const book: BookInfo = { id: original.meta[BOOK_META.id] as string, path: bookFile, name: 'Home Finances', readOnly: false }
+      const book: BookInfo = {
+        id: original.meta[BOOK_META.id] as string,
+        path: bookFile,
+        name: 'Home Finances',
+        readOnly: false
+      }
 
       const writer = new ArchiveWriter({
         engine,
@@ -80,7 +87,11 @@ describe('an archive is a book, written by the active engine', () => {
       expect(written.collections).toEqual(original.collections)
       expect(written.meta[BOOK_META.readOnly]).toBe(true)
       expect(written.meta[BOOK_META.archive]).toEqual({
-        of: book.id, ofName: 'Home Finances', takenAt: TAKEN_AT, through: BEFORE, app: 'book 0.1.0'
+        of: book.id,
+        ofName: 'Home Finances',
+        takenAt: TAKEN_AT,
+        through: BEFORE,
+        app: 'book 0.1.0'
       })
       expect(written.meta[BOOK_META.id]).not.toBe(original.meta[BOOK_META.id])
       // Everything else about the book came across, the schema versions included
@@ -88,7 +99,9 @@ describe('an archive is a book, written by the active engine', () => {
       expect(written.meta[BOOK_META.schemaVersion('accounts')]).toBe(3)
 
       // It is frozen: nothing can be written to it, even by the engine that made it
-      await expect(archive.collection('accounts.accounts').insert({ code: 'NEW' })).rejects.toMatchObject({ code: 'READ_ONLY' })
+      await expect(archive.collection('accounts.accounts').insert({ code: 'NEW' })).rejects.toMatchObject({
+        code: 'READ_ONLY'
+      })
       await restarted.closeAll()
 
       // No staging file was left in the archive folder

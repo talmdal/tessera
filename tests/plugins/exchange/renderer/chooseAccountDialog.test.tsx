@@ -26,7 +26,9 @@ function setup(over: Partial<ChooseAccountInput> = {}) {
 
 const account = (id: string) => document.querySelector(`[data-account="${id}"]`) as HTMLElement
 
-afterEach(() => { vi.restoreAllMocks() })
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 describe('what the dialog shows', () => {
   it('names the statement and its file, and lists every account', () => {

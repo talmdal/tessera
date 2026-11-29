@@ -3,8 +3,11 @@ import { PluginContext } from '../../core/plugins/PluginContext'
 import { PluginManager } from '../../core/plugins/PluginManager'
 import { MemoryPluginSource, createLogger, createRuntime, manifest } from '../helpers/runtime'
 
-const plugin = (id: string, module: unknown, extra: Record<string, unknown> = {}) =>
-  ({ location: `/plugins/${id}`, manifest: manifest(id, extra), module })
+const plugin = (id: string, module: unknown, extra: Record<string, unknown> = {}) => ({
+  location: `/plugins/${id}`,
+  manifest: manifest(id, extra),
+  module
+})
 
 describe('PluginManager', () => {
   it('activates plugins with a scoped context', async () => {
@@ -24,7 +27,10 @@ describe('PluginManager', () => {
   it('accepts a default-exported module object', async () => {
     const activate = vi.fn()
     const manager = new PluginManager(
-      new MemoryPluginSource([plugin('alpha', { default: { activate } })]), createRuntime(), createLogger())
+      new MemoryPluginSource([plugin('alpha', { default: { activate } })]),
+      createRuntime(),
+      createLogger()
+    )
 
     await manager.activateAll()
 
@@ -72,11 +78,18 @@ describe('PluginManager', () => {
     const runtime = createRuntime()
     const order: string[] = []
     const make = (id: string) => ({
-      activate: (context: PluginContext) => { context.subscriptions.push(context.ipc.register(`${id}:ping`, () => id)) },
-      deactivate: () => { order.push(id) }
+      activate: (context: PluginContext) => {
+        context.subscriptions.push(context.ipc.register(`${id}:ping`, () => id))
+      },
+      deactivate: () => {
+        order.push(id)
+      }
     })
     const manager = new PluginManager(
-      new MemoryPluginSource([plugin('alpha', make('alpha')), plugin('beta', make('beta'))]), runtime, createLogger())
+      new MemoryPluginSource([plugin('alpha', make('alpha')), plugin('beta', make('beta'))]),
+      runtime,
+      createLogger()
+    )
 
     await manager.activateAll()
     await manager.deactivateAll()

@@ -1,10 +1,14 @@
 // @vitest-environment node
 // The `exchange.exportOptions` point: what a format plugin may add to the export dialog, what is refused, and
 // what the service makes of the answers. The point is optional — a format that asks nothing is the normal case.
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
-  EXPORT_OPTIONS_POINT, exportOptionDefaults, exportOptionValue, validateExportOptions,
-  type ExportOptionField, type ExportOptionsContribution
+  EXPORT_OPTIONS_POINT,
+  exportOptionDefaults,
+  exportOptionValue,
+  validateExportOptions,
+  type ExportOptionField,
+  type ExportOptionsContribution
 } from '@tessera/exchange-api'
 import { createPluginRuntime } from '../../../core/plugins/PluginContext'
 import { ExportOptionsRegistry } from '../../../plugins/exchange/src/privileged/exportOptions'
@@ -12,8 +16,13 @@ import { logger } from '../book/harness'
 
 const FIELDS: ExportOptionField[] = [
   {
-    kind: 'choice', key: 'flavour', label: 'QIF flavour',
-    options: [{ value: 'microsoft', label: 'Microsoft Money' }, { value: 'standard', label: 'Quicken' }],
+    kind: 'choice',
+    key: 'flavour',
+    label: 'QIF flavour',
+    options: [
+      { value: 'microsoft', label: 'Microsoft Money' },
+      { value: 'standard', label: 'Quicken' }
+    ],
     default: 'microsoft'
   },
   { kind: 'boolean', key: 'bom', label: 'Add a byte-order mark', default: true },
@@ -21,7 +30,9 @@ const FIELDS: ExportOptionField[] = [
 ]
 
 const contribution = (over: Partial<ExportOptionsContribution> = {}): ExportOptionsContribution => ({
-  formatId: 'demo.one', fields: FIELDS, ...over
+  formatId: 'demo.one',
+  fields: FIELDS,
+  ...over
 })
 
 function registryWith(...contributions: [string, unknown][]) {
@@ -39,8 +50,7 @@ describe('validateExportOptions', () => {
   })
 
   it('refuses options that name a format belonging to someone else', () => {
-    expect(validateExportOptions(contribution({ formatId: 'other.one' }), 'demo'))
-      .toMatch(/not theirs/)
+    expect(validateExportOptions(contribution({ formatId: 'other.one' }), 'demo')).toMatch(/not theirs/)
   })
 
   it('refuses a choice whose default is not one of its options, which would show nothing chosen', () => {
@@ -51,51 +61,90 @@ describe('validateExportOptions', () => {
   })
 
   it('refuses a default of the wrong type', () => {
-    expect(validateExportOptions(contribution({
-      fields: [{ kind: 'boolean', key: 'k', label: 'K', default: 'yes' as never }]
-    }), 'demo')).toMatch(/true or false/)
+    expect(
+      validateExportOptions(
+        contribution({
+          fields: [{ kind: 'boolean', key: 'k', label: 'K', default: 'yes' as never }]
+        }),
+        'demo'
+      )
+    ).toMatch(/true or false/)
   })
 
   it('refuses a dotted or otherwise awkward key', () => {
     for (const key of ['a.b', '1a', 'a-b', 'a b', '']) {
-      expect(validateExportOptions(contribution({
-        fields: [{ kind: 'boolean', key, label: 'K', default: true }]
-      }), 'demo')).toBeDefined()
+      expect(
+        validateExportOptions(
+          contribution({
+            fields: [{ kind: 'boolean', key, label: 'K', default: true }]
+          }),
+          'demo'
+        )
+      ).toBeDefined()
     }
   })
 
   it('refuses the same key twice, which would silently overwrite in formatOptions', () => {
-    expect(validateExportOptions(contribution({
-      fields: [
-        { kind: 'boolean', key: 'same', label: 'A', default: true },
-        { kind: 'boolean', key: 'same', label: 'B', default: false }
-      ]
-    }), 'demo')).toMatch(/twice/)
+    expect(
+      validateExportOptions(
+        contribution({
+          fields: [
+            { kind: 'boolean', key: 'same', label: 'A', default: true },
+            { kind: 'boolean', key: 'same', label: 'B', default: false }
+          ]
+        }),
+        'demo'
+      )
+    ).toMatch(/twice/)
   })
 
   it('allows an option whose value is whitespace: a tab is a real CSV delimiter', () => {
-    expect(validateExportOptions(contribution({
-      fields: [{
-        kind: 'choice', key: 'delimiter', label: 'Separator',
-        options: [{ value: ',', label: 'Comma' }, { value: '\t', label: 'Tab' }],
-        default: '\t'
-      }]
-    }), 'demo')).toBeUndefined()
+    expect(
+      validateExportOptions(
+        contribution({
+          fields: [
+            {
+              kind: 'choice',
+              key: 'delimiter',
+              label: 'Separator',
+              options: [
+                { value: ',', label: 'Comma' },
+                { value: '\t', label: 'Tab' }
+              ],
+              default: '\t'
+            }
+          ]
+        }),
+        'demo'
+      )
+    ).toBeUndefined()
   })
 
   it('still refuses an option with an empty value or a blank label', () => {
-    const field = (options: { value: string, label: string }[]): ExportOptionField =>
-      ({ kind: 'choice', key: 'k', label: 'K', options, default: options[0].value })
-    expect(validateExportOptions(contribution({ fields: [field([{ value: '', label: 'Empty' }])] }), 'demo'))
-      .toMatch(/needs a value/)
-    expect(validateExportOptions(contribution({ fields: [field([{ value: 'a', label: '  ' }])] }), 'demo'))
-      .toMatch(/needs a label/)
+    const field = (options: { value: string; label: string }[]): ExportOptionField => ({
+      kind: 'choice',
+      key: 'k',
+      label: 'K',
+      options,
+      default: options[0].value
+    })
+    expect(validateExportOptions(contribution({ fields: [field([{ value: '', label: 'Empty' }])] }), 'demo')).toMatch(
+      /needs a value/
+    )
+    expect(validateExportOptions(contribution({ fields: [field([{ value: 'a', label: '  ' }])] }), 'demo')).toMatch(
+      /needs a label/
+    )
   })
 
   it('refuses an unknown field kind, rather than rendering nothing for it', () => {
-    expect(validateExportOptions(contribution({
-      fields: [{ kind: 'slider', key: 'k', label: 'K', default: 1 } as never]
-    }), 'demo')).toMatch(/unknown kind/)
+    expect(
+      validateExportOptions(
+        contribution({
+          fields: [{ kind: 'slider', key: 'k', label: 'K', default: 1 } as never]
+        }),
+        'demo'
+      )
+    ).toMatch(/unknown kind/)
   })
 
   it('refuses a contribution with no fields at all: contribute nothing instead', () => {
@@ -143,24 +192,36 @@ describe('resolving what the dialog sent back', () => {
   const { registry } = registryWith(['demo', contribution()])
 
   it('keeps the answers a format asked for', () => {
-    expect(registry.resolve('demo.one', { flavour: 'standard', bom: false, org: 'My Bank' }))
-      .toEqual({ flavour: 'standard', bom: false, org: 'My Bank' })
+    expect(registry.resolve('demo.one', { flavour: 'standard', bom: false, org: 'My Bank' })).toEqual({
+      flavour: 'standard',
+      bom: false,
+      org: 'My Bank'
+    })
   })
 
   it('drops keys the format never asked about, so a writer can trust what it is given', () => {
-    expect(registry.resolve('demo.one', { flavour: 'standard', mystery: 'ignored' }))
-      .toEqual({ flavour: 'standard', bom: true, org: 'Tessera' })
+    expect(registry.resolve('demo.one', { flavour: 'standard', mystery: 'ignored' })).toEqual({
+      flavour: 'standard',
+      bom: true,
+      org: 'Tessera'
+    })
   })
 
   it('falls back to the default for a value of the wrong shape or an unknown choice', () => {
-    expect(registry.resolve('demo.one', { flavour: 'nonsense', bom: 'yes', org: 42 }))
-      .toEqual({ flavour: 'microsoft', bom: true, org: 'Tessera' })
+    expect(registry.resolve('demo.one', { flavour: 'nonsense', bom: 'yes', org: 42 })).toEqual({
+      flavour: 'microsoft',
+      bom: true,
+      org: 'Tessera'
+    })
   })
 
   it('returns the defaults when given nothing at all', () => {
     expect(registry.resolve('demo.one', undefined)).toEqual({ flavour: 'microsoft', bom: true, org: 'Tessera' })
-    expect(registry.resolve('demo.one', 'not an object' as never))
-      .toEqual({ flavour: 'microsoft', bom: true, org: 'Tessera' })
+    expect(registry.resolve('demo.one', 'not an object' as never)).toEqual({
+      flavour: 'microsoft',
+      bom: true,
+      org: 'Tessera'
+    })
   })
 
   it('returns nothing for a format that asks nothing, whatever it is sent', () => {

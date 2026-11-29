@@ -10,7 +10,7 @@ export const ThemeStateContext = createContext<ThemeState | null>(null)
  * Components should use the theme (`useTheme`, `sx`) instead. Read only; the
  * theme is changed by the user, not by plugins.
  */
-export function useThemeState(): { theme: string, mode: ThemeMode } {
+export function useThemeState(): { theme: string; mode: ThemeMode } {
   const state = useContext(ThemeStateContext)
   if (!state) throw new Error('useThemeState must be used inside the shell')
   return useMemo(() => ({ theme: state.theme, mode: state.mode }), [state.theme, state.mode])

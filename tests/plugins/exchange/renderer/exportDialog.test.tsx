@@ -9,19 +9,37 @@ import ExportDialog, { rangeOf } from '../../../../plugins/exchange/src/renderer
 const INPUT: ExportDialogInput = {
   formats: [
     {
-      id: 'exchange-qif.qif', label: 'Quicken Interchange Format (*.qif)', extensions: ['qif'], multiAccount: true,
-      fields: [{
-        kind: 'choice', key: 'flavour', label: 'QIF flavour',
-        options: [{ value: 'microsoft', label: 'Microsoft Money' }, { value: 'standard', label: 'Quicken (standard)' }],
-        default: 'microsoft'
-      }]
-    },
-    {
-      id: 'exchange-csv.csv', label: 'Comma-Separated Values (*.csv)', extensions: ['csv'], multiAccount: true,
+      id: 'exchange-qif.qif',
+      label: 'Quicken Interchange Format (*.qif)',
+      extensions: ['qif'],
+      multiAccount: true,
       fields: [
         {
-          kind: 'choice', key: 'delimiter', label: 'Separator',
-          options: [{ value: ',', label: 'Comma' }, { value: ';', label: 'Semicolon' }],
+          kind: 'choice',
+          key: 'flavour',
+          label: 'QIF flavour',
+          options: [
+            { value: 'microsoft', label: 'Microsoft Money' },
+            { value: 'standard', label: 'Quicken (standard)' }
+          ],
+          default: 'microsoft'
+        }
+      ]
+    },
+    {
+      id: 'exchange-csv.csv',
+      label: 'Comma-Separated Values (*.csv)',
+      extensions: ['csv'],
+      multiAccount: true,
+      fields: [
+        {
+          kind: 'choice',
+          key: 'delimiter',
+          label: 'Separator',
+          options: [
+            { value: ',', label: 'Comma' },
+            { value: ';', label: 'Semicolon' }
+          ],
           default: ','
         },
         { kind: 'boolean', key: 'bom', label: 'Add a byte-order mark', default: true }
@@ -35,7 +53,10 @@ const INPUT: ExportDialogInput = {
     { id: 'a2', name: 'Savings', subBookId: 'personal' },
     { id: 'a3', name: 'Business', subBookId: 'business', closed: true }
   ],
-  subBooks: [{ id: 'personal', name: 'Personal' }, { id: 'business', name: 'Business' }],
+  subBooks: [
+    { id: 'personal', name: 'Personal' },
+    { id: 'business', name: 'Business' }
+  ],
   today: '2026-11-18'
 }
 
@@ -52,9 +73,11 @@ describe('what to export', () => {
     const { close } = setup({ scope: { kind: 'account', accountId: 'a2' } })
     expect(screen.getByRole('radio', { name: 'One account' })).toBeChecked()
     await userEvent.click(ok())
-    expect(close).toHaveBeenCalledWith(expect.objectContaining({
-      scope: { kind: 'account', accountId: 'a2' }
-    }))
+    expect(close).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope: { kind: 'account', accountId: 'a2' }
+      })
+    )
   })
 
   it('marks a closed account as closed, since exporting one is reasonable but worth knowing', async () => {
@@ -68,9 +91,11 @@ describe('what to export', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'A sub-book' }))
     await userEvent.click(screen.getByLabelText('and those inside it'))
     await userEvent.click(ok())
-    expect(close).toHaveBeenCalledWith(expect.objectContaining({
-      scope: { kind: 'subBook', subBookId: 'personal', includeDescendants: false }
-    }))
+    expect(close).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope: { kind: 'subBook', subBookId: 'personal', includeDescendants: false }
+      })
+    )
   })
 
   it('closes with the whole book', async () => {
@@ -150,9 +175,13 @@ describe('what to include', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: /Cleared and reconciled/ }))
     await userEvent.click(ok())
 
-    expect(close).toHaveBeenCalledWith(expect.objectContaining({
-      includeCategories: true, includeVoided: true, clearedOnly: true
-    }))
+    expect(close).toHaveBeenCalledWith(
+      expect.objectContaining({
+        includeCategories: true,
+        includeVoided: true,
+        clearedOnly: true
+      })
+    )
   })
 })
 

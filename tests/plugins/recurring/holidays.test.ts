@@ -27,7 +27,7 @@ describe('keeping holidays', () => {
   })
 })
 
-describe('a business-day rule with the book\'s holidays', () => {
+describe("a business-day rule with the book's holidays", () => {
   // Christmas Day 2026 is a Friday
   const xmas = monthly('2026-11-25', { weekendRule: 'after' })
 
@@ -37,14 +37,14 @@ describe('a business-day rule with the book\'s holidays', () => {
     await service.addHoliday({ date: '2026-12-28', name: 'Boxing Day, observed' })
 
     const series = await create({ schedule: xmas })
-    await service.skip([series.id])                 // past 25 November
+    await service.skip([series.id]) // past 25 November
     // Friday the 25th, Saturday, Sunday and the observed Monday are all stepped over, to Tuesday the 29th
     expect((await service.get(series.id))!.nextDate).toBe('2026-12-29')
     const row = (await service.snapshot()).rows.find(r => r.series.id === series.id)!
     expect(row.occurrence).toEqual({ index: 1, date: '2026-12-29', scheduledDate: '2026-12-25' })
   })
 
-  it('places every series\' next date again when a holiday is added or removed', async () => {
+  it("places every series' next date again when a holiday is added or removed", async () => {
     const { create, service } = await setupRecurring()
     const series = await create({ schedule: xmas })
     await service.skip([series.id])
@@ -92,12 +92,17 @@ describe('a business-day rule with the book\'s holidays', () => {
     await service.addHoliday({ date: '2026-12-25', name: 'Christmas Day' })
     await create({ name: 'Bill', schedule: monthly('2026-12-25', { weekendRule: 'before' }) })
     await service.create({
-      accountId: chq.id, name: 'Move', schedule: monthly('2026-12-01'),
+      accountId: chq.id,
+      name: 'Move',
+      schedule: monthly('2026-12-01'),
       template: template({ payee: undefined, transferAccountId: savings.id, amount: -50000 })
     })
 
     const entries = await service.forecast({ from: '2026-12-01', to: '2026-12-31' })
-    expect(entries.map(e => [e.name, e.date])).toEqual([['Move', '2026-12-01'], ['Bill', '2026-12-24']])
+    expect(entries.map(e => [e.name, e.date])).toEqual([
+      ['Move', '2026-12-01'],
+      ['Bill', '2026-12-24']
+    ])
     expect(entries[0].transferAccountId).toBe(savings.id)
     expect(entries[1].transferAccountId).toBeUndefined()
   })

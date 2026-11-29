@@ -5,11 +5,17 @@ import { contributor, setupSession } from './harness'
 
 /** The tree as "parent > name" lines, in display order, for readable expectations. */
 function outline(subBooks: SubBook[], parentId: string | null = null, depth = 0): string[] {
-  return childrenOf(subBooks, parentId).flatMap(s => [`${'  '.repeat(depth)}${s.name}`, ...outline(subBooks, s.id, depth + 1)])
+  return childrenOf(subBooks, parentId).flatMap(s => [
+    `${'  '.repeat(depth)}${s.name}`,
+    ...outline(subBooks, s.id, depth + 1)
+  ])
 }
 
 const code = async (work: Promise<unknown>) => {
-  const err = await work.then(() => undefined, e => e)
+  const err = await work.then(
+    () => undefined,
+    e => e
+  )
   expect(isBookError(err), String(err)).toBe(true)
   return (err as { code: string }).code
 }
@@ -44,14 +50,20 @@ describe('sub-books', () => {
     expect(await code(session.createSubBook({ name: 'a/b', parentId: null }))).toBe('INVALID')
     expect(await code(session.createSubBook({ name: 'x'.repeat(101), parentId: null }))).toBe('INVALID')
     // The same name elsewhere in the tree is fine
-    await expect(session.createSubBook({ name: 'Personal', parentId: personal.id })).resolves.toMatchObject({ name: 'Personal' })
+    await expect(session.createSubBook({ name: 'Personal', parentId: personal.id })).resolves.toMatchObject({
+      name: 'Personal'
+    })
   })
 
   it('reports the field a name error is about, for the dialog to show it there', async () => {
     const { session } = await ready()
     await session.createSubBook({ name: 'Personal', parentId: null })
     const err = await session.createSubBook({ name: 'Personal', parentId: null }).catch(e => e)
-    expect(err).toMatchObject({ code: 'DUPLICATE_NAME', field: 'name', message: 'There is already a “Personal” there.' })
+    expect(err).toMatchObject({
+      code: 'DUPLICATE_NAME',
+      field: 'name',
+      message: 'There is already a “Personal” there.'
+    })
   })
 
   it('refuses a parent that does not exist, and everything while no book is open', async () => {
@@ -90,11 +102,14 @@ describe('sub-books', () => {
     expect(await tree()).toEqual(['C', 'A', '  B'])
     expect(childrenOf((await session.tree()).subBooks, null).map(s => s.order)).toEqual([0, 1])
 
-    await session.moveSubBook(b.id, null, 99)     // an index past the end means last
+    await session.moveSubBook(b.id, null, 99) // an index past the end means last
     expect(await tree()).toEqual(['C', 'A', 'B'])
 
-    await session.moveSubBook(a.id, c.id)          // out of the middle: no gap left behind
-    expect(childrenOf((await session.tree()).subBooks, null).map(s => [s.name, s.order])).toEqual([['C', 0], ['B', 1]])
+    await session.moveSubBook(a.id, c.id) // out of the middle: no gap left behind
+    expect(childrenOf((await session.tree()).subBooks, null).map(s => [s.name, s.order])).toEqual([
+      ['C', 0],
+      ['B', 1]
+    ])
   })
 
   it('never move into themselves or their own descendants, or beside a namesake', async () => {
@@ -114,8 +129,8 @@ describe('sub-books', () => {
     const { session, tree } = await ready()
     const personal = await session.createSubBook({ name: 'Personal', parentId: null })
     const business = await session.createSubBook({ name: 'Business', parentId: null })
-    await session.createSubBook({ name: 'Personal', parentId: business.id })   // clashes with the top-level one
-    await session.createSubBook({ name: 'Business', parentId: business.id })   // named like its parent, which goes
+    await session.createSubBook({ name: 'Personal', parentId: business.id }) // clashes with the top-level one
+    await session.createSubBook({ name: 'Business', parentId: business.id }) // named like its parent, which goes
     await session.createSubBook({ name: 'Shop', parentId: business.id })
     void personal
 
@@ -146,7 +161,10 @@ describe('sub-books', () => {
     await session.createSubBook({ name: 'Shop', parentId: business.id })
     session.participate('accounts', {
       describe: async () => undefined,
-      reparent: async tx => { await tx.collection('accounts.things').insert({ name: 'half done' }); throw new Error('disk full') }
+      reparent: async tx => {
+        await tx.collection('accounts.things').insert({ name: 'half done' })
+        throw new Error('disk full')
+      }
     })
 
     await expect(session.deleteSubBook(business.id)).rejects.toThrow('disk full')
@@ -156,14 +174,24 @@ describe('sub-books', () => {
   it('describe their contents through the participants, for the confirmation', async () => {
     const { session, log } = await ready()
     const business = await session.createSubBook({ name: 'Business', parentId: null })
-    session.participate('accounts', { describe: async id => id === business.id ? '4 accounts' : undefined, reparent: async () => {} })
-    const stop = session.participate('budgets', { describe: async () => { throw new Error('oops') }, reparent: async () => {} })
+    session.participate('accounts', {
+      describe: async id => (id === business.id ? '4 accounts' : undefined),
+      reparent: async () => {}
+    })
+    const stop = session.participate('budgets', {
+      describe: async () => {
+        throw new Error('oops')
+      },
+      reparent: async () => {}
+    })
 
     expect(await session.describeContents(business.id)).toEqual(['4 accounts'])
     expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('"budgets" could not describe'))
 
     stop.dispose()
-    expect(() => session.participate('accounts', { describe: async () => undefined, reparent: async () => {} })).toThrow('already takes part')
+    expect(() =>
+      session.participate('accounts', { describe: async () => undefined, reparent: async () => {} })
+    ).toThrow('already takes part')
   })
 
   it('announce every change of the tree, with the whole tree', async () => {

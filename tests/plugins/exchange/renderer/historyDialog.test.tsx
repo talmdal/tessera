@@ -26,7 +26,9 @@ const batch = (over: Partial<ImportBatch> = {}): ImportBatch => ({
 })
 
 const entry = (over: Partial<HistoryEntry> = {}): HistoryEntry => ({
-  batch: batch(), accountNames: ['Chequing'], ...over
+  batch: batch(),
+  accountNames: ['Chequing'],
+  ...over
 })
 
 function setup(entries: HistoryEntry[] = [entry()]) {
@@ -120,13 +122,23 @@ describe('when', () => {
 
 describe('describe', () => {
   it('leaves out the counts that are zero', () => {
-    expect(describeBatch(entry({ batch: batch({ counts: { read: 1, imported: 1, merged: 0, duplicates: 0, skipped: 0, unsupported: 0 } }) })))
-      .toBe('1 added')
+    expect(
+      describeBatch(
+        entry({
+          batch: batch({ counts: { read: 1, imported: 1, merged: 0, duplicates: 0, skipped: 0, unsupported: 0 } })
+        })
+      )
+    ).toBe('1 added')
   })
 
   it('says plainly when an import wrote nothing', () => {
-    expect(describeBatch(entry({ batch: batch({ counts: { read: 1, imported: 0, merged: 0, duplicates: 0, skipped: 0, unsupported: 0 } }) })))
-      .toBe('nothing written')
+    expect(
+      describeBatch(
+        entry({
+          batch: batch({ counts: { read: 1, imported: 0, merged: 0, duplicates: 0, skipped: 0, unsupported: 0 } })
+        })
+      )
+    ).toBe('nothing written')
   })
 })
 
@@ -143,8 +155,9 @@ describe('dates of imports', () => {
     // it must be the day the Date itself says, not the string's prefix.
     const late = '2026-11-18T23:30:00.000Z'
     const local = new Date(late)
-    const expected = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
-      .format(new Date(local.getFullYear(), local.getMonth(), local.getDate()))
+    const expected = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(
+      new Date(local.getFullYear(), local.getMonth(), local.getDate())
+    )
     expect(showTimestamp(late)).toBe(expected)
   })
 })

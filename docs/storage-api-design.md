@@ -1,10 +1,10 @@
 # Design note: the storage API (`Store`)
 
-| | |
-|---|---|
-| **Status** | Proposed, not implemented |
-| **Date** | 2026-10-16 |
-| **Settles** | Open question 1 of [vault-design.md](vault-design.md): what `Store` looks like |
+|              |                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------ |
+| **Status**   | Proposed, not implemented                                                                        |
+| **Date**     | 2026-10-16                                                                                       |
+| **Settles**  | Open question 1 of [vault-design.md](vault-design.md): what `Store` looks like                   |
 | **Audience** | Authors of storage backends (SQLite, encrypted file…) and of domain plugins (accounts, budgets…) |
 
 > **Implementation status.** The `Store` API below is still a proposal. A lower-level engine exists:
@@ -52,12 +52,12 @@ transactions and change events**.
 
 ## Why a document API
 
-| Option | Verdict |
-|---|---|
+| Option                                          | Verdict                                                                                                                                                                                                          |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Collections of documents + declared indexes** | **Chosen.** Maps cheaply onto SQLite (a table per collection with a JSON column plus index columns) and onto an in-memory map for file backends. Plugins evolve their record shapes through migrations they own. |
-| Relational API (tables, SQL) | Natural for reports, but every backend must then speak SQL or emulate it, and plugins can see each other's tables. Too heavy a contract for the file backend. |
-| Plain key/value | Trivial to implement, but every plugin would re-implement indexing and querying. |
-| Event sourcing | Good for audit and sync, but a large conceptual cost and slow reads without projections. Better layered on top by a plugin if wanted. |
+| Relational API (tables, SQL)                    | Natural for reports, but every backend must then speak SQL or emulate it, and plugins can see each other's tables. Too heavy a contract for the file backend.                                                    |
+| Plain key/value                                 | Trivial to implement, but every plugin would re-implement indexing and querying.                                                                                                                                 |
+| Event sourcing                                  | Good for audit and sync, but a large conceptual cost and slow reads without projections. Better layered on top by a plugin if wanted.                                                                            |
 
 ## Concepts
 
@@ -79,7 +79,7 @@ same shapes.
 
 ```ts
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json }
-type Doc = { id: string, [field: string]: Json }
+type Doc = { id: string; [field: string]: Json }
 type Stored<T extends Doc> = T & { rev: number }
 
 interface Store {
@@ -135,9 +135,12 @@ interface Query {
 }
 
 /** Equality on leading index fields, then an optional range on the next one. */
-type Filter = { [field: string]: Json | { gte?: Json, lte?: Json, gt?: Json, lt?: Json, in?: Json[] } }
+type Filter = { [field: string]: Json | { gte?: Json; lte?: Json; gt?: Json; lt?: Json; in?: Json[] } }
 
-interface Page<T> { items: T[], next?: string }
+interface Page<T> {
+  items: T[]
+  next?: string
+}
 ```
 
 For an index on `[accountId, date]`, `{ accountId: 'a1', date: { gte: '2026-01-01' } }`
@@ -156,15 +159,15 @@ in-process, so a predicate in plugin code is fine, and it keeps the
 
 A `StoreError` with a stable `code`:
 
-| Code | Meaning |
-|---|---|
-| `NOT_OPEN` | No vault is open |
-| `CONFLICT` | `expectedRev` didn't match |
-| `UNIQUE_VIOLATION` | A write would duplicate a unique index key |
-| `UNSUPPORTED_QUERY` | The query isn't answerable from the named index |
-| `UNKNOWN_COLLECTION` | The collection isn't declared in any schema |
-| `READ_ONLY` | The vault was opened read-only |
-| `INVALID_DOCUMENT` | Missing or non-string `id`, or not JSON-serialisable |
+| Code                 | Meaning                                              |
+| -------------------- | ---------------------------------------------------- |
+| `NOT_OPEN`           | No vault is open                                     |
+| `CONFLICT`           | `expectedRev` didn't match                           |
+| `UNIQUE_VIOLATION`   | A write would duplicate a unique index key           |
+| `UNSUPPORTED_QUERY`  | The query isn't answerable from the named index      |
+| `UNKNOWN_COLLECTION` | The collection isn't declared in any schema          |
+| `READ_ONLY`          | The vault was opened read-only                       |
+| `INVALID_DOCUMENT`   | Missing or non-string `id`, or not JSON-serialisable |
 
 ## Schema declaration
 
@@ -173,15 +176,15 @@ This refines the `SchemaDescriptor` sketched in
 
 ```ts
 interface SchemaDescriptor {
-  id: string                          // 'accounts.schema'
-  version: number                     // current schema version of this contributor
+  id: string // 'accounts.schema'
+  version: number // current schema version of this contributor
   collections: CollectionSchema[]
-  migrator: string                    // service id implementing Migrator
+  migrator: string // service id implementing Migrator
 }
 
 interface CollectionSchema {
-  name: string                        // must start with the plugin id: 'accounts.transactions'
-  indexes: { name: string, fields: string[], unique?: boolean }[]
+  name: string // must start with the plugin id: 'accounts.transactions'
+  indexes: { name: string; fields: string[]; unique?: boolean }[]
 }
 ```
 
@@ -189,13 +192,18 @@ Example for accounts:
 
 ```js
 context.extensions.contribute('accounts', 'vault.schema', 'accounts.schema', {
-  id: 'accounts.schema', version: 1, migrator: 'accounts.migrator',
+  id: 'accounts.schema',
+  version: 1,
+  migrator: 'accounts.migrator',
   collections: [
     { name: 'accounts.accounts', indexes: [{ name: 'byName', fields: ['name'], unique: true }] },
-    { name: 'accounts.transactions', indexes: [
-      { name: 'byAccountDate', fields: ['accountId', 'date'] },
-      { name: 'byExternalId',  fields: ['accountId', 'externalId'], unique: true }
-    ] }
+    {
+      name: 'accounts.transactions',
+      indexes: [
+        { name: 'byAccountDate', fields: ['accountId', 'date'] },
+        { name: 'byExternalId', fields: ['accountId', 'externalId'], unique: true }
+      ]
+    }
   ]
 })
 ```
@@ -240,7 +248,7 @@ interface StorageHandle {
   /** Versions of each schema contributor stored in the file. */
   schemaVersions(): Promise<Record<string, number>>
   setSchemaVersion(contributor: string, version: number): Promise<void>
-  flush(): Promise<void>      // no-op for write-through backends
+  flush(): Promise<void> // no-op for write-through backends
   close(): Promise<void>
 }
 ```
@@ -249,9 +257,9 @@ interface StorageHandle {
 
 Two implementation strategies cover the planned backends:
 
-| Backend | Strategy | Write model |
-|---|---|---|
-| **SQLite** | One table per collection (`id`, `rev`, `doc` JSON). Each declared index becomes expression or generated columns plus a SQL index. Transactions map to SQL transactions. | Write-through |
+| Backend            | Strategy                                                                                                                                                                                                                                                    | Write model                            |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| **SQLite**         | One table per collection (`id`, `rev`, `doc` JSON). Each declared index becomes expression or generated columns plus a SQL index. Transactions map to SQL transactions.                                                                                     | Write-through                          |
 | **Encrypted file** | Load everything into memory at open. Collections are maps; each index is a sorted structure built at load. Transactions apply to a copy-on-write overlay, then swap in on commit. `flush` serialises, encrypts and writes atomically through `shell.files`. | Buffered: commit marks the vault dirty |
 
 For buffered backends, a committed transaction calls back so the vault can
@@ -317,8 +325,8 @@ The store doesn't enforce these; the docs and review should.
    lookups. Totals over time ranges and category breakdowns over 100k+
    transactions may need a query/aggregate service, which would let SQLite
    push `SUM ... GROUP BY` down while the file backend aggregates in
-   memory. Defer until reports exist? *Leaning: yes. Specify the aggregate
-   contract when the reports plugin needs it.*
+   memory. Defer until reports exist? _Leaning: yes. Specify the aggregate
+   contract when the reports plugin needs it._
 2. **Multi-field ordering across collections.** Cross-collection joins are
    out of scope. Is "domain plugin joins in code" acceptable at the planned
    scale, or do we need denormalised read models?

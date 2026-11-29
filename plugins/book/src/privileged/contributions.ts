@@ -9,21 +9,94 @@ export const MENUS = [
   { kind: 'group', id: 'book.file', parent: FILE_MENU, order: 0 },
   { kind: 'group', id: 'book.backup', parent: FILE_MENU, order: 5 },
   { kind: 'group', id: 'book.danger', parent: FILE_MENU, order: 10 },
-  { kind: 'item', id: 'book.file.new', label: '&New Book…', parent: FILE_MENU, group: 'book.file', command: BOOK_COMMANDS.new },
-  { kind: 'item', id: 'book.file.open', label: '&Open Book…', parent: FILE_MENU, group: 'book.file', command: BOOK_COMMANDS.open, accelerator: 'CmdOrCtrl+O' },
-  { kind: 'item', id: 'book.file.close', label: '&Close Book', parent: FILE_MENU, group: 'book.file', command: BOOK_COMMANDS.close },
-  { kind: 'item', id: 'book.file.backupNow', label: 'Back &Up Now', parent: FILE_MENU, group: 'book.backup', command: BOOK_COMMANDS.backupNow },
-  { kind: 'item', id: 'book.file.backupTo', label: 'Back Up &To…', parent: FILE_MENU, group: 'book.backup', command: BOOK_COMMANDS.backupTo },
-  { kind: 'item', id: 'book.file.restore', label: '&Restore from Backup…', parent: FILE_MENU, group: 'book.backup', command: BOOK_COMMANDS.restore },
-  { kind: 'item', id: 'book.file.archive', label: '&Archive…', parent: FILE_MENU, group: 'book.backup', command: BOOK_COMMANDS.archive },
-  { kind: 'item', id: 'book.file.delete', label: '&Delete Book…', parent: FILE_MENU, group: 'book.danger', command: BOOK_COMMANDS.delete }
+  {
+    kind: 'item',
+    id: 'book.file.new',
+    label: '&New Book…',
+    parent: FILE_MENU,
+    group: 'book.file',
+    command: BOOK_COMMANDS.new
+  },
+  {
+    kind: 'item',
+    id: 'book.file.open',
+    label: '&Open Book…',
+    parent: FILE_MENU,
+    group: 'book.file',
+    command: BOOK_COMMANDS.open,
+    accelerator: 'CmdOrCtrl+O'
+  },
+  {
+    kind: 'item',
+    id: 'book.file.close',
+    label: '&Close Book',
+    parent: FILE_MENU,
+    group: 'book.file',
+    command: BOOK_COMMANDS.close
+  },
+  {
+    kind: 'item',
+    id: 'book.file.backupNow',
+    label: 'Back &Up Now',
+    parent: FILE_MENU,
+    group: 'book.backup',
+    command: BOOK_COMMANDS.backupNow
+  },
+  {
+    kind: 'item',
+    id: 'book.file.backupTo',
+    label: 'Back Up &To…',
+    parent: FILE_MENU,
+    group: 'book.backup',
+    command: BOOK_COMMANDS.backupTo
+  },
+  {
+    kind: 'item',
+    id: 'book.file.restore',
+    label: '&Restore from Backup…',
+    parent: FILE_MENU,
+    group: 'book.backup',
+    command: BOOK_COMMANDS.restore
+  },
+  {
+    kind: 'item',
+    id: 'book.file.archive',
+    label: '&Archive…',
+    parent: FILE_MENU,
+    group: 'book.backup',
+    command: BOOK_COMMANDS.archive
+  },
+  {
+    kind: 'item',
+    id: 'book.file.delete',
+    label: '&Delete Book…',
+    parent: FILE_MENU,
+    group: 'book.danger',
+    command: BOOK_COMMANDS.delete
+  }
 ] as const
 
 export const VIEWS = [
   // Shown in the main area while no book is open; first, so it is the page people land on
-  { id: BOOK_VIEWS.start, title: 'Start', slot: 'shell.main', module: './StartView', icon: 'Home', order: -100, when: `!${BOOK_CONTEXT_KEYS.isOpen}` },
+  {
+    id: BOOK_VIEWS.start,
+    title: 'Start',
+    slot: 'shell.main',
+    module: './StartView',
+    icon: 'Home',
+    order: -100,
+    when: `!${BOOK_CONTEXT_KEYS.isOpen}`
+  },
   // Hidden while another plugin's navigator shows the tree (the accounts navigator, with accounts in it)
-  { id: BOOK_VIEWS.tree, title: 'Book', slot: 'shell.left', module: './BookTree', icon: 'AccountBalance', order: -100, when: `${BOOK_CONTEXT_KEYS.isOpen} && !${BOOK_CONTEXT_KEYS.hasNavigator}` }
+  {
+    id: BOOK_VIEWS.tree,
+    title: 'Book',
+    slot: 'shell.left',
+    module: './BookTree',
+    icon: 'AccountBalance',
+    order: -100,
+    when: `${BOOK_CONTEXT_KEYS.isOpen} && !${BOOK_CONTEXT_KEYS.hasNavigator}`
+  }
 ] as const
 
 export const DIALOGS: DialogContribution[] = [
@@ -35,19 +108,34 @@ export const DIALOGS: DialogContribution[] = [
 
 export const BAR_ITEMS = [
   {
-    kind: 'text', id: 'book.status.name', slot: 'shell.bottom', align: 'start', icon: 'AccountBalance',
-    text: `Book: {${BOOK_CONTEXT_KEYS.name}}`, when: `${BOOK_CONTEXT_KEYS.isOpen} && !${BOOK_CONTEXT_KEYS.isArchive}`,
+    kind: 'text',
+    id: 'book.status.name',
+    slot: 'shell.bottom',
+    align: 'start',
+    icon: 'AccountBalance',
+    text: `Book: {${BOOK_CONTEXT_KEYS.name}}`,
+    when: `${BOOK_CONTEXT_KEYS.isOpen} && !${BOOK_CONTEXT_KEYS.isArchive}`,
     tooltip: 'The open book'
   },
   {
-    kind: 'text', id: 'book.status.archive', slot: 'shell.bottom', align: 'start', icon: 'Lock',
+    kind: 'text',
+    id: 'book.status.archive',
+    slot: 'shell.bottom',
+    align: 'start',
+    icon: 'Lock',
     text: `Archive of “{${BOOK_CONTEXT_KEYS.name}}” through {${BOOK_CONTEXT_KEYS.archiveThrough}}`,
     when: BOOK_CONTEXT_KEYS.isArchive,
     tooltip: 'This book is an archive: a frozen copy. It can be read but never changed.'
   },
   {
-    kind: 'text', id: 'book.status.backup', slot: 'shell.bottom', align: 'start', icon: 'Warning',
-    text: 'Last backup failed', command: BOOK_COMMANDS.backupSettings, when: BOOK_CONTEXT_KEYS.backupFailed,
+    kind: 'text',
+    id: 'book.status.backup',
+    slot: 'shell.bottom',
+    align: 'start',
+    icon: 'Warning',
+    text: 'Last backup failed',
+    command: BOOK_COMMANDS.backupSettings,
+    when: BOOK_CONTEXT_KEYS.backupFailed,
     tooltip: 'The last automatic backup of this book didn’t complete. Click to see why, in the backup settings.'
   }
 ] as const

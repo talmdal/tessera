@@ -19,7 +19,12 @@ describe('ThemeService: defaults', () => {
     const { theme } = setupTheme({ systemDark: true })
     await theme.attach(1)
 
-    expect(theme.getState(1)).toEqual({ windowId: 1, global: { theme: SHELL, mode: 'system' }, theme: SHELL, mode: 'dark' })
+    expect(theme.getState(1)).toEqual({
+      windowId: 1,
+      global: { theme: SHELL, mode: 'system' },
+      theme: SHELL,
+      mode: 'dark'
+    })
   })
 
   it('rejects a window it does not know', () => {
@@ -38,7 +43,10 @@ describe('ThemeService: following the system', () => {
 
     platform.setSystemDark(true)
 
-    expect(changes.map(s => [s.windowId, s.mode])).toEqual([[1, 'dark'], [2, 'dark']])
+    expect(changes.map(s => [s.windowId, s.mode])).toEqual([
+      [1, 'dark'],
+      [2, 'dark']
+    ])
     expect(theme.getState(1).mode).toBe('dark')
   })
 
@@ -83,7 +91,10 @@ describe('ThemeService: the application-wide selection', () => {
 
     theme.setGlobal({ theme: SHELL, mode: 'dark' })
 
-    expect(changes.map(s => [s.windowId, s.mode, s.global.mode])).toEqual([[1, 'dark', 'dark'], [2, 'dark', 'dark']])
+    expect(changes.map(s => [s.windowId, s.mode, s.global.mode])).toEqual([
+      [1, 'dark', 'dark'],
+      [2, 'dark', 'dark']
+    ])
     expect(platform.sources).toEqual(['system', 'dark'])
   })
 
@@ -109,7 +120,7 @@ describe('ThemeService: the application-wide selection', () => {
     expect(changes).toEqual([])
   })
 
-  it('keeps the platform on the theme\'s own mode when the theme has one variant', () => {
+  it("keeps the platform on the theme's own mode when the theme has one variant", () => {
     const { theme, platform, contribute } = setupTheme()
     contribute(midnight())
 
@@ -139,7 +150,10 @@ describe('ThemeService: window overrides', () => {
     expect(changes.map(s => s.windowId)).toEqual([2])
     expect(theme.getState(1)).toMatchObject({ theme: SHELL, mode: 'light' })
     expect(theme.getState(2)).toMatchObject({
-      theme: 'p.midnight', mode: 'dark', override: { theme: 'p.midnight', mode: 'dark' }, global: { theme: SHELL, mode: 'system' }
+      theme: 'p.midnight',
+      mode: 'dark',
+      override: { theme: 'p.midnight', mode: 'dark' },
+      global: { theme: SHELL, mode: 'system' }
     })
   })
 
@@ -192,7 +206,12 @@ describe('ThemeService: window overrides', () => {
     theme.setOverride(1, undefined)
 
     expect(changes).toHaveLength(1)
-    expect(theme.getState(1)).toEqual({ windowId: 1, global: { theme: SHELL, mode: 'system' }, theme: SHELL, mode: 'light' })
+    expect(theme.getState(1)).toEqual({
+      windowId: 1,
+      global: { theme: SHELL, mode: 'system' },
+      theme: SHELL,
+      mode: 'light'
+    })
   })
 
   it('says nothing when the override is unchanged, or there is none to clear', async () => {
@@ -240,7 +259,9 @@ describe('ThemeService: contributed themes', () => {
     contribute(midnight())
 
     expect(theme.list().map(t => t.id)).toEqual([SHELL, 'p.sunrise', 'p.midnight'])
-    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('[theme] Theme "p.bad" needs a light or a dark variant'))
+    expect(log.warn).toHaveBeenCalledWith(
+      expect.stringContaining('[theme] Theme "p.bad" needs a light or a dark variant')
+    )
     // A later contribution does not repeat a problem that was already reported
     expect(vi.mocked(log.warn).mock.calls.filter((c: unknown[]) => String(c[0]).includes('p.bad'))).toHaveLength(1)
   })
@@ -273,7 +294,11 @@ describe('ThemeService: contributed themes', () => {
 
     registration.dispose()
 
-    expect(theme.getState(1)).toMatchObject({ theme: SHELL, mode: 'dark', global: { theme: 'p.midnight', mode: 'dark' } })
+    expect(theme.getState(1)).toMatchObject({
+      theme: SHELL,
+      mode: 'dark',
+      global: { theme: 'p.midnight', mode: 'dark' }
+    })
     expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('Theme "p.midnight" is not available'))
 
     contribute(midnight())
@@ -290,7 +315,9 @@ describe('ThemeService: contributed themes', () => {
     platform.setSystemDark(false)
     theme.getState(1)
 
-    expect(vi.mocked(log.warn).mock.calls.filter((c: unknown[]) => String(c[0]).includes('"p.gone" is not available'))).toHaveLength(1)
+    expect(
+      vi.mocked(log.warn).mock.calls.filter((c: unknown[]) => String(c[0]).includes('"p.gone" is not available'))
+    ).toHaveLength(1)
   })
 })
 
@@ -332,7 +359,9 @@ describe('ThemeService: persistence', () => {
     await theme.loadGlobal()
 
     expect(theme.getGlobal()).toEqual({ theme: SHELL, mode: 'system' })
-    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('[theme] Ignored an unreadable saved theme: "purple"'))
+    expect(log.warn).toHaveBeenCalledWith(
+      expect.stringContaining('[theme] Ignored an unreadable saved theme: "purple"')
+    )
   })
 
   it('keeps the defaults, with a warning, when loading fails', async () => {
@@ -405,7 +434,7 @@ describe('ThemeService: persistence', () => {
     expect(store.overrides.has('main')).toBe(false)
   })
 
-  it('warns, and starts with no override, when a window\'s saved theme is unreadable or cannot be loaded', async () => {
+  it("warns, and starts with no override, when a window's saved theme is unreadable or cannot be loaded", async () => {
     const log = createLogger()
     const { persistence } = memoryThemePersistence({ overrides: { main: 7 } })
     vi.mocked(persistence.loadOverride).mockImplementation(async key => {
@@ -481,7 +510,11 @@ describe('ThemeService: themes changing', () => {
 
 describe('ThemeService: themes that are hard to read', () => {
   const fine = { id: 'p.fine', label: 'Fine', light: { primary: '#1565c0' }, dark: { primary: '#90caf9' } }
-  const grey = { id: 'p.grey', label: 'Grey', light: { background: { default: '#cccccc', paper: '#cccccc' }, text: { primary: '#bbbbbb', secondary: '#bbbbbb' } } }
+  const grey = {
+    id: 'p.grey',
+    label: 'Grey',
+    light: { background: { default: '#cccccc', paper: '#cccccc' }, text: { primary: '#bbbbbb', secondary: '#bbbbbb' } }
+  }
 
   it('warns about a contributed theme below WCAG AA, naming the pair and the ratio, but still registers it', () => {
     const log = createLogger()
@@ -490,7 +523,11 @@ describe('ThemeService: themes that are hard to read', () => {
     contribute(grey)
 
     expect(theme.list().map(t => t.id)).toContain('p.grey')
-    expect(log.warn).toHaveBeenCalledWith(expect.stringMatching(/\[theme\] Theme "p\.grey" may be hard to read: text\.primary on background\.default is \d+\.\d:1 in light mode \(WCAG AA asks for 4\.5:1\)/))
+    expect(log.warn).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /\[theme\] Theme "p\.grey" may be hard to read: text\.primary on background\.default is \d+\.\d:1 in light mode \(WCAG AA asks for 4\.5:1\)/
+      )
+    )
   })
 
   it('can be chosen anyway: the user may want it', () => {
@@ -503,7 +540,8 @@ describe('ThemeService: themes that are hard to read', () => {
   it('warns once per theme, not on every update, and again when the theme changes', () => {
     const log = createLogger()
     const { theme, platform, contribute } = setupTheme({ log })
-    const count = () => vi.mocked(log.warn).mock.calls.filter((c: unknown[]) => String(c[0]).includes('may be hard to read')).length
+    const count = () =>
+      vi.mocked(log.warn).mock.calls.filter((c: unknown[]) => String(c[0]).includes('may be hard to read')).length
 
     contribute(grey)
     const first = count()
@@ -516,7 +554,7 @@ describe('ThemeService: themes that are hard to read', () => {
     expect(theme.list()).toHaveLength(4)
   })
 
-  it('does not warn about themes that are readable, or about the shell\'s own', () => {
+  it("does not warn about themes that are readable, or about the shell's own", () => {
     const log = createLogger()
     const { contribute } = setupTheme({ log })
 

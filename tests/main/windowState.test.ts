@@ -23,19 +23,23 @@ describe('restoreWindowState', () => {
   })
 
   it('restores a saved position, size and maximized flag', () => {
-    expect(restoreWindowState({ x: 100, y: 50, width: 900, height: 700, maximized: true }, defaults, [screen]))
-      .toEqual({ x: 100, y: 50, width: 900, height: 700, maximized: true })
+    expect(restoreWindowState({ x: 100, y: 50, width: 900, height: 700, maximized: true }, defaults, [screen])).toEqual(
+      { x: 100, y: 50, width: 900, height: 700, maximized: true }
+    )
   })
 
   it('rounds what it restores', () => {
-    expect(restoreWindowState({ x: 10.4, y: 20.6, width: 900.5, height: 700.4, maximized: false }, defaults, [screen]))
-      .toMatchObject({ x: 10, y: 21, width: 901, height: 700 })
+    expect(
+      restoreWindowState({ x: 10.4, y: 20.6, width: 900.5, height: 700.4, maximized: false }, defaults, [screen])
+    ).toMatchObject({ x: 10, y: 21, width: 901, height: 700 })
   })
 
   it('falls back field by field for damaged values', () => {
-    const state = restoreWindowState({ x: 'left', y: 10, width: NaN, height: 650, maximized: 'yes' }, defaults, [screen])
+    const state = restoreWindowState({ x: 'left', y: 10, width: NaN, height: 650, maximized: 'yes' }, defaults, [
+      screen
+    ])
 
-    expect(state).toEqual({ width: 1200, height: 650, maximized: false })       // no x, so no position at all
+    expect(state).toEqual({ width: 1200, height: 650, maximized: false }) // no x, so no position at all
   })
 
   it('raises a size below the minimum to it', () => {
@@ -56,11 +60,17 @@ describe('restoreWindowState', () => {
   it('keeps a position that is on any of several screens, including negative coordinates', () => {
     const left: Rect = { x: -1920, y: 0, width: 1920, height: 1080 }
 
-    expect(restoreWindowState({ x: -1500, y: 100, width: 900, height: 700 }, defaults, [screen, left])).toMatchObject({ x: -1500, y: 100 })
+    expect(restoreWindowState({ x: -1500, y: 100, width: 900, height: 700 }, defaults, [screen, left])).toMatchObject({
+      x: -1500,
+      y: 100
+    })
   })
 
   it('keeps a window that is partly off a screen but mostly visible', () => {
-    expect(restoreWindowState({ x: 1200, y: 100, width: 900, height: 700 }, defaults, [screen])).toMatchObject({ x: 1200, y: 100 })
+    expect(restoreWindowState({ x: 1200, y: 100, width: 900, height: 700 }, defaults, [screen])).toMatchObject({
+      x: 1200,
+      y: 100
+    })
   })
 
   it('drops the position when no screens are known', () => {
@@ -84,29 +94,44 @@ function fakeWindow(initial: Rect = { x: 10, y: 20, width: 1000, height: 700 }) 
       return win.bounds
     }),
     isMaximized: () => win.maximized,
-    on: vi.fn((event: string, listener: () => void) => { listeners.set(event, [...(listeners.get(event) ?? []), listener]) }),
+    on: vi.fn((event: string, listener: () => void) => {
+      listeners.set(event, [...(listeners.get(event) ?? []), listener])
+    }),
     emit: (event: string) => (listeners.get(event) ?? []).forEach(listener => listener())
   }
   return win
 }
 
 describe('trackWindowState', () => {
-  beforeEach(() => { vi.useFakeTimers() })
-  afterEach(() => { vi.useRealTimers() })
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
 
   function setup() {
     const win = fakeWindow()
     const saved: WindowState[] = []
-    const save = vi.fn(async (state: WindowState) => { saved.push(state) })
+    const save = vi.fn(async (state: WindowState) => {
+      saved.push(state)
+    })
     const log = createLogger()
     const tracker = trackWindowState(win, save, { delayMs: 500, log })
     return { win, saved, save, log, tracker }
   }
 
-  it('listens for the events that change a window\'s position and size', () => {
+  it("listens for the events that change a window's position and size", () => {
     const { win } = setup()
 
-    expect(win.on.mock.calls.map(([event]) => event).sort()).toEqual(['close', 'closed', 'maximize', 'move', 'resize', 'unmaximize'])
+    expect(win.on.mock.calls.map(([event]) => event).sort()).toEqual([
+      'close',
+      'closed',
+      'maximize',
+      'move',
+      'resize',
+      'unmaximize'
+    ])
   })
 
   it('saves nothing until the window changes', async () => {
@@ -117,16 +142,19 @@ describe('trackWindowState', () => {
     expect(save).not.toHaveBeenCalled()
   })
 
-  it.each(['resize', 'move', 'maximize', 'unmaximize'])('saves the current state once a %s has settled', async event => {
-    const { win, saved } = setup()
-    win.bounds = { x: 30, y: 40, width: 800, height: 600 }
+  it.each(['resize', 'move', 'maximize', 'unmaximize'])(
+    'saves the current state once a %s has settled',
+    async event => {
+      const { win, saved } = setup()
+      win.bounds = { x: 30, y: 40, width: 800, height: 600 }
 
-    win.emit(event)
-    expect(saved).toEqual([])
-    await vi.advanceTimersByTimeAsync(500)
+      win.emit(event)
+      expect(saved).toEqual([])
+      await vi.advanceTimersByTimeAsync(500)
 
-    expect(saved).toEqual([{ x: 30, y: 40, width: 800, height: 600, maximized: false }])
-  })
+      expect(saved).toEqual([{ x: 30, y: 40, width: 800, height: 600, maximized: false }])
+    }
+  )
 
   it('saves once for a burst of moves, with where the window ended up', async () => {
     const { win, saved, save } = setup()
@@ -144,7 +172,7 @@ describe('trackWindowState', () => {
 
   it('records a maximized window with its restored bounds, not the screen-sized ones', async () => {
     const { win, saved } = setup()
-    win.maximized = true            // getNormalBounds keeps answering with the bounds it will restore to
+    win.maximized = true // getNormalBounds keeps answering with the bounds it will restore to
 
     win.emit('maximize')
     await vi.advanceTimersByTimeAsync(500)
@@ -179,10 +207,16 @@ describe('trackWindowState', () => {
   it('does not take a resize that fills the work area as the restored size, even before the flag has flipped', async () => {
     const win = fakeWindow()
     const saved: WindowState[] = []
-    trackWindowState(win, async state => { saved.push(state) }, {
-      delayMs: 500,
-      workAreaOf: () => ({ x: 0, y: 27, width: 1920, height: 1053 })
-    })
+    trackWindowState(
+      win,
+      async state => {
+        saved.push(state)
+      },
+      {
+        delayMs: 500,
+        workAreaOf: () => ({ x: 0, y: 27, width: 1920, height: 1053 })
+      }
+    )
     win.bounds = { x: 100, y: 100, width: 900, height: 650 }
     win.emit('resize')
     await vi.advanceTimersByTimeAsync(500)
@@ -202,7 +236,13 @@ describe('trackWindowState', () => {
     win.isFullScreen = () => win.fullScreen
     win.isMinimized = () => win.minimized
     const saved: WindowState[] = []
-    trackWindowState(win, async state => { saved.push(state) }, { delayMs: 500 })
+    trackWindowState(
+      win,
+      async state => {
+        saved.push(state)
+      },
+      { delayMs: 500 }
+    )
     win.bounds = { x: 10, y: 20, width: 1000, height: 700 }
     win.emit('resize')
     await vi.advanceTimersByTimeAsync(500)
@@ -285,11 +325,15 @@ describe('trackWindowState', () => {
     const win = fakeWindow()
     let running = 0
     let overlapped = false
-    trackWindowState(win, async () => {
-      if (++running > 1) overlapped = true
-      await Promise.resolve()
-      running--
-    }, { delayMs: 10 })
+    trackWindowState(
+      win,
+      async () => {
+        if (++running > 1) overlapped = true
+        await Promise.resolve()
+        running--
+      },
+      { delayMs: 10 }
+    )
 
     win.emit('resize')
     await vi.advanceTimersByTimeAsync(10)
@@ -306,7 +350,9 @@ describe('createWindowStateStore', () => {
     const data = new Map<string, unknown>()
     const appState = {
       get: vi.fn(async (key: string) => data.get(key)),
-      set: vi.fn(async (key: string, value: unknown) => { data.set(key, value) })
+      set: vi.fn(async (key: string, value: unknown) => {
+        data.set(key, value)
+      })
     } as unknown as AppState
     return { data, appState }
   }
@@ -326,13 +372,13 @@ describe('createWindowStateStore', () => {
 
   it('remembers nothing, without failing, while the app-state service is not there', async () => {
     const { appState } = fakeAppState()
-    let available: AppState | undefined
-    const store = createWindowStateStore(() => available)
+    const state: { available: AppState | undefined } = { available: undefined }
+    const store = createWindowStateStore(() => state.available)
 
     await expect(store.load('main')).resolves.toBeUndefined()
     await expect(store.save('main', { width: 1, height: 2, maximized: false })).resolves.toBeUndefined()
 
-    available = appState
+    state.available = appState
     await store.save('main', { width: 5, height: 6, maximized: false })
     await expect(store.load('main')).resolves.toMatchObject({ width: 5 })
   })
@@ -344,12 +390,19 @@ describe('createWindowStateGroup', () => {
     const a = fakeWindow({ x: 1, y: 1, width: 500, height: 400 })
     const b = fakeWindow({ x: 2, y: 2, width: 600, height: 500 })
     const saved: [string, number][] = []
-    group.track(a, async state => { saved.push(['a', state.width]) })
-    group.track(b, async state => { saved.push(['b', state.width]) })
+    group.track(a, async state => {
+      saved.push(['a', state.width])
+    })
+    group.track(b, async state => {
+      saved.push(['b', state.width])
+    })
 
     await group.flush()
 
-    expect(saved).toEqual([['a', 500], ['b', 600]])
+    expect(saved).toEqual([
+      ['a', 500],
+      ['b', 600]
+    ])
   })
 
   it('saves a window that has not changed yet, so a first run records where it opened', async () => {
@@ -367,8 +420,11 @@ describe('createWindowStateGroup', () => {
     const group = createWindowStateGroup()
     const win = fakeWindow()
     let finished = false
-    group.track(win, async () => { await new Promise(resolve => setTimeout(resolve, 20)); finished = true })
-    win.emit('close')                      // a write starts, as when the user closes the window
+    group.track(win, async () => {
+      await new Promise(resolve => setTimeout(resolve, 20))
+      finished = true
+    })
+    win.emit('close') // a write starts, as when the user closes the window
 
     await group.flush()
 
@@ -389,15 +445,25 @@ describe('createWindowStateGroup', () => {
 })
 
 describe('a session that starts maximized', () => {
-  beforeEach(() => { vi.useFakeTimers() })
-  afterEach(() => { vi.useRealTimers() })
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
 
   /** A window opened maximized: Electron, on Linux, reports the maximized bounds from every getter. */
   function openedMaximized() {
     const win = fakeWindow({ x: 0, y: 0, width: 1920, height: 1080 })
     win.maximized = true
     const saved: WindowState[] = []
-    return { win, saved, save: vi.fn(async (state: WindowState) => { saved.push(state) }) }
+    return {
+      win,
+      saved,
+      save: vi.fn(async (state: WindowState) => {
+        saved.push(state)
+      })
+    }
   }
 
   it('keeps the size and place it was opened with, rather than saving the screen’s', async () => {

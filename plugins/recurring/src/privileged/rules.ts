@@ -1,11 +1,16 @@
 // What a series must look like, checked in one place. Pure: whether the account exists and is open is the
 // service's business, since only it can ask the account manager.
+import { MEMO_MAX_LENGTH, PAYEE_NAME_MAX_LENGTH, TRANSACTION_NUMBER_MAX_LENGTH, isAmount } from '@tessera/accounts-api'
 import {
-  MEMO_MAX_LENGTH, PAYEE_NAME_MAX_LENGTH, TRANSACTION_NUMBER_MAX_LENGTH, isAmount
-} from '@tessera/accounts-api'
-import {
-  DEFAULT_REMIND_DAYS, MAX_REMIND_DAYS, SERIES_NAME_MAX_LENGTH, SERIES_NOTES_MAX_LENGTH, validateSchedule,
-  type Schedule, type SeriesInput, type SeriesPatch, type SeriesTemplate
+  DEFAULT_REMIND_DAYS,
+  MAX_REMIND_DAYS,
+  SERIES_NAME_MAX_LENGTH,
+  SERIES_NOTES_MAX_LENGTH,
+  validateSchedule,
+  type Schedule,
+  type SeriesInput,
+  type SeriesPatch,
+  type SeriesTemplate
 } from '@tessera/recurring-api'
 import { invalid, optionalText } from './store'
 
@@ -51,7 +56,9 @@ function checkTemplate(raw: unknown): SeriesTemplate {
   const number = autoNumber ? undefined : optionalText(template.number, 'number', TRANSACTION_NUMBER_MAX_LENGTH)
 
   return {
-    amount: template.amount, autoNumber, estimated,
+    amount: template.amount,
+    autoNumber,
+    estimated,
     ...(payee !== undefined && { payee }),
     ...(memo !== undefined && { memo }),
     ...(number !== undefined && { number }),
@@ -66,7 +73,8 @@ function checkTemplate(raw: unknown): SeriesTemplate {
  */
 export function checkSeriesInput(input: SeriesInput & { name: string }): CheckedSeries {
   if (typeof input !== 'object' || input === null) throw invalid('name', 'Enter the recurring transaction’s details.')
-  if (typeof input.accountId !== 'string' || input.accountId.trim() === '') throw invalid('accountId', 'Choose an account.')
+  if (typeof input.accountId !== 'string' || input.accountId.trim() === '')
+    throw invalid('accountId', 'Choose an account.')
 
   // The template first: an unnamed series takes its name from the payee, so a payee at fault must be reported as
   // the payee rather than as the name the caller derived from it
@@ -75,6 +83,7 @@ export function checkSeriesInput(input: SeriesInput & { name: string }): Checked
   const name = typeof input.name === 'string' ? input.name.trim() : ''
   if (name === '') throw invalid('name', 'Enter a name.')
   if (name.length > SERIES_NAME_MAX_LENGTH) throw invalid('name', `Use at most ${SERIES_NAME_MAX_LENGTH} characters.`)
+  // eslint-disable-next-line no-control-regex -- series names must reject control characters
   if (/[\u0000-\u001f\u007f]/.test(name)) throw invalid('name', 'Remove the control characters.')
 
   const scheduleProblem = validateSchedule(input.schedule)
@@ -104,8 +113,13 @@ export function checkSeriesInput(input: SeriesInput & { name: string }): Checked
 export function applyPatch(current: CheckedSeries, patch: SeriesPatch): SeriesInput & { name: string } {
   if (typeof patch !== 'object' || patch === null) throw invalid('name', 'Nothing to change.')
   const merged: Record<string, unknown> = {
-    accountId: current.accountId, name: current.name, template: current.template, schedule: current.schedule,
-    remindDays: current.remindDays, autoEnter: current.autoEnter, notes: current.notes
+    accountId: current.accountId,
+    name: current.name,
+    template: current.template,
+    schedule: current.schedule,
+    remindDays: current.remindDays,
+    autoEnter: current.autoEnter,
+    notes: current.notes
   }
   for (const [key, value] of Object.entries(patch)) {
     if (value === undefined) continue
@@ -116,9 +130,16 @@ export function applyPatch(current: CheckedSeries, patch: SeriesPatch): SeriesIn
 
 /** Whether two schedules would generate the same dates, so an edit knows when to place the next occurrence again. */
 export function sameSchedule(a: Schedule, b: Schedule): boolean {
-  const key = (s: Schedule) => JSON.stringify([
-    s.frequency, s.interval, s.startDate, s.monthlyRule ?? null, s.semiMonthlyDays ?? null,
-    s.month ?? null, s.weekendRule ?? 'none', s.end ?? { kind: 'never' }
-  ])
+  const key = (s: Schedule) =>
+    JSON.stringify([
+      s.frequency,
+      s.interval,
+      s.startDate,
+      s.monthlyRule ?? null,
+      s.semiMonthlyDays ?? null,
+      s.month ?? null,
+      s.weekendRule ?? 'none',
+      s.end ?? { kind: 'never' }
+    ])
   return key(a) === key(b)
 }

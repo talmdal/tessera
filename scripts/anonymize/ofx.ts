@@ -1,16 +1,38 @@
 // Anonymising one OFX, QFX or QBO file: the layout token stream, each token routed by the policy table, the
 // balances recomputed from the synthetic rows, and the result encoded as the input was.
-import { codecFor, looksLikeXml, normaliseXmlCodec, readSgmlHeader, readXmlHeader, startsWithBom } from '../../plugins/exchange.ofx/src/privileged/encoding'
+import {
+  codecFor,
+  looksLikeXml,
+  normaliseXmlCodec,
+  readSgmlHeader,
+  readXmlHeader,
+  startsWithBom
+} from '../../plugins/exchange.ofx/src/privileged/encoding'
 import { escapeValue, tokenizeLayout, type LayoutToken } from '../../plugins/exchange.ofx/src/privileged/layout'
 import { decodeEntities } from '../../plugins/exchange.ofx/src/privileged/tokenizer'
 import { parseAmount } from '../../plugins/exchange.ofx/src/privileged/values'
 import {
-  Deriver, dateShiftDays, fakeAmountMinor, fakeMemo, fakeNumbers, fakePayee, fakeRoutingNumber, formatAmount,
-  isGenericBankingText, sameShape, shiftOfxDate
+  Deriver,
+  dateShiftDays,
+  fakeAmountMinor,
+  fakeMemo,
+  fakeNumbers,
+  fakePayee,
+  fakeRoutingNumber,
+  formatAmount,
+  isGenericBankingText,
+  sameShape,
+  shiftOfxDate
 } from './derive'
 import { HEADER_POLICIES, KNOWN_ELEMENTS, LEAF_POLICIES, STATEMENT_ELEMENTS, matches, type Policy } from './policy'
 
-export interface PolicyCounts { structural: number, enum: number, synthetic: number, shifted: number, drop: number }
+export interface PolicyCounts {
+  structural: number
+  enum: number
+  synthetic: number
+  shifted: number
+  drop: number
+}
 
 export interface AnonymizeOptions {
   seed: Uint8Array
@@ -29,7 +51,7 @@ export interface Anonymized {
   text: string
   counts: PolicyCounts
   /** Tags met with no policy, with how often — never a value. */
-  unrecognised: { tag: string, count: number }[]
+  unrecognised: { tag: string; count: number }[]
   /** Values that must not survive into the output: everything synthetic, dropped or unrecognised, 4+ chars. */
   sensitive: Set<string>
   /** Where each sensitive value came from, by tag, so a leak can be named without being shown. */
@@ -47,14 +69,18 @@ export interface Anonymized {
 const BOM = new Uint8Array([0xef, 0xbb, 0xbf])
 
 /** The whole file as text, header included, and the codec to write it back with. */
-function decodeWhole(data: Uint8Array): { text: string, codec: string, bom: boolean } {
+function decodeWhole(data: Uint8Array): { text: string; codec: string; bom: boolean } {
   const bom = startsWithBom(data)
   const bytes = bom ? data.subarray(3) : data
   const probe = new TextDecoder('latin1').decode(bytes.subarray(0, 2048))
   const header = looksLikeXml(probe) ? readXmlHeader(probe) : readSgmlHeader(bytes)
   const codec = header.syntax === 'xml' ? normaliseXmlCodec(header.encoding) : codecFor(header.encoding, header.charset)
   let text: string
-  try { text = new TextDecoder(codec).decode(bytes) } catch { text = new TextDecoder('windows-1252').decode(bytes) }
+  try {
+    text = new TextDecoder(codec).decode(bytes)
+  } catch {
+    text = new TextDecoder('windows-1252').decode(bytes)
+  }
   return { text, codec, bom }
 }
 
@@ -73,7 +99,7 @@ function encode(text: string, codec: string, bom: boolean): Uint8Array {
   let at = 0
   for (const char of text) {
     const byte = table.get(char)
-    out[at++] = byte ?? 0x3f   // '?' for a character the page cannot hold
+    out[at++] = byte ?? 0x3f // '?' for a character the page cannot hold
   }
   return out.subarray(0, at)
 }
@@ -127,12 +153,22 @@ export function anonymizeOfx(data: Uint8Array, options: AnonymizeOptions): Anony
   }
 
   // Cheque numbers are mapped as a set, so their order survives
-  const numbers = fakeNumbers(derive, tokens
-    .filter((t): t is Extract<LayoutToken, { kind: 'value' }> => t.kind === 'value' && (t.tag === 'CHECKNUM' || t.tag === 'REFNUM'))
-    .map(t => decodeEntities(t.raw).trim()))
+  const numbers = fakeNumbers(
+    derive,
+    tokens
+      .filter(
+        (t): t is Extract<LayoutToken, { kind: 'value' }> =>
+          t.kind === 'value' && (t.tag === 'CHECKNUM' || t.tag === 'REFNUM')
+      )
+      .map(t => decodeEntities(t.raw).trim())
+  )
 
   // Each statement's rows and balances, for the recomputation after the walk
-  interface StatementFigures { currency?: string, sum: number, balanceTokens: { at: number, tag: string, original?: number }[] }
+  interface StatementFigures {
+    currency?: string
+    sum: number
+    balanceTokens: { at: number; tag: string; original?: number }[]
+  }
   const statements: StatementFigures[] = []
   let statement: StatementFigures | undefined
 
@@ -149,7 +185,10 @@ export function anonymizeOfx(data: Uint8Array, options: AnonymizeOptions): Anony
       if (token.kind === 'open' && !token.selfClosing) depth += 1
       if (token.kind === 'close') {
         depth -= 1
-        if (token.tag === tag && depth <= 0) { end = index + 1; break }
+        if (token.tag === tag && depth <= 0) {
+          end = index + 1
+          break
+        }
       }
     }
     if (end === -1) return skipLineEnding(from + 1)
@@ -166,8 +205,15 @@ export function anonymizeOfx(data: Uint8Array, options: AnonymizeOptions): Anony
     // The value, and any spacing on the same line; a space holding the line ending is the line-ending fix's
     while (index < tokens.length) {
       const token = tokens[index]
-      if (token.kind === 'value') { sensitiveValue(token.raw, tag); index += 1; continue }
-      if (token.kind === 'space' && !token.raw.includes('\n')) { index += 1; continue }
+      if (token.kind === 'value') {
+        sensitiveValue(token.raw, tag)
+        index += 1
+        continue
+      }
+      if (token.kind === 'space' && !token.raw.includes('\n')) {
+        index += 1
+        continue
+      }
       break
     }
     if (tokens[index]?.kind === 'close' && (tokens[index] as { tag: string }).tag === tag) index += 1
@@ -221,12 +267,18 @@ export function anonymizeOfx(data: Uint8Array, options: AnonymizeOptions): Anony
         counts.synthetic += 1
         sensitiveValue(raw)
         switch (policy.as) {
-          case 'id': return sameShape(derive, 'id', value)
-          case 'account': return sameShape(derive, 'account', value)
-          case 'routing': return fakeRoutingNumber(derive, value)
-          case 'payee': return escapeValue(fakePayee(derive, value, avoid))
-          case 'memo': return escapeValue(fakeMemo(derive, value, avoid))
-          case 'number': return numbers.get(value) ?? sameShape(derive, 'reference', value)
+          case 'id':
+            return sameShape(derive, 'id', value)
+          case 'account':
+            return sameShape(derive, 'account', value)
+          case 'routing':
+            return fakeRoutingNumber(derive, value)
+          case 'payee':
+            return escapeValue(fakePayee(derive, value, avoid))
+          case 'memo':
+            return escapeValue(fakeMemo(derive, value, avoid))
+          case 'number':
+            return numbers.get(value) ?? sameShape(derive, 'reference', value)
         }
         return raw
       }
@@ -236,7 +288,10 @@ export function anonymizeOfx(data: Uint8Array, options: AnonymizeOptions): Anony
         if (options.keepAmounts === true) return raw
         if (policy.as === 'amount') {
           const parsed = parseAmount(value, digitsFor(statement?.currency))
-          if (!parsed.ok) { sensitiveValue(raw); return '0.00' }
+          if (!parsed.ok) {
+            sensitiveValue(raw)
+            return '0.00'
+          }
           const fake = fakeAmountMinor(derive, parsed.minor)
           if (statement !== undefined) statement.sum += fake
           return formatAmount(fake, digitsFor(statement?.currency))
@@ -297,8 +352,11 @@ export function anonymizeOfx(data: Uint8Array, options: AnonymizeOptions): Anony
       }
       if (token.selfClosing) {
         // An empty leaf says nothing; kept if the tag is known
-        if (LEAF_POLICIES[token.tag] !== undefined) { out.push(token); bump(outputTags, token.tag); counts.structural += 1 }
-        else bump(unrecognised, token.tag)
+        if (LEAF_POLICIES[token.tag] !== undefined) {
+          out.push(token)
+          bump(outputTags, token.tag)
+          counts.structural += 1
+        } else bump(unrecognised, token.tag)
         at += 1
         continue
       }
@@ -326,11 +384,14 @@ export function anonymizeOfx(data: Uint8Array, options: AnonymizeOptions): Anony
       at = skipLeaf(at, token.tag)
       continue
     }
-    if (token.tag === 'CURDEF' && statement !== undefined) statement.currency = decodeEntities(valueToken.raw).trim().toUpperCase()
+    if (token.tag === 'CURDEF' && statement !== undefined)
+      statement.currency = decodeEntities(valueToken.raw).trim().toUpperCase()
 
     // A pass-through still registers its value as sensitive: that is how the verification catches the leak
     if (passThrough.has(token.tag)) sensitiveValue(valueToken.raw, token.tag)
-    const replaced = passThrough.has(token.tag) ? (counts.structural += 1, valueToken.raw) : apply(policy, token.tag, valueToken.raw)
+    const replaced = passThrough.has(token.tag)
+      ? ((counts.structural += 1), valueToken.raw)
+      : apply(policy, token.tag, valueToken.raw)
     if (replaced === undefined) {
       at = skipLeaf(at, token.tag)
       continue
@@ -339,11 +400,18 @@ export function anonymizeOfx(data: Uint8Array, options: AnonymizeOptions): Anony
     out.push(token)
     at += 1
     // The spaces between the open tag and its value, then the value itself
-    while (tokens[at].kind === 'space') { out.push(tokens[at]); at += 1 }
+    while (tokens[at].kind === 'space') {
+      out.push(tokens[at])
+      at += 1
+    }
     const written: LayoutToken = { ...valueToken, raw: replaced }
     if (policy.kind === 'shifted' && policy.as === 'balance' && statement !== undefined) {
       const original = parseAmount(decodeEntities(valueToken.raw).trim(), digitsFor(statement.currency))
-      statement.balanceTokens.push({ at: out.length, tag: valueToken.path[valueToken.path.length - 1] ?? 'BALAMT', ...(original.ok && { original: original.minor }) })
+      statement.balanceTokens.push({
+        at: out.length,
+        tag: valueToken.path[valueToken.path.length - 1] ?? 'BALAMT',
+        ...(original.ok && { original: original.minor })
+      })
     }
     out.push(written)
     at += 1
@@ -354,13 +422,15 @@ export function anonymizeOfx(data: Uint8Array, options: AnonymizeOptions): Anony
   for (const figures of statements) {
     const ledger = figures.balanceTokens.find(b => b.tag === 'LEDGERBAL') ?? figures.balanceTokens[0]
     const digits = digitsFor(figures.currency)
-    const opening = options.keepAmounts === true
-      ? (ledger?.original ?? 0) - figures.sum
-      : fakeAmountMinor(derive, (ledger?.original ?? 0) - figures.sum || 1)
+    const opening =
+      options.keepAmounts === true
+        ? (ledger?.original ?? 0) - figures.sum
+        : fakeAmountMinor(derive, (ledger?.original ?? 0) - figures.sum || 1)
     openingBalances.push(opening)
     for (const balance of figures.balanceTokens) {
       if (options.keepAmounts === true) continue
-      const value = balance.tag === 'AVAILBAL' || balance.tag === 'LEDGERBAL' ? opening + figures.sum : opening + figures.sum
+      const value =
+        balance.tag === 'AVAILBAL' || balance.tag === 'LEDGERBAL' ? opening + figures.sum : opening + figures.sum
       out[balance.at] = { ...out[balance.at], raw: formatAmount(value, digits) } as LayoutToken
     }
   }
@@ -370,7 +440,9 @@ export function anonymizeOfx(data: Uint8Array, options: AnonymizeOptions): Anony
     output: encode(text, codec, bom),
     text,
     counts,
-    unrecognised: [...unrecognised.entries()].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag)),
+    unrecognised: [...unrecognised.entries()]
+      .map(([tag, count]) => ({ tag, count }))
+      .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag)),
     sensitive,
     sensitiveTags,
     tags: outputTags,

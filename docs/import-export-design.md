@@ -1,12 +1,12 @@
 # Design note: import and export
 
-| | |
-|---|---|
-| **Status** | **Phases 1, 2, 3 and S done; phase 3 redesigned 2026-11-18** — the contracts, the `exchange.formats` point, the four-tier matcher, account resolution, batches and undo, the IPC, and the `accounts` prerequisites. Phase S: the seeded **Household** book and its statement fixtures ([The seeded book](#the-seeded-book)). Phase 2: `exchange-ofx` reads OFX, QFX and QBO, in both syntaxes ([Phase 2 results](#phase-2-results)). Phase 3 as first built — a standalone review screen with an in-memory plan — **was replaced by the Money-style flow**: importing *files* each statement against an account as a persisted *statement to read*, and the review happens **in the account's register itself**, row by row, with Accept and Change… on the focused row. See [Phase 3 revision: review in the register](#phase-3-revision-review-in-the-register), which supersedes [The import review view](#the-import-review-view) and [Phase 3 results](#phase-3-results). **Phase A, the anonymiser, built 2026-11-18** for the OFX family and CSV, and the first seven real-bank fixtures anonymised with it ([Phase A results](#phase-a-results)); the seed also writes QIF in both dialects now. **Phase 4, QIF, built 2026-11-18**: `exchange-qif` reads both dialects and both forms and writes both flavours; a multi-account file can become a new book ([Phase 4 results](#phase-4-results)). No CSV reader yet, and no export UI: phase 5. Review decisions applied 2026-11-16; see [Decisions taken in review](#decisions-taken-in-review) |
-| **Date** | 2026-11-16 |
-| **Scope** | Reading a statement or a whole data file into a book (OFX, QFX, QBO, QIF in two dialects, and CSV), matching it against what the book already holds, reviewing it and applying it; writing an account, a sub-book or a book back out again; and the script that turns a real bank file into a fixture safe to commit |
-| **Builds on** | [account-manager-design.md](account-manager-design.md) (`accounts.service`, the register, `externalId`, the `uniqueExternalId` index), [storage-engine-redesign.md](storage-engine-redesign.md) (collections, indexes, transactions), [options-framework-design.md](options-framework-design.md) (`context.options`), [layout-controller-design.md](layout-controller-design.md), [plugin-creation.md](plugin-creation.md) |
-| **Delivers** | Four bundled plugins — `exchange` and `exchange-ofx` (built), `exchange-qif`, `exchange-csv` — their shared contract package `@tessera/exchange-api` (built), three small additions to `accounts` (two built), and `scripts/anonymize-statement.mts` |
+|               |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status**    | **Phases 1, 2, 3 and S done; phase 3 redesigned 2026-11-18** — the contracts, the `exchange.formats` point, the four-tier matcher, account resolution, batches and undo, the IPC, and the `accounts` prerequisites. Phase S: the seeded **Household** book and its statement fixtures ([The seeded book](#the-seeded-book)). Phase 2: `exchange-ofx` reads OFX, QFX and QBO, in both syntaxes ([Phase 2 results](#phase-2-results)). Phase 3 as first built — a standalone review screen with an in-memory plan — **was replaced by the Money-style flow**: importing _files_ each statement against an account as a persisted _statement to read_, and the review happens **in the account's register itself**, row by row, with Accept and Change… on the focused row. See [Phase 3 revision: review in the register](#phase-3-revision-review-in-the-register), which supersedes [The import review view](#the-import-review-view) and [Phase 3 results](#phase-3-results). **Phase A, the anonymiser, built 2026-11-18** for the OFX family and CSV, and the first seven real-bank fixtures anonymised with it ([Phase A results](#phase-a-results)); the seed also writes QIF in both dialects now. **Phase 4, QIF, built 2026-11-18**: `exchange-qif` reads both dialects and both forms and writes both flavours; a multi-account file can become a new book ([Phase 4 results](#phase-4-results)). No CSV reader yet, and no export UI: phase 5. Review decisions applied 2026-11-16; see [Decisions taken in review](#decisions-taken-in-review) |
+| **Date**      | 2026-11-16                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **Scope**     | Reading a statement or a whole data file into a book (OFX, QFX, QBO, QIF in two dialects, and CSV), matching it against what the book already holds, reviewing it and applying it; writing an account, a sub-book or a book back out again; and the script that turns a real bank file into a fixture safe to commit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Builds on** | [account-manager-design.md](account-manager-design.md) (`accounts.service`, the register, `externalId`, the `uniqueExternalId` index), [storage-engine-redesign.md](storage-engine-redesign.md) (collections, indexes, transactions), [options-framework-design.md](options-framework-design.md) (`context.options`), [layout-controller-design.md](layout-controller-design.md), [plugin-creation.md](plugin-creation.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **Delivers**  | Four bundled plugins — `exchange` and `exchange-ofx` (built), `exchange-qif`, `exchange-csv` — their shared contract package `@tessera/exchange-api` (built), three small additions to `accounts` (two built), and `scripts/anonymize-statement.mts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 - [Summary](#summary)
 - [Naming](#naming)
@@ -51,7 +51,7 @@
 ## Summary
 
 - **One pipeline, five formats.** Every import is the same five steps —
-  *read, resolve, match, review, apply* — and a format plugin only takes part
+  _read, resolve, match, review, apply_ — and a format plugin only takes part
   in the first. It turns bytes into an `ExchangeDocument` and knows nothing
   about books, accounts, duplicates or the register.
 - **The `exchange` plugin owns the pipeline**, the review view, the import
@@ -65,15 +65,15 @@
   reads all three, one parser handles both the SGML (1.x) and XML (2.x)
   syntaxes, and the dialect only changes sniffing, a few tag quirks and the
   file filter the dialog shows.
-- **QIF is read in two dialects, and the reader detects which.** *Standard*
+- **QIF is read in two dialects, and the reader detects which.** _Standard_
   QIF truncates payee, category and memo text to fifteen characters;
-  the *Microsoft* dialect does not. The reader scans the file first: any
+  the _Microsoft_ dialect does not. The reader scans the file first: any
   `P`, `L` or `M` field longer than fifteen characters settles it as
   Microsoft; otherwise the file is ambiguous and the user is asked, with the
   answer defaulting from an option. The dialect also decides the date
   reading and how a split category is split from its class.
 - **Nothing is written until the user has accepted it, row by row.** The
-  review view shows one row per incoming transaction with a *disposition* —
+  review view shows one row per incoming transaction with a _disposition_ —
   **New**, **Duplicate**, or **Matches** an existing row — and two buttons.
   **Accept** confirms the matcher's decision, whether it found a match or
   not, and the resulting transaction is marked `E` (electronic: the bank has
@@ -90,24 +90,24 @@
   suggestion under the list when it is selected; nothing changes unless the
   user takes it.
 - **A statement for an account the book does not have** asks, before the
-  review opens, whether to create it. *Create Account…* opens the New
+  review opens, whether to create it. _Create Account…_ opens the New
   Account dialog filled in from the statement — its number, the bank,
   currency, and the opening balance that leaves the account at the bank's
   balance once imported — and the import goes into the new account.
-  *Choose Existing* leaves it to the review's account picker, which also
-  offers *New Account…*.
+  _Choose Existing_ leaves it to the review's account picker, which also
+  offers _New Account…_.
 - **Duplicates are caught three ways, and overridden by a fourth:** the
   bank's own id (`FITID` → `Transaction.externalId`, which already has a
   unique index per account); a near match on date and amount for formats
-  that carry no id; a *merge* against an uncleared transaction the user
+  that carry no id; a _merge_ against an uncleared transaction the user
   typed by hand, which adopts the bank's id rather than entering it twice;
   and the user's own choice through **Change…**, which always wins.
 - **Import does not start a reconciliation.** They are separate decisions
   taken at separate times, and matching a statement to the register is work
   the review view does in its own right.
 - **An import can be undone.** Each one writes an `ImportBatch` recording
-  exactly which transactions it created and which it merged into, so *Undo
-  Import* can take it back out, refusing — or asking — where a row has since
+  exactly which transactions it created and which it merged into, so _Undo
+  Import_ can take it back out, refusing — or asking — where a row has since
   been reconciled.
 - **Export writes OFX 2.x, QIF and CSV; it does not write QFX or QBO.**
   Those two are defined by an identifier Intuit issues to a financial
@@ -121,7 +121,7 @@
   case 1.x would serve is already served. Reading, by contrast, accepts both:
   a reader's job is to be forgiving and a writer's is to be unambiguous.
 - **A real statement never reaches the repository.** `npm run anonymize`
-  parses a live file, rewrites every field under a *default-deny* policy —
+  parses a live file, rewrites every field under a _default-deny_ policy —
   anything the tool does not recognise is dropped, never passed through —
   re-derives the balances so the result is still internally consistent, then
   **re-reads its own output and fails the run** if any value from the input
@@ -136,7 +136,7 @@ The plugin is **`exchange`**, not `import` or `importers`. Three reasons:
   `import { … } from '@tessera/import-api'` line;
 - the feature is symmetric, and a name that says only half of it will be
   wrong as soon as export lands;
-- *exchange* is the word the formats themselves use — OFX is the Open
+- _exchange_ is the word the formats themselves use — OFX is the Open
   Financial Exchange, and its successor is the Financial Data Exchange.
 
 Elsewhere this note uses the user's words, not the format's: a file is a
@@ -146,7 +146,7 @@ a **batch**.
 
 ## A note on QBX
 
-The scope names *QBX (Quicken)*. `.QBX` is a QuickBooks **Accountant's Copy
+The scope names _QBX (Quicken)_. `.QBX` is a QuickBooks **Accountant's Copy
 Transfer File** — a proprietary, compressed snapshot of a whole company file,
 not a statement, and not a Quicken format at all. The Quicken format meant
 here is almost certainly **`.QFX`** (Quicken Web Connect), which sits
@@ -219,7 +219,7 @@ bulk create, and the status a bank-reported row should carry.
 
 - **Investment transactions.** OFX `INVSTMTRS` and QIF `!Type:Invst` carry
   buys, sells, dividends and share quantities. Tessera has no security model
-  yet, so these records are *counted and reported as unsupported*, never
+  yet, so these records are _counted and reported as unsupported_, never
   silently dropped and never approximated as cash. Investment import waits
   for an investment domain.
 - **Direct Connect.** Talking to a bank over OFX, fetching statements on a
@@ -239,7 +239,7 @@ bulk create, and the status a bank-reported row should carry.
 - **A native round-trip export format.** Getting a whole book out intact is
   **backup, restore and archive** — planned separately — not export. Export
   exists to hand data to another program, and the three formats it writes
-  are the ones other programs read. Round-tripping is used here as a *test*
+  are the ones other programs read. Round-tripping is used here as a _test_
   technique, not offered as a feature; see [Round-tripping in the
   tests](#round-tripping-in-the-tests).
 - **Automatic import on a schedule, or a watched folder.**
@@ -260,7 +260,7 @@ bulk create, and the status a bank-reported row should carry.
 3. **The bank's id wins over the heuristics; the user wins over both.** Where
    a format supplies a transaction id, it is the only duplicate test used for
    that row, and heuristics apply only to formats that supply none (QIF, most
-   CSV). But every row's match is the matcher's *proposal*, and **Change…**
+   CSV). But every row's match is the matcher's _proposal_, and **Change…**
    replaces it with the user's. The matcher is never the last word.
 4. **The import is the matching step.** It is not a lightweight prelude to
    reconciliation — the user matches the statement against the register here,
@@ -268,7 +268,7 @@ bulk create, and the status a bank-reported row should carry.
    separate action against a separate document (a statement's closing
    balance) at a separate time, and import never starts one.
 5. **Import is a batch, and a batch is a document.** Recording what was
-   written is what makes *Undo Import*, an import history and an honest
+   written is what makes _Undo Import_, an import history and an honest
    result banner possible, and it costs one small collection.
 6. **As few storage transactions as the service boundary allows, and a
    record of what landed when that is not one.** A half-applied statement is
@@ -324,13 +324,13 @@ bulk create, and the status a bank-reported row should carry.
                                └──────────────────────────────────┘
 ```
 
-| Component | Kind | Responsibility | Provides | Requires |
-|---|---|---|---|---|
-| **`@tessera/exchange-api`** | package | The contract: the neutral model, the descriptor and reader/writer interfaces, errors, ids, channels and events | — | — |
-| **`exchange`** | plugin | The pipeline, matching, batches and undo, the review view, the export dialog, the options, the menus | `exchange.service`, `exchange.migrator` | `book.session`, `accounts.service`, `shell.prompts` |
-| **`exchange-ofx`** | plugin | OFX 1.x (SGML) and 2.x (XML), and their QFX and QBO faces | `exchange-ofx.format` | — |
-| **`exchange-qif`** | plugin | QIF, both dialects, statement and whole-book forms; QIF writing | `exchange-qif.format` | — |
-| **`exchange-csv`** | plugin | Delimited text with a saved column profile; CSV writing | `exchange-csv.format` | — |
+| Component                   | Kind    | Responsibility                                                                                                 | Provides                                | Requires                                            |
+| --------------------------- | ------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------- | --------------------------------------------------- |
+| **`@tessera/exchange-api`** | package | The contract: the neutral model, the descriptor and reader/writer interfaces, errors, ids, channels and events | —                                       | —                                                   |
+| **`exchange`**              | plugin  | The pipeline, matching, batches and undo, the review view, the export dialog, the options, the menus           | `exchange.service`, `exchange.migrator` | `book.session`, `accounts.service`, `shell.prompts` |
+| **`exchange-ofx`**          | plugin  | OFX 1.x (SGML) and 2.x (XML), and their QFX and QBO faces                                                      | `exchange-ofx.format`                   | —                                                   |
+| **`exchange-qif`**          | plugin  | QIF, both dialects, statement and whole-book forms; QIF writing                                                | `exchange-qif.format`                   | —                                                   |
+| **`exchange-csv`**          | plugin  | Delimited text with a saved column profile; CSV writing                                                        | `exchange-csv.format`                   | —                                                   |
 
 A format plugin requires nothing. It never activates against a book, so its
 activation order does not matter, and a broken one costs only its own
@@ -338,8 +338,8 @@ formats.
 
 ## The neutral model
 
-Every reader produces this. It is deliberately flat, deliberately *lossy in a
-named way* — anything a format carries that Tessera has no home for arrives
+Every reader produces this. It is deliberately flat, deliberately _lossy in a
+named way_ — anything a format carries that Tessera has no home for arrives
 as an `unsupported` entry rather than disappearing — and it carries enough
 provenance that a diagnostic can point at a line of the original file.
 
@@ -351,14 +351,14 @@ export interface ExchangeDocument {
   /** What the reader concluded about the file, shown in the review header: 'QIF (Microsoft dialect)'. */
   dialect?: string
   /** The institution, where the file names one. */
-  institution?: { name?: string, id?: string, bankId?: string }
+  institution?: { name?: string; id?: string; bankId?: string }
   /** When the file was produced, if it says. */
   generatedAt?: string
   statements: ExchangeStatement[]
   /** Category definitions the file carried (QIF `!Type:Cat`). Created on apply if the user allows it. */
-  categories?: { path: string, kind: 'income' | 'expense' }[]
+  categories?: { path: string; kind: 'income' | 'expense' }[]
   /** Records recognised but not representable: investments, budgets, memorised transactions. Never silent. */
-  unsupported: { kind: string, count: number, detail?: string }[]
+  unsupported: { kind: string; count: number; detail?: string }[]
   /** Problems that did not stop the read: a malformed row, an unparsable date. */
   warnings: ExchangeWarning[]
 }
@@ -380,9 +380,9 @@ export interface ExchangeStatement {
     rawType?: string
   }
   /** The period the file covers, where it says. */
-  period?: { from?: string, to?: string }
+  period?: { from?: string; to?: string }
   /** OFX LEDGERBAL / AVAILBAL, QIF opening-balance record. Minor units, signed like a Tessera balance. */
-  balances?: { ledger?: { amount: number, asOf: string }, available?: { amount: number, asOf: string } }
+  balances?: { ledger?: { amount: number; asOf: string }; available?: { amount: number; asOf: string } }
   transactions: ExchangeTransaction[]
 }
 
@@ -398,7 +398,7 @@ export interface ExchangeTransaction {
   /** The bank's id for the row: OFX FITID. Absent for QIF and most CSV. */
   externalId?: string
   /** OFX CORRECTFITID + CORRECTACTION: this row replaces or deletes an earlier one. */
-  corrects?: { externalId: string, action: 'replace' | 'delete' }
+  corrects?: { externalId: string; action: 'replace' | 'delete' }
   /** As the file wrote it, before any renaming rule. Both are kept: the rule is applied in `exchange`, not here. */
   payee?: string
   memo?: string
@@ -409,20 +409,20 @@ export interface ExchangeTransaction {
   /** A transfer the file named, by the account's name in the file (QIF `L[Savings]`). */
   transferAccount?: string
   /** Split lines, summing to `amount`. Parked until `Transaction.splits` is real; see Changes to accounts. */
-  splits?: { amount: number, category?: string, memo?: string, transferAccount?: string }[]
+  splits?: { amount: number; category?: string; memo?: string; transferAccount?: string }[]
   /** What the file said the clearing state was: QIF `C`, OFX has none. */
   cleared?: 'cleared' | 'reconciled'
   /** The format's own type word (OFX TRNTYPE, a CSV column). Shown in the review, used for nothing else. */
   kind?: string
   /** Where in the file this came from, for a warning the user can act on. */
-  source?: { line?: number, record?: number }
+  source?: { line?: number; record?: number }
 }
 
 export interface ExchangeWarning {
   /** 'date.unparsable', 'amount.unparsable', 'record.malformed', 'encoding.replaced'. */
   code: string
   message: string
-  source?: { line?: number, record?: number }
+  source?: { line?: number; record?: number }
 }
 ```
 
@@ -499,9 +499,16 @@ of (bytes, answers), which is exactly what a test wants to drive.
 
 ```ts
 export type ExchangeQuestion<T> =
-  | { kind: 'choice', id: string, title: string, detail?: string, options: { value: T, label: string, detail?: string }[], suggested?: T }
-  | { kind: 'csvProfile', id: string, title: string, sample: string[][], suggested?: CsvProfile }
-  | { kind: 'currency', id: string, title: string, suggested?: string }
+  | {
+      kind: 'choice'
+      id: string
+      title: string
+      detail?: string
+      options: { value: T; label: string; detail?: string }[]
+      suggested?: T
+    }
+  | { kind: 'csvProfile'; id: string; title: string; sample: string[][]; suggested?: CsvProfile }
+  | { kind: 'currency'; id: string; title: string; suggested?: string }
 ```
 
 ### Choosing a format
@@ -524,7 +531,7 @@ them apart — while a `.txt` full of OFX is still OFX.
 All three are OFX. The plugin reads both syntaxes:
 
 - **OFX 1.x** is SGML: a block of `KEY:VALUE` header lines, a blank line,
-  then a tree in which leaf tags are *not closed*.
+  then a tree in which leaf tags are _not closed_.
 
   ```
   OFXHEADER:100
@@ -597,18 +604,18 @@ OFX
 
 One `STMTTRN`:
 
-| Tag | Goes to | Notes |
-|---|---|---|
-| `DTPOSTED` | `date` | |
-| `DTUSER`, `DTAVAIL` | `postedDate` | Shown only |
-| `TRNAMT` | `amount` | Decimal text → minor units |
-| `FITID` | `externalId` | The duplicate key |
-| `CORRECTFITID`, `CORRECTACTION` | `corrects` | |
-| `CHECKNUM`, else `REFNUM` | `number` | |
-| `NAME`, or `PAYEE/NAME` | `payee` | `PAYEE` is the structured form; its address lines are dropped |
-| `MEMO` | `memo` | |
-| `TRNTYPE` | `kind` | And see below |
-| `CURRENCY/CURSYM`, `ORIGCURRENCY` | `currency` | |
+| Tag                               | Goes to      | Notes                                                         |
+| --------------------------------- | ------------ | ------------------------------------------------------------- |
+| `DTPOSTED`                        | `date`       |                                                               |
+| `DTUSER`, `DTAVAIL`               | `postedDate` | Shown only                                                    |
+| `TRNAMT`                          | `amount`     | Decimal text → minor units                                    |
+| `FITID`                           | `externalId` | The duplicate key                                             |
+| `CORRECTFITID`, `CORRECTACTION`   | `corrects`   |                                                               |
+| `CHECKNUM`, else `REFNUM`         | `number`     |                                                               |
+| `NAME`, or `PAYEE/NAME`           | `payee`      | `PAYEE` is the structured form; its address lines are dropped |
+| `MEMO`                            | `memo`       |                                                               |
+| `TRNTYPE`                         | `kind`       | And see below                                                 |
+| `CURRENCY/CURSYM`, `ORIGCURRENCY` | `currency`   |                                                               |
 
 **Amounts and signs.** `TRNAMT` is decimal text with an optional sign, and
 may use a comma as the decimal separator (the specification allows it). It is
@@ -620,7 +627,7 @@ OFX's sign is already from the account holder's point of view, which is
 Tessera's convention too, so the default is to take it as given. Two
 exceptions earn an option:
 
-- some issuers write credit-card charges as *positive* in `CCSTMTRS`,
+- some issuers write credit-card charges as _positive_ in `CCSTMTRS`,
   inverting the whole file;
 - a few write `TRNTYPE` correctly but sign everything positive, leaving the
   type word as the only indication.
@@ -630,7 +637,7 @@ So the descriptor carries a `signs` option — `asGiven` (default),
 `POS`, `CHECK`, `PAYMENT`, `DIRECTDEBIT` are negative, the rest positive) —
 and the review view detects the common case for the user: if every row in the
 file has the same sign, it says so and offers to flip them, because a
-statement where nothing ever came *in* is nearly always a convention
+statement where nothing ever came _in_ is nearly always a convention
 mismatch rather than a very bad month.
 
 **Dates.** OFX dates are `YYYYMMDD` optionally followed by `HHMMSS`, a
@@ -646,11 +653,11 @@ the local date is what is kept.
 
 Three descriptors, one reader:
 
-| Descriptor | Extension | Sniff | Notes |
-|---|---|---|---|
-| `exchange-ofx.ofx` | `.ofx` | `OFXHEADER` header line or `<?OFX` PI → 1.0 | The plain format |
-| `exchange-ofx.qfx` | `.qfx` | As OFX, plus `INTU.BID` → 1.0; OFX without it → 0.6 | Quicken Web Connect |
-| `exchange-ofx.qbo` | `.qbo` | As QFX | QuickBooks Web Connect |
+| Descriptor         | Extension | Sniff                                               | Notes                  |
+| ------------------ | --------- | --------------------------------------------------- | ---------------------- |
+| `exchange-ofx.ofx` | `.ofx`    | `OFXHEADER` header line or `<?OFX` PI → 1.0         | The plain format       |
+| `exchange-ofx.qfx` | `.qfx`    | As OFX, plus `INTU.BID` → 1.0; OFX without it → 0.6 | Quicken Web Connect    |
+| `exchange-ofx.qbo` | `.qbo`    | As QFX                                              | QuickBooks Web Connect |
 
 The only parsing difference is that `INTU.BID` is read as the institution id
 and `INTU.USERID` is explicitly discarded — it is the user's login at their
@@ -677,12 +684,12 @@ CX
 
 ### The two dialects
 
-| | Standard | Microsoft |
-|---|---|---|
-| Payee (`P`), category (`L`), memo (`M`) | Truncated to **15 characters** | Written in full |
-| Dates | `M/D/YY`, `M/D'YY` for 2000+ | `M/D/YYYY`, and locale orders occur |
-| Class separator | `Category/Class` | Same, but a category may itself contain `/` |
-| Amounts | `1,234.56` | Same, but `1.234,56` occurs in European exports |
+|                                         | Standard                       | Microsoft                                       |
+| --------------------------------------- | ------------------------------ | ----------------------------------------------- |
+| Payee (`P`), category (`L`), memo (`M`) | Truncated to **15 characters** | Written in full                                 |
+| Dates                                   | `M/D/YY`, `M/D'YY` for 2000+   | `M/D/YYYY`, and locale orders occur             |
+| Class separator                         | `Category/Class`               | Same, but a category may itself contain `/`     |
+| Amounts                                 | `1,234.56`                     | Same, but `1.234,56` occurs in European exports |
 
 **Detection.** The reader makes one pass over the file before parsing:
 
@@ -726,31 +733,31 @@ otherwise 00–49 is 2000+ and 50–99 is 1900+.
 
 ### Control lines and records
 
-| Control line | Meaning | Handling |
-|---|---|---|
-| `!Type:Bank`, `Cash`, `CCard`, `Oth A`, `Oth L` | Transactions follow, for the current account | Read; the word maps to an `AccountType` |
-| `!Type:Invst` | Investment transactions | Counted in `unsupported`, skipped to the next `!` |
-| `!Account` | Account definitions follow | Read: each record defines or switches the current account |
-| `!Type:Cat` | The category list | Read into `document.categories` |
-| `!Type:Class`, `!Type:Memorized`, `!Type:Prices`, `!Type:Budget` | Classes, memorised transactions, security prices, budgets | Counted in `unsupported` |
-| `!Option:AutoSwitch`, `!Clear:AutoSwitch` | Brackets an `!Account` list that defines rather than switches | Honoured: between them, `!Account` records define accounts without making one current |
-| Anything else starting `!` | Unknown | One warning, skipped to the next `!` |
+| Control line                                                     | Meaning                                                       | Handling                                                                              |
+| ---------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `!Type:Bank`, `Cash`, `CCard`, `Oth A`, `Oth L`                  | Transactions follow, for the current account                  | Read; the word maps to an `AccountType`                                               |
+| `!Type:Invst`                                                    | Investment transactions                                       | Counted in `unsupported`, skipped to the next `!`                                     |
+| `!Account`                                                       | Account definitions follow                                    | Read: each record defines or switches the current account                             |
+| `!Type:Cat`                                                      | The category list                                             | Read into `document.categories`                                                       |
+| `!Type:Class`, `!Type:Memorized`, `!Type:Prices`, `!Type:Budget` | Classes, memorised transactions, security prices, budgets     | Counted in `unsupported`                                                              |
+| `!Option:AutoSwitch`, `!Clear:AutoSwitch`                        | Brackets an `!Account` list that defines rather than switches | Honoured: between them, `!Account` records define accounts without making one current |
+| Anything else starting `!`                                       | Unknown                                                       | One warning, skipped to the next `!`                                                  |
 
 A transaction record's fields:
 
-| Code | Meaning | Goes to |
-|---|---|---|
-| `D` | Date | `date` |
-| `T` | Amount | `amount` |
-| `U` | Amount (Quicken writes both) | Ignored when `T` is present; used when it is not |
-| `N` | Number, or a code (`DEP`, `ATM`, `EFT`) | `number` |
-| `P` | Payee | `payee` |
-| `M` | Memo | `memo` |
-| `C` | Cleared: `*` or `c` cleared, `X` or `R` reconciled | `cleared` |
-| `L` | Category, `Category/Class`, or `[Account]` for a transfer | `category` / `transferAccount` |
-| `S` `E` `$` | Split category, memo, amount — repeating, in that order | `splits[]` |
-| `A` | Address, up to five lines | Dropped; counted once in `unsupported` |
-| `F` | Reimbursable flag | Dropped |
+| Code        | Meaning                                                   | Goes to                                          |
+| ----------- | --------------------------------------------------------- | ------------------------------------------------ |
+| `D`         | Date                                                      | `date`                                           |
+| `T`         | Amount                                                    | `amount`                                         |
+| `U`         | Amount (Quicken writes both)                              | Ignored when `T` is present; used when it is not |
+| `N`         | Number, or a code (`DEP`, `ATM`, `EFT`)                   | `number`                                         |
+| `P`         | Payee                                                     | `payee`                                          |
+| `M`         | Memo                                                      | `memo`                                           |
+| `C`         | Cleared: `*` or `c` cleared, `X` or `R` reconciled        | `cleared`                                        |
+| `L`         | Category, `Category/Class`, or `[Account]` for a transfer | `category` / `transferAccount`                   |
+| `S` `E` `$` | Split category, memo, amount — repeating, in that order   | `splits[]`                                       |
+| `A`         | Address, up to five lines                                 | Dropped; counted once in `unsupported`           |
+| `F`         | Reimbursable flag                                         | Dropped                                          |
 
 A `!Account` record uses `N` for the name, `T` for the type, `D` for a
 description, `L` for a credit limit and `/` plus `$` for a statement balance
@@ -759,14 +766,14 @@ and date.
 **The whole-book form.** A QIF exported from Quicken or Money for a whole
 file is a sequence of `!Account` + `!Type:…` blocks. The reader emits one
 `ExchangeStatement` per account, in file order, and leaves `transferAccount`
-as the account's *name in the file*; resolving those names to Tessera
+as the account's _name in the file_; resolving those names to Tessera
 accounts, and pairing the two sides of each transfer, is the pipeline's job
 and is described under [Applying](#applying-and-undoing).
 
 **Opening balances.** The convention is a first transaction whose payee is
 `Opening Balance` and whose category is a transfer to the account itself
 (`L[Chequing]` in the Chequing block). The reader recognises it, and does
-*not* emit it as a transaction: it becomes `statement.balances.ledger` with
+_not_ emit it as a transaction: it becomes `statement.balances.ledger` with
 the record's date. Importing it as a transaction instead would double every
 balance in the book, because the account Tessera creates already has an
 opening balance of its own.
@@ -782,7 +789,7 @@ records the format expects.
 
 ## CSV
 
-CSV is not a format so much as a family, so the design is a *profile*: the
+CSV is not a format so much as a family, so the design is a _profile_: the
 reader needs to be told what the columns mean, and then remembers.
 
 ```ts
@@ -829,7 +836,7 @@ rows in a grid, a drop-down over each column choosing what it is, and a live
 preview of the first three transactions as Tessera would read them — date,
 payee and amount, formatted in the account's currency. That preview is the
 whole point: a user cannot reason about `dateFormat: 'MDY'`, but they can see
-immediately that the preview says *5 March* when the statement says *3 May*.
+immediately that the preview says _5 March_ when the statement says _3 May_.
 
 **Matching a profile to a file** is by the header row: a profile records a
 hash of its normalised header names, and a file whose header matches is read
@@ -874,8 +881,8 @@ in order:
    spaces, dashes and case. Exactly one hit resolves it; several raise the
    question with those accounts listed first.
 3. **The account name**, where the file carries one, ignoring case.
-4. **Ask.** A dialog listing the book's accounts, with *Create a new
-   account…* alongside, and a tick box — *Remember this* — that writes the
+4. **Ask.** A dialog listing the book's accounts, with _Create a new
+   account…_ alongside, and a tick box — _Remember this_ — that writes the
    link.
 
 If the file says the account is in a currency the chosen account does not
@@ -930,11 +937,11 @@ it cannot handle without refusing the ones it can. OFX distinguishes two
 things that look alike and are not, and getting them the wrong way round
 would break ordinary credit-card statements:
 
-| Tag | What it means | Handling |
-|---|---|---|
-| `<ORIGCURRENCY>` | `TRNAMT` **is** in the account's currency; this records what the purchase was originally made in — a card used abroad | **Imported normally.** The amount needs no conversion because the bank already did it. The original is noted in the memo (`EUR 42.00`) so the user can see why the figure is odd |
-| `<CURRENCY>` | `TRNAMT` is **in that currency**, not the account's | **Counted as unsupported**, with the currency named in the banner. Importing it would silently add a foreign figure to a balance |
-| `<CURDEF>` ≠ the account's currency | The whole statement is in another currency | The import stops with `CURRENCY_MISMATCH` before anything is planned |
+| Tag                                 | What it means                                                                                                         | Handling                                                                                                                                                                         |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<ORIGCURRENCY>`                    | `TRNAMT` **is** in the account's currency; this records what the purchase was originally made in — a card used abroad | **Imported normally.** The amount needs no conversion because the bank already did it. The original is noted in the memo (`EUR 42.00`) so the user can see why the figure is odd |
+| `<CURRENCY>`                        | `TRNAMT` is **in that currency**, not the account's                                                                   | **Counted as unsupported**, with the currency named in the banner. Importing it would silently add a foreign figure to a balance                                                 |
+| `<CURDEF>` ≠ the account's currency | The whole statement is in another currency                                                                            | The import stops with `CURRENCY_MISMATCH` before anything is planned                                                                                                             |
 
 The distinction matters because a Canadian card statement containing a
 hotel in Lisbon is a completely normal file, and a design that refused
@@ -958,14 +965,14 @@ export function matchStatement(
 
 and every row comes back with one of four dispositions:
 
-| Disposition | Meaning | Shown as |
-|---|---|---|
-| `new` | Nothing in the book looks like this | **New** |
-| `duplicate` | The same `externalId` is already in this account | **Already here** |
-| `merge` | An existing uncleared row is almost certainly this one | **Matches 8 Nov** |
-| `conflict` | Same `externalId`, different amount or date — the bank restated it | **Changed** |
+| Disposition | Meaning                                                            | Shown as          |
+| ----------- | ------------------------------------------------------------------ | ----------------- |
+| `new`       | Nothing in the book looks like this                                | **New**           |
+| `duplicate` | The same `externalId` is already in this account                   | **Already here**  |
+| `merge`     | An existing uncleared row is almost certainly this one             | **Matches 8 Nov** |
+| `conflict`  | Same `externalId`, different amount or date — the bank restated it | **Changed**       |
 
-A disposition is a *proposal*. It carries no accepted state of its own: the
+A disposition is a _proposal_. It carries no accepted state of its own: the
 user accepts rows in the review view, and until a row is accepted nothing
 about it will be written. `duplicate` is the one that cannot be accepted into
 a write — storage would refuse it — so accepting one means only
@@ -987,7 +994,7 @@ must not vanish beneath the user).
   them);
 - the dates are within `dateWindow` days (default 3, an option) — banks post
   a card purchase days after it happened;
-- and the payees are *compatible*: equal ignoring case and punctuation, or
+- and the payees are _compatible_: equal ignoring case and punctuation, or
   one is a prefix of the other of at least 8 characters (this is the
   truncated-QIF case), or either side is empty.
 
@@ -1004,7 +1011,7 @@ register; the bank reports it on the 7th. Tier 2 finds the pair, and the
 disposition is `merge`, not `new`: applying it **updates the existing
 transaction** rather than adding one. It adopts the `externalId` (so next
 month's file sees it as a duplicate), sets the status to `electronic` —
-*the bank has reported it* — and, where the user has asked, takes the bank's
+_the bank has reported it_ — and, where the user has asked, takes the bank's
 memo and number. It never changes the amount, the date, or the category the
 user chose; the bank's date goes in `postedDate` for display only. A reconciled
 row is never merged into silently: it becomes a `conflict` the user must
@@ -1027,7 +1034,7 @@ is the one place that typo can be fixed in the same motion as the import.
 **Transfers.** A statement from one account contains one side of a transfer;
 the other account's statement contains the other. Importing both would
 produce two one-sided transactions where the user wants one pair. So after
-matching, the pipeline looks across the *whole import* — and across the book
+matching, the pipeline looks across the _whole import_ — and across the book
 — for a row in another account with the opposite amount, a date within the
 window, and either `transferAccount` naming it or a payee that resolves to
 it. Those are offered as a single row in the review view marked **Transfer**,
@@ -1069,7 +1076,7 @@ export interface PayeeRule {
 
 Rules are applied in the pipeline **before matching** — so a renamed payee
 participates in matching, which is the point: last month's `THE DAILY GRIND`
-and this month's `SQ *THE DAILY GRIND 4471` both become *The Daily Grind* and
+and this month's `SQ *THE DAILY GRIND 4471` both become _The Daily Grind_ and
 land on the same payee.
 
 That ordering is load-bearing rather than an optimisation. If the matcher
@@ -1088,21 +1095,21 @@ row is a read-only `OverlayRow` with actions rather than an editable grid
 line — so there is no "edit a payee in the review view" to learn from any
 more. Instead a pending row offers **Rename…** beside Accept and Change…,
 which opens a small dialog: the bank's text as written, the name to use, and
-a tick box *Always rename this payee*. The choice persists as
+a tick box _Always rename this payee_. The choice persists as
 `PendingRow.userPayee`, beside `userMatch`, so it survives a re-plan exactly
 as a hand-made match does; ticking the box writes a `learned` rule whose
 match is the longest leading run of the original that is not digits — almost
 always the merchant's name with the store number stripped.
 
 **The dialog shows what the row would become, live.** Because renaming
-happens before matching, a new name can turn a row from *New* into
-*Matches 3 Nov*. That is the feature working — it is precisely why rules
+happens before matching, a new name can turn a row from _New_ into
+_Matches 3 Nov_. That is the feature working — it is precisely why rules
 exist — but it must not happen behind the user's back, so the dialog asks
 `previewRename` as they type and shows the resulting disposition, and the
 transaction it would merge with, before they agree to it. The old review grid
 could not do this: it matched once, up front.
 
-The rule list is editable from *File ▸ Payee Rules…*, where order is the
+The rule list is editable from _File ▸ Payee Rules…_, where order is the
 semantics — the first rule that fires wins — so rules are numbered, moved
 with the arrows, and renumbered from their position on save. Every learned
 rule is marked as such.
@@ -1113,7 +1120,7 @@ renames a different set of payees from a personal one, and a rule that
 followed the application would be wrong in one of them. A second book
 therefore starts with none.
 
-**There is no *Import rules from another book…*.** An earlier draft of this
+**There is no _Import rules from another book…_.** An earlier draft of this
 note had one. It is dropped: copying rules across would mean opening a second
 book's database alongside the open one, and `book.session` holds exactly one
 book — deliberately, because a book is the unit of isolation. Books being
@@ -1180,7 +1187,7 @@ export interface ImportBatch {
   /** Transactions this import created. */
   created: string[]
   /** Transactions it merged into: the id, and the fields it changed, so undo can restore them. */
-  merged: { id: string, before: Partial<Transaction> }[]
+  merged: { id: string; before: Partial<Transaction> }[]
   /** Accounts and categories it created, for the undo summary (they are not removed). */
   createdAccounts: string[]
   createdCategories: string[]
@@ -1190,8 +1197,12 @@ export interface ImportBatch {
    * with twelve rows left behind is a different event from one imported whole.
    */
   counts: {
-    read: number, imported: number, merged: number,
-    duplicates: number, skipped: number, unsupported: number
+    read: number
+    imported: number
+    merged: number
+    duplicates: number
+    skipped: number
+    unsupported: number
   }
   /** How many rows the user matched by hand, overriding the matcher. Tells us whether the matcher is good enough. */
   manualMatches: number
@@ -1200,7 +1211,7 @@ export interface ImportBatch {
 ```
 
 **Undo takes the whole import back out, or none of it.** This is what lets
-*Accept All* be a safe button ([decision H](#decisions-taken-in-review)): if
+_Accept All_ be a safe button ([decision H](#decisions-taken-in-review)): if
 undo could only partly reverse an import, a user who accepted forty rows
 without reading them would be left holding the ones it could not touch, and
 would have to find them by hand. So `exchange.undo` deletes every transaction
@@ -1209,7 +1220,7 @@ the batch created and restores every one it merged into, from `before`.
 **As built, undo is journalled rather than one storage transaction.** Every
 step goes through `accounts.service`, which this plugin cannot enlist in a
 transaction of its own, so an undo can fail part-way. It therefore writes
-`ImportBatch.undoing` — an `UndoJournal` — *before* each step: for a merged
+`ImportBatch.undoing` — an `UndoJournal` — _before_ each step: for a merged
 transaction, how the import left it; for a created one, a snapshot that
 writes it back. Merged rows are restored first and created rows deleted last,
 since a written-back row gets a new id. If any step fails, the journalled
@@ -1217,7 +1228,7 @@ steps are backed out in reverse and the error is reported, so the book ends
 as the import left it, never half-reversed; the batch is pointed at any
 re-created rows, and their times are moved up so a retry does not mistake the
 back-out for an edit. Journalling ahead means a step that takes effect and
-*then* reports failure is still put back. A journal left behind — the app
+_then_ reports failure is still put back. A journal left behind — the app
 closed mid-undo, or the back-out itself failed — is backed out by the next
 undo of that batch before it begins.
 
@@ -1251,7 +1262,7 @@ undo should not sit in the history looking as though you could.
 the statements still waiting (a flat refusal — it is already in front of you)
 and the **history** (a question). The second is `ALREADY_IMPORTED`, carrying
 when it was imported and how many transactions it added, and the import
-command offers *Import Anyway*, since a bank that re-issues an identical file
+command offers _Import Anyway_, since a bank that re-issues an identical file
 after a correction is a real thing. A batch that has been **undone** does not
 count: taking an import back out is exactly how a user says they want to do
 it again.
@@ -1259,7 +1270,7 @@ it again.
 **Putting rows aside.** A statement row the user does not want is skipped
 from the register's own **Skip** action, and a whole statement with
 `exchange.skip` and `all` — which asks first, because it is several rows at
-once. Skipped rows are *counted, not forgotten*: `counts.skipped` on the
+once. Skipped rows are _counted, not forgotten_: `counts.skipped` on the
 statement's batch is what makes a statement imported with twelve rows left
 behind a different event in the history from one imported whole. A file the
 user read and took nothing from still opens a batch, because it is still
@@ -1282,11 +1293,11 @@ matching, no resolution and nothing to undo.
 export interface ExportRequest {
   /** What to write. */
   scope:
-    | { kind: 'account', accountId: string }
-    | { kind: 'subBook', subBookId: string, includeDescendants: boolean }
+    | { kind: 'account'; accountId: string }
+    | { kind: 'subBook'; subBookId: string; includeDescendants: boolean }
     | { kind: 'book' }
   /** Inclusive; absent means from the beginning / to the end. */
-  range?: { from?: string, to?: string }
+  range?: { from?: string; to?: string }
   formatId: string
   path: string
   /** Default false: voided transactions are excluded, as they are from every balance. */
@@ -1300,11 +1311,11 @@ export interface ExportRequest {
 }
 ```
 
-| Format | Writes | Notes |
-|---|---|---|
-| **OFX 2.x** | One `STMTRS` or `CCSTMTRS` per account, a `BANKTRANLIST`, a `LEDGERBAL` | `FITID` is the transaction's ULID — stable, unique, and already what another program needs. `<ORG>` is `Tessera`; no `INTU.*` tags are written. `BANKID` is the account's own `routingNumber` and is **omitted** when it has none |
-| **QIF** | `!Type:Cat` (when asked), then `!Account` + `!Type:…` per account | Both dialects; transfers as `L[Account]` on both sides; splits as `S`/`E`/`$` once splits exist |
-| **CSV** | The fixed column set above | **One account per file.** Its reader cannot tell several accounts' rows apart again, so the descriptor does not claim `multiAccount` and exporting several is refused up front — QIF is the format for that. The `Account` column names the one account, for a reader in a spreadsheet |
+| Format      | Writes                                                                  | Notes                                                                                                                                                                                                                                                                                  |
+| ----------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **OFX 2.x** | One `STMTRS` or `CCSTMTRS` per account, a `BANKTRANLIST`, a `LEDGERBAL` | `FITID` is the transaction's ULID — stable, unique, and already what another program needs. `<ORG>` is `Tessera`; no `INTU.*` tags are written. `BANKID` is the account's own `routingNumber` and is **omitted** when it has none                                                      |
+| **QIF**     | `!Type:Cat` (when asked), then `!Account` + `!Type:…` per account       | Both dialects; transfers as `L[Account]` on both sides; splits as `S`/`E`/`$` once splits exist                                                                                                                                                                                        |
+| **CSV**     | The fixed column set above                                              | **One account per file.** Its reader cannot tell several accounts' rows apart again, so the descriptor does not claim `multiAccount` and exporting several is refused up front — QIF is the format for that. The `Account` column names the one account, for a reader in a spreadsheet |
 
 Exporting more than one account to a format that can only hold one
 (a single-account CSV profile) is refused with a message, not silently
@@ -1323,7 +1334,7 @@ clearing status, OFX has no categories, CSV has no transfers — and a user
 who treats a QIF as a backup will find out which of those mattered at the
 worst possible moment. Keeping a book whole is **backup, restore and
 archive**, which is separate planned work, and the export dialog should not
-grow a *Back up…* button that quietly competes with it.
+grow a _Back up…_ button that quietly competes with it.
 
 ### Round-tripping in the tests
 
@@ -1334,7 +1345,7 @@ build a book in the memory engine, export it, import it into an empty book,
 and assert that **what the format claims to carry** survives — dates,
 amounts, payees, numbers, memos, transfers paired on both sides, categories
 where the format has them, and splits once they exist. What the format
-cannot carry is asserted *absent*, so a writer that invents a reconciliation
+cannot carry is asserted _absent_, so a writer that invents a reconciliation
 status fails the test rather than passing it.
 
 The two halves check each other: a reader that silently normalises something
@@ -1368,7 +1379,7 @@ export interface ExchangeService {
   undo(batchId: string, options?: { confirm?: Confirmation[] }): Promise<UndoResult>
 
   /** Past imports, most recent first. */
-  history(filter?: { accountId?: string, limit?: number }): Promise<ImportBatch[]>
+  history(filter?: { accountId?: string; limit?: number }): Promise<ImportBatch[]>
 
   /**
    * Candidates for the Change… dialog: the account's transactions that no row of this plan has claimed, best
@@ -1396,12 +1407,12 @@ export interface PlannedStatement {
   index: number
   /** The account it will land in, or what has to happen first. */
   target:
-    | { kind: 'existing', accountId: string, matchedBy: 'link' | 'number' | 'name' | 'user' }
-    | { kind: 'create', input: AccountInput }
+    | { kind: 'existing'; accountId: string; matchedBy: 'link' | 'number' | 'name' | 'user' }
+    | { kind: 'create'; input: AccountInput }
     | { kind: 'unresolved' }
   rows: ProposedRow[]
   /** The statement's ledger balance against what the account will hold after the import. */
-  reconciles?: { statement: number, projected: number, difference: number }
+  reconciles?: { statement: number; projected: number; difference: number }
 }
 
 export interface ProposedRow {
@@ -1418,7 +1429,7 @@ export interface ProposedRow {
   /** After the payee rules: what will actually be written. */
   draft: TransactionDraft & { externalId?: string }
   /** The rule that renamed the payee, if one did. */
-  appliedRule?: { id: string, from: string }
+  appliedRule?: { id: string; from: string }
   /** The other half of a detected transfer, by key. */
   transferWith?: string
 }
@@ -1466,7 +1477,7 @@ export interface CandidateFilter {
   /** Free text over payee, memo and number. */
   search?: string
   /** Default: the row's date ± 30 days, widened by the dialog's "show all" toggle. */
-  range?: { from?: string, to?: string }
+  range?: { from?: string; to?: string }
   /** Default true: hide transactions another row of this plan has claimed. */
   unmatchedOnly?: boolean
   limit?: number
@@ -1484,21 +1495,21 @@ row of the plan and call `apply` directly.
 optional `field`, tested with `isExchangeError` because every plugin bundles
 its own copy of the package:
 
-| Code | When |
-|---|---|
-| `NO_BOOK` | No book is open |
-| `READ_ONLY` | The book was opened read-only |
-| `UNKNOWN_FORMAT` | No descriptor claimed the file |
-| `UNREADABLE` | The file is that format but is malformed beyond recovery; the message names the line |
-| `EMPTY` | The file parsed but held no transactions |
-| `ACCOUNT_UNRESOLVED` | `apply` was called with an unresolved target |
-| `CURRENCY_MISMATCH` | The statement's currency is not the account's |
-| `ANSWER_REQUIRED` | `apply` was called with a question unanswered |
-| `BATCH_NOT_FOUND` | `undo` named a batch that is not there |
-| `ALREADY_UNDONE` | That batch has been undone |
-| `CONFIRMATION_REQUIRED` | `undo` would touch a reconciled transaction; `reasons` says so |
-| `NOT_WRITABLE` | The chosen format has no writer |
-| `TOO_LARGE` | Beyond the row limit (an option, default 100,000) |
+| Code                    | When                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------ |
+| `NO_BOOK`               | No book is open                                                                      |
+| `READ_ONLY`             | The book was opened read-only                                                        |
+| `UNKNOWN_FORMAT`        | No descriptor claimed the file                                                       |
+| `UNREADABLE`            | The file is that format but is malformed beyond recovery; the message names the line |
+| `EMPTY`                 | The file parsed but held no transactions                                             |
+| `ACCOUNT_UNRESOLVED`    | `apply` was called with an unresolved target                                         |
+| `CURRENCY_MISMATCH`     | The statement's currency is not the account's                                        |
+| `ANSWER_REQUIRED`       | `apply` was called with a question unanswered                                        |
+| `BATCH_NOT_FOUND`       | `undo` named a batch that is not there                                               |
+| `ALREADY_UNDONE`        | That batch has been undone                                                           |
+| `CONFIRMATION_REQUIRED` | `undo` would touch a reconciled transaction; `reasons` says so                       |
+| `NOT_WRITABLE`          | The chosen format has no writer                                                      |
+| `TOO_LARGE`             | Beyond the row limit (an option, default 100,000)                                    |
 
 ## Storage schema (`exchange`)
 
@@ -1512,23 +1523,23 @@ export const EXCHANGE_SCHEMA: SchemaContribution = {
   migrator: EXCHANGE_MIGRATOR_SERVICE,
   collections: [
     {
-      name: EXCHANGE_COLLECTIONS.batches,       // 'exchange.batches'
+      name: EXCHANGE_COLLECTIONS.batches, // 'exchange.batches'
       indexes: [
         { name: 'byDate', fields: ['importedAt'] },
         { name: 'byFile', fields: ['fileHash'] }
       ]
     },
     {
-      name: EXCHANGE_COLLECTIONS.links,         // 'exchange.links'
+      name: EXCHANGE_COLLECTIONS.links, // 'exchange.links'
       // One link per (format, bank, account number) — re-answering replaces it
       indexes: [{ name: 'uniqueSource', fields: ['formatId', 'bankId', 'numberKey'], unique: true }]
     },
     {
-      name: EXCHANGE_COLLECTIONS.rules,         // 'exchange.rules'
+      name: EXCHANGE_COLLECTIONS.rules, // 'exchange.rules'
       indexes: [{ name: 'byOrder', fields: ['order'] }]
     },
     {
-      name: EXCHANGE_COLLECTIONS.profiles,      // 'exchange.profiles'
+      name: EXCHANGE_COLLECTIONS.profiles, // 'exchange.profiles'
       // A CSV profile, or a QIF dialect answer, keyed by the file's shape
       indexes: [{ name: 'byFingerprint', fields: ['formatId', 'fingerprint'], unique: true }]
     }
@@ -1545,7 +1556,7 @@ of ids. A user importing weekly for ten years has about 500 of them; the
 `created` arrays are the bulk, and a 200-row import is a 200-element array of
 ULIDs — roughly 6 KB. That is acceptable, but the option
 `exchange.history.keep` (default 100) trims batches beyond the limit on
-apply, oldest first, which also bounds how far back *Undo* can reach. Trimmed
+apply, oldest first, which also bounds how far back _Undo_ can reach. Trimmed
 batches are deleted, not emptied: a batch you cannot undo is not worth
 keeping.
 
@@ -1584,28 +1595,28 @@ is judged on, so it is specified fairly tightly.
 Each row carries **Accept** and **Change…**, shown on the focused or hovered
 row and always present on the selected one.
 
-**Accept** confirms the matcher's proposal *whatever it is* — "yes, this is a
+**Accept** confirms the matcher's proposal _whatever it is_ — "yes, this is a
 new transaction" and "yes, this is the cheque I typed on the 2nd" are the
 same gesture, because from the user's point of view both are the same
-decision: *I have looked at this line of my statement and I agree with what
-Tessera is going to do with it.* An accepted row shows a tick in the gutter,
+decision: _I have looked at this line of my statement and I agree with what
+Tessera is going to do with it._ An accepted row shows a tick in the gutter,
 and what accepting means per disposition:
 
-| Disposition | Accepting it does | Status afterwards |
-|---|---|---|
-| `new` | Creates the transaction | `E` |
-| `merge` | Updates the matched transaction, adopting the `externalId` | `E` |
-| `conflict` | Applies the bank's restatement to the matched transaction | `E` |
-| `duplicate` | Nothing is written — the transaction is already there | Unchanged |
+| Disposition | Accepting it does                                          | Status afterwards |
+| ----------- | ---------------------------------------------------------- | ----------------- |
+| `new`       | Creates the transaction                                    | `E`               |
+| `merge`     | Updates the matched transaction, adopting the `externalId` | `E`               |
+| `conflict`  | Applies the bank's restatement to the matched transaction  | `E`               |
+| `duplicate` | Nothing is written — the transaction is already there      | Unchanged         |
 
 Rows are not accepted by default. A statement where every line is `new` would
 be forty clicks, so **Accept All** and **Accept New** in the footer do it in
-one, and the common monthly case is: press *Accept New*, look at the two rows
-that matched something, accept or change each, press *Import*. Nothing is
+one, and the common monthly case is: press _Accept New_, look at the two rows
+that matched something, accept or change each, press _Import_. Nothing is
 pre-accepted, because a default-accepted screen is a screen people press
 through without reading, and this one is worth reading.
 
-Accepting is reversible until *Import*: clicking **Accept** again releases
+Accepting is reversible until _Import_: clicking **Accept** again releases
 the row, and `Escape` cancels the whole review having written nothing.
 
 ### Matching by hand
@@ -1639,7 +1650,7 @@ the row, and `Escape` cancels the whole review having written nothing.
   two things are the same thing, and the renamed version hides the evidence.
 - **The whole account register is listed**, in date order, opening at the
   current match or the transaction nearest the statement line's date, with
-  a *Find* box over payee, memo, number, date and amount. The plan already
+  a _Find_ box over payee, memo, number, date and amount. The plan already
   carries the register (`PlannedStatement.register`), so the dialog asks
   the main process for nothing.
 - **Each transaction has a tick box.** The current match starts ticked; an
@@ -1656,7 +1667,7 @@ the row, and `Escape` cancels the whole review having written nothing.
   the statement is the source of truth, so the transaction takes the
   statement's date, amount and payee when the import is applied.
 - **Choosing is not accepting.** The dialog closes, the review shows the
-  new match beside the line, and the line is *unaccepted* — released, if it
+  new match beside the line, and the line is _unaccepted_ — released, if it
   had been accepted, since what was accepted has changed. The user accepts
   it with the line's own **Accept**, like any other proposal. Confirming the
   match a line already had changes nothing.
@@ -1668,25 +1679,25 @@ the row, and `Escape` cancels the whole review having written nothing.
   starting again — and holds the account drop-down. Changing the account
   re-plans; manual matches for rows whose account did not change are kept, and
   the user is told if any had to be dropped. It also states the matching
-  window in force — *matching within 3 days* — as a link to that setting, so
+  window in force — _matching within 3 days_ — as a link to that setting, so
   the one knob worth turning is found where it is wanted rather than hunted
   for ([Tuning the matching](#tuning-the-matching)).
 - **The difference line** is the quietly most valuable thing on the screen.
   It compares the statement's ledger balance with what the account will hold
   once the accepted rows are written. Zero means the statement and the
   register now agree. Non-zero, shown in the warning colour, means something
-  is missing or doubled, *before* a single row has been written — and while
+  is missing or doubled, _before_ a single row has been written — and while
   rows are still unaccepted it is the signal that there is work left. Formats
   with no balance (QIF, most CSV) omit the line rather than showing a
   meaningless zero.
 - **A row** is editable in place: payee (with the register's own autocomplete,
   so an import cannot invent a near-duplicate payee the user already has),
-  category, and memo. The *What* column carries the disposition and its reason
+  category, and memo. The _What_ column carries the disposition and its reason
   as a tooltip; `merge` and `conflict` rows name the transaction they matched
-  and offer *Show in register*. `duplicate` rows are struck through and have
+  and offer _Show in register_. `duplicate` rows are struck through and have
   no **Change…**: the transaction is already in the book under this exact bank
   id, and there is nothing to decide.
-- **Edits are local** until *Import*. Cancel discards them, having written
+- **Edits are local** until _Import_. Cancel discards them, having written
   nothing, with a confirmation if anything was accepted or edited.
 - **Keyboard:** `↑`/`↓` move, `Space` or `Enter` accepts the focused row,
   `Ctrl+Enter` opens **Change…**, `Ctrl+A` accepts all, `Escape` cancels. The
@@ -1696,10 +1707,10 @@ the row, and `Escape` cancels the whole review having written nothing.
   over the register it lands in, in date order. A row with a match carries
   the register's transaction on a second line directly beneath it — date,
   number, payee, category, amount, status — with whatever differs from the
-  statement picked out (*2 days earlier*, a different payee, a different
+  statement picked out (_2 days earlier_, a different payee, a different
   amount), because the decision is made on the differences. The rest of the
   account's register — all of it, not just the statement's dates — is shown
-  greyed among the rows as *Register only*, so the review is the register
+  greyed among the rows as _Register only_, so the review is the register
   with the statement laid over it, and a transaction the matcher missed is
   in plain sight. The plan carries both (`ProposedRow.existing`,
   `PlannedStatement.register`). The line being worked on is kept scrolled
@@ -1707,8 +1718,8 @@ the row, and `Escape` cancels the whole review having written nothing.
 - Apply honours a Change… choice directly: `matchTo` wins over the
   matcher's disposition, with no re-plan in between.
 - **Afterwards** the account's register is opened, so the import ends where
-  its transactions landed; the Import view keeps the result banner — *42 read, 38
-  imported, 1 updated, 3 already here, 0 skipped* — with **Undo** and **Open
+  its transactions landed; the Import view keeps the result banner — _42 read, 38
+  imported, 1 updated, 3 already here, 0 skipped_ — with **Undo** and **Open
   register**. (Selecting the written rows in the register needs a way to
   select by id that the register does not have yet.) The banner does **not**
   offer to start a reconciliation; see [decision 4](#decisions).
@@ -1727,7 +1738,7 @@ whole-book Microsoft QIF out of Money carrying twenty years at once. It
 happens once per user, on their first day, and it is the moment they decide
 whether to keep going. So reading, planning and applying run in the
 privileged half with `progress` pushed to the view — a determinate bar and a
-*Cancel* that aborts between records (reading) or rolls back (applying) — the
+_Cancel_ that aborts between records (reading) or rolls back (applying) — the
 grid is windowed, and `maxRows` (100,000) is the backstop. The register's own
 windowing work on [todo.md](todo.md) should land first and be shared.
 
@@ -1735,7 +1746,7 @@ For that import specifically, **Accept All** is the expected gesture: there
 is nothing in an empty book to match against, so every row is `new`, every
 disposition is uninteresting, and the per-row flow would be absurd. The view
 notices this — an empty target account and no `merge` rows — and says so,
-putting *Accept All* first.
+putting _Accept All_ first.
 
 ## The export dialog
 
@@ -1753,14 +1764,14 @@ modal question and not a workspace:
 
 It closes with an `ExportDialogResult` — an `ExportRequest` bar its path,
 since only the privileged side can open a save dialog — and the result is a
-message naming the file with *Show in folder*. The save dialog comes **after**
+message naming the file with _Show in folder_. The save dialog comes **after**
 the format question, so cancelling at the format step never asks the user to
 name a file, and cancelling the save never writes one.
 
 ### `exchange.exportOptions`: a format's own questions
 
-The `exchange` plugin owns the dialog, because *what to export, over what
-period, and what to leave out* are the same questions whatever the format, and
+The `exchange` plugin owns the dialog, because _what to export, over what
+period, and what to leave out_ are the same questions whatever the format, and
 a dialog per format would be four dialogs to keep consistent. What differs is
 the handful of choices only one format has, and those are contributed:
 
@@ -1768,9 +1779,9 @@ the handful of choices only one format has, and those are contributed:
 export const EXPORT_OPTIONS_POINT = 'exchange.exportOptions'
 
 export type ExportOptionField =
-  | { kind: 'choice', key, label, detail?, options: { value, label, detail? }[], default }
-  | { kind: 'boolean', key, label, detail?, default }
-  | { kind: 'text', key, label, detail?, default, maxLength? }
+  | { kind: 'choice'; key; label; detail?; options: { value; label; detail? }[]; default }
+  | { kind: 'boolean'; key; label; detail?; default }
+  | { kind: 'text'; key; label; detail?; default; maxLength? }
 
 export interface ExportOptionsContribution {
   /** The descriptor these belong to: 'exchange-qif.qif'. */
@@ -1809,7 +1820,7 @@ Namespace `exchange`, through `context.options`
 `shell.options.pages` as `./OptionsPage`, the first options page any plugin
 has.
 
-**Every option here is about reading a file.** What a file is *written* as —
+**Every option here is about reading a file.** What a file is _written_ as —
 the QIF flavour, the CSV separator and BOM — belongs to the export dialog,
 where the choice is per-export and the user is looking at the thing they are
 exporting; see [`exchange.exportOptions`](#exchangeexportoptions-a-formats-own-questions).
@@ -1868,7 +1879,7 @@ writes 2.x only. And a per-export choice genuinely belongs to the export, not
 to the application — the user exporting a semicolon CSV for a colleague this
 morning is not saying anything about next month.
 
-(Remembering the last choice *per format*, so the dialog reopens where it was
+(Remembering the last choice _per format_, so the dialog reopens where it was
 left, would be a reasonable later nicety. It would be export-dialog state, not
 an option page.)
 
@@ -1912,24 +1923,25 @@ matter:
 
    **As built:** the override is set in **File ▸ Statement Sources…**, one
    line per linked source with its account, format and last import, a
-   *Days either side* box whose placeholder is the option's value (blank
-   means "use the option"), and *Forget* — which is also the first UI the
+   _Days either side_ box whose placeholder is the option's value (blank
+   means "use the option"), and _Forget_ — which is also the first UI the
    link has ever had for being removed. `dateWindowFor` reads it in
    matching, through the same `linkForSource` predicate account resolution
    uses, and only when the link points at the account the statement was
    filed in. The range is the option's own (`isDateWindow`, 0 to
    `MAX_DATE_WINDOW`), and `rememberLink` refreshing a link keeps it.
 
-   *Not built:* this note once had the review view show the window in force
+   _Not built:_ this note once had the review view show the window in force
    as a link to the setting, so the knob was found at the moment it was
    wanted. Phase 3 replaced the review view with the register, and the
    register's overlay row has no such label yet.
 
-   *Change… is deliberately left on the option's window.* It lists every
+   _Change… is deliberately left on the option's window._ It lists every
    transaction regardless, the row's current match is always pinned first,
    and the loose and exact scores are not on one scale — so widening its
    window by a source's override changes nothing a user could see, and can
    even rank a match a little lower.
+
 3. **The matcher's own code, informed by `ImportBatch.manualMatches`.**
    Scoring weights, the payee-compatibility rules and the prefix length
    belong here, not in the UI. The batch records how often the user had to
@@ -1943,22 +1955,22 @@ for us, not a slider for them.
 
 ## Commands, menus and context keys
 
-| Command | Enablement | Menu |
-|---|---|---|
-| `exchange.import` | `book.isOpen && !book.isReadOnly` | File ▸ Import ▸ **Statement or Data File…** |
-| `exchange.importInto` | `accounts.selection.kind == 'account' && !accounts.selection.isClosed` | Accounts navigator context menu, *Import Into This Account…* |
-| `exchange.export` | `book.isOpen` | File ▸ Export ▸ **Transactions…** |
-| `exchange.exportAccount` | `accounts.selection.kind == 'account'` | Navigator context menu, *Export This Account…* |
-| `exchange.history` | `book.isOpen` | File ▸ Import ▸ **Import History…** |
-| `exchange.undo` | `exchange.canUndo` | Import History, and the result banner |
-| `exchange.rules` | `book.isOpen && !book.isReadOnly` | File ▸ Import ▸ **Payee Rules…** |
-| `exchange.cancel` | `exchange.importing` | The review view's Cancel |
+| Command                  | Enablement                                                             | Menu                                                         |
+| ------------------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `exchange.import`        | `book.isOpen && !book.isReadOnly`                                      | File ▸ Import ▸ **Statement or Data File…**                  |
+| `exchange.importInto`    | `accounts.selection.kind == 'account' && !accounts.selection.isClosed` | Accounts navigator context menu, _Import Into This Account…_ |
+| `exchange.export`        | `book.isOpen`                                                          | File ▸ Export ▸ **Transactions…**                            |
+| `exchange.exportAccount` | `accounts.selection.kind == 'account'`                                 | Navigator context menu, _Export This Account…_               |
+| `exchange.history`       | `book.isOpen`                                                          | File ▸ Import ▸ **Import History…**                          |
+| `exchange.undo`          | `exchange.canUndo`                                                     | Import History, and the result banner                        |
+| `exchange.rules`         | `book.isOpen && !book.isReadOnly`                                      | File ▸ Import ▸ **Payee Rules…**                             |
+| `exchange.cancel`        | `exchange.importing`                                                   | The review view's Cancel                                     |
 
 Both menus are groups in **File**: `exchange.import` and `exchange.export`,
 below the book's group and above Exit, declared by `exchange` so the
 separators exist whether or not a format plugin is installed. The two
 navigator items come through `accounts.navigator.items` —
-except that point places *rows*, not context-menu items, so
+except that point places _rows_, not context-menu items, so
 `exchange.importInto` and `exchange.exportAccount` use
 `accounts.reconcile.actions`' sibling for account-scope context items. This
 is the fifth bespoke point of the same shape, and
@@ -1966,10 +1978,10 @@ is the fifth bespoke point of the same shape, and
 one `shell.contextMenus`. **This design takes that as its trigger**: see the
 prerequisites in [Phases](#phases).
 
-| Context key | Set by | Meaning |
-|---|---|---|
-| `exchange.importing` | `exchange` | A review is open and unapplied |
-| `exchange.canUndo` | `exchange` | The most recent batch in this book can still be undone |
+| Context key              | Set by     | Meaning                                                                                  |
+| ------------------------ | ---------- | ---------------------------------------------------------------------------------------- |
+| `exchange.importing`     | `exchange` | A review is open and unapplied                                                           |
+| `exchange.canUndo`       | `exchange` | The most recent batch in this book can still be undone                                   |
 | `exchange.formats.count` | `exchange` | How many usable formats are installed; 0 greys the import item with a tooltip saying why |
 
 ## IPC and events
@@ -2020,9 +2032,9 @@ export interface MatchDialogInput {
   row: ProposedRow
   accountId: string
   currency: string
-  register: RegisterLine[]          // the whole account
-  currentId?: string                // starts ticked
-  taken: Record<string, string>     // greyed, with why
+  register: RegisterLine[] // the whole account
+  currentId?: string // starts ticked
+  taken: Record<string, string> // greyed, with why
 }
 
 export interface MatchDialogResult {
@@ -2131,13 +2143,13 @@ unanticipated field is one leak, and the leak is silent.
 So the script inverts it. It **parses** the file into a token stream, and
 every token is routed by an explicit policy:
 
-| Policy | Meaning | Applied to |
-|---|---|---|
-| `structural` | Emitted unchanged | Tag names, control lines, delimiters, `^`, the header block's keys |
-| `enum` | Checked against a fixed allowed set; anything else becomes the set's default and is reported | `TRNTYPE`, `ACCTTYPE`, `SEVERITY`, `CURDEF`, a QIF `C` flag |
-| `synthetic` | Replaced by a generated value of the same shape | Account numbers, FITIDs, payees, memos, names, cheque numbers |
-| `shifted` | Transformed by a consistent rule | Dates, amounts |
-| `drop` | Removed entirely, the record left valid | Addresses, phone numbers, emails, `INTU.USERID` |
+| Policy       | Meaning                                                                                      | Applied to                                                         |
+| ------------ | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `structural` | Emitted unchanged                                                                            | Tag names, control lines, delimiters, `^`, the header block's keys |
+| `enum`       | Checked against a fixed allowed set; anything else becomes the set's default and is reported | `TRNTYPE`, `ACCTTYPE`, `SEVERITY`, `CURDEF`, a QIF `C` flag        |
+| `synthetic`  | Replaced by a generated value of the same shape                                              | Account numbers, FITIDs, payees, memos, names, cheque numbers      |
+| `shifted`    | Transformed by a consistent rule                                                             | Dates, amounts                                                     |
+| `drop`       | Removed entirely, the record left valid                                                      | Addresses, phone numbers, emails, `INTU.USERID`                    |
 
 and **anything with no policy is dropped and counted**. The report lists
 every unrecognised token by tag, with a count and never a value, so a
@@ -2162,20 +2174,20 @@ truncated and mapped into the right shape. This buys three things at once:
 
 ### What each field becomes
 
-| Field | Becomes |
-|---|---|
-| Account number (`ACCTID`, QIF `!Account` N, a CSV column) | Digits of the same length, same leading-zero shape. If the original passes Luhn, so does the replacement — some parsers check |
-| Routing / `BANKID` | A valid-looking 9-digit routing number from a reserved test range |
-| `FITID` | Same length and character class. Many banks derive it from the account number, so it is never passed through, even though it looks opaque |
-| `INTU.BID`, `FID`, `ORG` | A fixed fictional institution — `Example Bank` / `9999` — because the bank identifies the user's region and often their employer's payroll provider |
-| `INTU.USERID`, `USERID`, any `<EMAIL>`, `<PHONE>`, address lines, QIF `A` | Dropped |
-| Payee | A stable fake from a built-in corpus of ~400 plausible merchant names, chosen by HMAC. **The shape is preserved**: a `SQ *` prefix stays a `SQ *` prefix, a trailing store number stays a (different) trailing store number, an ALL-CAPS payee stays ALL-CAPS, and the length class is matched — because those are exactly the quirks the payee rules and the matcher need to be tested against |
-| Memo | A fake drawn from a small corpus, or dropped when it does not look structural |
-| Cheque number | A different number of the same width, preserving order within the file so a `nextNumber` test stays meaningful |
-| Category | Mapped to a category from the repo's own `STARTER_CATEGORIES`, stably, keeping the `Parent : Child` shape and any class suffix |
-| Date | **Shifted by one constant offset, a multiple of 7**, so every interval is preserved exactly and every date keeps its weekday — which matters, because a statement's business-day behaviour is a thing tests care about |
-| Amount | See below |
-| Balance | **Recomputed**, never replaced |
+| Field                                                                     | Becomes                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Account number (`ACCTID`, QIF `!Account` N, a CSV column)                 | Digits of the same length, same leading-zero shape. If the original passes Luhn, so does the replacement — some parsers check                                                                                                                                                                                                                                                                   |
+| Routing / `BANKID`                                                        | A valid-looking 9-digit routing number from a reserved test range                                                                                                                                                                                                                                                                                                                               |
+| `FITID`                                                                   | Same length and character class. Many banks derive it from the account number, so it is never passed through, even though it looks opaque                                                                                                                                                                                                                                                       |
+| `INTU.BID`, `FID`, `ORG`                                                  | A fixed fictional institution — `Example Bank` / `9999` — because the bank identifies the user's region and often their employer's payroll provider                                                                                                                                                                                                                                             |
+| `INTU.USERID`, `USERID`, any `<EMAIL>`, `<PHONE>`, address lines, QIF `A` | Dropped                                                                                                                                                                                                                                                                                                                                                                                         |
+| Payee                                                                     | A stable fake from a built-in corpus of ~400 plausible merchant names, chosen by HMAC. **The shape is preserved**: a `SQ *` prefix stays a `SQ *` prefix, a trailing store number stays a (different) trailing store number, an ALL-CAPS payee stays ALL-CAPS, and the length class is matched — because those are exactly the quirks the payee rules and the matcher need to be tested against |
+| Memo                                                                      | A fake drawn from a small corpus, or dropped when it does not look structural                                                                                                                                                                                                                                                                                                                   |
+| Cheque number                                                             | A different number of the same width, preserving order within the file so a `nextNumber` test stays meaningful                                                                                                                                                                                                                                                                                  |
+| Category                                                                  | Mapped to a category from the repo's own `STARTER_CATEGORIES`, stably, keeping the `Parent : Child` shape and any class suffix                                                                                                                                                                                                                                                                  |
+| Date                                                                      | **Shifted by one constant offset, a multiple of 7**, so every interval is preserved exactly and every date keeps its weekday — which matters, because a statement's business-day behaviour is a thing tests care about                                                                                                                                                                          |
+| Amount                                                                    | See below                                                                                                                                                                                                                                                                                                                                                                                       |
+| Balance                                                                   | **Recomputed**, never replaced                                                                                                                                                                                                                                                                                                                                                                  |
 
 ### Amounts
 
@@ -2238,9 +2250,16 @@ hand — or a pattern added to the list later — is caught on every `npm test`.
 {
   "input": { "format": "exchange-ofx.qfx", "bytes": 48211, "records": 42 },
   "policies": {
-    "structural": 318, "enum": 42, "synthetic": 214, "shifted": 84, "drop": 7
+    "structural": 318,
+    "enum": 42,
+    "synthetic": 214,
+    "shifted": 84,
+    "drop": 7
   },
-  "unrecognised": [ { "tag": "SIC", "count": 42 }, { "tag": "EXTDNAME", "count": 3 } ],
+  "unrecognised": [
+    { "tag": "SIC", "count": 42 },
+    { "tag": "EXTDNAME", "count": 3 }
+  ],
   "verification": { "substringMatches": 0, "patternMatches": 0, "parsed": true, "structureMatched": true },
   "dateShiftDays": "(not recorded)",
   "seed": "(not recorded)"
@@ -2261,7 +2280,7 @@ reverses everything.
   `plugins/exchange.*/src/` — imported directly, so there is one OFX
   tokeniser and one QIF record splitter in the repository, not two. A parser
   bug that would mangle a fixture shows up in the anonymiser too.
-- Tokenising for *output* is separate from parsing for *meaning*: the
+- Tokenising for _output_ is separate from parsing for _meaning_: the
   anonymiser needs the file's original bytes and layout, not the neutral
   model, so each format plugin additionally exposes a `tokenize(data)` →
   `Token[]` and `detokenize(tokens)` → bytes pair, with
@@ -2367,13 +2386,13 @@ tests/fixtures/exchange/           the statements, committed
 A household and the small business that supports it, from **January 2023 to
 October 2026**, reconciled monthly through **30 September 2026**:
 
-| Sub-book | Account | What happens in it |
-|---|---|---|
-| Personal | Chequing | Rent, daycare, insurance, utilities, groceries; the owner's draw arrives on the 28th; the surplus is swept to Savings at month end |
-| Personal | Savings | The monthly sweep and its interest; a holiday in 2024 and a car repair in 2025 come back out |
-| Personal | Visa | Groceries, fuel, dining, a bakery, subscriptions — paid off in full on the 20th, so the card never runs away |
-| Business | Business Chequing | Three client invoices a month, software, phone, a quarterly accountant; sets tax aside, then draws what is left above its float |
-| Business | Tax Set-Aside | 32% of revenue in each month, and a remittance out to the taxman each quarter |
+| Sub-book | Account           | What happens in it                                                                                                                 |
+| -------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Personal | Chequing          | Rent, daycare, insurance, utilities, groceries; the owner's draw arrives on the 28th; the surplus is swept to Savings at month end |
+| Personal | Savings           | The monthly sweep and its interest; a holiday in 2024 and a car repair in 2025 come back out                                       |
+| Personal | Visa              | Groceries, fuel, dining, a bakery, subscriptions — paid off in full on the 20th, so the card never runs away                       |
+| Business | Business Chequing | Three client invoices a month, software, phone, a quarterly accountant; sets tax aside, then draws what is left above its float    |
+| Business | Tax Set-Aside     | 32% of revenue in each month, and a remittance out to the taxman each quarter                                                      |
 
 **The figures hang together.** Every balance is generated with a running
 total, so the Visa payment really clears the last statement, the interest
@@ -2457,38 +2476,38 @@ native build and no Electron.
 
 ## Alternatives considered
 
-| Alternative | Why not |
-|---|---|
-| **Importers belong to `accounts`**, as `vault-design.md` proposed | That note's reasoning — an imported statement is account data — is right about the *domain* and wrong about the *plugin*. Import needs a view, a dialog, three collections, a history, an undo and its own options; putting that in `accounts` doubles the size of the plugin that everything else depends on. `exchange` requires `accounts.service` and writes only through it, so the domain boundary holds, and `accounts` stays the thing it is |
-| **One plugin containing every format** | Fewer manifests and no bundled copies of the contract package. But it makes the format seam notional — the first third-party format would discover it does not work — and it means an OFX bug can break QIF import. The seam is cheap here: a format plugin is a manifest and a parser |
-| **One `exchange.format` service rather than descriptors** | A service id has one provider, so only one format could be installed. The descriptor-plus-service pattern is what the framework's one-provider rule requires |
-| **Parse straight into `TransactionDraft`** | The neutral model carries what a draft cannot — the bank's id, the original payee beside the renamed one, the file's category *path*, the unsupported records, the source line. Those are precisely what the review view shows |
-| **Apply as you parse, streaming** | Needed only for files too large to hold in memory, which a statement never is, and it makes the review view — the feature's main value — impossible. The whole-book case is bounded by `maxRows` instead |
-| **Fuzzy amount matching** (within a cent or a percent) | Two transactions with nearly the same amount on the same day are usually two transactions. Being wrong here merges a row the user cannot easily find again, and the failure is silent |
-| **Import without a review step**, as some programs offer | Attractive for a monthly OFX where every row is exact. It stays available as an option later, but it cannot be the default while the matcher is new: the review step is how the matcher earns trust, and how the user learns what it does |
-| **Tick boxes instead of Accept and Change…** | A tick is ambiguous in exactly the place this screen must not be: it says "include this row" but not "I agree with the match you found", and there is nowhere to put "that match is wrong, here is the right one". Accept names the decision, and Change… gives the disagreement somewhere to go. The bulk buttons recover the tick box's one real advantage |
-| **A review that tries harder so manual matching is not needed** | The matcher should be good, and tiers 1–3 are. But a matcher that is nearly always right is still wrong sometimes, and the cost of being wrong with no manual override is a duplicate the user discovers months later. Change… bounds that cost at one dialog |
-| **Setting imported rows to `R` (reconciled)** | The bank reporting a transaction is not the user agreeing the statement balances. `E` is the status that means "the bank reported it", `R` belongs to reconciliation, and collapsing them would make the reconcile screen's figures meaningless |
-| **Convert OFX times to the local zone** | Moves transactions across day boundaries and therefore across statement boundaries. A statement date is a calendar date |
-| **Scrubbing the statement with a regex pass** | The leak is what the regexes do not know about. Parse-and-rebuild under a default-deny policy is the only approach whose failure mode is an empty file rather than a quiet disclosure |
-| **A fixed anonymisation mapping checked into the repo**, so fixtures are reproducible by anyone | The mapping is the reversal. Reproducibility is served instead by committing the *output*, which is what the tests use |
-| **Faker or a similar library for the synthetic values** | A new dependency in a repository that builds its scripts on nothing but `ts-node`, for a corpus of merchant names a 60-line file provides, and one whose output would not preserve the shapes (`SQ *`, store numbers, ALL CAPS) that the fixtures exist to exercise |
+| Alternative                                                                                     | Why not                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Importers belong to `accounts`**, as `vault-design.md` proposed                               | That note's reasoning — an imported statement is account data — is right about the _domain_ and wrong about the _plugin_. Import needs a view, a dialog, three collections, a history, an undo and its own options; putting that in `accounts` doubles the size of the plugin that everything else depends on. `exchange` requires `accounts.service` and writes only through it, so the domain boundary holds, and `accounts` stays the thing it is |
+| **One plugin containing every format**                                                          | Fewer manifests and no bundled copies of the contract package. But it makes the format seam notional — the first third-party format would discover it does not work — and it means an OFX bug can break QIF import. The seam is cheap here: a format plugin is a manifest and a parser                                                                                                                                                               |
+| **One `exchange.format` service rather than descriptors**                                       | A service id has one provider, so only one format could be installed. The descriptor-plus-service pattern is what the framework's one-provider rule requires                                                                                                                                                                                                                                                                                         |
+| **Parse straight into `TransactionDraft`**                                                      | The neutral model carries what a draft cannot — the bank's id, the original payee beside the renamed one, the file's category _path_, the unsupported records, the source line. Those are precisely what the review view shows                                                                                                                                                                                                                       |
+| **Apply as you parse, streaming**                                                               | Needed only for files too large to hold in memory, which a statement never is, and it makes the review view — the feature's main value — impossible. The whole-book case is bounded by `maxRows` instead                                                                                                                                                                                                                                             |
+| **Fuzzy amount matching** (within a cent or a percent)                                          | Two transactions with nearly the same amount on the same day are usually two transactions. Being wrong here merges a row the user cannot easily find again, and the failure is silent                                                                                                                                                                                                                                                                |
+| **Import without a review step**, as some programs offer                                        | Attractive for a monthly OFX where every row is exact. It stays available as an option later, but it cannot be the default while the matcher is new: the review step is how the matcher earns trust, and how the user learns what it does                                                                                                                                                                                                            |
+| **Tick boxes instead of Accept and Change…**                                                    | A tick is ambiguous in exactly the place this screen must not be: it says "include this row" but not "I agree with the match you found", and there is nowhere to put "that match is wrong, here is the right one". Accept names the decision, and Change… gives the disagreement somewhere to go. The bulk buttons recover the tick box's one real advantage                                                                                         |
+| **A review that tries harder so manual matching is not needed**                                 | The matcher should be good, and tiers 1–3 are. But a matcher that is nearly always right is still wrong sometimes, and the cost of being wrong with no manual override is a duplicate the user discovers months later. Change… bounds that cost at one dialog                                                                                                                                                                                        |
+| **Setting imported rows to `R` (reconciled)**                                                   | The bank reporting a transaction is not the user agreeing the statement balances. `E` is the status that means "the bank reported it", `R` belongs to reconciliation, and collapsing them would make the reconcile screen's figures meaningless                                                                                                                                                                                                      |
+| **Convert OFX times to the local zone**                                                         | Moves transactions across day boundaries and therefore across statement boundaries. A statement date is a calendar date                                                                                                                                                                                                                                                                                                                              |
+| **Scrubbing the statement with a regex pass**                                                   | The leak is what the regexes do not know about. Parse-and-rebuild under a default-deny policy is the only approach whose failure mode is an empty file rather than a quiet disclosure                                                                                                                                                                                                                                                                |
+| **A fixed anonymisation mapping checked into the repo**, so fixtures are reproducible by anyone | The mapping is the reversal. Reproducibility is served instead by committing the _output_, which is what the tests use                                                                                                                                                                                                                                                                                                                               |
+| **Faker or a similar library for the synthetic values**                                         | A new dependency in a repository that builds its scripts on nothing but `ts-node`, for a corpus of merchant names a 60-line file provides, and one whose output would not preserve the shapes (`SQ *`, store numbers, ALL CAPS) that the fixtures exist to exercise                                                                                                                                                                                  |
 
 ## Risks
 
-| Risk | Mitigation |
-|---|---|
+| Risk                                                                                                                                | Mitigation                                                                                                                                                                                                                                                                                                                                                                                             |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **The matcher is wrong in a way the user does not notice** — a merge that should have been a new row quietly rewrites a transaction | Nothing is written until the row is accepted, one row at a time; an automatic merge never changes the amount, the date or the user's category (only a manual match may change an amount, and only with an explicit tick); every merge names the row it matched and links to it; **Change…** detaches a wrong one; every import is undoable; a reconciled row is never merged into without confirmation |
-| **Per-row accepting is tedious** on a forty-row statement, so the user stops reading and presses the bulk button anyway | That is the expected flow and it is fine: *Accept New* is one press, and it leaves exactly the rows that matched something — the ones worth looking at — still needing a decision. The tedium only appears where the attention is wanted |
-| **Two statement lines get matched to one register row**, silently dropping one | Claimed transactions are hidden from the Change… dialog by default, and a plan validates before applying that no transaction is the target of two rows |
-| **Real files break the parsers** in ways no specification predicts | The anonymiser is the mitigation: it exists so that every bug found against a real file becomes a committed fixture. The parsers are forgiving by design — a malformed record is a warning and a skipped row, not a failed file |
-| **A sign convention is backwards** and a user imports a month of inverted transactions | The review view detects an all-one-sign statement and offers the flip before anything is written; the difference line shows a doubled error unmissably; undo exists |
-| **The QIF dialect is misdetected** and payees are truncated | Detection for Microsoft is certain, not heuristic (a 16-character name cannot be standard). The other direction's cost is contained: a name read at exactly 15 characters is matched by prefix, so the worst case is a payee shown short, not a split payee list |
-| **A whole-book QIF is enormous** and the import appears to hang | Progress events from reading through applying, a determinate bar, cancel, `maxRows`, `createMany`, and a windowed grid |
-| **`exchange.batches` grows without bound** | `history.keep`, trimmed on apply |
-| **A real statement is committed** | Four layers, above, and the one of them that works without anybody remembering anything is the gitignore |
-| **The anonymiser is trusted more than it deserves** | The verification pass fails closed; the report names what it did not recognise; the documented procedure requires a human to read the output; `--check` re-verifies the committed fixtures on every test run |
-| **Investment transactions are silently lost** by a user who does not read the banner | They are never silently anything: the count is in the document, the review header, the result banner and the batch. A user whose statement is mostly investments sees that the import is mostly skipped |
+| **Per-row accepting is tedious** on a forty-row statement, so the user stops reading and presses the bulk button anyway             | That is the expected flow and it is fine: _Accept New_ is one press, and it leaves exactly the rows that matched something — the ones worth looking at — still needing a decision. The tedium only appears where the attention is wanted                                                                                                                                                               |
+| **Two statement lines get matched to one register row**, silently dropping one                                                      | Claimed transactions are hidden from the Change… dialog by default, and a plan validates before applying that no transaction is the target of two rows                                                                                                                                                                                                                                                 |
+| **Real files break the parsers** in ways no specification predicts                                                                  | The anonymiser is the mitigation: it exists so that every bug found against a real file becomes a committed fixture. The parsers are forgiving by design — a malformed record is a warning and a skipped row, not a failed file                                                                                                                                                                        |
+| **A sign convention is backwards** and a user imports a month of inverted transactions                                              | The review view detects an all-one-sign statement and offers the flip before anything is written; the difference line shows a doubled error unmissably; undo exists                                                                                                                                                                                                                                    |
+| **The QIF dialect is misdetected** and payees are truncated                                                                         | Detection for Microsoft is certain, not heuristic (a 16-character name cannot be standard). The other direction's cost is contained: a name read at exactly 15 characters is matched by prefix, so the worst case is a payee shown short, not a split payee list                                                                                                                                       |
+| **A whole-book QIF is enormous** and the import appears to hang                                                                     | Progress events from reading through applying, a determinate bar, cancel, `maxRows`, `createMany`, and a windowed grid                                                                                                                                                                                                                                                                                 |
+| **`exchange.batches` grows without bound**                                                                                          | `history.keep`, trimmed on apply                                                                                                                                                                                                                                                                                                                                                                       |
+| **A real statement is committed**                                                                                                   | Four layers, above, and the one of them that works without anybody remembering anything is the gitignore                                                                                                                                                                                                                                                                                               |
+| **The anonymiser is trusted more than it deserves**                                                                                 | The verification pass fails closed; the report names what it did not recognise; the documented procedure requires a human to read the output; `--check` re-verifies the committed fixtures on every test run                                                                                                                                                                                           |
+| **Investment transactions are silently lost** by a user who does not read the banner                                                | They are never silently anything: the count is in the document, the review header, the result banner and the batch. A user whose statement is mostly investments sees that the import is mostly skipped                                                                                                                                                                                                |
 
 ## Decisions taken in review
 
@@ -2501,7 +2520,7 @@ times, and matching a statement against the register is work the import does
 in its own right. Instead, **every review row carries Accept and Change…**:
 Accept confirms the proposal — match or no match — and marks the resulting
 transaction `E`; Change… opens a dialog for picking a different unmatched
-transaction to match against. *Changed:* [decision 4](#decisions), the whole
+transaction to match against. _Changed:_ [decision 4](#decisions), the whole
 of [The import review view](#the-import-review-view) including the new
 [Change… dialog](#matching-by-hand), tier 4 of the matcher, `RowDecision`
 and `ImportDecisions`, `candidates` on the service and its channel,
@@ -2512,30 +2531,30 @@ three new rows each in Alternatives and Risks.
 Money's format is private, so a Money user exports Microsoft-dialect QIF and
 imports that. This promotes the whole-book QIF reader from a convenience to
 the way users arrive, and closes the question
-[vault-design.md](vault-design.md) left open. *Changed:* it moves from a
+[vault-design.md](vault-design.md) left open. _Changed:_ it moves from a
 non-goal "for now" to **not planned**, the whole-book QIF goal says why it
 carries the weight it does, [Progress and size](#progress-and-size) treats
-the migration import as the one large case, and `.mny` leaves the *Later*
+the migration import as the one large case, and `.mny` leaves the _Later_
 row of the phase table.
 
 **C. Payee rules are per book.** A business book's payees are not a personal
 book's. They stay in the book's own collection, alongside account links and
-format profiles. *Changed:* [decision 10](#decisions) states the principle
+format profiles. _Changed:_ [decision 10](#decisions) states the principle
 for all three, and the options section says why none of them is an option.
 
 **D. No native round-trip export format.** Keeping a book whole is backup,
 restore and archive — separate planned work — not export, and an export
 dialog offering both would quietly compete with it. Round-tripping stays as a
-*test* technique, used per format. *Changed:* a non-goal, [What export is
+_test_ technique, used per format. _Changed:_ a non-goal, [What export is
 not](#what-export-is-not), [Round-tripping in the
-tests](#round-tripping-in-the-tests), and the JSON export leaves the *Later*
+tests](#round-tripping-in-the-tests), and the JSON export leaves the _Later_
 row.
 
 **E. Multi-currency is a later feature.** Refuse what cannot be handled,
 without refusing what can: OFX's `ORIGCURRENCY` (the bank already converted;
 the row is ordinary) is imported, while `CURRENCY` (the amount is in another
 currency) is counted as unsupported and a whole statement in the wrong
-currency is refused. *Changed:* a non-goal, and the new
+currency is refused. _Changed:_ a non-goal, and the new
 [Currencies](#currencies) section, which exists because conflating those two
 tags would have rejected every credit-card statement containing a foreign
 purchase.
@@ -2544,15 +2563,15 @@ purchase.
 expected size of an open book, so the per-row cost of the review is
 affordable and the matcher's search space stays small. `maxRows` stays at
 100,000 for the one-time migration import, which is now the only large case.
-*Changed:* [Progress and size](#progress-and-size), which also notes that the
-migration import is where *Accept All* is the right gesture.
+_Changed:_ [Progress and size](#progress-and-size), which also notes that the
+migration import is where _Accept All_ is the right gesture.
 
 **G. A declined row is not remembered — deferred.** A row the user accepts
 nothing for is skipped, and re-importing the file offers it again, because a
 skip is usually "not now". A user who deliberately rejects the same row every
 month would want otherwise, but that user is hypothetical, and the machinery
 to remember a decline (a fourth collection, keyed on what? the file, the
-amount, the date?) is not worth building before one exists. *Changed:*
+amount, the date?) is not worth building before one exists. _Changed:_
 nothing. Revisit when someone reports it.
 
 **H. `Accept All` carries no confirmation, on the condition that undo
@@ -2561,22 +2580,22 @@ a reliable undo is. But that makes undo's completeness load-bearing rather
 than a nicety, so the design now says so: **undo takes the whole batch back
 out or none of it**, and the cases that used to be quietly skipped —
 a row reconciled or edited since the import — are now gathered as
-confirmations *before* anything is written, in the pattern
+confirmations _before_ anything is written, in the pattern
 `accounts.service` and `recurring.service` already use, after which they are
-reversed with the rest. *Changed:* [Applying, and
+reversed with the rest. _Changed:_ [Applying, and
 undoing](#applying-and-undoing) substantially; the note that an undo from the
 result banner is always unconditional because nothing can have changed yet;
 and the reason `history.keep` deletes trimmed batches rather than emptying
 them.
 
 **I. Matching is tuned from the existing options page, which stays small.**
-There is already a *Tools ▸ Options ▸ Import and export* page, and the four
+There is already a _Tools ▸ Options ▸ Import and export_ page, and the four
 settings that affect matching live on it. It should not become a panel of
 weights and thresholds, because the user has no way to observe whether a
 change helped — the statement they would test against is the one they already
 imported. The real levers are **Change…** per row, `dateWindow` **per
 source**, and the matcher's own code driven by how often users had to
-override it. *Changed:* the new [Tuning the
+override it. _Changed:_ the new [Tuning the
 matching](#tuning-the-matching) section; `dateWindow` added to `AccountLink`
 so it can vary by bank, with the review view showing the window in force as a
 link to the setting; and `ImportBatch.manualMatches`, which was already
@@ -2587,29 +2606,29 @@ recorded, named as the measurement that should drive changing the matcher.
 Effort on the scale this repository's other notes use: **S** a day or two,
 **M** about a week, **L** two weeks or more.
 
-| Phase | Delivers | Effort | Depends on |
-|---|---|---|---|
-| **0** | *(mostly done)* **Prerequisites.** `@tessera/exchange-api` and its entry in `API_PACKAGES`; `externalId` on `TransactionDraft`; `TransactionManager.createMany`; `shell.files.writeFileAtomic`; `shell.contextMenus` replacing the four (now five) bespoke action points, with `accounts` migrated onto it; the `exchange` plugin skeleton — manifest, schema, migrator, options namespace, the File menu groups, the two commands registered but refusing with "no formats installed" | **M** | — |
-| **1** | *(done)* **The pipeline, headless.** `ExchangeDocument` and every contract; the `exchange.formats` point with validation and sniffing; `read`/`plan`/`apply`/`undo`/`history`/`candidates` in `exchange.service`; account resolution and `exchange.links`; the matcher with all four tiers (including a manual match overriding a proposal and surviving a re-plan) and transfer pairing; `RowDecision` and the rule that only accepted rows are written; the currency rules; `ImportBatch` and undo; the IPC. No UI and no formats — driven in tests by a fake format plugin returning hand-built documents | **L** | 0 |
-| **2** | *(done)* **OFX, QFX and QBO.** `exchange-ofx`: the dual-syntax tokeniser, the encoding rules, the statement and credit-card branches, `STMTTRN` in full, `CORRECTFITID`, balances, the three descriptors and their sniffing, the sign options, investments counted as unsupported. Read only | **M** | 1 |
-| **3** | *(done)* **The review view, with Accept and Change…** The grid with its dispositions; per-row **Accept** and the `E` it implies; **Accept All** and **Accept New**; the **Change…** dialog (`exchange.dialog.match`) with scored candidates, search, the widening toggles, "import as a new transaction", the reconciled caution and the *use the statement's amount* tick; in-place payee and category editing with the register's autocomplete; the difference line; the unsupported banner; the account drop-down with re-planning that preserves manual matches; progress and cancel; the result banner with Undo and Open Register; and the keyboard map. **The first phase a user can use**: File ▸ Import of an OFX file, end to end | **L** | 2 |
-| **4** | **QIF.** `exchange-qif`: the record splitter, both dialects with detection and the prefix matching that follows from it, date-order inference and the question, every control line, the `!Account` whole-book form, opening-balance records, splits parked with a marked memo, and the QIF writer in both flavours | **L** | 3 |
-| **5** | **CSV, and export.** `exchange-csv`: the delimited reader, profile matching by header fingerprint, the mapping dialog with its live preview, `exchange.profiles`, and the CSV writer. Then the export side whole: the export dialog, `ExportRequest`, the OFX 2.x and CSV writers, scope and range, and the atomic write | **L** | 4 |
-| **6** | **Payee rules, history and polish.** The rules collection and its editor dialog; applying rules in the pipeline; learning a rule from a review edit; *Import rules from another book…*; the import-history dialog with undo; `history.keep` trimming; the options page, including the four matching settings and the per-source `dateWindow` override on the link; splits once `Transaction.splits` is real, in both readers and both writers | **M** | 5 |
-| **S** | *(done)* **The seeded book and its statements.** `npm run seed:book`: the “Household” book — four years, five accounts in a Personal and a Business sub-book, reconciled through the month before last — written through the real plugins, plus the bank files that go with it in all four formats. See [The seeded book](#the-seeded-book) | **M** | 1 |
-| **A** | **The anonymiser.** `scripts/anonymize-statement.mts`, the `tokenize`/`detokenize` pair in each format plugin, the policy table, the HMAC derivation, the amount buckets and balance recomputation, the verification pass, `--check` wired into the test suite, the pre-commit hook and the contributor documentation. **Deferred**: phase S covers what phases 2–5 actually need, and the anonymiser earns its keep only once a real file defeats the parsers | **M** | 2 (it needs one real parser; grows with each format) |
-| **7+** | **Later.** Investment transactions once there is an investment domain; multi-currency (decision E); import without review as an option; a watched folder; scheduled import; Direct Connect. **Not planned:** reading `.mny` (decision B) and a native round-trip export format (decision D) |
+| Phase  | Delivers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Effort | Depends on                                           |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------- |
+| **0**  | _(mostly done)_ **Prerequisites.** `@tessera/exchange-api` and its entry in `API_PACKAGES`; `externalId` on `TransactionDraft`; `TransactionManager.createMany`; `shell.files.writeFileAtomic`; `shell.contextMenus` replacing the four (now five) bespoke action points, with `accounts` migrated onto it; the `exchange` plugin skeleton — manifest, schema, migrator, options namespace, the File menu groups, the two commands registered but refusing with "no formats installed"                                                                                                                                                                                                                                                      | **M**  | —                                                    |
+| **1**  | _(done)_ **The pipeline, headless.** `ExchangeDocument` and every contract; the `exchange.formats` point with validation and sniffing; `read`/`plan`/`apply`/`undo`/`history`/`candidates` in `exchange.service`; account resolution and `exchange.links`; the matcher with all four tiers (including a manual match overriding a proposal and surviving a re-plan) and transfer pairing; `RowDecision` and the rule that only accepted rows are written; the currency rules; `ImportBatch` and undo; the IPC. No UI and no formats — driven in tests by a fake format plugin returning hand-built documents                                                                                                                                | **L**  | 0                                                    |
+| **2**  | _(done)_ **OFX, QFX and QBO.** `exchange-ofx`: the dual-syntax tokeniser, the encoding rules, the statement and credit-card branches, `STMTTRN` in full, `CORRECTFITID`, balances, the three descriptors and their sniffing, the sign options, investments counted as unsupported. Read only                                                                                                                                                                                                                                                                                                                                                                                                                                                | **M**  | 1                                                    |
+| **3**  | _(done)_ **The review view, with Accept and Change…** The grid with its dispositions; per-row **Accept** and the `E` it implies; **Accept All** and **Accept New**; the **Change…** dialog (`exchange.dialog.match`) with scored candidates, search, the widening toggles, "import as a new transaction", the reconciled caution and the _use the statement's amount_ tick; in-place payee and category editing with the register's autocomplete; the difference line; the unsupported banner; the account drop-down with re-planning that preserves manual matches; progress and cancel; the result banner with Undo and Open Register; and the keyboard map. **The first phase a user can use**: File ▸ Import of an OFX file, end to end | **L**  | 2                                                    |
+| **4**  | **QIF.** `exchange-qif`: the record splitter, both dialects with detection and the prefix matching that follows from it, date-order inference and the question, every control line, the `!Account` whole-book form, opening-balance records, splits parked with a marked memo, and the QIF writer in both flavours                                                                                                                                                                                                                                                                                                                                                                                                                          | **L**  | 3                                                    |
+| **5**  | **CSV, and export.** `exchange-csv`: the delimited reader, profile matching by header fingerprint, the mapping dialog with its live preview, `exchange.profiles`, and the CSV writer. Then the export side whole: the export dialog, `ExportRequest`, the OFX 2.x and CSV writers, scope and range, and the atomic write                                                                                                                                                                                                                                                                                                                                                                                                                    | **L**  | 4                                                    |
+| **6**  | **Payee rules, history and polish.** The rules collection and its editor dialog; applying rules in the pipeline; learning a rule from a review edit; _Import rules from another book…_; the import-history dialog with undo; `history.keep` trimming; the options page, including the four matching settings and the per-source `dateWindow` override on the link; splits once `Transaction.splits` is real, in both readers and both writers                                                                                                                                                                                                                                                                                               | **M**  | 5                                                    |
+| **S**  | _(done)_ **The seeded book and its statements.** `npm run seed:book`: the “Household” book — four years, five accounts in a Personal and a Business sub-book, reconciled through the month before last — written through the real plugins, plus the bank files that go with it in all four formats. See [The seeded book](#the-seeded-book)                                                                                                                                                                                                                                                                                                                                                                                                 | **M**  | 1                                                    |
+| **A**  | **The anonymiser.** `scripts/anonymize-statement.mts`, the `tokenize`/`detokenize` pair in each format plugin, the policy table, the HMAC derivation, the amount buckets and balance recomputation, the verification pass, `--check` wired into the test suite, the pre-commit hook and the contributor documentation. **Deferred**: phase S covers what phases 2–5 actually need, and the anonymiser earns its keep only once a real file defeats the parsers                                                                                                                                                                                                                                                                              | **M**  | 2 (it needs one real parser; grows with each format) |
+| **7+** | **Later.** Investment transactions once there is an investment domain; multi-currency (decision E); import without review as an option; a watched folder; scheduled import; Direct Connect. **Not planned:** reading `.mny` (decision B) and a native round-trip export format (decision D)                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 **Phase S replaced phase A as the thing to build before the parsers.** The
 first draft argued that the anonymiser had to come early, because the
 remaining parsers would otherwise be written against invented fixtures. That
-reasoning was half right: what the parsers need is *files*, and what the
-pipeline needs is a *book with four years of history in it* to match them
+reasoning was half right: what the parsers need is _files_, and what the
+pipeline needs is a _book with four years of history in it_ to match them
 against — and a generator supplies both, immediately, with no real statement
 to handle and no leak to guard against.
 
-The anonymiser answers a different question: *this real file from this real
-bank breaks the parser, how do I commit it?* That question cannot be asked
+The anonymiser answers a different question: _this real file from this real
+bank breaks the parser, how do I commit it?_ That question cannot be asked
 until a parser exists and a real file has defeated it. So it is deferred to
 phase A, unscheduled, and the gitignore rules it would have brought are in
 place already ([Keeping personal data out of the
@@ -2617,28 +2636,28 @@ repository](#keeping-personal-data-out-of-the-repository)).
 
 ### Tests, by phase
 
-| Phase | What is tested |
-|---|---|
-| 0 | `createMany` writes n transactions in one storage transaction, pairs transfers within the batch, and rolls the lot back on one failure; a draft's `externalId` reaches the document and a second write of the same pair is refused by the index; `writeFileAtomic` leaves the original intact when the write throws; the migrated context-menu point still renders every contribution `accounts` had |
-| 1 | The matcher: an exact id match is a duplicate; a near match within the window is a merge and outside it is new; identical candidates produce `new` plus a warning; a reconciled candidate becomes a conflict; a truncated payee matches by prefix only on a standard-QIF document; transfer pairing finds both sides across accounts and declines an ambiguous pair. Manual matching: `matchTo` overrides the proposal and sets `matchedBy: 'user'`; `matchTo: null` turns a merge back into a `new` row; a manual match survives a re-plan while an automatic one is recomputed; an accepted match takes the statement's date, amount and payee, and undo puts them back; two rows targeting one transaction are refused before anything is written. `candidates` excludes claimed transactions, includes the row's current match marked `current`, and flags reconciled and amount-differing ones. Account resolution by link, by number suffix, by name, and unresolved. **Acceptance:** `apply` writes exactly the accepted rows and skips the rest; an accepted `new` row lands as `E`, an accepted `merge` updates and becomes `E`, an accepted `duplicate` writes nothing, and an existing `R` row is never downgraded; nothing is written on a failure. **Undo is all-or-nothing** (decision H): it removes every created row and restores every merged one; a batch containing a since-reconciled or since-edited row fails with `CONFIRMATION_REQUIRED` and writes *nothing*, and with the confirmation reverses the whole batch including those rows; a merged row is restored to its pre-import state rather than a later edit; created accounts and categories are kept and named in the result; a trimmed batch cannot be undone. A re-imported file is recognised by hash; `maxRows` refuses. `dateWindow` is taken from the link where it has one and the option otherwise. Currencies: `ORIGCURRENCY` imports and notes the original, `CURRENCY` is counted unsupported, and a mismatched `CURDEF` fails with `CURRENCY_MISMATCH` |
-| 2 | Both syntaxes parse to the same document from equivalent fixtures; an unclosed SGML leaf closes correctly at its parent; Windows-1252 payees survive and a bad byte raises one warning; `DTPOSTED` with a zone offset keeps its calendar date in both directions; amounts with a comma decimal and with no decimal; `CCSTMTRS` maps to a credit-card account and its signs; `CORRECTFITID`/`REPLACE` updates and `/DELETE` voids; an `INVSTMTRS` is counted, not dropped silently; `INTU.USERID` never appears in the document; the three descriptors sniff their own files and decline the others |
-| 3 | The grid renders one row per proposal with the right disposition and reason; no row starts accepted and *Import* is disabled until one is; **Accept** marks exactly its own row and pressing it again releases it; **Accept New** accepts the `new` rows and leaves `merge` and `conflict` rows for the user; a `duplicate` row offers no **Change…** and accepting it writes nothing; `Space` accepts and `Ctrl+Enter` opens Change…. The **Change…** dialog shows the *original* payee from the file, lists the whole account register with a tick box per transaction, ticks the current match (nothing for an unmatched line), ticks one at a time, greys out what is matched elsewhere with why, says what matching will change, and closes with **Match** or **Leave Unmatched** — leaving the line unaccepted for the user to accept in the review. Editing a payee changes only that row's draft; the difference line is zero for a fully accepted consistent statement and moves as rows are accepted; changing the account re-plans and keeps manual matches; cancel writes nothing and confirms when anything was accepted or edited; the header states the matching window in force and links to the setting; the result banner's counts match the batch and it offers no reconciliation; **Accept All** needs no confirmation at any size, and undo from the banner restores the register to exactly its pre-import state |
-| 4 | Dialect detection: a 16-character name forces Microsoft; a four-digit year forces Microsoft; an apostrophe year forces standard; an ambiguous file raises the question. Date order: inference from a day above 12 in either position, and the question otherwise; the apostrophe and the 00–49 rule. Every control line, including `!Option:AutoSwitch`. A whole-book file yields one statement per account in order, with transfers resolved to account ids and each pair written once. An opening-balance record becomes a balance, not a transaction. **Round trip** (decision D): export a book, import it into an empty one, and dates, amounts, payees, numbers, memos, categories and both sides of every transfer survive — while reconciliation history and the `R` status are asserted *absent*, so a writer that invents them fails. Standard flavour truncates to 15 and Microsoft does not; a Microsoft-dialect whole-book file exported from Money-shaped input imports with its accounts, categories and transfers intact (the migration path, decision B) |
-| 5 | Delimiter and encoding inference; quoted fields with embedded delimiters, quotes and newlines; debit/credit columns versus a single signed column, both sign conventions; each `dateFormat`; a profile matched by header fingerprint skips the dialog and a changed header does not; a trailing total row is skipped. Export: scope and range select the right transactions; voided and cleared-only filters; a multi-account export to a single-account format is refused; the CSV BOM is present when asked; an interrupted write leaves the previous file. **Round trips**: OFX 2.x out and back preserves dates, amounts, payees, numbers and `FITID`s and is asserted to carry no categories; CSV out and back preserves the column set and is asserted to carry no transfers. Each format's reader is also run against the committed real-file fixtures, where no writer is involved to mask a normalisation |
-| 6 | Rules apply in order and the first match wins; a regex rule substitutes groups; a rule scoped to an account does not fire elsewhere; a renamed payee participates in matching; "always rename this" writes a rule matching the non-numeric prefix; rules, links and profiles live in the book and a second book opens with none of them (decision C), and *Import rules from another book…* copies them without duplicating an existing match; history lists batches newest first and trims beyond `keep` and a trimmed batch can no longer be undone; a per-link `dateWindow` overrides the option and only for that source; splits import and export round trip |
-| S | The generator is the same book from the same seed and a different one from another; no account ever goes overdrawn; the card is paid off monthly and the tax set aside and remitted; the closing balances match the month-by-month figures; only the open month is held back from the book; staggered rows never cross the month end. The fixtures are exactly what the generator writes today (so a stale one fails rather than drifting); every format is covered in both OFX syntaxes; the SGML files hold Windows-1252 bytes a UTF-8 reader would choke on; the XML file is well-formed and every tag closes; the Intuit files carry `INTU.BID`; the two CSVs disagree about their columns as two banks' exports do; each statement's closing figure is its rows added to what came before |
-| A | Nothing from the input survives in the output (the substring test, run over a generated "real" file containing every field kind); the same seed reproduces the output and a different seed does not; the output parses to the same record, statement and tag counts; balances equal the sum of the synthetic transactions; the date shift preserves every interval and every weekday; the same payee maps to the same fake across two files; a payee's shape (prefix, caps, trailing digits) is preserved; an unrecognised tag is dropped and appears in the report; the report contains no values, no seed and no shift; a deliberately wired pass-through fails the verification and leaves no output file; `--check` passes over every committed fixture and fails over a planted one; `detokenize(tokenize(f)) === f` for every committed fixture |
+| Phase | What is tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | `createMany` writes n transactions in one storage transaction, pairs transfers within the batch, and rolls the lot back on one failure; a draft's `externalId` reaches the document and a second write of the same pair is refused by the index; `writeFileAtomic` leaves the original intact when the write throws; the migrated context-menu point still renders every contribution `accounts` had                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 1     | The matcher: an exact id match is a duplicate; a near match within the window is a merge and outside it is new; identical candidates produce `new` plus a warning; a reconciled candidate becomes a conflict; a truncated payee matches by prefix only on a standard-QIF document; transfer pairing finds both sides across accounts and declines an ambiguous pair. Manual matching: `matchTo` overrides the proposal and sets `matchedBy: 'user'`; `matchTo: null` turns a merge back into a `new` row; a manual match survives a re-plan while an automatic one is recomputed; an accepted match takes the statement's date, amount and payee, and undo puts them back; two rows targeting one transaction are refused before anything is written. `candidates` excludes claimed transactions, includes the row's current match marked `current`, and flags reconciled and amount-differing ones. Account resolution by link, by number suffix, by name, and unresolved. **Acceptance:** `apply` writes exactly the accepted rows and skips the rest; an accepted `new` row lands as `E`, an accepted `merge` updates and becomes `E`, an accepted `duplicate` writes nothing, and an existing `R` row is never downgraded; nothing is written on a failure. **Undo is all-or-nothing** (decision H): it removes every created row and restores every merged one; a batch containing a since-reconciled or since-edited row fails with `CONFIRMATION_REQUIRED` and writes _nothing_, and with the confirmation reverses the whole batch including those rows; a merged row is restored to its pre-import state rather than a later edit; created accounts and categories are kept and named in the result; a trimmed batch cannot be undone. A re-imported file is recognised by hash; `maxRows` refuses. `dateWindow` is taken from the link where it has one and the option otherwise. Currencies: `ORIGCURRENCY` imports and notes the original, `CURRENCY` is counted unsupported, and a mismatched `CURDEF` fails with `CURRENCY_MISMATCH` |
+| 2     | Both syntaxes parse to the same document from equivalent fixtures; an unclosed SGML leaf closes correctly at its parent; Windows-1252 payees survive and a bad byte raises one warning; `DTPOSTED` with a zone offset keeps its calendar date in both directions; amounts with a comma decimal and with no decimal; `CCSTMTRS` maps to a credit-card account and its signs; `CORRECTFITID`/`REPLACE` updates and `/DELETE` voids; an `INVSTMTRS` is counted, not dropped silently; `INTU.USERID` never appears in the document; the three descriptors sniff their own files and decline the others                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 3     | The grid renders one row per proposal with the right disposition and reason; no row starts accepted and _Import_ is disabled until one is; **Accept** marks exactly its own row and pressing it again releases it; **Accept New** accepts the `new` rows and leaves `merge` and `conflict` rows for the user; a `duplicate` row offers no **Change…** and accepting it writes nothing; `Space` accepts and `Ctrl+Enter` opens Change…. The **Change…** dialog shows the _original_ payee from the file, lists the whole account register with a tick box per transaction, ticks the current match (nothing for an unmatched line), ticks one at a time, greys out what is matched elsewhere with why, says what matching will change, and closes with **Match** or **Leave Unmatched** — leaving the line unaccepted for the user to accept in the review. Editing a payee changes only that row's draft; the difference line is zero for a fully accepted consistent statement and moves as rows are accepted; changing the account re-plans and keeps manual matches; cancel writes nothing and confirms when anything was accepted or edited; the header states the matching window in force and links to the setting; the result banner's counts match the batch and it offers no reconciliation; **Accept All** needs no confirmation at any size, and undo from the banner restores the register to exactly its pre-import state                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 4     | Dialect detection: a 16-character name forces Microsoft; a four-digit year forces Microsoft; an apostrophe year forces standard; an ambiguous file raises the question. Date order: inference from a day above 12 in either position, and the question otherwise; the apostrophe and the 00–49 rule. Every control line, including `!Option:AutoSwitch`. A whole-book file yields one statement per account in order, with transfers resolved to account ids and each pair written once. An opening-balance record becomes a balance, not a transaction. **Round trip** (decision D): export a book, import it into an empty one, and dates, amounts, payees, numbers, memos, categories and both sides of every transfer survive — while reconciliation history and the `R` status are asserted _absent_, so a writer that invents them fails. Standard flavour truncates to 15 and Microsoft does not; a Microsoft-dialect whole-book file exported from Money-shaped input imports with its accounts, categories and transfers intact (the migration path, decision B)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 5     | Delimiter and encoding inference; quoted fields with embedded delimiters, quotes and newlines; debit/credit columns versus a single signed column, both sign conventions; each `dateFormat`; a profile matched by header fingerprint skips the dialog and a changed header does not; a trailing total row is skipped. Export: scope and range select the right transactions; voided and cleared-only filters; a multi-account export to a single-account format is refused; the CSV BOM is present when asked; an interrupted write leaves the previous file. **Round trips**: OFX 2.x out and back preserves dates, amounts, payees, numbers and `FITID`s and is asserted to carry no categories; CSV out and back preserves the column set and is asserted to carry no transfers. Each format's reader is also run against the committed real-file fixtures, where no writer is involved to mask a normalisation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 6     | Rules apply in order and the first match wins; a regex rule substitutes groups; a rule scoped to an account does not fire elsewhere; a renamed payee participates in matching; "always rename this" writes a rule matching the non-numeric prefix; rules, links and profiles live in the book and a second book opens with none of them (decision C), and _Import rules from another book…_ copies them without duplicating an existing match; history lists batches newest first and trims beyond `keep` and a trimmed batch can no longer be undone; a per-link `dateWindow` overrides the option and only for that source; splits import and export round trip                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| S     | The generator is the same book from the same seed and a different one from another; no account ever goes overdrawn; the card is paid off monthly and the tax set aside and remitted; the closing balances match the month-by-month figures; only the open month is held back from the book; staggered rows never cross the month end. The fixtures are exactly what the generator writes today (so a stale one fails rather than drifting); every format is covered in both OFX syntaxes; the SGML files hold Windows-1252 bytes a UTF-8 reader would choke on; the XML file is well-formed and every tag closes; the Intuit files carry `INTU.BID`; the two CSVs disagree about their columns as two banks' exports do; each statement's closing figure is its rows added to what came before                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| A     | Nothing from the input survives in the output (the substring test, run over a generated "real" file containing every field kind); the same seed reproduces the output and a different seed does not; the output parses to the same record, statement and tag counts; balances equal the sum of the synthetic transactions; the date shift preserves every interval and every weekday; the same payee maps to the same fake across two files; a payee's shape (prefix, caps, trailing digits) is preserved; an unrecognised tag is dropped and appears in the report; the report contains no values, no seed and no shift; a deliberately wired pass-through fails the verification and leaves no output file; `--check` passes over every committed fixture and fails over a planted one; `detokenize(tokenize(f)) === f` for every committed fixture                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 ### Documentation, alongside the phases
 
-- **Phase 1:** `plugin-creation.md` gains *Adding a file format*, in the shape
-  of its existing *Adding a way to reconcile*.
+- **Phase 1:** `plugin-creation.md` gains _Adding a file format_, in the shape
+  of its existing _Adding a way to reconcile_.
 - **Phase 3:** `README.md`'s "What works today" gains import; the
   Documentation list gains this note.
-- **Phase A:** a contributing section — *Adding a fixture from a real file* —
+- **Phase A:** a contributing section — _Adding a fixture from a real file_ —
   with the five-step procedure, the warning about history, and the pre-commit
   hook.
-- **Every phase:** [todo.md](todo.md)'s *Later: statement import* item is
+- **Every phase:** [todo.md](todo.md)'s _Later: statement import_ item is
   replaced by a section for this note, ticked off phase by phase.
 
 ## Phase 1 results
@@ -2650,11 +2669,11 @@ test's fake format — which is what the phase asked for.
 
 **What was built**
 
-| | |
-|---|---|
-| `packages/exchange-api/` | `model.ts` (the neutral document, the proposal and decision types, the four stored shapes), `format.ts` (the `exchange.formats` contribution, `ExchangeFormat`, `validateFormat`), `service.ts`, `errors.ts`, `options.ts` (the defaults, so a test needs no options service), `protocol.ts` |
-| `plugins/exchange/` | `formats.ts` (the point: validation, sniffing, choosing), `matcher.ts` (the tiers, scoring, candidate ranking, transfer pairing — all pure), `rules.ts` (payee rules and what *always rename this* learns), `planning.ts` (account resolution, drafts, the plan), `applying.ts` (writing, the obstacles check, reversal), `ExchangeServiceImpl.ts`, `ipc.ts`, `store.ts`, `schema.ts`, `disk.ts`, `index.ts` |
-| `plugins/accounts/` | `externalId` on `TransactionDraft` and so on `TransactionPatch`; `TransactionManager.createMany`; lookup caches shared across a batch; `UNIQUE_VIOLATION` on `uniqueExternalId` translated into a message about importing rather than about names |
+|                          |                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `packages/exchange-api/` | `model.ts` (the neutral document, the proposal and decision types, the four stored shapes), `format.ts` (the `exchange.formats` contribution, `ExchangeFormat`, `validateFormat`), `service.ts`, `errors.ts`, `options.ts` (the defaults, so a test needs no options service), `protocol.ts`                                                                                                                 |
+| `plugins/exchange/`      | `formats.ts` (the point: validation, sniffing, choosing), `matcher.ts` (the tiers, scoring, candidate ranking, transfer pairing — all pure), `rules.ts` (payee rules and what _always rename this_ learns), `planning.ts` (account resolution, drafts, the plan), `applying.ts` (writing, the obstacles check, reversal), `ExchangeServiceImpl.ts`, `ipc.ts`, `store.ts`, `schema.ts`, `disk.ts`, `index.ts` |
+| `plugins/accounts/`      | `externalId` on `TransactionDraft` and so on `TransactionPatch`; `TransactionManager.createMany`; lookup caches shared across a batch; `UNIQUE_VIOLATION` on `uniqueExternalId` translated into a message about importing rather than about names                                                                                                                                                            |
 
 **98 tests**, in `tests/plugins/exchange/` (matcher 27, pipeline 39, formats
 20, rules 17 — plus 9 activation) and `tests/plugins/accounts/bulkCreate.test.ts`
@@ -2669,7 +2688,7 @@ and undo really takes it back out.
   are kept and not counted as sensitive. The first real file showed why: its memos coincided with the memo
   corpus and the substring check flagged them.
 - **A leak is named by field and shape, never by value.** The verifier reports `a <MEMO> value of 12
-  characters, shaped “AAAA AAAAAAA”`, which is enough to aim a policy at and reveals nothing. It was what
+characters, shaped “AAAA AAAAAAA”`, which is enough to aim a policy at and reveals nothing. It was what
   made the real files' failures diagnosable without looking at them.
 - **The real fixtures live apart.** `tests/fixtures/exchange/anonymized/` holds them with a manifest of their
   own (source, rows, quirks); the seed's "nothing here I did not write" check skips that folder, and the
@@ -2679,7 +2698,7 @@ and undo really takes it back out.
   ([decision 6](#decisions)). Writing through `accounts.service` means the
   import cannot enlist that plugin's transaction, and the account manager's
   rules are worth more than the atomicity. Each account's new rows still go
-  through a single `createMany`, so the common case *is* atomic; where it is
+  through a single `createMany`, so the common case _is_ atomic; where it is
   not, the batch is recorded anyway and the error tells the user to undo.
   Both paths are tested.
 - **`ImportBatch.created` and `.merged` are grouped by account.** The account
@@ -2719,13 +2738,13 @@ files that are also OFX. Three descriptors, one reader, no writer.
 
 **What was built**
 
-| | |
-|---|---|
+|                |                                                                                                                                                                                                                                                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `tokenizer.ts` | One tokeniser for both syntaxes. `<TAG>` followed by `<` opens an element, anything else opens a leaf running to the next `<`; opening a tag closes a leaf still open, and `</TAG>` closes until it has closed a TAG. Well-formed XML is simply the case where every leaf happens to be closed. Entity decoding, attribute and self-closing tolerance, and line numbers for warnings |
-| `encoding.ts` | The `KEY:VALUE` header read from raw bytes before the encoding is known; `ENCODING`/`CHARSET` mapped to a codec; the XML declaration honoured for 2.x; BOM stripped; a byte that could not be read reported once rather than lost |
-| `values.ts` | Amounts as text to minor units, never through a float; dates reduced to the calendar date; `ACCTTYPE` mapped; the three sign conventions |
-| `reader.ts` | The tree as an `ExchangeDocument`: bank and credit-card statements, `STMTTRN` in full, balances, periods, corrections, currencies, and a count of everything it could not keep |
-| `index.ts` | The three descriptors, the shared format service, sniffing, and the sign convention read from a settled answer |
+| `encoding.ts`  | The `KEY:VALUE` header read from raw bytes before the encoding is known; `ENCODING`/`CHARSET` mapped to a codec; the XML declaration honoured for 2.x; BOM stripped; a byte that could not be read reported once rather than lost                                                                                                                                                    |
+| `values.ts`    | Amounts as text to minor units, never through a float; dates reduced to the calendar date; `ACCTTYPE` mapped; the three sign conventions                                                                                                                                                                                                                                             |
+| `reader.ts`    | The tree as an `ExchangeDocument`: bank and credit-card statements, `STMTTRN` in full, balances, periods, corrections, currencies, and a count of everything it could not keep                                                                                                                                                                                                       |
+| `index.ts`     | The three descriptors, the shared format service, sniffing, and the sign convention read from a settled answer                                                                                                                                                                                                                                                                       |
 
 **95 tests**, in three files: the reader against the **seeded fixtures**
 (whole statements, both syntaxes, Windows-1252, an Intuit block), the reader
@@ -2740,7 +2759,7 @@ real bank file becomes transactions in a register.
   are kept and not counted as sensitive. The first real file showed why: its memos coincided with the memo
   corpus and the substring check flagged them.
 - **A leak is named by field and shape, never by value.** The verifier reports `a <MEMO> value of 12
-  characters, shaped “AAAA AAAAAAA”`, which is enough to aim a policy at and reveals nothing. It was what
+characters, shaped “AAAA AAAAAAA”`, which is enough to aim a policy at and reveals nothing. It was what
   made the real files' failures diagnosable without looking at them.
 - **The real fixtures live apart.** `tests/fixtures/exchange/anonymized/` holds them with a manifest of their
   own (source, rows, quirks); the seed's "nothing here I did not write" check skips that folder, and the
@@ -2752,7 +2771,7 @@ real bank file becomes transactions in a register.
   `ExchangeFormat.sniff(head, fileName, formatId)`, and `ReadContext` gained
   `formatId` for the same reason.
 - **`ReadContext` gained `answers`.** A reader must be able to consult what a
-  previous import settled — a sign convention, later a QIF dialect — *without*
+  previous import settled — a sign convention, later a QIF dialect — _without_
   asking. The note now says plainly that `request` is for what a read cannot
   proceed without, and that anything the user would merely like to adjust
   belongs in `warnings` where the review can offer it without blocking.
@@ -2791,14 +2810,14 @@ Transactions…**, pick a statement, review it, press Import.
 
 **What was built**
 
-| | |
-|---|---|
-| `commands.ts` | `exchange.import` and `exchange.importInto` — read, plan, publish, reveal — and `exchange.cancel`. A failure the user caused is a message box; anything else is logged as the bug it is |
-| `contributions.ts` | The File menu's Import group, the review view in `shell.main`, and the Change… dialog. All behind `book.isOpen && !book.isReadOnly && exchange.formats.count` |
-| `decisions.ts` | What the user has decided, as pure functions: accepting and releasing, editing with `null` to clear, manual matches, the counts, and the difference line that follows |
-| `ReviewView.tsx` | The screen: header with the account drop-down, the unsupported and warning banners, the grid, the difference line, the footer, and the result banner |
-| `ReviewRow.tsx` | One line: the disposition, in-place payee and category editors, and the two buttons |
-| `MatchDialog.tsx` | Change…: scored candidates with their reasons, search, the two widening toggles, "import it as a new transaction", the reconciled caution and the amount correction |
+|                    |                                                                                                                                                                                         |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `commands.ts`      | `exchange.import` and `exchange.importInto` — read, plan, publish, reveal — and `exchange.cancel`. A failure the user caused is a message box; anything else is logged as the bug it is |
+| `contributions.ts` | The File menu's Import group, the review view in `shell.main`, and the Change… dialog. All behind `book.isOpen && !book.isReadOnly && exchange.formats.count`                           |
+| `decisions.ts`     | What the user has decided, as pure functions: accepting and releasing, editing with `null` to clear, manual matches, the counts, and the difference line that follows                   |
+| `ReviewView.tsx`   | The screen: header with the account drop-down, the unsupported and warning banners, the grid, the difference line, the footer, and the result banner                                    |
+| `ReviewRow.tsx`    | One line: the disposition, in-place payee and category editors, and the two buttons                                                                                                     |
+| `MatchDialog.tsx`  | Change…: scored candidates with their reasons, search, the two widening toggles, "import it as a new transaction", the reconciled caution and the amount correction                     |
 
 **64 renderer tests** and 15 activation tests. The decisions module is tested
 without rendering anything, which is where the rules live.
@@ -2810,14 +2829,14 @@ without rendering anything, which is where the rules live.
   are kept and not counted as sensitive. The first real file showed why: its memos coincided with the memo
   corpus and the substring check flagged them.
 - **A leak is named by field and shape, never by value.** The verifier reports `a <MEMO> value of 12
-  characters, shaped “AAAA AAAAAAA”`, which is enough to aim a policy at and reveals nothing. It was what
+characters, shaped “AAAA AAAAAAA”`, which is enough to aim a policy at and reveals nothing. It was what
   made the real files' failures diagnosable without looking at them.
 - **The real fixtures live apart.** `tests/fixtures/exchange/anonymized/` holds them with a manifest of their
   own (source, rows, quirks); the seed's "nothing here I did not write" check skips that folder, and the
   anonymiser's tests read the manifest instead.
 
 - **The view asks for the plan as well as listening for it.** The command
-  publishes the plan and *then* reveals the view, so a view that only
+  publishes the plan and _then_ reveals the view, so a view that only
   listened would miss its own import. `exchange:plan.current` exists for
   that, and the view uses the subscribe-then-fetch pattern the other plugins
   use.
@@ -2846,14 +2865,14 @@ without rendering anything, which is where the rules live.
 - **Windowed rendering.** The grid draws every row. The register's own
   windowing is still on [todo.md](todo.md) and should be shared when it lands.
 - **Learning a payee rule from an edit.** The review collects edits but does
-  not yet offer *always rename this*; the rules themselves are phase 6.
+  not yet offer _always rename this_; the rules themselves are phase 6.
 - **Import Into This Account…** is registered as a command but has no menu
   item, because the account-scope context-menu point is still waiting on
   `shell.contextMenus`.
 
 ## Phase 3 revision: review in the register
 
-*2026-11-18.* The first phase 3 — a dedicated review screen over an in-memory plan, applied in one Import
+_2026-11-18._ The first phase 3 — a dedicated review screen over an in-memory plan, applied in one Import
 click — was heading the wrong way, and was replaced by the flow Microsoft Money users already know. This
 section supersedes [The import review view](#the-import-review-view), [Matching by hand](#matching-by-hand)
 and [Phase 3 results](#phase-3-results); the matcher, the batches, undo and the format seam all carry over
@@ -2878,14 +2897,14 @@ unchanged.
    already-pending statement) holds are dropped at the door, counted as duplicates; the identical file is
    refused whole by its hash while it is still pending. Nothing touches the register.
 2. **An unresolved statement opens the Choose Account dialog** (`exchange.dialog.account`): the book's
-   accounts (another currency disabled, with why), *Create a new account…* (the New Account dialog, prefilled
-   from the statement so the opening balance lands the account at the bank's figure), and *Remember this
-   choice* — which writes the `exchange.links` row at filing time, not after an apply. Resolution by number
+   accounts (another currency disabled, with why), _Create a new account…_ (the New Account dialog, prefilled
+   from the statement so the opening balance lands the account at the bank's figure), and _Remember this
+   choice_ — which writes the `exchange.links` row at filing time, not after an apply. Resolution by number
    or name also writes the link, so the next month's file asks nothing.
 3. **Statements to Read** (`exchange.statements`, `shell.main`) lists one line per account with waiting rows
-   — and every linked source with none, as Money listed its online accounts: *Account name (items), Last
-   Downloaded, Bank Balance, Local Balance*. Clicking an account with items opens its register. The navigator
-   also carries a *Statements to read* row whose badge is `exchange.pending.count`.
+   — and every linked source with none, as Money listed its online accounts: _Account name (items), Last
+   Downloaded, Bank Balance, Local Balance_. Clicking an account with items opens its register. The navigator
+   also carries a _Statements to read_ row whose badge is `exchange.pending.count`.
 4. **The register shows the waiting rows in place.** A new extension point in `accounts`,
    **`accounts.register.overlays`**, lets a plugin lay provisional rows over any register: the contribution
    names an IPC channel (`exchange:pending.rows`) and a refresh event (`exchange:pending.changed`); the
@@ -2903,10 +2922,10 @@ unchanged.
    unmatched row is written as a new `E` transaction. A row whose reference turned up since filing is simply
    let go. The row leaves the statement; an empty statement is deleted; what was written is appended to the
    statement's `ImportBatch` (created lazily with the first acceptance, its `importedAt` refreshed with each),
-   so *Undo Import* still takes a whole statement back out.
+   so _Undo Import_ still takes a whole statement back out.
 7. **Change… opens Change Transaction Matching** (`exchange.dialog.matching`), Money's dialog: the bank entry
-   pinned at the top, then *Keep this transaction unmatched* against *Match this transaction to an item in my
-   register* with a single-select candidate list. An unmatched row opens on the first; a matched row on the
+   pinned at the top, then _Keep this transaction unmatched_ against _Match this transaction to an item in my
+   register_ with a single-select candidate list. An unmatched row opens on the first; a matched row on the
    second, its current match ticked. Ticking an item selects the match choice; Done stores `userMatch`
    (`null` for keep-unmatched, which also unmatches a matched row). Candidates exclude transactions an
    earlier import bank-matched and ones another pending row has claimed.
@@ -2935,23 +2954,23 @@ unchanged.
 
 ## Phase A results
 
-*2026-11-18.* Built once real statements were on hand, as the phases table said it would be: the OFX family,
+_2026-11-18._ Built once real statements were on hand, as the phases table said it would be: the OFX family,
 and CSV and QIF the same day, since the real downloads included two CSV exports and two Money QIF exports
 whose shapes no generator would have guessed.
 
 **What was built**
 
-| | |
-|---|---|
-| `plugins/exchange.ofx/src/privileged/layout.ts` | The `tokenize`/`detokenize` pair: the file as a flat token stream — header lines, tags, values with their tag and path, whitespace — that reassembles to exactly its source. The round trip is a test over every committed fixture |
-| `scripts/anonymize/policy.ts` | The policy table: every OFX leaf tag the tool knows, and what happens to it; the known elements; the header keys. Anything else is dropped and counted |
-| `scripts/anonymize/derive.ts` | HMAC-SHA256 derivation; same-shape ids and account numbers (a 13–19 digit run is made to *fail* Luhn, so no fake can be a valid card number); fictional routing numbers; payees with their shape kept (processor prefix, store number, capitals, length class) from a ~400-name corpus; memos; order-preserving cheque numbers; whole-week date shifts; amounts by magnitude bucket |
-| `scripts/anonymize/ofx.ts` | The rewrite: tokens routed by policy, unknown leaves and elements dropped whole with the line they were on, an empty known leaf kept, balances recomputed from the synthetic rows over a derived opening figure, the result encoded in the input's own code page (Windows-1252 included) |
-| `scripts/anonymize/qif.ts` | QIF: the file kept line for line; each record routed by its block (`!Type:Bank` and kin, `!Account`, `!Type:Cat`, `!Type:Class`; `!Type:Memorized`, `Invst`, `Prices`, `Budget` dropped whole); categories mapped onto the starter chart keeping depth and `/Class`; transfers onto distinct fake account names, consistently; a split's `T` rebuilt from its synthetic `$` parts; `N` codes like `EFT` kept with their reference digits changed, cheque numbers renumbered in order; `A` lines dropped; dates in the ISO, `M/D'YY` and `M/D/YYYY` forms. **The dialect is learnt per field**: a code whose values never pass fifteen characters is written capped at fifteen |
-| `scripts/anonymize/csv.ts` | CSV: RFC 4180 rows with their quoting remembered; columns roled from the header's words or, with no header, inferred from the cells (dates, money, text); each amount column's direction read from the running balance itself, so debit/credit pairs and signed columns both rebuild correctly; dates shifted in the shape they came in (ISO, D/M/Y, M/D/Y, `03-Oct-2026`, `Oct 3, 2026`); amounts written back in the cell's own style (parentheses, trailing minus, grouping, currency sign); BOM, delimiter and line endings kept; an unknown column kept but replaced wholesale and reported |
-| `scripts/anonymize/verify.ts` | The verification pass: no input value of 4+ characters survives (from every synthetic, dropped or unrecognised field), no identifying pattern is present (Luhn runs, email, phone, postal codes, IBAN with country and mod-97, SIN/SSN, street addresses, URLs with queries), the output parses, and its statements, rows and tag counts match the input's. `--check` runs the input-free part over committed files |
-| `scripts/anonymize/main.ts` | The command line: `npm run anonymize -- <in> <out>`, `--seed-file`, `--report`, `--keep-amounts` (refused under `tests/`), `--check`, `--quiet`. A failed verification leaves no output behind |
-| `scripts/git-hooks/pre-commit` | Blocks a statement-shaped file staged outside the fixtures folder and checks the fixtures that are. Installed by hand, documented in the hook |
+|                                                 |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plugins/exchange.ofx/src/privileged/layout.ts` | The `tokenize`/`detokenize` pair: the file as a flat token stream — header lines, tags, values with their tag and path, whitespace — that reassembles to exactly its source. The round trip is a test over every committed fixture                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `scripts/anonymize/policy.ts`                   | The policy table: every OFX leaf tag the tool knows, and what happens to it; the known elements; the header keys. Anything else is dropped and counted                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `scripts/anonymize/derive.ts`                   | HMAC-SHA256 derivation; same-shape ids and account numbers (a 13–19 digit run is made to _fail_ Luhn, so no fake can be a valid card number); fictional routing numbers; payees with their shape kept (processor prefix, store number, capitals, length class) from a ~400-name corpus; memos; order-preserving cheque numbers; whole-week date shifts; amounts by magnitude bucket                                                                                                                                                                                                                                                                                           |
+| `scripts/anonymize/ofx.ts`                      | The rewrite: tokens routed by policy, unknown leaves and elements dropped whole with the line they were on, an empty known leaf kept, balances recomputed from the synthetic rows over a derived opening figure, the result encoded in the input's own code page (Windows-1252 included)                                                                                                                                                                                                                                                                                                                                                                                      |
+| `scripts/anonymize/qif.ts`                      | QIF: the file kept line for line; each record routed by its block (`!Type:Bank` and kin, `!Account`, `!Type:Cat`, `!Type:Class`; `!Type:Memorized`, `Invst`, `Prices`, `Budget` dropped whole); categories mapped onto the starter chart keeping depth and `/Class`; transfers onto distinct fake account names, consistently; a split's `T` rebuilt from its synthetic `$` parts; `N` codes like `EFT` kept with their reference digits changed, cheque numbers renumbered in order; `A` lines dropped; dates in the ISO, `M/D'YY` and `M/D/YYYY` forms. **The dialect is learnt per field**: a code whose values never pass fifteen characters is written capped at fifteen |
+| `scripts/anonymize/csv.ts`                      | CSV: RFC 4180 rows with their quoting remembered; columns roled from the header's words or, with no header, inferred from the cells (dates, money, text); each amount column's direction read from the running balance itself, so debit/credit pairs and signed columns both rebuild correctly; dates shifted in the shape they came in (ISO, D/M/Y, M/D/Y, `03-Oct-2026`, `Oct 3, 2026`); amounts written back in the cell's own style (parentheses, trailing minus, grouping, currency sign); BOM, delimiter and line endings kept; an unknown column kept but replaced wholesale and reported                                                                              |
+| `scripts/anonymize/verify.ts`                   | The verification pass: no input value of 4+ characters survives (from every synthetic, dropped or unrecognised field), no identifying pattern is present (Luhn runs, email, phone, postal codes, IBAN with country and mod-97, SIN/SSN, street addresses, URLs with queries), the output parses, and its statements, rows and tag counts match the input's. `--check` runs the input-free part over committed files                                                                                                                                                                                                                                                           |
+| `scripts/anonymize/main.ts`                     | The command line: `npm run anonymize -- <in> <out>`, `--seed-file`, `--report`, `--keep-amounts` (refused under `tests/`), `--check`, `--quiet`. A failed verification leaves no output behind                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `scripts/git-hooks/pre-commit`                  | Blocks a statement-shaped file staged outside the fixtures folder and checks the fixtures that are. Installed by hand, documented in the hook                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 **Decided while building**
 
@@ -2960,13 +2979,13 @@ whose shapes no generator would have guessed.
   are kept and not counted as sensitive. The first real file showed why: its memos coincided with the memo
   corpus and the substring check flagged them.
 - **A leak is named by field and shape, never by value.** The verifier reports `a <MEMO> value of 12
-  characters, shaped “AAAA AAAAAAA”`, which is enough to aim a policy at and reveals nothing. It was what
+characters, shaped “AAAA AAAAAAA”`, which is enough to aim a policy at and reveals nothing. It was what
   made the real files' failures diagnosable without looking at them.
 - **The real fixtures live apart.** `tests/fixtures/exchange/anonymized/` holds them with a manifest of their
   own (source, rows, quirks); the seed's "nothing here I did not write" check skips that folder, and the
   anonymiser's tests read the manifest instead.
 
-- **Card numbers fail Luhn on purpose.** The design had the replacement keep Luhn validity *and* the
+- **Card numbers fail Luhn on purpose.** The design had the replacement keep Luhn validity _and_ the
   verification flag Luhn-valid runs; the two cannot both hold. No parser here checks Luhn, so the fake fails
   it, and the pattern check stays meaningful.
 - **Timestamps and hex references are not card numbers or IBANs.** A 14-digit OFX timestamp passes Luhn one
@@ -2981,7 +3000,7 @@ whose shapes no generator would have guessed.
   enough to tune the policy table.
 
 **What a real Money export taught phase 4.** The two exports of one chequing account — Money's "loose" and
-"strict" QIF — differ *only* in their category segments: the strict file caps each `Parent:Child` segment at
+"strict" QIF — differ _only_ in their category segments: the strict file caps each `Parent:Child` segment at
 fifteen characters and leaves every payee and memo at full length. The design's dialect test ("any `P`, `L`
 or `M` over fifteen means Microsoft") would call both files Microsoft, so the QIF reader should judge
 truncation **per field**, treating a category segment of exactly fifteen as possibly truncated whatever the
@@ -2999,26 +3018,26 @@ seeded fixtures, which is the argument for the tool.
 
 ## Phase 4 results
 
-*2026-11-18.* The `exchange-qif` plugin, and the import flow's answer to a file that holds a whole book.
+_2026-11-18._ The `exchange-qif` plugin, and the import flow's answer to a file that holds a whole book.
 
 **What was built**
 
-| | |
-|---|---|
-| `plugins/exchange.qif/src/privileged/values.ts` | Amounts with either separator (a final group of three digits is grouping, never a fraction), every date shape (`M/D'YY`, Quicken's space-padded day, `M/D/YYYY`, `D/M/YYYY`, ISO, `3-Oct-26`) with the two-digit-year rules, date-order inference from the file, the `!Type:` words as account types, the cleared flags |
-| `lines.ts` | UTF-8 or Windows-1252 by what the bytes are; blocks, records and fields, a record that forgot its `^` kept with a warning |
-| `reader.ts` | One statement per account for the whole-book form (`!Option:AutoSwitch` lists honoured), one for a bare statement, one for a file with no `!Type:` line at all; the category list; splits; `[Account]` transfers with the class dropped; the opening-balance record turned into the closing balance; memorised, investment, class and budget records counted, never silent; the date order settled from the file, else asked with two real dates shown both ways |
-| `writer.ts` | Both flavours: Microsoft (names whole, `M/D/YYYY`) and standard (fifteen characters, `M/D'YY`); the whole-book form with an `!Account` block per account and the category list first; `T` and `U`; Windows-1252 |
-| `index.ts` | One descriptor, `exchange-qif.qif`: reads, writes, several accounts, no row ids. Sniffs a control line or a bare record |
-| `exchange`: the import command | A file with several accounts is asked about **once**: *add them to this book* or *create a new book from this file*. In a new book every account is created from the file, asking only the currency (which QIF never carries); in the open book each statement is matched by link, number or name and the Choose Account dialog takes the rest. The file's own account names are mapped to the accounts chosen, and that map rides on each pending statement so a transfer the file wrote as `[Savings]` reaches the right account whatever the book calls it. The file's categories are created before anything is filed |
-| `exchange`: matching | A standard QIF's `truncatedAt` rides on the pending statement, so its payees are compared by prefix against the register's whole names — per statement, not per book |
-| `QuestionDialog.tsx` | The dialog the design named but never built: a reader's `choice`, a `currency`; it also carries the destination question |
+|                                                 |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plugins/exchange.qif/src/privileged/values.ts` | Amounts with either separator (a final group of three digits is grouping, never a fraction), every date shape (`M/D'YY`, Quicken's space-padded day, `M/D/YYYY`, `D/M/YYYY`, ISO, `3-Oct-26`) with the two-digit-year rules, date-order inference from the file, the `!Type:` words as account types, the cleared flags                                                                                                                                                                                                                                                                                                   |
+| `lines.ts`                                      | UTF-8 or Windows-1252 by what the bytes are; blocks, records and fields, a record that forgot its `^` kept with a warning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `reader.ts`                                     | One statement per account for the whole-book form (`!Option:AutoSwitch` lists honoured), one for a bare statement, one for a file with no `!Type:` line at all; the category list; splits; `[Account]` transfers with the class dropped; the opening-balance record turned into the closing balance; memorised, investment, class and budget records counted, never silent; the date order settled from the file, else asked with two real dates shown both ways                                                                                                                                                          |
+| `writer.ts`                                     | Both flavours: Microsoft (names whole, `M/D/YYYY`) and standard (fifteen characters, `M/D'YY`); the whole-book form with an `!Account` block per account and the category list first; `T` and `U`; Windows-1252                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `index.ts`                                      | One descriptor, `exchange-qif.qif`: reads, writes, several accounts, no row ids. Sniffs a control line or a bare record                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `exchange`: the import command                  | A file with several accounts is asked about **once**: _add them to this book_ or _create a new book from this file_. In a new book every account is created from the file, asking only the currency (which QIF never carries); in the open book each statement is matched by link, number or name and the Choose Account dialog takes the rest. The file's own account names are mapped to the accounts chosen, and that map rides on each pending statement so a transfer the file wrote as `[Savings]` reaches the right account whatever the book calls it. The file's categories are created before anything is filed |
+| `exchange`: matching                            | A standard QIF's `truncatedAt` rides on the pending statement, so its payees are compared by prefix against the register's whole names — per statement, not per book                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `QuestionDialog.tsx`                            | The dialog the design named but never built: a reader's `choice`, a `currency`; it also carries the destination question                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 **Decided while building**
 
 - **Dialect is read per field, and only payees matter to matching.** As the Money exports showed, "strict"
   cuts category segments and leaves payees whole. The reader reports what it sees (`dialect`) and sets
-  `truncatedAt` only when the *payees* look cut: every one within fifteen characters and at least one exactly
+  `truncatedAt` only when the _payees_ look cut: every one within fifteen characters and at least one exactly
   fifteen. A reader that trusted the file-wide rule would have compared whole payees by prefix for no reason.
 - **Transfers between two statements of one file are not paired in advance.** Accepting one side writes a
   transfer through `accounts.service`, which creates the other side in the other account; the matcher then

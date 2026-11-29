@@ -7,8 +7,14 @@
 import type { AccountsService, Transaction, TransactionPatch } from '@tessera/accounts-api'
 import {
   ExchangeError,
-  type ExchangeTransaction, type ImportBatch, type ImportDraft, type MergedBefore, type MergedRecord,
-  type RemovedTransaction, type UndoJournal, type UndoResult
+  type ExchangeTransaction,
+  type ImportBatch,
+  type ImportDraft,
+  type MergedBefore,
+  type MergedRecord,
+  type RemovedTransaction,
+  type UndoJournal,
+  type UndoResult
 } from '@tessera/exchange-api'
 
 export interface AcceptDeps {
@@ -43,7 +49,8 @@ export async function mergeInto(
 ): Promise<Omit<MergedRecord, 'at'>> {
   const manager = deps.accounts.transactions(accountId)
   const current = await manager.get(existingId)
-  if (current === undefined) throw new ExchangeError('NOT_FOUND', 'The transaction this row matched is no longer there.')
+  if (current === undefined)
+    throw new ExchangeError('NOT_FOUND', 'The transaction this row matched is no longer there.')
 
   // The source withdrew the transaction: void it, never delete it, so a reconciled row cannot vanish
   if (incoming.corrects?.action === 'delete') {
@@ -100,7 +107,10 @@ export interface UndoDeps {
  * What stands between a batch and a clean reversal: rows reconciled since the import, and rows edited since.
  * Gathered before anything is written, so `undo` either does the whole batch or writes nothing.
  */
-export async function undoObstacles(batch: ImportBatch, accounts: AccountsService): Promise<{ reconciled: string[], edited: string[] }> {
+export async function undoObstacles(
+  batch: ImportBatch,
+  accounts: AccountsService
+): Promise<{ reconciled: string[]; edited: string[] }> {
   const reconciled: string[] = []
   const edited: string[] = []
 
@@ -126,7 +136,7 @@ export async function undoObstacles(batch: ImportBatch, accounts: AccountsServic
   return { reconciled, edited }
 }
 
-export function describeObstacles(obstacles: { reconciled: string[], edited: string[] }): ExchangeError | undefined {
+export function describeObstacles(obstacles: { reconciled: string[]; edited: string[] }): ExchangeError | undefined {
   const reasons: ('reconciled' | 'editedSince')[] = []
   const parts: string[] = []
   if (obstacles.reconciled.length > 0) {
@@ -138,11 +148,15 @@ export function describeObstacles(obstacles: { reconciled: string[], edited: str
     parts.push(`${obstacles.edited.length} ${plural(obstacles.edited.length, 'transaction')} changed since`)
   }
   if (reasons.length === 0) return undefined
-  return new ExchangeError('CONFIRMATION_REQUIRED',
-    `This import has ${parts.join(' and ')}. Undoing it takes those back out too.`, undefined, reasons)
+  return new ExchangeError(
+    'CONFIRMATION_REQUIRED',
+    `This import has ${parts.join(' and ')}. Undoing it takes those back out too.`,
+    undefined,
+    reasons
+  )
 }
 
-const plural = (n: number, word: string) => n === 1 ? word : `${word}s`
+const plural = (n: number, word: string) => (n === 1 ? word : `${word}s`)
 
 /** Reverses a whole batch: every created transaction deleted, every merged one put back as it was. */
 /**
@@ -170,7 +184,9 @@ export async function reverse(
 ): Promise<Omit<UndoResult, 'kept'>> {
   const confirm = ['reconciled' as const]
   const journal: UndoJournal = { startedAt: deps.now?.() ?? new Date().toISOString(), restored: [], removed: [] }
-  const record = async () => { await deps.record?.(journal) }
+  const record = async () => {
+    await deps.record?.(journal)
+  }
 
   try {
     for (const merged of batch.merged) {
@@ -202,7 +218,10 @@ export async function reverse(
       const snapshots = rows.map(row => snapshot(byId.get(row.id)!.transaction, byId.get(row.id)!.payeeName, row.at))
       journal.removed.push({ accountId: group.accountId, rows: snapshots })
       await record()
-      await manager.delete(rows.map(row => row.id), { confirm })
+      await manager.delete(
+        rows.map(row => row.id),
+        { confirm }
+      )
     }
   } catch (err) {
     // Whatever was undone is put back, so the batch is still the import it was and can be undone again. If that
@@ -236,9 +255,12 @@ export async function backOut(journal: UndoJournal, deps: UndoDeps): Promise<Rec
     const manager = deps.accounts.transactions(group.accountId)
     // The journal records a delete before it is made, so some of these may never have gone
     const gone: RemovedTransaction[] = []
-    for (const row of group.rows) if (await manager.get(row.id) === undefined) gone.push(row)
+    for (const row of group.rows) if ((await manager.get(row.id)) === undefined) gone.push(row)
     if (gone.length === 0) continue
-    const written = await manager.createMany(gone.map(row => row.draft), { confirm })
+    const written = await manager.createMany(
+      gone.map(row => row.draft),
+      { confirm }
+    )
     for (const [at, row] of gone.entries()) {
       recreated.set(row.id, written[at].id)
       if (row.voided) await manager.setVoided([written[at].id], true, { confirm })

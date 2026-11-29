@@ -3,7 +3,7 @@
 // of them ambiguous on their own. Everything here is a pure function so the reader's choices are testable.
 import type { AccountType } from '@tessera/accounts-api'
 
-export type AmountResult = { ok: true, minor: number } | { ok: false }
+export type AmountResult = { ok: true; minor: number } | { ok: false }
 
 /**
  * A QIF amount as minor units. `T-1,234.56` is the common form; European exports write `1.234,56`, and a few
@@ -14,10 +14,18 @@ export function parseQifAmount(raw: string | undefined, digits = 2): AmountResul
   let text = raw.trim().replace(/\s/g, '')
   if (text === '') return { ok: false }
   let negative = false
-  if (text.startsWith('(') && text.endsWith(')')) { negative = true; text = text.slice(1, -1) }
-  if (text.startsWith('-')) { negative = true; text = text.slice(1) }
-  else if (text.startsWith('+')) text = text.slice(1)
-  if (text.endsWith('-')) { negative = true; text = text.slice(0, -1) }
+  if (text.startsWith('(') && text.endsWith(')')) {
+    negative = true
+    text = text.slice(1, -1)
+  }
+  if (text.startsWith('-')) {
+    negative = true
+    text = text.slice(1)
+  } else if (text.startsWith('+')) text = text.slice(1)
+  if (text.endsWith('-')) {
+    negative = true
+    text = text.slice(0, -1)
+  }
   if (!/^[\d.,]*$/.test(text) || !/\d/.test(text)) return { ok: false }
 
   // The last separator is the decimal point when what follows it is not exactly three digits of a group
@@ -82,7 +90,8 @@ export function parseQifDate(raw: string | undefined, order: DateOrder): string 
     return undefined
   }
   const at = new Date(Date.UTC(y, m - 1, d))
-  if (isNaN(at.getTime()) || at.getUTCFullYear() !== y || at.getUTCMonth() !== m - 1 || at.getUTCDate() !== d) return undefined
+  if (isNaN(at.getTime()) || at.getUTCFullYear() !== y || at.getUTCMonth() !== m - 1 || at.getUTCDate() !== d)
+    return undefined
   return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
 }
 
@@ -119,11 +128,21 @@ export const accountTypeOf = (raw: string | undefined): AccountType | undefined 
 /** The QIF type word for a Tessera account type, when writing. */
 export function qifTypeOf(type: AccountType | undefined): string {
   switch (type) {
-    case 'creditCard': return 'CCard'
-    case 'cash': return 'Cash'
-    case 'otherAsset': case 'investment': case 'retirement': return 'Oth A'
-    case 'otherLiability': case 'loan': case 'mortgage': case 'lineOfCredit': return 'Oth L'
-    default: return 'Bank'
+    case 'creditCard':
+      return 'CCard'
+    case 'cash':
+      return 'Cash'
+    case 'otherAsset':
+    case 'investment':
+    case 'retirement':
+      return 'Oth A'
+    case 'otherLiability':
+    case 'loan':
+    case 'mortgage':
+    case 'lineOfCredit':
+      return 'Oth L'
+    default:
+      return 'Bank'
   }
 }
 

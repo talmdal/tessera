@@ -17,9 +17,9 @@ export const THEME_STATE_KEY = 'theme'
 export const themeOverrideKey = (windowKey: string) => `shell.theme.${windowKey}`
 
 // Request (renderer → main); answers for the sending window
-export const THEME_GET = shell('theme.get')               // → ThemeSnapshot
+export const THEME_GET = shell('theme.get') // → ThemeSnapshot
 // Push event (main → renderer); carries the window id, so other windows ignore it
-export const THEME_CHANGED = shell('theme.changed')       // ThemeSnapshot
+export const THEME_CHANGED = shell('theme.changed') // ThemeSnapshot
 /**
  * Commands the shell registers for the theme, each acting on the focused window.
  *

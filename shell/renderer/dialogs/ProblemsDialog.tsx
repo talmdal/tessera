@@ -2,12 +2,8 @@
 // bar's problem count: the warnings and errors the framework and its plugins reported, newest first.
 import { useCallback, useEffect, useState } from 'react'
 import type { DialogProps } from '@tessera/types'
-import {
-  Box, Button, Chip, Collapse, DialogActions, DialogContent, Icon, Stack, Typography
-} from '@tessera/ui'
-import {
-  PROBLEMS_CHANGED, PROBLEMS_CLEAR, PROBLEMS_LIST, type ProblemEntry
-} from '../../../shared/problems/types'
+import { Box, Button, Chip, Collapse, DialogActions, DialogContent, Icon, Stack, Typography } from '@tessera/ui'
+import { PROBLEMS_CHANGED, PROBLEMS_CLEAR, PROBLEMS_LIST, type ProblemEntry } from '../../../shared/problems/types'
 
 const time = (iso: string) => {
   const at = new Date(iso)
@@ -27,7 +23,8 @@ export function ProblemsDialog({ close }: DialogProps<unknown, void>) {
   const load = useCallback(() => {
     window.api.invoke<ProblemEntry[]>(PROBLEMS_LIST).then(
       found => setProblems(found ?? []),
-      () => setProblems([]))
+      () => setProblems([])
+    )
   }, [])
 
   // Subscribed before asking, so a problem reported in between is not missed
@@ -47,32 +44,65 @@ export function ProblemsDialog({ close }: DialogProps<unknown, void>) {
     <>
       <DialogContent dividers sx={{ minHeight: 240 }}>
         {problems !== undefined && problems.length === 0 && (
-          <Typography color="text.secondary" data-problems="none">No problems have been reported.</Typography>
+          <Typography color="text.secondary" data-problems="none">
+            No problems have been reported.
+          </Typography>
         )}
         <Stack spacing={0.5}>
           {newestFirst.map(problem => (
-            <Box key={problem.id} data-problem={problem.level}
-              sx={{ borderBottom: 1, borderColor: 'divider', pb: 0.5 }}>
+            <Box
+              key={problem.id}
+              data-problem={problem.level}
+              sx={{ borderBottom: 1, borderColor: 'divider', pb: 0.5 }}
+            >
               <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
-                <Icon name={problem.level === 'error' ? 'Error' : 'Warning'} fontSize="small"
-                  color={problem.level === 'error' ? 'error' : 'warning'} titleAccess={problem.level === 'error' ? 'Error' : 'Warning'} />
+                <Icon
+                  name={problem.level === 'error' ? 'Error' : 'Warning'}
+                  fontSize="small"
+                  color={problem.level === 'error' ? 'error' : 'warning'}
+                  titleAccess={problem.level === 'error' ? 'Error' : 'Warning'}
+                />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography variant="body2" sx={{ wordBreak: 'break-word' }}>{problem.message}</Typography>
+                  <Typography variant="body2" sx={{ wordBreak: 'break-word' }}>
+                    {problem.message}
+                  </Typography>
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                    <Typography variant="caption" color="text.secondary">{time(problem.time)}</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {time(problem.time)}
+                    </Typography>
                     <Chip size="small" variant="outlined" label={problem.source} />
-                    {problem.count > 1 && <Typography variant="caption" color="text.secondary">×{problem.count}</Typography>}
+                    {problem.count > 1 && (
+                      <Typography variant="caption" color="text.secondary">
+                        ×{problem.count}
+                      </Typography>
+                    )}
                     {problem.detail !== undefined && (
-                      <Button size="small" variant="text" sx={{ minWidth: 0, px: 0.5 }}
-                        onClick={() => setOpen(was => was === problem.id ? undefined : problem.id)}
-                        aria-expanded={open === problem.id}>
+                      <Button
+                        size="small"
+                        variant="text"
+                        sx={{ minWidth: 0, px: 0.5 }}
+                        onClick={() => setOpen(was => (was === problem.id ? undefined : problem.id))}
+                        aria-expanded={open === problem.id}
+                      >
                         {open === problem.id ? 'Hide details' : 'Details'}
                       </Button>
                     )}
                   </Stack>
                   {problem.detail !== undefined && (
                     <Collapse in={open === problem.id}>
-                      <Box component="pre" sx={{ fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-word', m: 0, mt: 0.5, p: 1, bgcolor: 'action.hover', borderRadius: 1 }}>
+                      <Box
+                        component="pre"
+                        sx={{
+                          fontSize: 12,
+                          whiteSpace: 'pre-wrap',
+                          wordBreak: 'break-word',
+                          m: 0,
+                          mt: 0.5,
+                          p: 1,
+                          bgcolor: 'action.hover',
+                          borderRadius: 1
+                        }}
+                      >
                         {problem.detail}
                       </Box>
                     </Collapse>
@@ -84,10 +114,21 @@ export function ProblemsDialog({ close }: DialogProps<unknown, void>) {
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={copy} disabled={!problems?.length}>Copy</Button>
-        <Button onClick={() => { void window.api.invoke(PROBLEMS_CLEAR).then(load, () => undefined) }} disabled={!problems?.length}>Clear</Button>
+        <Button onClick={copy} disabled={!problems?.length}>
+          Copy
+        </Button>
+        <Button
+          onClick={() => {
+            void window.api.invoke(PROBLEMS_CLEAR).then(load, () => undefined)
+          }}
+          disabled={!problems?.length}
+        >
+          Clear
+        </Button>
         <Box sx={{ flex: 1 }} />
-        <Button variant="contained" onClick={() => close()}>Close</Button>
+        <Button variant="contained" onClick={() => close()}>
+          Close
+        </Button>
       </DialogActions>
     </>
   )

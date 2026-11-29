@@ -5,25 +5,41 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ExchangeDocument } from '@tessera/exchange-api'
 import { CSV_WRITE_COLUMNS } from '@tessera/exchange-api'
 import { CSV_FORMAT } from '../../../plugins/exchange.csv/src/privileged/index'
-import { csvAmount, csvCell, defuseText, undefuseText, writeCsv } from '../../../plugins/exchange.csv/src/privileged/writer'
+import {
+  csvAmount,
+  csvCell,
+  defuseText,
+  undefuseText,
+  writeCsv
+} from '../../../plugins/exchange.csv/src/privileged/writer'
 import { readCsv } from '../../../plugins/exchange.csv/src/privileged/reader'
 
 /** The BOM is checked as bytes: `TextDecoder` strips it on the way in, so decoded text can never show it. */
 const hasBom = (bytes: Uint8Array) => bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf
 const text = (bytes: Uint8Array) => new TextDecoder('utf-8').decode(bytes)
-const lines = (bytes: Uint8Array) => text(bytes).replace(/^﻿/, '').trimEnd().split('\r\n')
+const lines = (bytes: Uint8Array) => text(bytes).replace(/^\uFEFF/, '').trimEnd().split('\r\n')
 
 const document = (): ExchangeDocument => ({
   formatId: CSV_FORMAT,
-  statements: [{
-    account: { name: 'Chequing', currency: 'CAD' },
-    balances: { ledger: { amount: 100000, asOf: '2026-10-31' } },
-    transactions: [
-      { date: '2026-10-15', amount: -14200, payee: 'Hydro Ottawa', memo: 'November', number: '1042', category: 'Utilities : Electricity', cleared: 'cleared' },
-      { date: '2026-10-20', amount: -50000, payee: 'Transfer to savings', transferAccount: 'Savings' },
-      { date: '2026-10-25', amount: 214000, payee: 'Acme Widgets', category: 'Salary', cleared: 'reconciled' }
-    ]
-  }],
+  statements: [
+    {
+      account: { name: 'Chequing', currency: 'CAD' },
+      balances: { ledger: { amount: 100000, asOf: '2026-10-31' } },
+      transactions: [
+        {
+          date: '2026-10-15',
+          amount: -14200,
+          payee: 'Hydro Ottawa',
+          memo: 'November',
+          number: '1042',
+          category: 'Utilities : Electricity',
+          cleared: 'cleared'
+        },
+        { date: '2026-10-20', amount: -50000, payee: 'Transfer to savings', transferAccount: 'Savings' },
+        { date: '2026-10-25', amount: 214000, payee: 'Acme Widgets', category: 'Salary', cleared: 'reconciled' }
+      ]
+    }
+  ],
   unsupported: [],
   warnings: []
 })
@@ -78,25 +94,34 @@ describe('writeCsv', () => {
   })
 
   it('writes the clearing status as a word, and blank for an uncleared row', () => {
-    const rows = lines(writeCsv(document())).slice(1).map(line => line.split(','))
+    const rows = lines(writeCsv(document()))
+      .slice(1)
+      .map(line => line.split(','))
     const status = CSV_WRITE_COLUMNS.indexOf('Status')
     expect(rows.map(r => r[status])).toEqual(['Cleared', '', 'Reconciled'])
   })
 
   it('runs the balance column up to the statement’s closing balance', () => {
-    const rows = lines(writeCsv(document())).slice(1).map(line => line.split(','))
+    const rows = lines(writeCsv(document()))
+      .slice(1)
+      .map(line => line.split(','))
     const balance = CSV_WRITE_COLUMNS.indexOf('Balance')
     expect(rows[rows.length - 1][balance]).toBe('1000.00')
   })
 
   it('refuses several accounts: a CSV holds one, and its reader could not tell them apart again', () => {
     const two = document()
-    two.statements.push({ account: { name: 'Savings' }, transactions: [{ date: '2026-10-01', amount: 100, payee: 'Interest' }] })
+    two.statements.push({
+      account: { name: 'Savings' },
+      transactions: [{ date: '2026-10-01', amount: 100, payee: 'Interest' }]
+    })
     expect(() => writeCsv(two)).toThrow(/holds one account/)
   })
 
   it('names the one account in the Account column, for a reader in a spreadsheet', () => {
-    const rows = lines(writeCsv(document())).slice(1).map(line => line.split(','))
+    const rows = lines(writeCsv(document()))
+      .slice(1)
+      .map(line => line.split(','))
     const account = CSV_WRITE_COLUMNS.indexOf('Account')
     expect(new Set(rows.map(r => r[account]))).toEqual(new Set(['Chequing']))
   })
@@ -157,7 +182,9 @@ describe('a text cell a spreadsheet would run as a formula', () => {
 
   it('is defused in every text column, and the amounts are left as numbers', () => {
     const risky = document()
-    risky.statements[0].transactions = [{ date: '2026-10-15', amount: -14200, payee: '=HYPERLINK("http://x")', memo: '@me' }]
+    risky.statements[0].transactions = [
+      { date: '2026-10-15', amount: -14200, payee: '=HYPERLINK("http://x")', memo: '@me' }
+    ]
     const [, row] = lines(writeCsv(risky, { bom: false }))
     expect(row).toContain(`"'=HYPERLINK(""http://x"")"`)
     expect(row).toContain("'@me")

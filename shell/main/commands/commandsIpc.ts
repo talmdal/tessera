@@ -10,7 +10,7 @@ import { COMMANDS_EXECUTE, ExecuteCommandRequest } from '../../../shared/shellEv
  */
 export function registerCommandsIpc(shell: PluginContext, log: Logger) {
   shell.ipc.register(COMMANDS_EXECUTE, (msg: IpcMessage<ExecuteCommandRequest>) => {
-    const { id, args } = msg.data ?? {} as Partial<ExecuteCommandRequest>
+    const { id, args } = msg.data ?? ({} as Partial<ExecuteCommandRequest>)
     if (typeof id !== 'string' || id.length === 0) throw new Error('A command id is required')
     if (args !== undefined && !Array.isArray(args)) throw new Error('args must be an array')
 

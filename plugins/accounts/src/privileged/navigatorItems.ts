@@ -4,7 +4,10 @@
 import type { CommandRegistry, ContextKeyService, Disposable, ExtensionRegistry, Logger } from '@tessera/types'
 import {
   NAVIGATOR_ITEMS_POINT,
-  type NavigatorBadgeTone, type NavigatorItemContribution, type NavigatorItemPlacement, type ResolvedNavigatorItem
+  type NavigatorBadgeTone,
+  type NavigatorItemContribution,
+  type NavigatorItemPlacement,
+  type ResolvedNavigatorItem
 } from '@tessera/accounts-api'
 import { checkCommonFields, collect, isText } from './points'
 
@@ -15,8 +18,10 @@ function problemWith(raw: unknown, contributor: string): string | undefined {
   const common = checkCommonFields(raw, contributor, 'navigator item')
   if (common) return common
   const a = raw as Record<string, unknown>
-  if (a.placement !== undefined && !PLACEMENTS.includes(a.placement as string)) return `Navigator item "${a.id}" needs a placement of "top" or "bottom"`
-  if (a.badgeTone !== undefined && !TONES.includes(a.badgeTone as string)) return `Navigator item "${a.id}" has an invalid badgeTone`
+  if (a.placement !== undefined && !PLACEMENTS.includes(a.placement as string))
+    return `Navigator item "${a.id}" needs a placement of "top" or "bottom"`
+  if (a.badgeTone !== undefined && !TONES.includes(a.badgeTone as string))
+    return `Navigator item "${a.id}" has an invalid badgeTone`
   if (a.badgeKey !== undefined && !isText(a.badgeKey)) return `Navigator item "${a.id}" has an invalid badgeKey`
   return undefined
 }
@@ -41,7 +46,13 @@ export class NavigatorItems {
   /** Valid contributions, by order then as contributed. Invalid ones are skipped with one warning each. */
   all(): NavigatorItemContribution[] {
     return collect<NavigatorItemContribution>(
-      this.extensions, NAVIGATOR_ITEMS_POINT, problemWith, this.log, this.warned, 'navigator item')
+      this.extensions,
+      NAVIGATOR_ITEMS_POINT,
+      problemWith,
+      this.log,
+      this.warned,
+      'navigator item'
+    )
   }
 
   /** Every row the navigator should draw, with its command's state and its badge as they are now. */
@@ -49,7 +60,9 @@ export class NavigatorItems {
     return this.all().map(({ id, label, command, icon, placement, badgeKey, badgeTone, description }) => {
       const badge = badgeKey === undefined ? undefined : badgeTextOf(this.contextKeys.get(badgeKey))
       return {
-        id, label, command,
+        id,
+        label,
+        command,
         placement: (placement ?? 'bottom') as NavigatorItemPlacement,
         badgeTone: (badgeTone ?? 'default') as NavigatorBadgeTone,
         enabled: this.commands.has(command) && this.commands.isEnabled(command),
@@ -62,7 +75,11 @@ export class NavigatorItems {
 
   /** The context keys the current contributions take badges from. */
   badgeKeys(): Set<string> {
-    return new Set(this.all().map(item => item.badgeKey).filter(isText))
+    return new Set(
+      this.all()
+        .map(item => item.badgeKey)
+        .filter(isText)
+    )
   }
 
   /**

@@ -22,10 +22,10 @@ export function resolveBarItems(
   contributions: readonly ContributedBarItem[],
   iconUrlFor?: (pluginId: string, relativePath: string) => string | undefined,
   isRegisteredIcon?: (id: string) => boolean
-): { items: BorderItemInfo[], diagnostics: string[] } {
+): { items: BorderItemInfo[]; diagnostics: string[] } {
   const diagnostics: string[] = []
   const seen = new Set<string>()
-  const resolved: { item: BorderItemInfo, order: number, seq: number }[] = []
+  const resolved: { item: BorderItemInfo; order: number; seq: number }[] = []
 
   contributions.forEach(({ contributor, impl }, seq) => {
     const problem = validate(impl)
@@ -70,7 +70,8 @@ function validate(raw: unknown): string | undefined {
 
   if (!isString(i.id)) return 'Bar item contribution is missing an id'
   const id = i.id
-  if (!isString(i.slot) || !BAR_ITEM_SLOTS.includes(i.slot)) return `Bar item "${id}" must target a bar slot, not "${String(i.slot)}"`
+  if (!isString(i.slot) || !BAR_ITEM_SLOTS.includes(i.slot))
+    return `Bar item "${id}" must target a bar slot, not "${String(i.slot)}"`
 
   if (i.kind === 'button') {
     if (!isString(i.label)) return `Bar item "${id}" is missing a label`
@@ -85,7 +86,8 @@ function validate(raw: unknown): string | undefined {
   if (i.icon !== undefined && !isString(i.icon)) return `Bar item "${id}" has an invalid icon`
   if (i.tooltip !== undefined && !isString(i.tooltip)) return `Bar item "${id}" has an invalid tooltip`
   if (i.align !== undefined && i.align !== 'start' && i.align !== 'end') return `Bar item "${id}" has an invalid align`
-  if (i.order !== undefined && (typeof i.order !== 'number' || !Number.isFinite(i.order))) return `Bar item "${id}" has an invalid order`
+  if (i.order !== undefined && (typeof i.order !== 'number' || !Number.isFinite(i.order)))
+    return `Bar item "${id}" has an invalid order`
 
   if (i.when !== undefined) {
     if (!isString(i.when)) return `Bar item "${id}" has an invalid when expression`

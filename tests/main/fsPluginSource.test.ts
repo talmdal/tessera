@@ -15,9 +15,17 @@ describe('FsPluginSource', () => {
     fs.writeFileSync(path.join(root, 'stray-file.txt'), '')
 
     const log = createLogger()
-    const descriptors = await new FsPluginSource([{ dir: root, origin: 'user' }, { dir: path.join(root, 'missing'), origin: 'user' }], log).discover()
+    const descriptors = await new FsPluginSource(
+      [
+        { dir: root, origin: 'user' },
+        { dir: path.join(root, 'missing'), origin: 'user' }
+      ],
+      log
+    ).discover()
 
-    expect(descriptors).toEqual([{ location: path.join(root, 'alpha'), manifest: expect.objectContaining({ id: 'alpha' }), origin: 'user' }])
+    expect(descriptors).toEqual([
+      { location: path.join(root, 'alpha'), manifest: expect.objectContaining({ id: 'alpha' }), origin: 'user' }
+    ])
     expect(log.warn).not.toHaveBeenCalled()
   })
 
@@ -34,8 +42,9 @@ describe('FsPluginSource', () => {
   it('refuses entries that resolve outside the plugin directory', async () => {
     const source = new FsPluginSource([], createLogger())
 
-    await expect(source.load({ location: createTempModulesDir(), manifest: {} }, '../evil.js'))
-      .rejects.toThrow('outside the plugin directory')
+    await expect(source.load({ location: createTempModulesDir(), manifest: {} }, '../evil.js')).rejects.toThrow(
+      'outside the plugin directory'
+    )
   })
 
   it('loads a CommonJS plugin end to end, even when the folder name differs from the id', async () => {
@@ -43,9 +52,16 @@ describe('FsPluginSource', () => {
     writeFakePlugin(root, 'test-plugin', 'test-plugin-1.2.3')
     const runtime = createRuntime()
 
-    const active = await new PluginManager(new FsPluginSource([{ dir: root, origin: 'user' }], createLogger()), runtime, createLogger()).activateAll()
+    const active = await new PluginManager(
+      new FsPluginSource([{ dir: root, origin: 'user' }], createLogger()),
+      runtime,
+      createLogger()
+    ).activateAll()
 
     expect(active.map(m => m.id)).toEqual(['test-plugin'])
-    await expect(runtime.ipc.dispatch({ channel: 'test-plugin:ping' })).resolves.toMatchObject({ ok: true, data: 'pong' })
+    await expect(runtime.ipc.dispatch({ channel: 'test-plugin:ping' })).resolves.toMatchObject({
+      ok: true,
+      data: 'pong'
+    })
   })
 })

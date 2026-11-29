@@ -3,12 +3,23 @@
 import type { Json } from '@tessera/types'
 import {
   ExchangeError,
-  type ExchangeDocument, type ExchangeQuestion, type ExchangeSplit, type ExchangeStatement,
-  type ExchangeTransaction, type ExchangeWarning, type UnsupportedRecords
+  type ExchangeDocument,
+  type ExchangeQuestion,
+  type ExchangeSplit,
+  type ExchangeStatement,
+  type ExchangeTransaction,
+  type ExchangeWarning,
+  type UnsupportedRecords
 } from '@tessera/exchange-api'
 import { decodeQif, field, splitQif, type QifBlock, type QifRecord } from './lines'
 import {
-  accountTypeOf, clearedOf, inferDateOrder, isSlashDate, parseQifAmount, parseQifDate, type DateOrder
+  accountTypeOf,
+  clearedOf,
+  inferDateOrder,
+  isSlashDate,
+  parseQifAmount,
+  parseQifDate,
+  type DateOrder
 } from './values'
 
 /** The question the reader raises when the file's dates could be read either way. */
@@ -28,19 +39,30 @@ export const STANDARD_TRUNCATION = 15
 
 const TRANSACTION_BLOCK = /^!Type:(Bank|Cash|CCard|Oth A|Oth L)$/i
 const UNSUPPORTED_BLOCK: Record<string, string> = {
-  '!TYPE:INVST': 'investment', '!TYPE:PORT': 'investment', '!TYPE:MEMORIZED': 'memorised', '!TYPE:MEMORISED': 'memorised',
-  '!TYPE:PRICES': 'prices', '!TYPE:BUDGET': 'budget', '!TYPE:SECURITY': 'security', '!TYPE:TAG': 'tag', '!TYPE:CLASS': 'class'
+  '!TYPE:INVST': 'investment',
+  '!TYPE:PORT': 'investment',
+  '!TYPE:MEMORIZED': 'memorised',
+  '!TYPE:MEMORISED': 'memorised',
+  '!TYPE:PRICES': 'prices',
+  '!TYPE:BUDGET': 'budget',
+  '!TYPE:SECURITY': 'security',
+  '!TYPE:TAG': 'tag',
+  '!TYPE:CLASS': 'class'
 }
 
 class Unsupported {
-  private readonly counts = new Map<string, { count: number, detail?: string }>()
+  private readonly counts = new Map<string, { count: number; detail?: string }>()
   add(kind: string, detail?: string, by = 1) {
     const found = this.counts.get(kind)
     if (found === undefined) this.counts.set(kind, { count: by, ...(detail !== undefined && { detail }) })
     else found.count += by
   }
   list(): UnsupportedRecords[] {
-    return [...this.counts.entries()].map(([kind, { count, detail }]) => ({ kind, count, ...(detail !== undefined && { detail }) }))
+    return [...this.counts.entries()].map(([kind, { count, detail }]) => ({
+      kind,
+      count,
+      ...(detail !== undefined && { detail })
+    }))
   }
 }
 
@@ -49,7 +71,7 @@ interface FileAccount {
   name: string
   rawType?: string
   statement: ExchangeStatement
-  opening?: { amount: number, date: string }
+  opening?: { amount: number; date: string }
 }
 
 export async function readQif(data: Uint8Array, options: ReadQifOptions): Promise<ExchangeDocument> {
@@ -66,7 +88,7 @@ export async function readQif(data: Uint8Array, options: ReadQifOptions): Promis
   const categories: NonNullable<ExchangeDocument['categories']> = []
   const inOrder: FileAccount[] = []
   let current: FileAccount | undefined
-  let defining = false   // between !Option:AutoSwitch and !Clear:AutoSwitch, !Account records define, not switch
+  let defining = false // between !Option:AutoSwitch and !Clear:AutoSwitch, !Account records define, not switch
   let anonymous: FileAccount | undefined
   const total = blocks.reduce((n, b) => n + b.records.length, 0)
   let done = 0
@@ -78,7 +100,11 @@ export async function readQif(data: Uint8Array, options: ReadQifOptions): Promis
       found = {
         name: name.trim(),
         statement: {
-          account: { name: name.trim(), ...(accountTypeOf(rawType) !== undefined && { type: accountTypeOf(rawType)! }), ...(rawType !== undefined && { rawType }) },
+          account: {
+            name: name.trim(),
+            ...(accountTypeOf(rawType) !== undefined && { type: accountTypeOf(rawType)! }),
+            ...(rawType !== undefined && { rawType })
+          },
           transactions: []
         }
       }
@@ -97,15 +123,25 @@ export async function readQif(data: Uint8Array, options: ReadQifOptions): Promis
   for (const block of blocks) {
     const control = block.control.toUpperCase()
 
-    if (control === '!OPTION:AUTOSWITCH') { defining = true; continue }
-    if (control === '!CLEAR:AUTOSWITCH') { defining = false; continue }
+    if (control === '!OPTION:AUTOSWITCH') {
+      defining = true
+      continue
+    }
+    if (control === '!CLEAR:AUTOSWITCH') {
+      defining = false
+      continue
+    }
 
     if (control === '!ACCOUNT') {
       for (const record of block.records) {
         done += 1
         const name = field(record, 'N')
         if (name === undefined || name.trim() === '') {
-          warnings.push({ code: 'record.malformed', message: 'An account record has no name and was skipped.', source: { line: record.line } })
+          warnings.push({
+            code: 'record.malformed',
+            message: 'An account record has no name and was skipped.',
+            source: { line: record.line }
+          })
           continue
         }
         const account = accountNamed(name, field(record, 'T'))
@@ -137,18 +173,24 @@ export async function readQif(data: Uint8Array, options: ReadQifOptions): Promis
     }
 
     if (control !== '' && !TRANSACTION_BLOCK.test(block.control)) {
-      warnings.push({ code: 'record.malformed', message: `The section “${block.control}” is not one Tessera knows; its ${block.records.length} records were skipped.`, source: { line: block.line } })
+      warnings.push({
+        code: 'record.malformed',
+        message: `The section “${block.control}” is not one Tessera knows; its ${block.records.length} records were skipped.`,
+        source: { line: block.line }
+      })
       done += block.records.length
       continue
     }
 
     // Transactions, for the current account — or for an unnamed one when the file names none
     const typeWord = control === '' ? undefined : block.control.slice('!Type:'.length)
-    const target = current ?? (anonymous ??= (() => {
-      const made: FileAccount = { name: '', statement: { account: {}, transactions: [] } }
-      inOrder.push(made)
-      return made
-    })())
+    const target =
+      current ??
+      (anonymous ??= (() => {
+        const made: FileAccount = { name: '', statement: { account: {}, transactions: [] } }
+        inOrder.push(made)
+        return made
+      })())
     if (typeWord !== undefined && target.statement.account.type === undefined) {
       const type = accountTypeOf(typeWord)
       target.statement.account.rawType = typeWord
@@ -187,8 +229,10 @@ export async function readQif(data: Uint8Array, options: ReadQifOptions): Promis
  */
 async function settleDateOrder(blocks: QifBlock[], options: ReadQifOptions): Promise<DateOrder> {
   if (options.dateOrder !== undefined) return options.dateOrder
-  const dates = blocks.flatMap(b => b.records.flatMap(r => r.fields.filter(f => f.code === 'D' || f.code === '/').map(f => f.value)))
-  if (!dates.some(isSlashDate)) return 'mdy'   // ISO throughout: nothing to decide
+  const dates = blocks.flatMap(b =>
+    b.records.flatMap(r => r.fields.filter(f => f.code === 'D' || f.code === '/').map(f => f.value))
+  )
+  if (!dates.some(isSlashDate)) return 'mdy' // ISO throughout: nothing to decide
   const inferred = inferDateOrder(dates)
   if (inferred !== undefined) return inferred
   if (options.request === undefined) return 'mdy'
@@ -196,7 +240,14 @@ async function settleDateOrder(blocks: QifBlock[], options: ReadQifOptions): Pro
   const examples = [...new Set(dates.filter(isSlashDate).map(d => d.trim()))].slice(0, 2)
   const show = (raw: string, order: DateOrder) => {
     const iso = parseQifDate(raw, order)
-    return iso === undefined ? raw : new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-CA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+    return iso === undefined
+      ? raw
+      : new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-CA', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+          timeZone: 'UTC'
+        })
   }
   const answer = await options.request({
     kind: 'choice',
@@ -215,23 +266,39 @@ async function settleDateOrder(blocks: QifBlock[], options: ReadQifOptions): Pro
 /** `Parent:Child` → `Parent : Child`, with any `/Class` dropped: classes have no home here yet. */
 export function categoryPath(raw: string): string {
   const withoutClass = raw.replace(/\/.*$/, '')
-  return withoutClass.split(':').map(s => s.trim()).filter(s => s !== '').join(' : ')
+  return withoutClass
+    .split(':')
+    .map(s => s.trim())
+    .filter(s => s !== '')
+    .join(' : ')
 }
 
 function readTransaction(
-  record: QifRecord, order: DateOrder, account: FileAccount, warnings: ExchangeWarning[], unsupported: Unsupported
+  record: QifRecord,
+  order: DateOrder,
+  account: FileAccount,
+  warnings: ExchangeWarning[],
+  unsupported: Unsupported
 ): ExchangeTransaction | undefined {
   const source = { line: record.line }
   const rawDate = field(record, 'D')
   const date = parseQifDate(rawDate, order)
   if (date === undefined) {
-    warnings.push({ code: 'date.unparsable', message: `A transaction has no readable date (“${rawDate ?? 'none'}”) and was skipped.`, source })
+    warnings.push({
+      code: 'date.unparsable',
+      message: `A transaction has no readable date (“${rawDate ?? 'none'}”) and was skipped.`,
+      source
+    })
     return undefined
   }
   // `T` is the amount; `U` repeats it in Quicken's files and stands in when `T` is missing
   const amount = parseQifAmount(field(record, 'T') ?? field(record, 'U'))
   if (!amount.ok) {
-    warnings.push({ code: 'amount.unparsable', message: `The transaction of ${date} has no readable amount (“${field(record, 'T') ?? 'none'}”) and was skipped.`, source })
+    warnings.push({
+      code: 'amount.unparsable',
+      message: `The transaction of ${date} has no readable amount (“${field(record, 'T') ?? 'none'}”) and was skipped.`,
+      source
+    })
     return undefined
   }
 
@@ -246,8 +313,12 @@ function readTransaction(
 
   // The opening balance, by convention: a payee of "Opening Balance" and a transfer to the account itself. It
   // is the account's starting figure, not a transaction — importing it would double every balance
-  if (payee !== undefined && /^opening balance$/i.test(payee) && target?.transfer !== undefined &&
-    (account.name === '' || target.transfer.toLowerCase() === account.name.toLowerCase())) {
+  if (
+    payee !== undefined &&
+    /^opening balance$/i.test(payee) &&
+    target?.transfer !== undefined &&
+    (account.name === '' || target.transfer.toLowerCase() === account.name.toLowerCase())
+  ) {
     account.opening = { amount: amount.minor, date }
     return undefined
   }
@@ -273,7 +344,7 @@ const clean = (value: string | undefined) => {
 }
 
 /** `[Savings]` is a transfer to that account; anything else is a category path, class dropped. */
-function categoryOrTransfer(raw: string | undefined): { category?: string, transfer?: string } | undefined {
+function categoryOrTransfer(raw: string | undefined): { category?: string; transfer?: string } | undefined {
   const value = raw?.trim()
   if (value === undefined || value === '') return undefined
   const transfer = /^\[(.+)\]$/.exec(value.replace(/\/.*$/, ''))
@@ -325,7 +396,10 @@ function finish(account: FileAccount) {
 export function dialectOf(statements: readonly ExchangeStatement[]): string {
   const payees = statements.flatMap(s => s.transactions.map(t => t.payee ?? ''))
   const categories = statements.flatMap(s => s.transactions.flatMap(t => (t.category ?? '').split(' : ')))
-  const cut = (values: string[]) => values.length > 0 && values.every(v => v.length <= STANDARD_TRUNCATION) && values.some(v => v.length === STANDARD_TRUNCATION)
+  const cut = (values: string[]) =>
+    values.length > 0 &&
+    values.every(v => v.length <= STANDARD_TRUNCATION) &&
+    values.some(v => v.length === STANDARD_TRUNCATION)
   const payeesCut = cut(payees)
   const categoriesCut = cut(categories)
   if (payeesCut) return 'QIF (standard dialect: names cut at 15 characters)'
@@ -336,16 +410,24 @@ export function dialectOf(statements: readonly ExchangeStatement[]): string {
 /** Fifteen when the payees look truncated, so the matcher compares them by prefix; else nothing. */
 export function truncatedAt(statements: readonly ExchangeStatement[]): number | undefined {
   const payees = statements.flatMap(s => s.transactions.map(t => t.payee ?? ''))
-  const cut = payees.length > 0 && payees.every(p => p.length <= STANDARD_TRUNCATION) && payees.some(p => p.length === STANDARD_TRUNCATION)
+  const cut =
+    payees.length > 0 &&
+    payees.every(p => p.length <= STANDARD_TRUNCATION) &&
+    payees.some(p => p.length === STANDARD_TRUNCATION)
   return cut ? STANDARD_TRUNCATION : undefined
 }
 
 const detailFor = (kind: string): string => {
   switch (kind) {
-    case 'investment': return 'Tessera has no investment accounts yet.'
-    case 'memorised': return 'Memorised transactions are Quicken’s own; the recurring plugin is the equivalent.'
-    case 'class': return 'Classes have no home in Tessera yet.'
-    case 'budget': return 'Budgets are not imported.'
-    default: return 'Not representable in Tessera.'
+    case 'investment':
+      return 'Tessera has no investment accounts yet.'
+    case 'memorised':
+      return 'Memorised transactions are Quicken’s own; the recurring plugin is the equivalent.'
+    case 'class':
+      return 'Classes have no home in Tessera yet.'
+    case 'budget':
+      return 'Budgets are not imported.'
+    default:
+      return 'Not representable in Tessera.'
   }
 }

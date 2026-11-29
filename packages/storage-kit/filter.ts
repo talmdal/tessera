@@ -5,7 +5,18 @@ import { compare, equals, getPath, rank } from './json'
 export type Matcher = (doc: JsonObject) => boolean
 
 const OPERATORS = new Set([
-  '$eq', '$ne', '$gt', '$gte', '$lt', '$lte', '$in', '$nin', '$exists', '$regex', '$options', '$contains'
+  '$eq',
+  '$ne',
+  '$gt',
+  '$gte',
+  '$lt',
+  '$lte',
+  '$in',
+  '$nin',
+  '$exists',
+  '$regex',
+  '$options',
+  '$contains'
 ])
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -17,7 +28,11 @@ const unsupported = (message: string) => new StorageError('UNSUPPORTED_QUERY', m
 const ordered = (a: Json | undefined, b: Json): number | undefined =>
   rank(a) === rank(b) && rank(b) >= 2 && rank(b) <= 4 ? compare(a, b) : undefined
 
-const words = (text: string) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+const words = (text: string) =>
+  text
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
 
 /** Compiles a filter, rejecting anything outside the supported operators even if no document is ever tested. */
 export function compileFilter(filter: Filter | undefined): Matcher {
@@ -45,7 +60,7 @@ export function compileFilter(filter: Filter | undefined): Matcher {
 }
 
 function compileText(spec: unknown): Matcher {
-  const { $search, $fields } = (spec ?? {}) as { $search?: unknown, $fields?: unknown }
+  const { $search, $fields } = (spec ?? {}) as { $search?: unknown; $fields?: unknown }
   if (typeof $search !== 'string' || !Array.isArray($fields) || $fields.some(f => typeof f !== 'string')) {
     throw new StorageError('INVALID_ARGUMENT', '$text needs a string $search and an array of $fields')
   }
@@ -80,32 +95,52 @@ function compileField(field: string, spec: Json | Record<string, unknown> | unde
     if (!OPERATORS.has(op)) throw unsupported(`unsupported operator ${op} on "${field}"`)
     const value = arg as Json
     switch (op) {
-      case '$eq': tests.push(v => equals(v, value)); break
-      case '$ne': tests.push(v => !equals(v, value)); break
-      case '$gt': tests.push(v => (ordered(v, value) ?? NaN) > 0); break
-      case '$gte': tests.push(v => (ordered(v, value) ?? NaN) >= 0); break
-      case '$lt': tests.push(v => (ordered(v, value) ?? NaN) < 0); break
-      case '$lte': tests.push(v => (ordered(v, value) ?? NaN) <= 0); break
-      case '$in': case '$nin': {
+      case '$eq':
+        tests.push(v => equals(v, value))
+        break
+      case '$ne':
+        tests.push(v => !equals(v, value))
+        break
+      case '$gt':
+        tests.push(v => (ordered(v, value) ?? NaN) > 0)
+        break
+      case '$gte':
+        tests.push(v => (ordered(v, value) ?? NaN) >= 0)
+        break
+      case '$lt':
+        tests.push(v => (ordered(v, value) ?? NaN) < 0)
+        break
+      case '$lte':
+        tests.push(v => (ordered(v, value) ?? NaN) <= 0)
+        break
+      case '$in':
+      case '$nin': {
         if (!Array.isArray(value)) throw new StorageError('INVALID_ARGUMENT', `${op} takes an array`)
         const list = value
         // A list of primitives is a set lookup, not a scan: archiving deletes by `$in` with 100,000+ ids, and
         // testing each of 300,000 documents against each id by deep equality is hours, not milliseconds
-        const primitive = (x: unknown) => x === null || typeof x === 'string' || typeof x === 'number' || typeof x === 'boolean'
+        const primitive = (x: unknown) =>
+          x === null || typeof x === 'string' || typeof x === 'number' || typeof x === 'boolean'
         if (list.every(primitive)) {
           const set = new Set(list)
-          tests.push(op === '$in' ? v => primitive(v) && set.has(v as never) : v => !(primitive(v) && set.has(v as never)))
+          tests.push(
+            op === '$in' ? v => primitive(v) && set.has(v as never) : v => !(primitive(v) && set.has(v as never))
+          )
         } else {
           tests.push(op === '$in' ? v => list.some(x => equals(v, x)) : v => !list.some(x => equals(v, x)))
         }
         break
       }
-      case '$exists': tests.push(v => (v !== undefined) === Boolean(value)); break
+      case '$exists':
+        tests.push(v => (v !== undefined) === Boolean(value))
+        break
       case '$regex': {
         if (typeof value !== 'string') throw new StorageError('INVALID_ARGUMENT', '$regex takes a string pattern')
         const flags = typeof spec.$options === 'string' ? spec.$options : ''
         let pattern: RegExp
-        try { pattern = new RegExp(value, flags.replace(/[gy]/g, '')) } catch (err) {
+        try {
+          pattern = new RegExp(value, flags.replace(/[gy]/g, ''))
+        } catch (err) {
           throw new StorageError('INVALID_ARGUMENT', `bad $regex: ${(err as Error).message}`)
         }
         tests.push(v => typeof v === 'string' && pattern.test(v))
@@ -114,10 +149,15 @@ function compileField(field: string, spec: Json | Record<string, unknown> | unde
       case '$options':
         if (!('$regex' in spec)) throw new StorageError('INVALID_ARGUMENT', '$options needs $regex')
         break
-      case '$contains': tests.push(v => Array.isArray(v) && v.some(item => equals(item, value))); break
+      case '$contains':
+        tests.push(v => Array.isArray(v) && v.some(item => equals(item, value)))
+        break
     }
   }
-  return doc => { const value = getPath(doc, field); return tests.every(test => test(value)) }
+  return doc => {
+    const value = getPath(doc, field)
+    return tests.every(test => test(value))
+  }
 }
 
 /** The top-level `field: value` equalities of a filter (including `$eq`), which an upsert builds its document from. */

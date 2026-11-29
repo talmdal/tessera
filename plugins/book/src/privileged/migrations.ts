@@ -17,7 +17,10 @@ export interface MigrationPlan {
 }
 
 /** Reads the contributors' versions from a book's meta. */
-export async function schemaVersions(db: Database, contributions: readonly SchemaContribution[]): Promise<Record<string, number>> {
+export async function schemaVersions(
+  db: Database,
+  contributions: readonly SchemaContribution[]
+): Promise<Record<string, number>> {
   const versions: Record<string, number> = {}
   for (const { id } of contributions) {
     const version = await db.meta.get(BOOK_META.schemaVersion(id))
@@ -31,13 +34,19 @@ export async function schemaVersions(db: Database, contributions: readonly Schem
  * what the newer data means, and writing to it could damage it. A contributor whose plugin isn't installed isn't
  * in `contributions`, so its data is left as it is.
  */
-export function planMigrations(contributions: readonly SchemaContribution[], versions: Record<string, number>, fileName: string): MigrationPlan {
+export function planMigrations(
+  contributions: readonly SchemaContribution[],
+  versions: Record<string, number>,
+  fileName: string
+): MigrationPlan {
   const steps: MigrationStep[] = []
   for (const contribution of contributions) {
     const from = versions[contribution.id] ?? 0
     if (from > contribution.version) {
-      throw new BookError('UNSUPPORTED_FILE',
-        `“${fileName}” was saved by a newer version of the “${contribution.id}” plugin (data version ${from}; this one understands ${contribution.version}). Update Tessera to open it.`)
+      throw new BookError(
+        'UNSUPPORTED_FILE',
+        `“${fileName}” was saved by a newer version of the “${contribution.id}” plugin (data version ${from}; this one understands ${contribution.version}). Update Tessera to open it.`
+      )
     }
     if (from < contribution.version) steps.push({ contribution, from })
   }
@@ -56,8 +65,10 @@ export async function runMigrations(db: Database, plan: MigrationPlan, registry:
       try {
         await migrator.migrate(scoped, version)
       } catch (err) {
-        throw new BookError('MIGRATION_FAILED',
-          `The data of “${contribution.id}” could not be brought from version ${version} to ${version + 1}: ${err instanceof Error ? err.message : String(err)}`)
+        throw new BookError(
+          'MIGRATION_FAILED',
+          `The data of “${contribution.id}” could not be brought from version ${version} to ${version + 1}: ${err instanceof Error ? err.message : String(err)}`
+        )
       }
       await db.meta.set(BOOK_META.schemaVersion(contribution.id), version + 1)
     }
