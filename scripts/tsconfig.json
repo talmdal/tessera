@@ -2,6 +2,7 @@
   "compilerOptions": {
     // Type-checking only: the scripts run through ts-node and esbuild, never from an emitted copy
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "types": [

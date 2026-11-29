@@ -1,0 +1,102 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="16"
+    height="16"
+    viewBox="0 0 16 16">
+
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#123056"/>
+      <stop offset="100%" stop-color="#081526"/>
+    </linearGradient>
+
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8AFFE8"/>
+      <stop offset="100%" stop-color="#23C89A"/>
+    </linearGradient>
+
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF2B3"/>
+      <stop offset="100%" stop-color="#F3B500"/>
+    </linearGradient>
+  </defs>
+
+  <rect
+      x="0"
+      y="0"
+      width="16"
+      height="16"
+      rx="4"
+      fill="url(#bg)" />
+
+  <!-- Top Row -->
+
+  <rect
+      x="2"
+      y="2"
+      width="3"
+      height="3"
+      rx="1"
+      fill="url(#green)" />
+
+  <rect
+      x="6"
+      y="2"
+      width="3"
+      height="3"
+      rx="1"
+      fill="url(#green)" />
+
+  <rect
+      x="10"
+      y="2"
+      width="4"
+      height="4"
+      rx="1"
+      fill="url(#gold)" />
+
+  <!-- Stem -->
+
+  <rect
+      x="6"
+      y="7"
+      width="3"
+      height="3"
+      rx="1"
+      fill="url(#green)" />
+
+  <rect
+      x="7"
+      y="11"
+      width="3"
+      height="3"
+      rx="1"
+      fill="url(#green)" />
+
+  <!-- Specular Highlights -->
+
+  <rect
+      x="2.5"
+      y="2.5"
+      width="1"
+      height="0.5"
+      fill="#ffffff"
+      opacity="0.7" />
+
+  <rect
+      x="6.5"
+      y="2.5"
+      width="1"
+      height="0.5"
+      fill="#ffffff"
+      opacity="0.7" />
+
+  <rect
+      x="10.5"
+      y="2.5"
+      width="1.5"
+      height="0.5"
+      fill="#ffffff"
+      opacity="0.9" />
+
+</svg>

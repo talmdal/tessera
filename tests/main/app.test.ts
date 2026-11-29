@@ -253,6 +253,14 @@ describe('main process (dynamic plugin system)', () => {
     const options = vi.mocked(electron.BrowserWindow).mock.calls[0][0] as any
     const win = vi.mocked(electron.BrowserWindow).mock.results[0].value as any
 
+    const iconPath = process.platform === 'linux'
+      ? path.join('branding', 'linux', '256x256.png')
+      : process.platform === 'win32'
+        ? path.join('branding', 'windows', 'tessera.ico')
+        : undefined
+    if (iconPath) expect(options.icon.endsWith(iconPath)).toBe(true)
+    else expect(options).not.toHaveProperty('icon')
+
     expect(options.show).toBe(false)
     expect(win.setBackgroundColor).toHaveBeenCalledWith(expect.stringMatching(/^#[0-9a-f]{6}$/i))
     expect(win.show).not.toHaveBeenCalled()

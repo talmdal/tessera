@@ -45,6 +45,21 @@ import { windowBackground } from '../../shared/theme/tokens'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
+function getWindowIcon(): string | undefined {
+  switch (process.platform) {
+    case 'linux':
+      return path.join(__dirname, 'branding', 'linux', '256x256.png')
+    case 'win32':
+      return path.join(__dirname, 'branding', 'windows', 'tessera.ico')
+    case 'darwin':
+      return path.join(__dirname, 'branding', 'macos', 'tessera.icns')
+    default:
+      return undefined
+  }
+}
+
+const windowIcon = getWindowIcon()
+
 // Every warning and error the shell and its plugins log is also kept for the user: the status bar counts them
 // and Help ▸ Show Problems… lists them. Otherwise a plugin that failed to load just looks like a missing feature.
 const problems = new ProblemLog()
@@ -184,6 +199,7 @@ async function createWindow() {
   const win = new BrowserWindow({
     ...DEFAULT_WINDOW_SIZE,
     ...state,
+    ...(windowIcon ? { icon: windowIcon } : {}),
     // Hidden until its theme is applied and its first frame is ready, so there is no flash of an unthemed window.
     show: false,
     webPreferences: {
