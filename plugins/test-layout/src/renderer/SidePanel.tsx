@@ -4,8 +4,11 @@
 // the button sends a request there and the answer comes back as an event.
 import { Border } from '@tessera/types'
 import { Box, Button } from '@tessera/ui'
+import { createRendererLogger } from '@tessera/types'
 import { CHANNELS, PingRequest } from '../shared'
 import { useTestLayoutState } from './useTestLayoutState'
+
+const log = createRendererLogger('plugin.test-layout')
 
 export function SidePanel({ side }: { side: Border }) {
   const state = useTestLayoutState()
@@ -14,9 +17,7 @@ export function SidePanel({ side }: { side: Border }) {
 
   const ping = () => {
     const request: PingRequest = { side }
-    window.api
-      .invoke(CHANNELS.ping, request)
-      .catch(err => console.error(`[layout-sample] ping from ${side} failed`, err))
+    window.api.invoke(CHANNELS.ping, request).catch(err => log.error(`[layout-sample] ping from ${side} failed`, err))
   }
 
   return (

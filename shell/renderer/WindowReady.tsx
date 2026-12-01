@@ -1,8 +1,11 @@
 // shell/renderer/WindowReady.tsx
 import { useEffect } from 'react'
 import type { TesseraBridge } from '@tessera/types'
+import { createRendererLogger } from '@tessera/types'
 import { WINDOW_READY } from '../../shared/shellEvents'
 import { useLayout } from './state/ShellState'
+
+const log = createRendererLogger('renderer.window')
 
 /**
  * Tells the main process, once, that this window's first frame is ready to be
@@ -19,7 +22,7 @@ export function WindowReady({ bridge }: { bridge: Pick<TesseraBridge, 'invoke'> 
     // The effect runs after the DOM is updated but before it is painted; wait for the paint.
     let cancelled = false
     const signal = () => {
-      if (!cancelled) bridge.invoke(WINDOW_READY).catch(err => console.error('[window] Could not report ready', err))
+      if (!cancelled) bridge.invoke(WINDOW_READY).catch(err => log.error('[window] Could not report ready', err))
     }
     const frame =
       typeof requestAnimationFrame === 'function'

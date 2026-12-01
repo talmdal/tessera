@@ -10,7 +10,10 @@ import {
   type RegisterSnapshot,
   type ResolvedRegisterOverlay
 } from '@tessera/accounts-api'
+import { createRendererLogger } from '@tessera/types'
 import { useFollowed } from '../bridge'
+
+const log = createRendererLogger('plugin.accounts')
 
 export interface RegisterData {
   /** undefined while loading; null when no account is chosen. */
@@ -51,7 +54,7 @@ export function useRegisterData(): RegisterData {
         if (live) setSnapshot(loaded)
       },
       err => {
-        console.error('[accounts] Could not load the register', err)
+        log.error('[accounts] Could not load the register', err)
         if (live) setSnapshot(null)
       }
     )

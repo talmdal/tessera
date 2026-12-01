@@ -19,6 +19,7 @@ import {
   ToggleButtonGroup,
   Typography
 } from '@tessera/ui'
+import { createRendererLogger } from '@tessera/types'
 import { contrastFindings } from '../../../shared/theme/contrast'
 import { followsSystem, modesOf, resolveSelection, selectionFor } from '../../../shared/theme/selection'
 import { tokensFor } from '../../../shared/theme/tokens'
@@ -26,6 +27,8 @@ import { THEME_GET } from '../../../shared/theme/types'
 import type { ShellOptionsValue } from '../../../shared/options/types'
 import { Loading } from '../Loading'
 import { ThemePreview } from '../theme/ThemePreview'
+
+const log = createRendererLogger('renderer.options')
 
 const MODES: { mode: ThemeModePreference; label: string }[] = [
   { mode: 'system', label: 'System' },
@@ -45,7 +48,7 @@ export function AppearancePage({ value, onChange, disabled }: OptionsPageProps<S
 
   useEffect(() => {
     window.api.invoke<ThemeSnapshot>(THEME_GET).then(setSnapshot, err => {
-      console.error('[options] Could not read the themes', err)
+      log.error('[options] Could not read the themes', err)
       setFailure(err instanceof Error ? err.message : String(err))
     })
   }, [])

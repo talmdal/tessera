@@ -6,6 +6,8 @@ import type { AppState } from '@tessera/types'
 import { DialogService } from '../../core/dialogs/DialogService'
 import { createPluginContext, createPluginRuntime } from '../../core/plugins/PluginContext'
 import { ProblemLog, recordingLogger } from '../../core/problems/ProblemLog'
+import { configureLogManager, flushLogManager, getLogger } from './logging/LogManager'
+import { registerLogging } from './logging/registerLogging'
 import { registerProblems } from './problems/registerProblems'
 import { PluginManager } from '../../core/plugins/PluginManager'
 import { LayoutService } from '../../core/layout/LayoutService'
@@ -62,11 +64,13 @@ function getWindowIcon(): string | undefined {
 }
 
 const windowIcon = getWindowIcon()
+const logDirectory = path.join(app.getPath('userData'), 'logs')
+configureLogManager(logDirectory)
 
 // Every warning and error the shell and its plugins log is also kept for the user: the status bar counts them
 // and Help ▸ Show Problems… lists them. Otherwise a plugin that failed to load just looks like a missing feature.
 const problems = new ProblemLog()
-const log = recordingLogger(console, problems)
+const log = recordingLogger(getLogger('shell'), problems)
 
 // Tier-0 options, beside the bootstrap file and read the same way: before anything activates, so the shell can
 // read its own choices early and every plugin can have options, including the storage backends and app-state
@@ -159,6 +163,7 @@ async function bootstrap() {
   registerShellEvents(shell, runtime)
   handlePluginProtocol(rendererRootFor)
   registerCoreMenus(shell)
+  registerLogging(shell, runtime)
   registerProblems(shell, runtime, problems)
   registerViewsIpc(shell, remoteEntryFor, iconUrlFor, log)
   registerCommandsIpc(shell, log)
@@ -185,6 +190,7 @@ async function bootstrap() {
   // resolves to the default until that plugin registers it, then the theme manager re-resolves on its own.
   await themeHost.load()
   await pluginManager.activateAll()
+  runtime.lifecycle.onShutDown(flushLogManager)
   layout.refresh() // a plugin's renderer is only known once it has activated
   // Builds that kept the theme in app-state: brought over once, now that app-state is awake.
   await importLegacyThemeSelection(appState, options, shellOptions, log)

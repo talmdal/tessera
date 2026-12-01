@@ -1,7 +1,10 @@
 import { ReactNode, createContext, useContext, useEffect, useState } from 'react'
 import type { BorderItemDescriptor } from '@tessera/types'
+import { createRendererLogger } from '@tessera/types'
 import type { TesseraBridge } from '../../../shared/ipc'
 import { BAR_ITEMS_CHANGED, BAR_ITEMS_LIST_CHANNEL } from '../../../shared/layout/types'
+
+const log = createRendererLogger('renderer.layout')
 
 /** Where the renderer learns which bar items exist, and whether their commands are enabled. */
 export interface BarItemSource {
@@ -34,7 +37,7 @@ export function BarItemsProvider({ source, children }: { source: BarItemSource; 
         list => {
           if (live && request === latest) setItems(list)
         },
-        err => console.error('[layout] Failed to list bar items', err)
+        err => log.error('[layout] Failed to list bar items', err)
       )
     }
 

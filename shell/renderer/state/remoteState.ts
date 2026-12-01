@@ -1,5 +1,8 @@
 // shell/renderer/state/remoteState.ts
 import type { TesseraBridge } from '../../../shared/ipc'
+import { createRendererLogger } from '@tessera/types'
+
+const log = createRendererLogger('renderer.state')
 
 export interface RemoteState<S> {
   /** For React's useSyncExternalStore. */
@@ -50,7 +53,7 @@ export function createRemoteState<S, E>(
   })
 
   bridge.invoke<S>(load).then(settle, err => {
-    console.error(`[state] Could not load ${load}`, err)
+    log.error(`[state] Could not load ${load}`, err)
     settle(initial)
   })
 

@@ -1,4 +1,4 @@
-import type { Database, DatabaseTarget, OpenOptions, StorageCapabilities, StorageEngine } from '@tessera/types'
+import type { Database, DatabaseTarget, Logger, OpenOptions, StorageCapabilities, StorageEngine } from '@tessera/types'
 import type { BackendDriver } from './backend'
 import { KitDatabase } from './database'
 import { ioError, StorageError } from './errors'
@@ -28,7 +28,10 @@ const keyOf = (target: DatabaseTarget) => {
 export class KitStorageEngine implements StorageEngine {
   private readonly open_ = new Map<string, Promise<Database>>()
 
-  constructor(private readonly driver: BackendDriver) {}
+  constructor(
+    private readonly driver: BackendDriver,
+    private readonly log: Logger = console
+  ) {}
 
   get id() {
     return this.driver.id
@@ -51,6 +54,7 @@ export class KitStorageEngine implements StorageEngine {
         ...options,
         name: 'name' in target ? target.name : target.path,
         newId: () => ulid(),
+        log: this.log,
         onClosed: () => {
           this.open_.delete(key)
         }

@@ -1,6 +1,7 @@
 // Fetching the SVG behind an icon a plugin registered. Done once per URL, the first time the icon is drawn,
 // and kept for the session: an icon that is never drawn is never fetched.
 import { useEffect, useState } from 'react'
+import { createRendererLogger } from '@tessera/types'
 
 /** Larger files are refused: an icon is a few hundred bytes, so this only stops a mistake or abuse. */
 export const MAX_ICON_BYTES = 100_000
@@ -10,6 +11,7 @@ type Fetcher = (url: string) => Promise<Response>
 const sources = new Map<string, string>() // url → object URL, for icons that loaded
 const inflight = new Map<string, Promise<string | undefined>>()
 const failed = new Set<string>()
+const log = createRendererLogger('ui.icons')
 
 /** The loaded icon's source, if it is already there: no waiting, so drawing it again does not flicker. */
 export function peekIconSource(url: string): string | undefined {
@@ -40,7 +42,8 @@ export function loadIconSource(url: string, fetcher: Fetcher = fetch): Promise<s
         sources.set(url, source)
         return source
       } catch (err) {
-        console.warn(`[icons] Could not load ${url}: ${err instanceof Error ? err.message : String(err)}`)
+        const message = `[icons] Could not load ${url}: ${err instanceof Error ? err.message : String(err)}`
+        log.warn(message)
         failed.add(url)
         return undefined
       } finally {

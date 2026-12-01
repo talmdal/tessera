@@ -4,14 +4,17 @@
 // through the privileged side like everything else.
 import { BORDERS } from '@tessera/types'
 import { Box, Button } from '@tessera/ui'
+import { createRendererLogger } from '@tessera/types'
 import { CHANNELS } from '../shared'
 import { useTestLayoutState } from './useTestLayoutState'
+
+const log = createRendererLogger('plugin.test-layout')
 
 export default function Dashboard() {
   const state = useTestLayoutState()
 
   const reset = () => {
-    window.api.invoke(CHANNELS.reset).catch(err => console.error('[layout-sample] reset failed', err))
+    window.api.invoke(CHANNELS.reset).catch(err => log.error('[layout-sample] reset failed', err))
   }
 
   return (

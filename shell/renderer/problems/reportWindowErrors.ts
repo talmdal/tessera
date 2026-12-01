@@ -1,7 +1,10 @@
 // shell/renderer/problems/reportWindowErrors.ts — sends a window's uncaught errors to the main process's
 // problem log, so a view that breaks is as visible as a plugin that failed to load.
 import type { TesseraBridge } from '@tessera/types'
+import { createRendererLogger } from '@tessera/types'
 import { PROBLEMS_REPORT, REPORT_LIMIT, type ProblemReport } from '../../../shared/problems/types'
+
+const log = createRendererLogger('renderer.errors')
 
 const describe = (reason: unknown): { message: string; detail?: string } => {
   if (reason instanceof Error)
@@ -38,6 +41,7 @@ export function reportWindowErrors(
       message: report.message.slice(0, REPORT_LIMIT),
       ...(report.detail !== undefined && { detail: report.detail.slice(0, REPORT_LIMIT) })
     }
+    log.error(clipped.message, clipped.detail)
     deliver(bridge, clipped)
   }
 
@@ -84,6 +88,7 @@ export function reportCaught(message: string, error: unknown, componentStack?: s
     message: `${message}: ${described.message}`.slice(0, REPORT_LIMIT),
     ...(detail !== undefined && { detail: detail.slice(0, REPORT_LIMIT) })
   }
+  log.error(report.message, report.detail)
   deliver(bridge, report)
 }
 

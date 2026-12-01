@@ -4,7 +4,7 @@ import { PluginManifest, providedServices, requiredServices } from '../../shared
 export interface ActivationPlan<T> {
   /** Plugins to activate, providers before the plugins that require them. */
   order: T[]
-  skipped: { candidate: T; reason: string }[]
+  skipped: { candidate: T; reason: string; level: 'info' | 'warn' }[]
 }
 
 /**
@@ -20,16 +20,20 @@ export function planActivation<T extends { manifest: PluginManifest }>(
   candidates: readonly T[],
   isAvailable: (serviceId: string) => boolean
 ): ActivationPlan<T> {
-  const skipped = new Map<T, string>()
+  const skipped = new Map<T, { reason: string; level: 'info' | 'warn' }>()
   const providerOf = new Map<string, T>()
 
   for (const candidate of candidates) {
     const provides = providedServices(candidate.manifest)
     const conflict = provides
       .map(service => {
-        if (isAvailable(service)) return `service "${service}" is already provided by the shell`
+        if (isAvailable(service)) {
+          return { reason: `service "${service}" is already provided by the shell`, level: 'warn' as const }
+        }
         const other = providerOf.get(service)
-        if (other) return `service "${service}" is also provided by "${other.manifest.id}"`
+        if (other) {
+          return { reason: `service "${service}" is also provided by "${other.manifest.id}"`, level: 'info' as const }
+        }
       })
       .find(Boolean)
 
@@ -52,7 +56,7 @@ export function planActivation<T extends { manifest: PluginManifest }>(
             ? `requires service "${service}", but its provider "${provider.manifest.id}" was skipped`
             : undefined
         if (reason) {
-          skipped.set(candidate, reason)
+          skipped.set(candidate, { reason, level: 'warn' })
           changed = true
           break
         }
@@ -73,7 +77,9 @@ export function planActivation<T extends { manifest: PluginManifest }>(
     const index = remaining.findIndex(c => dependencies(c).every(d => placed.has(d)))
     if (index === -1) {
       const ids = remaining.map(c => c.manifest.id).join(', ')
-      for (const candidate of remaining) skipped.set(candidate, `has a circular service dependency (among: ${ids})`)
+      for (const candidate of remaining) {
+        skipped.set(candidate, { reason: `has a circular service dependency (among: ${ids})`, level: 'warn' })
+      }
       break
     }
     const [next] = remaining.splice(index, 1)
@@ -83,6 +89,6 @@ export function planActivation<T extends { manifest: PluginManifest }>(
 
   return {
     order,
-    skipped: candidates.filter(c => skipped.has(c)).map(candidate => ({ candidate, reason: skipped.get(candidate)! }))
+    skipped: candidates.filter(c => skipped.has(c)).map(candidate => ({ candidate, ...skipped.get(candidate)! }))
   }
 }

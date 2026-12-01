@@ -14,11 +14,14 @@ import {
 } from 'react'
 import type { DialogProps, TesseraBridge } from '@tessera/types'
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@tessera/ui'
+import { createRendererLogger } from '@tessera/types'
 import { DIALOG_CLOSE, DIALOG_OPEN, DialogClose, DialogOpen } from '../../../shared/dialogs/types'
 import { Loading } from '../Loading'
 import { useWindowTheme } from '../theme/ShellThemeProvider'
 import type { ViewLoader } from '../views/ports'
 import { BUILT_IN_DIALOGS, DialogComponent } from './builtIns'
+
+const log = createRendererLogger('renderer.dialogs')
 
 type Bridge = Pick<TesseraBridge, 'invoke' | 'on'>
 type Outcome = { result?: unknown } | { error: string }
@@ -56,7 +59,7 @@ export function DialogHost({
       const message: DialogClose = { requestId: request.requestId, ...outcome }
       bridge
         .invoke(DIALOG_CLOSE, message)
-        .catch(err => console.error(`[dialogs] Could not report how "${request.dialog.id}" closed`, err))
+        .catch(err => log.error(`[dialogs] Could not report how "${request.dialog.id}" closed`, err))
     },
     [bridge]
   )
@@ -176,7 +179,7 @@ class DialogBoundary extends Component<
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
-    console.error(`[dialogs] Dialog "${this.props.dialogId}" failed`, error, info.componentStack)
+    log.error(`[dialogs] Dialog "${this.props.dialogId}" failed`, { error, componentStack: info.componentStack })
     this.props.onError(error instanceof Error ? error.message : String(error))
   }
 

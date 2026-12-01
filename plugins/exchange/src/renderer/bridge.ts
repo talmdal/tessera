@@ -2,6 +2,9 @@
 // plugins': plugins can't share code, so each keeps its own copy.)
 import { useEffect, useState } from 'react'
 import { ACCOUNTS_CHANNELS, ACCOUNTS_COMMANDS } from '@tessera/accounts-api'
+import { createRendererLogger } from '@tessera/types'
+
+const log = createRendererLogger('plugin.exchange')
 
 /** Runs a command, as a menu item would. Resolves with the command's result. */
 export function runCommand<T = unknown>(id: string, ...args: unknown[]): Promise<T> {
@@ -24,7 +27,7 @@ export function useFollowed<T>(channel: string, event: string): T | undefined {
       value => {
         if (live) setState(current => current ?? { value })
       },
-      err => console.error(`[exchange] Could not load ${channel}`, err)
+      err => log.error(`[exchange] Could not load ${channel}`, err)
     )
     return () => {
       live = false

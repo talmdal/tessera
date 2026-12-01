@@ -10,7 +10,7 @@ export async function activate(context: PluginContext) {
   const directory = path.join(context.paths, 'storage')
   fs.mkdirSync(directory, { recursive: true })
 
-  engine = new KitStorageEngine(lokiDriver({ directory, log: context.logger }))
+  engine = new KitStorageEngine(lokiDriver({ directory, log: context.logger }), context.logger)
   context.services.provide('storage-loki', 'storage.engine', engine)
 }
 

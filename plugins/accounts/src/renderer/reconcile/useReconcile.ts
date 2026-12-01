@@ -9,6 +9,9 @@ import {
   type ReconcileResult,
   type ReconcileState
 } from '@tessera/accounts-api'
+import { createRendererLogger } from '@tessera/types'
+
+const log = createRendererLogger('plugin.accounts')
 
 /** undefined while loading (or with no account); null when the account has no reconciliation in progress. */
 export function useReconcileState(accountId: string | null | undefined): ReconcileState | null | undefined {
@@ -35,7 +38,7 @@ export function useReconcileState(accountId: string | null | undefined): Reconci
       value => {
         if (live && !pushed) setState({ accountId, value })
       },
-      err => console.error('[accounts] Could not load the reconciliation', err)
+      err => log.error('[accounts] Could not load the reconciliation', err)
     )
     return () => {
       live = false

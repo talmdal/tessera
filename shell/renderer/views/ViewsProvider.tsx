@@ -14,10 +14,13 @@ import {
   useState
 } from 'react'
 import { Typography } from '@tessera/ui'
+import { createRendererLogger } from '@tessera/types'
 import type { ViewDescriptor } from '../../../shared/views/types'
 import { Loading } from '../Loading'
 import { ViewLoader, ViewSource } from './ports'
 import { reportCaught } from '../problems/reportWindowErrors'
+
+const log = createRendererLogger('renderer.views')
 
 interface ViewsContextValue {
   /** Undefined until the view list has been fetched. */
@@ -51,7 +54,7 @@ export function ViewsProvider({
           if (live && request === latest) setViews(list)
         },
         err => {
-          console.error('[views] Failed to list views', err)
+          log.error('[views] Failed to list views', err)
           if (live && request === latest) setViews(current => current ?? [])
         }
       )
@@ -137,7 +140,6 @@ class ViewBoundary extends Component<{ view: ViewDescriptor; children: ReactNode
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
-    console.error(`[views] View "${this.props.view.id}" failed`, error, info.componentStack)
     reportCaught(
       `View "${this.props.view.title}" (${this.props.view.id}) could not be displayed`,
       error,

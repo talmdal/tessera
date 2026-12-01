@@ -299,11 +299,10 @@ describe('layout controller frame', () => {
 
       await user.click(screen.getByRole('button', { name: 'Collapse left bar' }))
 
-      expect(error).toHaveBeenCalledWith(
-        '[layout] Could not apply',
-        { slot: 'shell.left', collapsed: true },
-        expect.any(Error)
-      )
+      expect(error).toHaveBeenCalledWith('[layout] Could not apply', {
+        request: { slot: 'shell.left', collapsed: true },
+        error: expect.any(Error)
+      })
       expect(screen.getAllByRole('tab')).toHaveLength(2)
       error.mockRestore()
     })

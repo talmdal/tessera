@@ -200,6 +200,15 @@ To experiment without touching your real profile, launch Electron with
 [Quick start](docs/plugin-creation.md#quick-start) has a complete plugin to
 try.
 
+### Logs and problems
+
+Open **Help › Show Logs…** to view, filter, refresh or copy recent application
+logs, or choose **Open Logs Folder** to access the files directly. Log files
+are stored under Electron's user-data directory in `logs/`, rotate monthly or
+when they reach 10 MB, and are retained for 180 days. **Help › Show Problems…**
+is separate: it shows warnings and errors that may need attention, while
+informational messages remain in the log.
+
 ## Scripts
 
 | Script                             | What it does                                                                                                      |

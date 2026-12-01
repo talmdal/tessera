@@ -1,4 +1,5 @@
 import { Disposable } from '.'
+import type { LogRecord } from './logging'
 
 export interface IpcMessage<T = unknown> {
   channel: string
@@ -38,7 +39,8 @@ export interface TesseraBridge {
   invoke<TRes = unknown, TReq = unknown>(channel: string, data?: TReq): Promise<TRes>
   /** Listens for a push event from the main process. Returns a function that stops listening. */
   on<T = unknown>(name: string, listener: (data: T) => void): () => void
-  // send(channel: string, data?: any): void
+  /** Sends a renderer log record to the main process's shared log manager. */
+  log(record: LogRecord): void
 }
 
 /** Logical channels are namespaced by the plugin that handles them: `<pluginId>:<event>`. */

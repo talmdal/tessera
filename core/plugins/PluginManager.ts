@@ -80,8 +80,10 @@ export class PluginManager {
 
     const selected = this.select(candidates)
     const { order, skipped } = planActivation(selected, id => this.runtime.services.has(id))
-    for (const { candidate, reason } of skipped) {
-      this.log.warn(`[plugins] Skipping "${candidate.manifest.id}": ${reason}`)
+    for (const { candidate, reason, level } of skipped) {
+      const message = `[plugins] Skipping "${candidate.manifest.id}": ${reason}`
+      if (level === 'info') this.log.info(message)
+      else this.log.warn(message)
     }
 
     for (const descriptor of order) {
