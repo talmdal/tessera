@@ -10,7 +10,7 @@ export async function activate(context: PluginContext) {
   const directory = path.join(context.paths, 'storage')
   fs.mkdirSync(directory, { recursive: true })
 
-  engine = new KitStorageEngine(sqliteDriver({ directory }))
+  engine = new KitStorageEngine(sqliteDriver({ directory }), context.logger)
   context.services.provide('storage-sqlite', 'storage.engine', engine)
 }
 

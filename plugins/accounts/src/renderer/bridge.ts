@@ -1,5 +1,8 @@
 // How the accounts views reach the main process. (The same small helpers as the book plugin's: plugins can't share code.)
 import { useEffect, useState } from 'react'
+import { createRendererLogger } from '@tessera/types'
+
+const log = createRendererLogger('plugin.accounts')
 
 /** Runs a command, as a menu item would, with arguments. Resolves with the command's result. */
 export function runCommand<T = unknown>(id: string, ...args: unknown[]): Promise<T> {
@@ -22,7 +25,7 @@ export function useFollowed<T>(channel: string, event: string): T | undefined {
       value => {
         if (live) setState(current => current ?? { value })
       },
-      err => console.error(`[accounts] Could not load ${channel}`, err)
+      err => log.error(`[accounts] Could not load ${channel}`, err)
     )
     return () => {
       live = false

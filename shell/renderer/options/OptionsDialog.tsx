@@ -27,6 +27,7 @@ import {
   TextField,
   Typography
 } from '@tessera/ui'
+import { createRendererLogger } from '@tessera/types'
 import {
   OPTIONS_CLOSED,
   OPTIONS_COMMIT,
@@ -46,6 +47,8 @@ import { useWindowTheme } from '../theme/ShellThemeProvider'
 import type { ViewLoader } from '../views/ports'
 import { BUILT_IN_OPTION_PAGES, OptionsPageComponent } from './builtIns'
 import { reportCaught } from '../problems/reportWindowErrors'
+
+const log = createRendererLogger('renderer.options')
 
 type Bridge = Pick<TesseraBridge, 'invoke' | 'on'>
 
@@ -82,7 +85,7 @@ export function OptionsDialog({
           bridge.invoke<OptionsPageNode[]>(OPTIONS_PAGES).then(
             pages =>
               setOpen({ session: request.session, pages, ...(request.page !== undefined && { page: request.page }) }),
-            err => console.error('[options] Could not open the options dialog', err)
+            err => log.error('[options] Could not open the options dialog', err)
           )
           return current
         })
@@ -96,7 +99,7 @@ export function OptionsDialog({
     setOpen(undefined)
     bridge
       .invoke(OPTIONS_CLOSED, { session: open.session } satisfies OptionsClosed)
-      .catch(err => console.error('[options] Could not report that the dialog closed', err))
+      .catch(err => log.error('[options] Could not report that the dialog closed', err))
   }
 
   return (
@@ -274,7 +277,7 @@ export function OptionsFrame({
                 }
         })),
       err => {
-        console.error('[options] Could not read the options', err)
+        log.error('[options] Could not read the options', err)
         setFailure(err instanceof Error ? err.message : String(err))
       }
     )
@@ -343,7 +346,7 @@ export function OptionsFrame({
       setOutcome(undefined)
       return true
     } catch (err) {
-      console.error('[options] Could not save the options', err)
+      log.error('[options] Could not save the options', err)
       setFailure(err instanceof Error ? err.message : String(err))
       return false
     } finally {
@@ -685,7 +688,6 @@ class PageBoundary extends Component<{ pageId: string; onError(): void; children
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
-    console.error(`[options] Page "${this.props.pageId}" failed`, error, info.componentStack)
     reportCaught(`Options page "${this.props.pageId}" could not be displayed`, error, info.componentStack)
     this.props.onError()
   }

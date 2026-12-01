@@ -228,6 +228,24 @@ describe('loadIconSource', () => {
   })
   afterEach(() => resetIconSources())
 
+  it('sends failures through the renderer log bridge', async () => {
+    const log = vi.fn()
+    const previousApi = Object.getOwnPropertyDescriptor(window, 'api')
+    Object.defineProperty(window, 'api', { configurable: true, value: { log } })
+
+    try {
+      await loadIconSource('tessera-plugin://p/not-svg.svg', async () => response('<html></html>'))
+      expect(log).toHaveBeenCalledWith({
+        level: 'warn',
+        source: 'ui.icons',
+        message: expect.stringContaining('not an SVG')
+      })
+    } finally {
+      if (previousApi === undefined) Reflect.deleteProperty(window, 'api')
+      else Object.defineProperty(window, 'api', previousApi)
+    }
+  })
+
   it('never inserts the text into the page: it only ever becomes an object URL for an image', async () => {
     const hostile = '<svg xmlns="http://www.w3.org/2000/svg"><script>window.__pwned = true</script></svg>'
 

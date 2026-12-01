@@ -10,6 +10,7 @@ import type {
   IndexDefinition,
   Json,
   JsonObject,
+  Logger,
   OpenOptions,
   Transaction
 } from '@tessera/types'
@@ -130,6 +131,7 @@ class Batch {
 export interface KitDatabaseOptions extends OpenOptions {
   name: string
   newId: () => string
+  log?: Logger
   /** Called once the database has closed, so the engine can forget it. */
   onClosed?: () => void
 }
@@ -302,7 +304,8 @@ export class KitDatabase implements Database {
       try {
         listener(event)
       } catch (err) {
-        console.error('[storage] a change listener threw', err)
+        const log = this.options.log ?? console
+        log.error('[storage] a change listener threw', err)
       }
     }
   }

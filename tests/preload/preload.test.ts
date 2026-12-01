@@ -5,7 +5,8 @@ vi.mock('electron', () => {
   return {
     ipcRenderer: {
       invoke: vi.fn(),
-      on: vi.fn()
+      on: vi.fn(),
+      send: vi.fn()
     },
     contextBridge: {
       exposeInMainWorld: vi.fn((key, value) => {
@@ -16,6 +17,7 @@ vi.mock('electron', () => {
 })
 
 import * as electron from 'electron'
+import { LOG_WRITE } from '../../shared/logging/types'
 import '../../shell/preload/preload'
 
 /** What the main process pushes: delivers `message` the way Electron would. */
@@ -76,7 +78,7 @@ describe('preload push events', () => {
   })
 
   it('ignores malformed messages, and a throwing listener does not stop the others', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(electron.ipcRenderer.send).mockClear()
     const after = vi.fn()
     window.api.on('x:y', () => {
       throw new Error('boom')
@@ -88,7 +90,13 @@ describe('preload push events', () => {
     push({ name: 'x:y', data: 1 })
 
     expect(after).toHaveBeenCalledOnce()
-    expect(error).toHaveBeenCalled()
-    error.mockRestore()
+    expect(electron.ipcRenderer.send).toHaveBeenCalledWith(
+      LOG_WRITE,
+      expect.objectContaining({
+        level: 'error',
+        source: 'preload',
+        message: '[events] A listener for x:y threw'
+      })
+    )
   })
 })

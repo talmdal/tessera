@@ -1,5 +1,6 @@
 // shell/renderer/state/ShellState.tsx
 import { ReactNode, createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { createRendererLogger } from '@tessera/types'
 import type {
   AppPhase,
   Border,
@@ -29,6 +30,8 @@ import {
   LifecycleChanged
 } from '../../../shared/shellEvents'
 import { RemoteState, createRemoteState } from './remoteState'
+
+const log = createRendererLogger('renderer.layout')
 
 interface ShellState {
   phase: RemoteState<AppPhase>
@@ -94,14 +97,14 @@ export function ShellStateProvider({
         bridge.invoke(LAYOUT_SLOT_SET, request).then(
           () => {},
           (err: unknown) => {
-            console.error('[layout] Could not apply', request, err)
+            log.error('[layout] Could not apply', { request, error: err })
           }
         ),
       execute: (id, args) => {
         const request: ExecuteCommandRequest = { id, args }
         bridge
           .invoke(COMMANDS_EXECUTE, request)
-          .catch((err: unknown) => console.error('[layout] Could not run command', id, err))
+          .catch((err: unknown) => log.error('[layout] Could not run command', { id, error: err }))
       },
       onRevealed: listener => {
         revealListeners.add(listener)

@@ -1,7 +1,10 @@
 import { ReactNode, useEffect, useState } from 'react'
 import type { RegisteredIcon, TesseraBridge } from '@tessera/types'
+import { createRendererLogger } from '@tessera/types'
 import { ICONS_CHANGED, ICONS_LIST_CHANNEL } from '../../../shared/layout/types'
 import { IconRegistryProvider } from '../../../tessera-ui/internal'
+
+const log = createRendererLogger('renderer.icons')
 
 /**
  * Fetches the icons plugins have registered (ids and the URLs of their files, not the files, which are
@@ -27,7 +30,7 @@ export function IconsProvider({
         list => {
           if (live && request === latest) setIcons(list)
         },
-        err => console.error('[icons] Failed to list the registered icons', err)
+        err => log.error('[icons] Failed to list the registered icons', err)
       )
     }
 

@@ -1,7 +1,10 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { IpcRequest, IpcResponse, ThemeSnapshot } from '@tessera/types'
+import { createLogger, type IpcRequest, type IpcResponse, type ThemeSnapshot } from '@tessera/types'
 import { EVENT_CHANNEL, INVOKE_CHANNEL, ShellBridge, isIpcEvent } from '../../shared/ipc'
+import { LOG_WRITE } from '../../shared/logging/types'
 import { THEME_INITIAL } from '../../shared/theme/types'
+
+const log = createLogger('preload', record => ipcRenderer.send(LOG_WRITE, record))
 
 // Push events from the main process arrive on one channel and are routed here
 // by name. The renderer only ever sees an event's data, never Electron's event.
@@ -13,7 +16,7 @@ ipcRenderer.on(EVENT_CHANNEL, (_event, message: unknown) => {
     try {
       listener(message.data)
     } catch (err) {
-      console.error(`[events] A listener for ${message.name} threw`, err)
+      log.error(`[events] A listener for ${message.name} threw`, err)
     }
   }
 })
@@ -23,13 +26,14 @@ function readInitialTheme(): ThemeSnapshot | undefined {
   try {
     return (ipcRenderer.sendSync(THEME_INITIAL) as ThemeSnapshot | null) ?? undefined
   } catch (err) {
-    console.error('[theme] Could not read the initial theme', err)
+    log.error('[theme] Could not read the initial theme', err)
     return undefined
   }
 }
 
 const api: ShellBridge = {
   initialTheme: readInitialTheme(),
+  log: record => ipcRenderer.send(LOG_WRITE, record),
 
   invoke: async <TRes>(channel: string, data?: unknown) => {
     const request: IpcRequest = { channel, data }

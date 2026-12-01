@@ -4,7 +4,10 @@
 // the content area visibly changes in response to a bar's button.
 import { COMMANDS } from '../shared'
 import { Button } from '@tessera/ui'
+import { createRendererLogger } from '@tessera/types'
 import { useTestLayoutState } from './useTestLayoutState'
+
+const log = createRendererLogger('plugin.test-layout')
 
 export default function Detail() {
   const state = useTestLayoutState()
@@ -14,7 +17,7 @@ export default function Detail() {
   const back = () => {
     window.api
       .invoke('shell:commands.execute', { id: COMMANDS.showDashboard })
-      .catch(err => console.error('[layout-sample] could not show the dashboard', err))
+      .catch(err => log.error('[layout-sample] could not show the dashboard', err))
   }
 
   return (

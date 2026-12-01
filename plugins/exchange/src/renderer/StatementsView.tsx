@@ -17,8 +17,11 @@ import {
   TableRow,
   Typography
 } from '@tessera/ui'
+import { createRendererLogger } from '@tessera/types'
 import { openRegister, runCommand } from './bridge'
 import { showTimestamp } from './display'
+
+const log = createRendererLogger('plugin.exchange')
 
 function usePendingSummary(): PendingSummary[] | undefined {
   const [lines, setLines] = useState<PendingSummary[]>()
@@ -44,7 +47,7 @@ function usePendingSummary(): PendingSummary[] | undefined {
         if (live) setLines(found ?? [])
       },
       err => {
-        console.error('[exchange] Could not load the statements to read', err)
+        log.error('[exchange] Could not load the statements to read', err)
         if (live) setLines([])
       }
     )

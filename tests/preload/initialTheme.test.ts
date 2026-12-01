@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({
-  ipcRenderer: { invoke: vi.fn(), on: vi.fn(), sendSync: vi.fn() },
+  ipcRenderer: { invoke: vi.fn(), on: vi.fn(), send: vi.fn(), sendSync: vi.fn() },
   contextBridge: {
     exposeInMainWorld: vi.fn((key: string, value: unknown) => {
       ;(globalThis as any)[key] = value
@@ -10,6 +10,7 @@ vi.mock('electron', () => ({
 }))
 
 import * as electron from 'electron'
+import { LOG_WRITE } from '../../shared/logging/types'
 
 const snapshot = {
   state: { windowId: 1, global: { theme: 'tessera.default', mode: 'system' }, theme: 'tessera.default', mode: 'dark' },
@@ -26,6 +27,7 @@ const loadPreload = async () => {
 describe('preload: the initial theme', () => {
   beforeEach(() => {
     vi.mocked(electron.ipcRenderer.sendSync).mockReset()
+    vi.mocked(electron.ipcRenderer.send).mockReset()
     vi.spyOn(console, 'error').mockImplementation(() => {})
   })
 
@@ -55,6 +57,14 @@ describe('preload: the initial theme', () => {
     expect(api.initialTheme).toBeUndefined()
     expect(typeof api.invoke).toBe('function')
     expect(typeof api.on).toBe('function')
-    expect(console.error).toHaveBeenCalledWith('[theme] Could not read the initial theme', expect.any(Error))
+    expect(electron.ipcRenderer.send).toHaveBeenCalledWith(
+      LOG_WRITE,
+      expect.objectContaining({
+        level: 'error',
+        source: 'preload',
+        message: '[theme] Could not read the initial theme',
+        detail: expect.stringContaining('Error: no handler')
+      })
+    )
   })
 })

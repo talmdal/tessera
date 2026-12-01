@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { PluginContext } from '../../core/plugins/PluginContext'
 import { PluginManager } from '../../core/plugins/PluginManager'
+import { ProblemLog, recordingLogger } from '../../core/problems/ProblemLog'
 import { MemoryPluginSource, createLogger, createRuntime, manifest } from '../helpers/runtime'
 
 const plugin = (id: string, module: unknown, extra: Record<string, unknown> = {}) => ({
@@ -72,6 +73,27 @@ describe('PluginManager', () => {
     await new PluginManager(source, createRuntime(), createLogger()).activateAll()
 
     expect(second).not.toHaveBeenCalled()
+  })
+
+  it('logs a duplicate service provider as informational instead of a problem', async () => {
+    const inner = createLogger()
+    const problems = new ProblemLog()
+    const source = new MemoryPluginSource([
+      plugin(
+        'storage-sqlite',
+        { activate: (context: PluginContext) => context.services.provide('storage-sqlite', 'storage.engine', {}) },
+        { services: { provides: ['storage.engine'] } }
+      ),
+      plugin('storage-loki', { activate: vi.fn() }, { services: { provides: ['storage.engine'] } })
+    ])
+
+    await new PluginManager(source, createRuntime(), recordingLogger(inner, problems)).activateAll()
+
+    expect(inner.info).toHaveBeenCalledWith(
+      '[plugins] Skipping "storage-loki": service "storage.engine" is also provided by "storage-sqlite"'
+    )
+    expect(inner.warn).not.toHaveBeenCalledWith(expect.stringContaining('Skipping "storage-loki"'))
+    expect(problems.list()).toEqual([])
   })
 
   it('deactivates in reverse order, calling deactivate and removing registrations', async () => {
