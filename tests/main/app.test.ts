@@ -128,7 +128,7 @@ vi.mock('electron', () => {
     ),
 
     app: {
-      commandLine: { appendSwitch: vi.fn() },
+      commandLine: { appendSwitch: vi.fn(), hasSwitch: vi.fn(() => false) },
       getVersion: () => '1.2.3',
       whenReady: () => Promise.resolve(), // resolves immediately
       on: vi.fn(),

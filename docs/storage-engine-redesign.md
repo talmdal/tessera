@@ -357,13 +357,16 @@ one above it:
 
 | Tier                                   | Owner                          | Lives in                                                                                                                                                    | Read                        | Holds                                                                                                                                                            |
 | -------------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0 · Bootstrap**                      | shell                          | `<userData>/tessera-bootstrap.json`, plain JSON, read synchronously ([shell/main/bootstrap/bootstrapConfig.ts](../shell/main/bootstrap/bootstrapConfig.ts)) | before any plugin activates | `disabledPlugins`, `preferredPlugins` — the choices that shape activation                                                                                        |
+| **0 · Bootstrap**                      | shell                          | `<userData>/tessera-bootstrap.json`, plain JSON, read synchronously ([shell/main/bootstrap/bootstrapConfig.ts](../shell/main/bootstrap/bootstrapConfig.ts)) | before any plugin activates | `devMode`, `disabledPlugins`, `preferredPlugins` — dev-only gating and plugin selection                                                                          |
 | **1 · Application state and settings** | `app-state` (later `settings`) | the `app` database through `storage.engine`                                                                                                                 | after activation            | theme, window bounds, recent files, last vault, user settings                                                                                                    |
 | **2 · Financial data**                 | vault                          | a user-chosen file                                                                                                                                          | when the user opens it      | accounts, transactions…; the backend is chosen **per file** by `vault.backends` descriptors and `sniff` ([vault-design.md](vault-design.md)), never by a setting |
 
-Tier 0 is deliberately tiny and boring: two arrays of plugin ids. A
-missing file is defaults; an unreadable or malformed one is logged and
-ignored, so it can never stop startup. `preferredPlugins` moves those
+Tier 0 is deliberately tiny and boring: a boolean and two arrays of plugin
+ids. `devMode` defaults to false and can be enabled for one run with
+`--dev-mode`. A missing file means defaults. An unreadable file, invalid JSON,
+or a non-object root is logged and ignored, so it can never stop startup;
+invalid individual fields are warned about and defaulted independently.
+`preferredPlugins` moves those
 plugins to the front of the activation order, and since the first provider
 of a contested service wins, that is how the active storage backend is
 chosen (`["storage-loki"]` to use LokiJS); `disabledPlugins` leaves plugins out

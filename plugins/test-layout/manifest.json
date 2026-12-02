@@ -2,6 +2,7 @@
   "id": "test-layout",
   "name": "Test layouut Plugin",
   "version": "0.1.0",
+  "devModeOnly": true,
   "privileged": { "entry": "privileged/index.js" },
   "renderer": {
     "entry": "renderer/remoteEntry.js",

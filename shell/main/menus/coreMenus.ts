@@ -1,11 +1,10 @@
 // shell/main/menus/coreMenus.ts
-import { app, BrowserWindow, dialog } from 'electron'
+import { app, dialog } from 'electron'
 import { PluginContext } from '@tessera/types'
 import { FILE_MENU, HELP_MENU, MENUS_EXTENSION_POINT, MenuContribution, TOOLS_MENU } from '../../../shared/menus/types'
 
 export const CORE_COMMANDS = {
   quit: 'shell.quit',
-  toggleDevTools: 'shell.toggleDevTools',
   about: 'shell.about'
 } as const
 
@@ -25,17 +24,6 @@ const coreMenus: MenuContribution[] = [
   },
 
   { kind: 'menu', id: TOOLS_MENU, label: '&Tools' },
-  { kind: 'group', id: 'shell.developer', parent: TOOLS_MENU, order: SHELL_GROUP_ORDER },
-  {
-    kind: 'item',
-    id: 'shell.tools.devTools',
-    label: 'Toggle &Developer Tools',
-    parent: TOOLS_MENU,
-    group: 'shell.developer',
-    command: CORE_COMMANDS.toggleDevTools,
-    accelerator: 'CmdOrCtrl+Shift+I'
-  },
-
   { kind: 'menu', id: HELP_MENU, label: '&Help' },
   { kind: 'group', id: 'shell.about', parent: HELP_MENU, order: SHELL_GROUP_ORDER },
   {
@@ -54,9 +42,6 @@ const coreMenus: MenuContribution[] = [
  */
 export function registerCoreMenus(context: PluginContext) {
   context.commands.register(CORE_COMMANDS.quit, () => app.quit())
-  context.commands.register(CORE_COMMANDS.toggleDevTools, () =>
-    BrowserWindow.getFocusedWindow()?.webContents.toggleDevTools()
-  )
   context.commands.register(CORE_COMMANDS.about, () =>
     dialog.showMessageBox({ type: 'info', title: 'About Tessera', message: `Tessera ${app.getVersion()}` })
   )

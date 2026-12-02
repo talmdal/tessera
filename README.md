@@ -174,6 +174,11 @@ npm run dev
 `npm run dev` ([scripts/dev.mts](scripts/dev.mts)) builds the main and preload
 bundles and the bundled plugins, starts the Vite renderer dev server on port
 5173, launches Electron, and stops the dev server when Electron exits.
+The `development-tools` plugin contributes **Toggle Developer Tools**. Like
+`test-layout`, it is skipped by default; load both for a development run with
+`npm run dev -- --dev-mode`.
+The Sunrise and Midnight themes are separate plugins and are available without
+dev mode; either can be disabled independently in the bootstrap configuration.
 
 > **Running from VS Code's integrated terminal?** It may set
 > `ELECTRON_RUN_AS_NODE=1`, which makes Electron run as plain Node. You'll
@@ -256,10 +261,11 @@ packages/             Published plugin contracts and shared libraries:
                       accounts-api, book-api, exchange-api,
                       recurring-api and storage-kit
 plugins/              Source of bundled (built-in) plugins, one folder each:
-                      accounts, app.state, book, exchange, exchange.csv,
-                      exchange.ofx, exchange.qif, recurring, storage.loki,
-                      storage.sqlite and test-layout
-modules/              Built plugin output loaded at startup
+                      accounts, app.state, book, development-tools, exchange,
+                      exchange.csv, exchange.ofx, exchange.qif, recurring,
+                      storage.loki, storage.sqlite, test-layout, theme-midnight
+                      and theme-sunrise
+modules/              Built plugin output; manifests discovered at startup
 assets/               Source branding assets
 dist/                 Generated application bundles (gitignored)
 ```

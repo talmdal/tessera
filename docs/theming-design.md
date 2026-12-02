@@ -880,11 +880,10 @@ imports (phase 0), the guide's "Styling and theming" section and the boundary te
   `tessera-ui/package.json`. A build test reads the ranges out of a built plugin and
   checks they equal both declarations, so neither can drift. (This closes the todo
   "Keep the shared React range in sync".)
-- **`test-layout` contributes themes** as the reference sample: `Sunrise` (light and
-  dark, so it can follow the system) and `Midnight` (dark only, so it can't). A test
-  runs the sample's real `activate` and checks its themes and its icon through the
-  shell's own validators, and that the theme manager accepts them (and refuses
-  `system` for the dark-only one).
+- **`theme-sunrise` and `theme-midnight` are separate bundled plugins.** Each
+  is available regardless of DevMode and contributes one theme, so either can
+  be disabled independently. Sunrise has light and dark variants; Midnight is
+  dark-only. Tests run each plugin's `activate` through the shell's validators.
 
 ## Phase 4 results
 

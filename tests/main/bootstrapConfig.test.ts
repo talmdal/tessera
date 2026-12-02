@@ -19,7 +19,11 @@ const write = (dir: string, content: string) => fs.writeFileSync(bootstrapConfig
 describe('bootstrap configuration (tier 0)', () => {
   it('is the defaults when the file does not exist, without a warning', () => {
     const log = createLogger()
-    expect(loadBootstrapConfig(createTempModulesDir(), log)).toEqual({ disabledPlugins: [], preferredPlugins: [] })
+    expect(loadBootstrapConfig(createTempModulesDir(), log)).toEqual({
+      devMode: false,
+      disabledPlugins: [],
+      preferredPlugins: []
+    })
     expect(log.warn).not.toHaveBeenCalled()
   })
 
@@ -28,13 +32,28 @@ describe('bootstrap configuration (tier 0)', () => {
     expect(BOOTSTRAP_FILE).toBe('tessera-bootstrap.json')
   })
 
-  it('reads the disabled and preferred plugin lists', () => {
+  it('reads the dev mode and plugin selection settings', () => {
     const dir = createTempModulesDir()
-    write(dir, JSON.stringify({ disabledPlugins: ['a', 'b'], preferredPlugins: ['storage-sqlite'], other: 1 }))
+    write(
+      dir,
+      JSON.stringify({ devMode: true, disabledPlugins: ['a', 'b'], preferredPlugins: ['storage-sqlite'], other: 1 })
+    )
     expect(loadBootstrapConfig(dir, createLogger())).toEqual({
+      devMode: true,
       disabledPlugins: ['a', 'b'],
       preferredPlugins: ['storage-sqlite']
     })
+  })
+
+  it('reads devMode and defaults it to false when invalid', () => {
+    const dir = createTempModulesDir()
+    write(dir, JSON.stringify({ devMode: true }))
+    expect(loadBootstrapConfig(dir, createLogger()).devMode).toBe(true)
+
+    const log = createLogger()
+    write(dir, JSON.stringify({ devMode: 'true' }))
+    expect(loadBootstrapConfig(dir, log).devMode).toBe(false)
+    expect(log.warn).toHaveBeenCalledOnce()
   })
 
   it('drops duplicate ids', () => {
@@ -48,7 +67,7 @@ describe('bootstrap configuration (tier 0)', () => {
       const dir = createTempModulesDir()
       const log = createLogger()
       write(dir, text)
-      expect(loadBootstrapConfig(dir, log)).toEqual({ disabledPlugins: [], preferredPlugins: [] })
+      expect(loadBootstrapConfig(dir, log)).toEqual({ devMode: false, disabledPlugins: [], preferredPlugins: [] })
       expect(log.warn).toHaveBeenCalledOnce()
     }
   })
@@ -57,7 +76,11 @@ describe('bootstrap configuration (tier 0)', () => {
     const dir = createTempModulesDir()
     const log = createLogger()
     write(dir, JSON.stringify({ disabledPlugins: 'storage-loki', preferredPlugins: ['storage-sqlite'] }))
-    expect(loadBootstrapConfig(dir, log)).toEqual({ disabledPlugins: [], preferredPlugins: ['storage-sqlite'] })
+    expect(loadBootstrapConfig(dir, log)).toEqual({
+      devMode: false,
+      disabledPlugins: [],
+      preferredPlugins: ['storage-sqlite']
+    })
     expect(log.warn).toHaveBeenCalledOnce()
 
     write(dir, JSON.stringify({ preferredPlugins: ['ok', 3] }))
@@ -68,26 +91,30 @@ describe('bootstrap configuration (tier 0)', () => {
     const dir = createTempModulesDir()
     fs.mkdirSync(bootstrapConfigPath(dir)) // a folder where the file should be
     const log = createLogger()
-    expect(loadBootstrapConfig(dir, log)).toEqual({ disabledPlugins: [], preferredPlugins: [] })
+    expect(loadBootstrapConfig(dir, log)).toEqual({ devMode: false, disabledPlugins: [], preferredPlugins: [] })
     expect(log.warn).toHaveBeenCalledOnce()
   })
 
   it('saves what it loads, leaving no temporary file', () => {
     const dir = path.join(createTempModulesDir(), 'new-user-data')
-    saveBootstrapConfig(dir, { disabledPlugins: ['x'], preferredPlugins: ['storage-sqlite'] })
+    saveBootstrapConfig(dir, { devMode: true, disabledPlugins: ['x'], preferredPlugins: ['storage-sqlite'] })
     expect(fs.readdirSync(dir)).toEqual([BOOTSTRAP_FILE])
     expect(loadBootstrapConfig(dir, createLogger())).toEqual({
+      devMode: true,
       disabledPlugins: ['x'],
       preferredPlugins: ['storage-sqlite']
     })
   })
 
   it("hands the plugin manager its selection, with SQLite as the default storage engine after the user's choices", () => {
-    expect(toPluginSelection({ disabledPlugins: ['x'], preferredPlugins: ['y'] })).toEqual({
+    expect(toPluginSelection({ devMode: false, disabledPlugins: ['x'], preferredPlugins: ['y'] })).toEqual({
       disabled: ['x'],
+      devMode: false,
       preferred: ['y'],
       defaultPreferred: ['storage-sqlite']
     })
+    expect(toPluginSelection({ ...defaultBootstrapConfig(), devMode: true }).devMode).toBe(true)
+    expect(toPluginSelection(defaultBootstrapConfig(), true).devMode).toBe(true)
     expect(toPluginSelection(defaultBootstrapConfig()).defaultPreferred).toEqual(DEFAULT_PREFERRED_PLUGINS)
     expect(DEFAULT_PREFERRED_PLUGINS).toEqual(['storage-sqlite'])
   })

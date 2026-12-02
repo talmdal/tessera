@@ -5,12 +5,44 @@
 // `themeHost.load()` no longer waits for `app-state`. The per-window override stays application state: it is set
 // from the View menu, applies at once, and belongs to a window, not the application.
 // See docs/options-framework-design.md, decision 1.
-import type { AppState, Disposable, Logger, OptionsHandle, ThemePersistence, ThemeSelection } from '@tessera/types'
+import type {
+  AppState,
+  Disposable,
+  Json,
+  Logger,
+  OptionsHandle,
+  ThemePersistence,
+  ThemeSelection
+} from '@tessera/types'
 import type { OptionsService } from '../../../core/options/OptionsService'
 import { ThemeService } from '../../../core/theme/ThemeService'
 import { SHELL_OPTIONS_DEFAULTS, ShellOptionsValue } from '../../../shared/options/types'
 import { DEFAULT_SELECTION, THEME_MODES, parseStoredSelection } from '../../../shared/theme/selection'
 import { THEME_STATE_KEY, themeOverrideKey } from '../../../shared/theme/types'
+
+const RENAMED_THEME_IDS: Record<string, string> = {
+  'test-layout.sunrise': 'theme-sunrise.sunrise',
+  'test-layout.midnight': 'theme-midnight.midnight'
+}
+
+function migrateThemeSelection(selection: ThemeSelection): ThemeSelection {
+  const theme = RENAMED_THEME_IDS[selection.theme]
+  return theme === undefined ? selection : { ...selection, theme }
+}
+
+function migrateStoredThemeSelection(value: unknown): unknown {
+  const { selection } = parseStoredSelection(value)
+  return selection === undefined ? value : migrateThemeSelection(selection)
+}
+
+function migrateRenamedThemeOptionOverrides(stored: Json): Json {
+  if (typeof stored !== 'object' || stored === null || Array.isArray(stored)) return stored
+  const appearance = stored.appearance
+  if (typeof appearance !== 'object' || appearance === null || Array.isArray(appearance)) return stored
+  const theme = appearance.theme
+  const renamed = typeof theme === 'string' ? RENAMED_THEME_IDS[theme] : undefined
+  return renamed === undefined ? stored : { ...stored, appearance: { ...appearance, theme: renamed } }
+}
 
 /**
  * Declares the shell's namespace. The theme id is checked only for shape, not against the registered themes:
@@ -19,6 +51,8 @@ import { THEME_STATE_KEY, themeOverrideKey } from '../../../shared/theme/types'
  */
 export function registerShellOptions(options: OptionsService): OptionsHandle<ShellOptionsValue> {
   return options.register<ShellOptionsValue>('shell', {
+    version: 2,
+    migrate: migrateRenamedThemeOptionOverrides,
     defaults: SHELL_OPTIONS_DEFAULTS,
     validate: value => {
       const problems: string[] = []
@@ -41,12 +75,12 @@ export function createThemeOptionsPersistence(
   appState: () => AppState | undefined
 ): ThemePersistence {
   return {
-    loadGlobal: async () => handle.get().appearance,
+    loadGlobal: async () => migrateStoredThemeSelection(handle.get().appearance),
     saveGlobal: async selection => {
       const problems = options.commit('shell', { ...handle.get(), appearance: selection })
       if (problems.length > 0) throw new Error(problems.join('; '))
     },
-    loadOverride: async key => appState()?.get<unknown>(themeOverrideKey(key)),
+    loadOverride: async key => migrateStoredThemeSelection(await appState()?.get<unknown>(themeOverrideKey(key))),
     saveOverride: async (key, selection) => {
       const store = appState()
       if (selection === undefined) await store?.remove(themeOverrideKey(key))
@@ -83,7 +117,8 @@ export async function importLegacyThemeSelection(
     const legacy = await store.get<unknown>(THEME_STATE_KEY)
     if (legacy === undefined) return
 
-    const { selection } = parseStoredSelection(legacy)
+    const { selection: storedSelection } = parseStoredSelection(legacy)
+    const selection = storedSelection === undefined ? undefined : migrateThemeSelection(storedSelection)
     const current = handle.get().appearance
     const untouched = current.theme === DEFAULT_SELECTION.theme && current.mode === DEFAULT_SELECTION.mode
     if (selection && untouched) {

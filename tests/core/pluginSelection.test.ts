@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { PluginManager } from '../../core/plugins/PluginManager'
 import { createLogger, createRuntime, manifest, MemoryPluginSource } from '../helpers/runtime'
 
@@ -64,6 +64,26 @@ describe('plugin selection from the bootstrap configuration', () => {
     const { activated, manager } = setup({ disabled: ['sqlite'], preferred: ['sqlite'] })
     await manager.activateAll()
     expect(activated).toEqual(['loki', 'state', 'other'])
+  })
+
+  it('loads dev-mode-only plugins only when devMode is enabled', async () => {
+    const activate = vi.fn()
+    const source = new MemoryPluginSource([
+      {
+        location: '/dev-tool',
+        manifest: manifest('dev-tool', { devModeOnly: true }),
+        module: { activate }
+      }
+    ])
+    const log = createLogger()
+
+    await new PluginManager(source, createRuntime(), log).activateAll()
+    expect(activate).not.toHaveBeenCalled()
+    expect(log.info).toHaveBeenCalledWith('[plugins] "dev-tool" is dev-mode-only; dev mode is disabled')
+    expect(log.warn).not.toHaveBeenCalled()
+
+    await new PluginManager(source, createRuntime(), log, { devMode: true }).activateAll()
+    expect(activate).toHaveBeenCalledOnce()
   })
 
   it("ranks the application's default preferences after the user's, so a default wins only when the user says nothing", async () => {
