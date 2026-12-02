@@ -88,7 +88,16 @@ export async function activate(context: PluginContext, options: { disk?: BookDis
 
   const recent = new RecentBooks(appState)
   const schema = new SchemaRegistry(context.extensions, context.services, context.logger)
-  const session = new BookSessionImpl({ engine, files, prompts, recent, schema, disk, log: context.logger })
+  const session = new BookSessionImpl({
+    engine,
+    files,
+    prompts,
+    recent,
+    fileOptions: () => (settings?.get() ?? BOOK_OPTIONS_DEFAULTS).files,
+    schema,
+    disk,
+    log: context.logger
+  })
   // First, before anything can register a close listener: close listeners run last registered first, so the
   // backup's runs after every other plugin's, and sees whatever they write as the book closes
   context.subscriptions.push(...backups.attach(session))
@@ -172,13 +181,15 @@ export async function activate(context: PluginContext, options: { disk?: BookDis
 
   // Reopen the last book once every plugin has activated: the schema contributors and their migrators are there
   context.lifecycle.onStarted(async () => {
-    const last = await recent.last().catch(() => undefined)
-    if (last !== undefined) {
-      try {
-        await session.open(last)
-      } catch (err) {
-        context.logger.warn(`[book] Could not reopen ${last}: ${describeError(err)}`)
-        publisher.setError(`“${bookName(last)}” could not be reopened. ${describeError(err)}`)
+    if ((settings?.get() ?? BOOK_OPTIONS_DEFAULTS).files.reopenLastBook) {
+      const last = await recent.last().catch(() => undefined)
+      if (last !== undefined) {
+        try {
+          await session.open(last)
+        } catch (err) {
+          context.logger.warn(`[book] Could not reopen ${last}: ${describeError(err)}`)
+          publisher.setError(`“${bookName(last)}” could not be reopened. ${describeError(err)}`)
+        }
       }
     }
     if (!session.current) await revealer(context)(BOOK_VIEWS.start)

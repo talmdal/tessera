@@ -430,6 +430,31 @@ describe('the book plugin: lifecycle', () => {
     expect(env.reveals).not.toContain(BOOK_VIEWS.start)
   })
 
+  it('shows the start view instead of reopening the last book when that option is off', async () => {
+    const env = await setup({ last: file('Home.tessera') })
+    await env.runtime.services
+      .get<any>('storage.engine')
+      .open({ path: file('Home.tessera') })
+      .then(async (db: any) => {
+        await db.meta.set('ledger.format', 1)
+        await db.close()
+      })
+    const options = env.runtime.options as OptionsService
+    expect(
+      options.commit(BOOK_PLUGIN_ID, {
+        ...BOOK_OPTIONS_DEFAULTS,
+        files: { ...BOOK_OPTIONS_DEFAULTS.files, reopenLastBook: false }
+      })
+    ).toEqual([])
+
+    await env.runtime.lifecycle.markStarted()
+
+    expect(env.session.current).toBeUndefined()
+    expect(env.reveals).toEqual([BOOK_VIEWS.start])
+    expect(env.state.values.get('ledger.last')).toBe(file('Home.tessera'))
+    expect(env.log.warn).not.toHaveBeenCalledWith(expect.stringContaining('Could not reopen'))
+  })
+
   it("shows the start view, with the reason, when the last book can't be reopened", async () => {
     const env = await setup({ last: file('Gone.tessera') })
     await env.runtime.lifecycle.markStarted()
@@ -463,6 +488,12 @@ describe('the Backups options page', () => {
       .filter(c => c.contributor === BOOK_PLUGIN_ID)
       .map(c => c.impl)
     expect(pages).toEqual([
+      expect.objectContaining({
+        id: 'book.options.files',
+        title: 'Files & Startup',
+        parent: 'shell.options.general',
+        module: './FilesStartupOptionsPage'
+      }),
       expect.objectContaining({ id: 'book.options', title: 'Book' }),
       expect.objectContaining({
         id: 'book.options.backups',
@@ -477,13 +508,29 @@ describe('the Backups options page', () => {
         module: './ArchiveOptionsPage'
       })
     ])
-    expect((pages[0] as { module?: string }).module).toBeUndefined() // a category only groups pages
+    expect((pages[1] as { module?: string }).module).toBeUndefined() // a category only groups pages
   })
 
   it('registers the book’s options, starting at the defaults', async () => {
     const { runtime } = await setup()
     const options = runtime.options as OptionsService
     expect(options.get<BookOptions>(BOOK_PLUGIN_ID)).toEqual(BOOK_OPTIONS_DEFAULTS)
+  })
+
+  it('uses the applied file-dialog folder for opening books', async () => {
+    const env = await setup()
+    const folder = path.resolve('/media/kim/Books')
+    const options = env.runtime.options as OptionsService
+    expect(
+      options.commit(BOOK_PLUGIN_ID, {
+        ...BOOK_OPTIONS_DEFAULTS,
+        files: { ...BOOK_OPTIONS_DEFAULTS.files, dialogLocation: 'custom', dialogFolder: folder }
+      })
+    ).toEqual([])
+
+    await env.session.open()
+
+    expect(env.files.showOpenDialog).toHaveBeenCalledWith(expect.objectContaining({ defaultPath: folder }))
   })
 
   it('reports the default archive folder even when a custom destination is configured', async () => {
@@ -515,6 +562,18 @@ describe('the Backups options page', () => {
         archive: { ...BOOK_OPTIONS_DEFAULTS.archive, folder: 'relative/folder' }
       })
     ).toEqual(['The archive folder must be a full path, such as one chosen with Browse….'])
+    expect(
+      options.commit(BOOK_PLUGIN_ID, {
+        ...BOOK_OPTIONS_DEFAULTS,
+        files: { ...BOOK_OPTIONS_DEFAULTS.files, dialogLocation: 'custom', dialogFolder: null }
+      })
+    ).toEqual(['Choose a full folder path for the file dialogs.'])
+    expect(
+      options.commit(BOOK_PLUGIN_ID, {
+        ...BOOK_OPTIONS_DEFAULTS,
+        files: { ...BOOK_OPTIONS_DEFAULTS.files, dialogLocation: 'custom', dialogFolder: 'relative/folder' }
+      })
+    ).toEqual(['The file dialog folder must be a full path, such as one chosen with Browse….'])
     expect(options.get<BookOptions>(BOOK_PLUGIN_ID)).toEqual(BOOK_OPTIONS_DEFAULTS)
   })
 
