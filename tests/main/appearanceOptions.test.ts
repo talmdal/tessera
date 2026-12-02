@@ -95,6 +95,20 @@ describe('the split persistence', () => {
     expect(theme.getGlobal()).toEqual({ theme: SHELL, mode: 'dark' })
   })
 
+  it('migrates saved Sunrise and Midnight ids to their new plugin ids', async () => {
+    const { theme, handle } = setup(
+      { shell: { version: 1, values: { appearance: { theme: 'test-layout.sunrise' } } } },
+      { 'shell.theme.main': { theme: 'test-layout.midnight', mode: 'dark' } }
+    )
+
+    await theme.loadGlobal()
+    await theme.attach(1, 'main')
+
+    expect(handle.get().appearance).toEqual({ theme: 'theme-sunrise.sunrise', mode: 'system' })
+    expect(theme.getGlobal()).toEqual({ theme: 'theme-sunrise.sunrise', mode: 'system' })
+    expect(theme.getState(1).override).toEqual({ theme: 'theme-midnight.midnight', mode: 'dark' })
+  })
+
   it('saves a global change into the options store, keeping the rest of the shell namespace', async () => {
     const { theme, store } = setup()
     await theme.loadGlobal()
@@ -102,7 +116,7 @@ describe('the split persistence', () => {
     theme.setGlobal({ theme: SHELL, mode: 'dark' })
     await theme.flush()
 
-    expect(store.read()).toEqual({ shell: { version: 1, values: { appearance: { mode: 'dark' } } } })
+    expect(store.read()).toEqual({ shell: { version: 2, values: { appearance: { mode: 'dark' } } } })
   })
 
   it("keeps a window's override in app-state, and removes it when cleared", async () => {
@@ -150,7 +164,7 @@ describe('the option → theme bridge', () => {
 
     // One change event (the user's commit), not an echo per round trip; the write-back stored an equal value.
     expect(heard).toHaveBeenCalledTimes(1)
-    expect(store.read().shell).toEqual({ version: 1, values: { appearance: { mode: 'dark' } } })
+    expect(store.read().shell).toEqual({ version: 2, values: { appearance: { mode: 'dark' } } })
     expect(theme.getGlobal().mode).toBe('dark')
   })
 
@@ -176,6 +190,17 @@ describe('importing the selection earlier builds kept in app-state', () => {
     expect(handle.get().appearance).toEqual({ theme: SHELL, mode: 'dark' })
     expect(theme.getGlobal().mode).toBe('dark') // applied through the bridge
     expect(data.has(THEME_STATE_KEY)).toBe(false) // what makes it once
+  })
+
+  it('renames a legacy plugin theme id while importing it', async () => {
+    const { handle, options, appState, log } = setup(
+      {},
+      { [THEME_STATE_KEY]: { theme: 'test-layout.midnight', mode: 'dark' } }
+    )
+
+    await importLegacyThemeSelection(appState, options, handle, log)
+
+    expect(handle.get().appearance).toEqual({ theme: 'theme-midnight.midnight', mode: 'dark' })
   })
 
   it('leaves an appearance the user has already chosen alone, still removing the legacy key', async () => {

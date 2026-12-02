@@ -62,8 +62,8 @@ function startRendererDevServer() {
   )
 }
 
-function startElectron(renderer: ReturnType<typeof startRendererDevServer>) {
-  const p = spawn('node', [path.resolve('node_modules/electron/cli.js'), '.'], {
+function startElectron(renderer: ReturnType<typeof startRendererDevServer>, args: string[]) {
+  const p = spawn('node', [path.resolve('node_modules/electron/cli.js'), '.', ...args], {
     stdio: 'inherit',
     cwd: path.resolve(__dirname, '..')
   })
@@ -97,7 +97,7 @@ async function main() {
     const text = data.toString()
     if (text.includes('http://localhost:')) {
       console.log('[DEV] Renderer ready — launching Electron')
-      startElectron(renderer)
+      startElectron(renderer, process.argv.slice(2))
     }
   })
 }

@@ -94,10 +94,15 @@ const pluginSource = new FsPluginSource(
   ],
   log
 )
-// Tier-0 configuration, read before anything activates: which plugins are left out, and which are activated
-// first (so which of several `storage.engine` providers wins). It can't live in app-state, which needs storage.
+// Tier-0 configuration, read before plugins activate: dev-mode gating, exclusions, and activation order. It
+// can't live in app-state, which needs storage.
 const bootstrapConfig = loadBootstrapConfig(app.getPath('userData'), log)
-const pluginManager = new PluginManager(pluginSource, runtime, log, toPluginSelection(bootstrapConfig))
+const pluginManager = new PluginManager(
+  pluginSource,
+  runtime,
+  log,
+  toPluginSelection(bootstrapConfig, app.commandLine.hasSwitch('dev-mode'))
+)
 
 /** Folder holding an active plugin's renderer remote entry, served over PLUGIN_SCHEME. */
 function rendererRootFor(pluginId: string) {

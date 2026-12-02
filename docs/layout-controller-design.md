@@ -535,11 +535,13 @@ is unused today and reserved for a future tab strip. See
 
 ## Commands, context keys and menus
 
-The shell registers these through its own plugin context, so they are
-ordinary commands that plugins can execute and menus can reference. Every
-layout command acts on the **focused window** (as `shell.toggleDevTools`
-does), falling back to the primary window when none is focused, which is how
-a command run from privileged code during startup behaves.
+The shell registers layout commands and context keys through its own plugin
+context, so they are ordinary commands that plugins can execute and menus can
+reference. Layout commands act on the **focused window**, falling back to the
+primary window when none is focused, which is how a command run from
+privileged code during startup behaves. The `development-tools.toggleDevTools`
+command toggles the focused window's DevTools and is contributed only when the
+development-tools plugin is active.
 
 ### Commands
 

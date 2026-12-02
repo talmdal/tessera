@@ -370,6 +370,12 @@ Contribute it from `activate` with `module: './SummaryView'`, as in
 | `renderer.expose`   | built-in plugins that have views | Build time only: `{ "./ViewName": "src/renderer/ViewName.tsx" }`. The build removes it from the built manifest.                                   |
 | `services.provides` | if you provide services          | Service ids you provide from `activate`. See [Providing and using services](#providing-and-using-services).                                       |
 | `services.requires` | if you use services              | Service ids you need. You're activated after their providers, or skipped if one is missing.                                                       |
+| `devModeOnly`       | no                               | If `true`, the plugin activates only when dev mode is enabled. Defaults to `false`.                                                               |
+
+Dev mode is off by default. Set `"devMode": true` in
+`<userData>/tessera-bootstrap.json` to keep it enabled, or pass
+`--dev-mode` for one run (for example, `npm run dev -- --dev-mode`). A plugin
+marked `devModeOnly` is skipped with an informational log when dev mode is off.
 
 A manifest that fails validation is skipped with a warning; other plugins
 still load. Two plugins with the same `id`: the first one wins.
@@ -711,6 +717,10 @@ Tools
 ├── ──────────────
 └── Toggle Developer Tools
 ```
+
+The final item shown is not part of this example's contribution: the
+`development-tools` plugin adds **Toggle Developer Tools** only when dev mode
+is enabled; otherwise that item is absent.
 
 ### Details
 
@@ -1531,7 +1541,9 @@ mistake is skipped with a `[theme]` warning. The theme then appears on the optio
 **Appearance** page (Tools ▸ Options…), which shows the user a preview of it in each mode
 before they apply it, and in **View ▸ Theme for This Window**; plugins can't change the
 theme themselves.
-The sample [test-layout](../plugins/test-layout/src/privileged/index.ts) contributes two.
+The bundled [theme-sunrise](../plugins/theme-sunrise/src/privileged/index.ts) and
+[theme-midnight](../plugins/theme-midnight/src/privileged/index.ts) plugins each contribute one;
+they are normal plugins and can be disabled independently.
 
 A theme that is hard to read still works, but the log says so: `Theme "budget.sunrise"
 may be hard to read: text.primary on background.paper is 3.1:1 in light mode (WCAG AA asks
@@ -1728,9 +1740,15 @@ context.subscriptions.push({ dispose: () => clearInterval(timer) })
 
 ## Troubleshooting
 
-All diagnostics go to the **main process console** (the terminal running
-`npm run dev`), except renderer view errors, which go to the window's
-DevTools console (Tools › Toggle Developer Tools).
+Application logger messages are written to rotating log files. Open **Help ›
+Show Logs…** to search and copy recent entries, or open the log folder from
+there. The **Problems** list is available from **Help › Show Problems…** and
+the status bar; it contains warnings and errors from the application logger,
+plus renderer errors reported by the shell. Informational log messages are
+only in Logs, not Problems. Direct `console` output is not captured by the
+application logger: check the terminal running `npm run dev` for main-process
+output, or the window's DevTools console (Tools › Toggle Developer Tools, when
+the development-tools plugin is active) for renderer output.
 
 | Symptom                                                    | Look for                                                                                                            | Usual cause                                                                                                                                            |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1739,6 +1757,7 @@ DevTools console (Tools › Toggle Developer Tools).
 | Quit is slow, then proceeds                                | `[lifecycle] Shutdown listeners exceeded … ms`                                                                      | An `onShuttingDown` listener took longer than the 10 s limit                                                                                           |
 | `onStarted` listener never runs                            | none                                                                                                                | It was registered after the app had shut down, or `activate` threw before reaching it                                                                  |
 | Plugin does nothing                                        | `[plugins] Failed to activate "<id>"`                                                                               | `activate` threw, e.g. you registered an id without your prefix                                                                                        |
+| Dev-only plugin is unavailable                             | `[plugins] "<id>" is dev-mode-only; dev mode is disabled`                                                           | Enable dev mode with `devMode: true` in the bootstrap file or `--dev-mode`                                                                             |
 | Plugin does nothing                                        | `Privileged entry does not export an activate function`                                                             | Wrong export, or ESM syntax in a `.js` file treated as CommonJS                                                                                        |
 | Plugin does nothing                                        | `Skipping "<id>": requires service "…", which no plugin provides`                                                   | The provider isn't installed, or the id in `services.requires` has a typo                                                                              |
 | Plugin does nothing                                        | `Skipping "<id>": requires service "…", but its provider "…" was skipped` / `required service "…" is not available` | The provider was skipped or failed to activate; look for its own message just before                                                                   |

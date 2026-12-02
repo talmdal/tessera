@@ -38,6 +38,21 @@ describe('PluginManager', () => {
     expect(activate).toHaveBeenCalledOnce()
   })
 
+  it('rejects a non-boolean devModeOnly manifest field', async () => {
+    const activate = vi.fn()
+    const log = createLogger()
+    const manager = new PluginManager(
+      new MemoryPluginSource([plugin('alpha', { activate }, { devModeOnly: 'true' })]),
+      createRuntime(),
+      log
+    )
+
+    await manager.activateAll()
+
+    expect(activate).not.toHaveBeenCalled()
+    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('devModeOnly must be a boolean'))
+  })
+
   it('isolates failures: bad manifests, missing activate and throwing plugins are skipped', async () => {
     const runtime = createRuntime()
     const log = createLogger()

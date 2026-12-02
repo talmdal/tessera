@@ -172,12 +172,12 @@ for a value that is a few bytes of JSON already on disk.
 Tier 0 holds two files, with different owners and different writers. They
 are siblings, not layers:
 
-| Tier                      | File / store                                | Owner            | Holds                                                                             |
-| ------------------------- | ------------------------------------------- | ---------------- | --------------------------------------------------------------------------------- |
-| **0 · Bootstrap**         | `<userData>/tessera-bootstrap.json`         | shell, unchanged | `disabledPlugins`, `preferredPlugins` — which plugins activate, and in what order |
-| **0 · Options**           | `<userData>/tessera-options.json`           | shell, new       | Every user-visible option, one namespace per plugin, plus the shell's own         |
-| **1 · Application state** | the `app` database through `storage.engine` | `app-state`      | Window bounds, recent books, per-window theme overrides, caches                   |
-| **2 · Financial data**    | a user-chosen file                          | book             | Accounts, transactions…                                                           |
+| Tier                      | File / store                                | Owner            | Holds                                                                                   |
+| ------------------------- | ------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------- |
+| **0 · Bootstrap**         | `<userData>/tessera-bootstrap.json`         | shell, unchanged | `devMode`, `disabledPlugins`, `preferredPlugins` — dev-only gating and plugin selection |
+| **0 · Options**           | `<userData>/tessera-options.json`           | shell, new       | Every user-visible option, one namespace per plugin, plus the shell's own               |
+| **1 · Application state** | the `app` database through `storage.engine` | `app-state`      | Window bounds, recent books, per-window theme overrides, caches                         |
+| **2 · Financial data**    | a user-chosen file                          | book             | Accounts, transactions…                                                                 |
 
 Keeping them apart follows decision 5: the bootstrap file answers _what runs_
 and is read by the plugin manager before anything else; the options file

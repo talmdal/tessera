@@ -18,6 +18,8 @@ interface ActivePlugin {
 export interface PluginSelection {
   /** Ids left out of activation entirely. */
   disabled?: readonly string[]
+  /** Whether plugins marked `devModeOnly` may activate. Defaults to false. */
+  devMode?: boolean
   /** Ids activated first, in this order; the first provider of a contested service wins. */
   preferred?: readonly string[]
   /**
@@ -114,11 +116,11 @@ export class PluginManager {
   }
 
   /**
-   * Drops disabled plugins and moves preferred ones to the front, in the order they are preferred: the user's
-   * `preferred` first, then the application's `defaultPreferred`.
+   * Drops disabled and dev-only plugins, then moves preferred ones to the front: the user's `preferred` first,
+   * then the application's `defaultPreferred`.
    */
   private select(candidates: PluginDescriptor[]): PluginDescriptor[] {
-    const { disabled = [], preferred = [], defaultPreferred = [] } = this.selection
+    const { disabled = [], devMode = false, preferred = [], defaultPreferred = [] } = this.selection
     const known = new Set(candidates.map(c => c.manifest.id))
     for (const id of [...disabled, ...preferred]) {
       if (!known.has(id)) this.log.warn(`[plugins] The bootstrap configuration names "${id}", which is not installed`)
@@ -127,7 +129,11 @@ export class PluginManager {
     const enabled = candidates.filter(c => {
       const isDisabled = disabled.includes(c.manifest.id)
       if (isDisabled) this.log.info(`[plugins] "${c.manifest.id}" is disabled by the bootstrap configuration`)
-      return !isDisabled
+      const needsDevMode = c.manifest.devModeOnly === true && !devMode
+      if (!isDisabled && needsDevMode) {
+        this.log.info(`[plugins] "${c.manifest.id}" is dev-mode-only; dev mode is disabled`)
+      }
+      return !isDisabled && !needsDevMode
     })
     const ranking = [...preferred, ...defaultPreferred.filter(id => !preferred.includes(id))]
     const rank = (c: PluginDescriptor) => {
