@@ -19,7 +19,7 @@ import { nodeDisk } from '../../plugins/book/src/privileged/disk'
 import { sqliteDriver } from '../../plugins/storage.sqlite/src/privileged/SqliteDriver'
 import { ExtensionRegistryImpl } from '../../core/extensions/ExtensionRegistry'
 import { ServiceRegistryImpl } from '../../core/services/ServiceRegistry'
-import { BOOK_SCHEMA_POINT } from '@tessera/book-api'
+import { BOOK_OPTIONS_DEFAULTS, BOOK_SCHEMA_POINT } from '@tessera/book-api'
 import { ACCOUNTS_MIGRATOR_SERVICE } from '@tessera/accounts-api'
 import { EXCHANGE_MIGRATOR_SERVICE } from '@tessera/exchange-api'
 import {
@@ -112,6 +112,7 @@ async function openSession(options: Options) {
     files,
     prompts,
     recent: new RecentBooks(state),
+    fileOptions: () => BOOK_OPTIONS_DEFAULTS.files,
     schema: new SchemaRegistry(extensions, services, logger),
     disk: nodeDisk(),
     log: logger

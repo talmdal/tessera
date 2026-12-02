@@ -4,7 +4,7 @@ import { Readable, Writable } from 'node:stream'
 import { vi } from 'vitest'
 import type { AppState, ShellFiles, ShellPrompts } from '@tessera/types'
 import { KitStorageEngine, memoryDriver } from '@tessera/storage-kit'
-import type { Migrator, SchemaContribution } from '@tessera/book-api'
+import { BOOK_OPTIONS_DEFAULTS, type BookFilesOptions, type Migrator, type SchemaContribution } from '@tessera/book-api'
 import { BOOK_SCHEMA_POINT } from '@tessera/book-api'
 import { ExtensionRegistryImpl } from '../../../core/extensions/ExtensionRegistry'
 import { ServiceRegistryImpl } from '../../../core/services/ServiceRegistry'
@@ -122,7 +122,7 @@ export function contributor(id: string, version: number, migrate: Migrator['migr
 }
 
 /** A session over a memory engine, with every dependency faked and exposed. */
-export function setupSession(options: { now?: () => Date } = {}) {
+export function setupSession(options: { now?: () => Date; fileOptions?: BookFilesOptions } = {}) {
   const driver = memoryDriver()
   const engine = new KitStorageEngine(driver)
   const disk = memoryDisk(driver)
@@ -139,6 +139,7 @@ export function setupSession(options: { now?: () => Date } = {}) {
     files,
     prompts,
     recent,
+    fileOptions: () => options.fileOptions ?? BOOK_OPTIONS_DEFAULTS.files,
     schema,
     disk: disk.disk,
     log,

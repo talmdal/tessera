@@ -12,6 +12,7 @@
       "./RenameDialog": "src/renderer/RenameDialog.tsx",
       "./BackupsOptionsPage": "src/renderer/BackupsOptionsPage.tsx",
       "./ArchiveOptionsPage": "src/renderer/ArchiveOptionsPage.tsx",
+      "./FilesStartupOptionsPage": "src/renderer/FilesStartupOptionsPage.tsx",
       "./RestoreDialog": "src/renderer/RestoreDialog.tsx",
       "./ArchiveDialog": "src/renderer/ArchiveDialog.tsx"
     }

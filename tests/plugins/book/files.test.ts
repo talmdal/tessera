@@ -5,7 +5,7 @@ import path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { DatabaseSync } from 'node:sqlite'
 import { KitStorageEngine } from '@tessera/storage-kit'
-import { BOOK_META, isBookError } from '@tessera/book-api'
+import { BOOK_META, BOOK_OPTIONS_DEFAULTS, isBookError } from '@tessera/book-api'
 import { ExtensionRegistryImpl } from '../../../core/extensions/ExtensionRegistry'
 import { ServiceRegistryImpl } from '../../../core/services/ServiceRegistry'
 import { classify, nodeDisk } from '../../../plugins/book/src/privileged/disk'
@@ -40,6 +40,7 @@ function setup() {
     files,
     prompts: fakePrompts().prompts,
     recent: new RecentBooks(memoryAppState(), () => new Date('2026-11-04T10:11:12Z')),
+    fileOptions: () => BOOK_OPTIONS_DEFAULTS.files,
     schema: new SchemaRegistry(extensions, services, log),
     disk: nodeDisk(),
     log,

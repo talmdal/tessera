@@ -27,7 +27,19 @@ export interface BookArchiveOptions {
   removeVoided: boolean
 }
 
+export type BookFileDialogLocation = 'book' | 'documents' | 'custom'
+
+export interface BookFilesOptions {
+  /** Where New Book and Open Book dialogs start. */
+  dialogLocation: BookFileDialogLocation
+  /** An absolute path, required when `dialogLocation` is `custom`. */
+  dialogFolder: string | null
+  /** Reopen the last book when Tessera starts. */
+  reopenLastBook: boolean
+}
+
 export interface BookOptions {
+  files: BookFilesOptions
   backups: BookBackupOptions
   archive: BookArchiveOptions
 }
@@ -55,6 +67,7 @@ export const BACKUP_KEEP_MIN = 1
 export const BACKUP_KEEP_MAX = 999
 
 export const BOOK_OPTIONS_DEFAULTS: BookOptions = {
+  files: { dialogLocation: 'book', dialogFolder: null, reopenLastBook: true },
   backups: { automatic: true, frequency: 'daily', folder: null, keep: 10 },
   archive: { suggest: 'startOfThisYear', folder: null, removeReconciled: true, removeVoided: true }
 }
@@ -88,6 +101,23 @@ export const isAbsoluteFolder = (folder: string) => /^(\/|[A-Za-z]:[\\/]|\\\\[^\
  */
 export function validateBookOptions(value: BookOptions): string[] {
   const problems: string[] = []
+  const files = value?.files
+  if (typeof files !== 'object' || files === null) {
+    problems.push('The file and startup settings are missing.')
+  } else {
+    if (!['book', 'documents', 'custom'].includes(files.dialogLocation))
+      problems.push('Choose where New Book and Open Book dialogs should start.')
+    if (
+      files.dialogFolder !== null &&
+      (typeof files.dialogFolder !== 'string' || !isAbsoluteFolder(files.dialogFolder))
+    ) {
+      problems.push('The file dialog folder must be a full path, such as one chosen with Browse….')
+    }
+    if (files.dialogLocation === 'custom' && files.dialogFolder === null) {
+      problems.push('Choose a full folder path for the file dialogs.')
+    }
+    if (typeof files.reopenLastBook !== 'boolean') problems.push('Choose whether to reopen the last book at startup.')
+  }
   const backups = value?.backups
   if (typeof backups !== 'object' || backups === null) {
     problems.push('The backup settings are missing.')

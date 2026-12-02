@@ -14,6 +14,7 @@ import {
   type ArchiveMarker,
   type ArchiveParticipant,
   type BookChange,
+  type BookFilesOptions,
   type BookInfo,
   type BookSession,
   type BookTree,
@@ -45,6 +46,7 @@ export interface BookSessionDeps {
   files: ShellFiles
   prompts: ShellPrompts
   recent: RecentBooks
+  fileOptions: () => BookFilesOptions
   schema: SchemaRegistry
   disk: BookDisk
   log: Pick<Logger, 'info' | 'warn' | 'error'>
@@ -180,8 +182,16 @@ export class BookSessionImpl implements BookSession {
     return this.deps.now ?? (() => new Date())
   }
 
-  /** Where file dialogs start: the open (or most recently opened) book's folder, else the documents folder. */
+  /** Where New Book and Open Book dialogs start, according to the user's file options. */
   private async defaultFolder(): Promise<string> {
+    const { dialogLocation, dialogFolder } = this.deps.fileOptions()
+    if (dialogLocation === 'documents') return this.deps.files.documentsPath()
+    if (dialogLocation === 'custom') {
+      if (typeof dialogFolder !== 'string' || dialogFolder === '')
+        throw new Error('The custom file dialog folder has not been chosen.')
+      return dialogFolder
+    }
+
     const known = this.info?.path ?? (await this.deps.recent.list().catch(() => []))[0]?.path
     return known ? path.dirname(known) : this.deps.files.documentsPath()
   }

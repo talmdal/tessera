@@ -421,17 +421,15 @@ _Built (phase 0)_, in
 Registered by the `book` plugin through `context.options` (namespace `book`):
 
 ```ts
-export interface BookOptions {
-  backups: {
-    /** Back up automatically when a book closes. */
-    automatic: boolean // true
-    /** The most often an automatic backup is taken. */
-    frequency: 'everyClose' | 'daily' | 'weekly' | 'monthly' // 'daily'
-    /** Absolute folder path; null = <Documents>/Tessera Backups. */
-    folder: string | null // null
-    /** Automatic backups kept per book; older ones go to the Trash (or are deleted where there is none). */
-    keep: number // 10 (1–999)
-  }
+export interface BookBackupOptions {
+  /** Back up automatically when a book closes. */
+  automatic: boolean // true
+  /** The most often an automatic backup is taken. */
+  frequency: 'everyClose' | 'daily' | 'weekly' | 'monthly' // 'daily'
+  /** Absolute folder path; null = <Documents>/Tessera Backups. */
+  folder: string | null // null
+  /** Automatic backups kept per book; older ones go to the Trash (or are deleted where there is none). */
+  keep: number // 10 (1–999)
 }
 ```
 
@@ -446,6 +444,13 @@ export interface BookOptions {
   frequency and folder settings in place for when the user turns it back on.
 - Changing the folder **does not move existing backups**. The page says so,
   and the restore dialog can browse to the old folder.
+
+The same `book` namespace also contributes **Files & Startup** under
+_Options › General_. Its `files` branch controls where New Book and Open Book
+dialogs start (`book` folder, Documents, or a chosen absolute folder), and
+whether to reopen the last book at startup. The defaults preserve the existing
+behavior: follow the current or most recently opened book's folder, and reopen
+the last book.
 
 ## The Backups options page
 

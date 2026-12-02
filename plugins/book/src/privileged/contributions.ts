@@ -142,6 +142,14 @@ export const BAR_ITEMS = [
 
 /** Tools › Options › Book › Backups. The category leaves room for the book's other settings. */
 export const OPTIONS_PAGES: OptionsPageDescriptor[] = [
+  {
+    id: 'book.options.files',
+    title: 'Files & Startup',
+    parent: 'shell.options.general',
+    module: './FilesStartupOptionsPage',
+    keywords: ['open', 'save', 'folder', 'location', 'startup', 'reopen', 'last book'],
+    order: 0
+  },
   { id: 'book.options', title: 'Book', order: 30 },
   {
     id: 'book.options.backups',

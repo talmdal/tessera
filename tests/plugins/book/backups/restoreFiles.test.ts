@@ -43,6 +43,7 @@ function setup() {
     files,
     prompts: fakePrompts().prompts,
     recent: new RecentBooks(memoryAppState()),
+    fileOptions: () => BOOK_OPTIONS_DEFAULTS.files,
     schema,
     disk: nodeDisk(),
     log,

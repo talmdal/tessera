@@ -1,7 +1,7 @@
 // @vitest-environment node
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BOOK_META, isBookError, type BookChange } from '@tessera/book-api'
+import { BOOK_META, BOOK_OPTIONS_DEFAULTS, isBookError, type BookChange } from '@tessera/book-api'
 import { DIR, contributor, file, setupSession } from './harness'
 import { pathBookId } from '../../../plugins/book/src/privileged/BookSessionImpl'
 
@@ -129,6 +129,25 @@ describe('opening a book', () => {
 
     expect(env.files.showOpenDialog).toHaveBeenCalledWith(expect.objectContaining({ defaultPath: DIR }))
     expect(book?.name).toBe('Home')
+  })
+
+  it.each([
+    ['Documents', { dialogLocation: 'documents' as const, dialogFolder: null }, path.join(DIR, 'Documents')],
+    [
+      'a chosen folder',
+      { dialogLocation: 'custom' as const, dialogFolder: path.resolve('/media/books') },
+      '/media/books'
+    ]
+  ])('uses %s as the file dialog location when configured', async (_label, files, expected) => {
+    const env = await saved(
+      setupSession({
+        fileOptions: { ...BOOK_OPTIONS_DEFAULTS.files, ...files }
+      })
+    )
+
+    await env.session.open()
+
+    expect(env.files.showOpenDialog).toHaveBeenCalledWith(expect.objectContaining({ defaultPath: expected }))
   })
 
   it('does nothing when the dialog is cancelled, or the file is already open', async () => {
