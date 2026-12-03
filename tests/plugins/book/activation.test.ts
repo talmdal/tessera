@@ -6,6 +6,7 @@ import { KitStorageEngine, memoryDriver } from '@tessera/storage-kit'
 import { OPTIONS_EXTENSION_POINT, SHELL_FILES_SERVICE, SHELL_PROMPTS_SERVICE } from '@tessera/types'
 import type { OptionsService } from '../../../core/options/OptionsService'
 import {
+  ARCHIVE_FILE_FILTER,
   BACKUP_FILE_FILTER,
   BOOK_CHANNELS,
   BOOK_COMMANDS,
@@ -16,6 +17,7 @@ import {
   BOOK_VIEWS,
   type BookSession,
   BOOK_OPTIONS_DEFAULTS,
+  DEFAULT_ARCHIVE_FOLDER_NAME,
   BOOK_PLUGIN_ID,
   type BookInfo,
   type BookOptions
@@ -807,7 +809,8 @@ describe('File › Restore from Backup…', () => {
     await env.run(BOOK_COMMANDS.restore)
     expect(env.prompts.show).toHaveBeenLastCalledWith(BOOK_DIALOGS.restore, {
       open: { id: book.id, name: 'Home', readOnly: false },
-      folder: DEFAULT_FOLDER
+      folder: DEFAULT_FOLDER,
+      archiveFolder: path.join(DIR, 'Documents', DEFAULT_ARCHIVE_FOLDER_NAME)
     })
   })
 
@@ -939,7 +942,7 @@ describe('File › Restore from Backup…', () => {
       expect.objectContaining({
         title: 'Choose a Backup',
         defaultPath: DEFAULT_FOLDER,
-        filters: [BACKUP_FILE_FILTER, { name: 'All files', extensions: ['*'] }],
+        filters: [BACKUP_FILE_FILTER, ARCHIVE_FILE_FILTER, { name: 'All files', extensions: ['*'] }],
         windowId: 4
       })
     )

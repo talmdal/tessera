@@ -46,7 +46,7 @@ export function createLogger(source: string, write: LogWriter): Logger {
 export function createRendererLogger(source: string): Logger {
   return createLogger(source, (record, error) => {
     const bridge = (globalThis as { window?: { api?: Pick<TesseraBridge, 'log'> } }).window?.api
-    if (bridge !== undefined) {
+    if (typeof bridge?.log === 'function') {
       bridge.log(record)
       return
     }
