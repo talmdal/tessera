@@ -30,14 +30,14 @@ describe('plugin selection from the bootstrap configuration', () => {
     const { activated, log, manager } = setup(undefined)
     await manager.activateAll()
     expect(activated).toEqual(['loki', 'state', 'other'])
-    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('"sqlite"'))
+    expect(log.info).toHaveBeenCalledWith(expect.stringContaining('"sqlite"'))
   })
 
   it('lets a preferred plugin win a contested service', async () => {
     const { activated, log, manager } = setup({ preferred: ['sqlite'] })
     await manager.activateAll()
     expect(activated).toEqual(['sqlite', 'state', 'other'])
-    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('"loki"'))
+    expect(log.info).toHaveBeenCalledWith(expect.stringContaining('"loki"'))
   })
 
   it('orders several preferred plugins as listed, leaving the rest in discovery order', async () => {
@@ -90,7 +90,7 @@ describe('plugin selection from the bootstrap configuration', () => {
     const byDefault = setup({ defaultPreferred: ['sqlite'] })
     await byDefault.manager.activateAll()
     expect(byDefault.activated).toEqual(['sqlite', 'state', 'other'])
-    expect(byDefault.log.warn).toHaveBeenCalledWith(expect.stringContaining('"loki"'))
+    expect(byDefault.log.info).toHaveBeenCalledWith(expect.stringContaining('"loki"'))
 
     const userChoice = setup({ preferred: ['loki'], defaultPreferred: ['sqlite'] })
     await userChoice.manager.activateAll()

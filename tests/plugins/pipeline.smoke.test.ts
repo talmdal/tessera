@@ -77,13 +77,13 @@ describe('storage plugins through the real build and plugin pipeline', () => {
     expect(fs.readFileSync(path.join(out, 'storage-loki', 'privileged/index.js'), 'utf8')).toContain('KitStorageEngine')
   })
 
-  it('activates one storage.engine provider, the first discovered, and skips the other with a warning', async () => {
+  it('activates one storage.engine provider, the first discovered, and logs the skipped provider informationally', async () => {
     const { log, userData } = await run({}, async ({ appState, provider }) => {
       expect(provider).toBe('storage-loki')
       await appState.set('k', { v: 1 })
       expect(await appState.get('k')).toEqual({ v: 1 })
     })
-    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('"storage-sqlite"'))
+    expect(log.info).toHaveBeenCalledWith(expect.stringContaining('"storage-sqlite"'))
     expect(fs.readdirSync(path.join(userData, 'storage'))).toEqual(['app.loki.json']) // written on shutdown
     expect(fs.readFileSync(path.join(userData, 'storage', 'app.loki.json'), 'utf8')).toContain('"v":1')
   })
@@ -94,7 +94,7 @@ describe('storage plugins through the real build and plugin pipeline', () => {
       await appState.set('k', { v: 3 })
       expect(await appState.get('k')).toEqual({ v: 3 })
     })
-    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('"storage-loki"'))
+    expect(log.info).toHaveBeenCalledWith(expect.stringContaining('"storage-loki"'))
     expect(fs.readdirSync(path.join(userData, 'storage'))).toContain('app.sqlite')
   })
 
@@ -103,7 +103,7 @@ describe('storage plugins through the real build and plugin pipeline', () => {
     const { log } = await run(selection, async ({ provider }) => {
       expect(provider).toBe('storage-loki')
     })
-    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('"storage-sqlite"'))
+    expect(log.info).toHaveBeenCalledWith(expect.stringContaining('"storage-sqlite"'))
   })
 
   it('uses SQLite when the bootstrap configuration prefers it', async () => {
@@ -111,7 +111,7 @@ describe('storage plugins through the real build and plugin pipeline', () => {
       expect(provider).toBe('storage-sqlite')
       await appState.set('k', { v: 2 })
     })
-    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('"storage-loki"'))
+    expect(log.info).toHaveBeenCalledWith(expect.stringContaining('"storage-loki"'))
     expect(fs.readdirSync(path.join(userData, 'storage'))).toEqual(['app.sqlite'])
   })
 

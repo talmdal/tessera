@@ -87,13 +87,18 @@ export class Restorer {
         },
         ...(problem !== undefined && { problem })
       }
-    } catch {
+    } catch (backupError) {
+      if (file.toLowerCase().endsWith('.tessera-backup')) {
+        return { file, sizeBytes, problem: describe(backupError) }
+      }
       try {
         const db = await this.deps.engine.open({ path: file }, { readOnly: true })
         try {
           const marker = await db.meta.get(BOOK_META.archive)
           const readOnly = await db.meta.get(BOOK_META.readOnly)
-          if (readOnly !== true || !isArchiveMarker(marker)) throw new Error('This is not a Tessera archive.')
+          if (readOnly !== true || !isArchiveMarker(marker)) {
+            throw new Error('This is not a Tessera archive.', { cause: backupError })
+          }
           const snapshot = await db.snapshot()
           const documents = snapshot.collections.reduce((total, collection) => total + collection.docs.length, 0)
           let problem: string | undefined

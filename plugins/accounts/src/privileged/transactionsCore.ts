@@ -491,7 +491,8 @@ export async function updateTransaction(
   if (sameTransfer) {
     // Mirror what both sides share
     transferId = current.transferId
-    if (await moveOpeningDateBack(c, other!, fields.date)) openingDateChanged.add(other!.id)
+    const otherAccount = await openAccount(c, other!.accountId)
+    if (await moveOpeningDateBack(c, otherAccount, fields.date)) openingDateChanged.add(otherAccount.id)
     const mirrored = { date: fields.date, amount: -fields.amount, payeeId, memo: fields.memo }
     if (
       other.date !== mirrored.date ||
@@ -499,7 +500,6 @@ export async function updateTransaction(
       other.payeeId !== mirrored.payeeId ||
       other.memo !== mirrored.memo
     ) {
-      await openAccount(c, other.accountId)
       const { rev: _rev, ...rest } = other
       await c.transactions.replace(strip({ ...rest, ...mirrored, updatedAt: now }))
       touched.add(other.accountId)
