@@ -165,12 +165,25 @@ describe('main process (dynamic plugin system)', () => {
     expect(response).toEqual({ ok: true, data: 'pong' })
   })
 
-  it('installs a menu bar with plugin menus between File and Tools/Help', async () => {
+  it('leaves the native menu unset and exposes plugin menus to the renderer', async () => {
     await electron.app.whenReady()
     await vi.waitFor(() => expect(electron.Menu.setApplicationMenu).toHaveBeenCalled())
 
-    const template = vi.mocked(electron.Menu.buildFromTemplate).mock.calls[0][0]
-    expect(template.map(m => m.label)).toEqual(['&File', '&View', 'Test', '&Tools', '&Help'])
+    expect(electron.Menu.setApplicationMenu).toHaveBeenCalledWith(null)
+    expect(electron.Menu.buildFromTemplate).not.toHaveBeenCalled()
+
+    const response = await (electron.ipcMain as any).__invoke('tessera:invoke', {
+      channel: 'shell:menuBar.list'
+    })
+    expect(response.ok).toBe(true)
+    expect(response.data.menus.map((menu: { id: string }) => menu.id)).toEqual([
+      'shell.file',
+      'shell.view',
+      'test-plugin.menu',
+      'shell.tools',
+      'shell.help'
+    ])
+    expect(response.data.enabledCommands['test-plugin.hello']).toBe(true)
   })
 
   it('lists plugin views with the URL of the plugin remote entry', async () => {

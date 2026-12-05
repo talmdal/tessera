@@ -28,7 +28,7 @@ describe('layout controller frame', () => {
       const grid = container.querySelector<HTMLElement>('[data-layout]')!
 
       expect(grid.style.gridTemplateColumns).toBe('0px minmax(0, 1fr) 0px')
-      expect(grid.style.gridTemplateRows).toBe('0px minmax(0, 1fr) 0px')
+      expect(grid.style.gridTemplateRows).toBe('auto 0px minmax(0, 1fr) 0px')
     })
   })
 
@@ -202,7 +202,7 @@ describe('layout controller frame', () => {
       expect(screen.getByRole('contentinfo', { name: 'Bottom bar' })).toBeInTheDocument()
       expect(screen.queryByRole('tablist')).toBeNull()
       expect((container.querySelector('[data-layout]') as HTMLElement).style.gridTemplateRows).toBe(
-        '0px minmax(0, 1fr) auto'
+        'auto 0px minmax(0, 1fr) auto'
       )
     })
   })

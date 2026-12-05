@@ -2,14 +2,11 @@ import { vi } from 'vitest'
 import { act, render } from '@testing-library/react'
 import type { ComponentType } from 'react'
 import type { BorderItemDescriptor, Border, LayoutState } from '@tessera/types'
-import {
-  BAR_ITEMS_LIST_CHANNEL,
-  EMPTY_LAYOUT,
-  LAYOUT_GET,
-  LAYOUT_SLOT_SET
-} from '../../shared/layout/types'
+import { BAR_ITEMS_LIST_CHANNEL, EMPTY_LAYOUT, LAYOUT_GET, LAYOUT_SLOT_SET } from '../../shared/layout/types'
 import { COMMANDS_EXECUTE, CONTEXT_KEYS_SNAPSHOT } from '../../shared/shellEvents'
+import { MENU_BAR_LIST } from '../../shared/menus/types'
 import { BarItemsProvider, createIpcBarItemSource } from '../../shell/renderer/layout/BarItemsProvider'
+import { MenuBarProvider, createIpcMenuBarSource } from '../../shell/renderer/menus/MenuBarProvider'
 import type { ViewDescriptor } from '../../shared/views/types'
 import App from '../../shell/renderer/App'
 import { ShellStateProvider } from '../../shell/renderer/state/ShellState'
@@ -58,6 +55,7 @@ export function fakeBridge(
         return snapshot
       }
       if (channel === BAR_ITEMS_LIST_CHANNEL) return bridge.items
+      if (channel === MENU_BAR_LIST) return { menus: [], enabledCommands: {} }
       if (channel === CONTEXT_KEYS_SNAPSHOT) return keys
       if (channel === COMMANDS_EXECUTE) {
         ran.push(data)
@@ -94,7 +92,9 @@ export function Frame({
     <ShellStateProvider bridge={bridge as any}>
       <ViewsProvider source={{ listViews: async () => views }} loader={{ load }}>
         <BarItemsProvider source={createIpcBarItemSource(bridge as any)}>
-          <App />
+          <MenuBarProvider source={createIpcMenuBarSource(bridge as any)}>
+            <App />
+          </MenuBarProvider>
         </BarItemsProvider>
       </ViewsProvider>
     </ShellStateProvider>

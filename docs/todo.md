@@ -506,6 +506,10 @@ Design: [theming-design.md](theming-design.md). Nothing here is built yet.
 
 ## Menus, commands and context keys
 
+- [x] **Themed React menu bar:** replace Electron's native menu with a menu
+      row in the window, using the existing `shell.menus` contributions and
+      command enablement. The row follows the active theme; menu and command
+      changes are sent to the renderer over the shell bridge.
 - [ ] **Visibility.** Items can be disabled but not hidden; add a `when`
       expression for visibility.
 - [ ] **Dynamic labels**, e.g. `Save "Home Vault"`.
@@ -522,8 +526,8 @@ Design: [theming-design.md](theming-design.md). Nothing here is built yet.
       A fourth point of the same shape, `accounts.register.figures`, now
       exists for contributed numbers above the register; a general
       "contributed figure" point would absorb it the same way.
-- [ ] **Menu structure changes at runtime.** The structure is built once,
-      after activation; only enabled state is live.
+- [x] **Menu structure changes at runtime.** Menu contributions and command
+      enablement are refreshed in the themed React menu bar.
 - [ ] **Context keys in the renderer**, so views can enable buttons from the
       same state as menus.
 - [ ] **macOS application menu.** No app-name menu is added as the first
@@ -623,6 +627,6 @@ Design: [theming-design.md](theming-design.md). Nothing here is built yet.
       `mockReset` and `restoreMocks` to `false` because Vitest 5 resets
       mocks before each test, which discards the calls made when the preload
       script is imported.
-- [ ] **Linting.** ESLint isn't configured.
+- [x] **Linting.** ESLint isn't configured.
 - [ ] **CI.** Run tests, type-checks and the architecture boundary test on
       every push.

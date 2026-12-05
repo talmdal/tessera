@@ -120,7 +120,7 @@ Answers to the first draft's questions, followed by the design decisions.
 | 10  | Compact density for the whole shell                                                                                                                           | A todo item re-evaluates it later                                                                                                                                       |
 | 11  | No bundle budget                                                                                                                                              |                                                                                                                                                                         |
 | 12  | Nothing is shown until the window is ready (no flash)                                                                                                         | Splash screen later                                                                                                                                                     |
-| 13  | The main process owns theme state, backed by Electron `nativeTheme`                                                                                           | Mirrors the layout controller; keeps native menus and dialogs in step with the global setting                                                                           |
+| 13  | The main process owns theme state, backed by Electron `nativeTheme`                                                                                           | Mirrors the layout controller; keeps native dialogs in step with the global setting, while the React menu follows each window's theme                                    |
 | 14  | One plain MUI theme is built per theme and mode, and the mode is driven by the manager, not by MUI's browser storage                                          | One owner of the preference. (`cssVariables` was dropped in phase 2: the window is hidden until themed and a change re-renders cheaply, so it bought nothing yet)       |
 | 15  | `@tessera/ui` is **curated**: an export is added when a view needs it, never `export *` from MUI                                                              | A test pins the list. The shell's own components import from `@tessera/ui` too, so there is one import style                                                            |
 | 16  | Prefer MUI equivalents to native UI (dialogs, menus) where possible                                                                                           | Native menus and dialogs follow only the global setting and can't follow a window override, so the less native UI the fewer mismatches                                  |
@@ -290,10 +290,8 @@ export interface ThemePort {
   for them.
 
 The Electron adapter maps the **global** mode preference to
-`nativeTheme.themeSource`, so native menus and dialogs follow the global
-setting. A window override changes only that window's content and
-background colour; the native menu bar is app-wide on Windows and Linux and
-cannot differ per window (see open questions).
+`nativeTheme.themeSource`, so native dialogs follow the global setting. The
+React menu bar is rendered in each window and follows that window's theme.
 
 ### Commands, context keys and menu
 
@@ -544,7 +542,7 @@ from MUI directly: `createTheme`, `ThemeProvider` and `CssBaseline` (in
   authors, needs every MUI sub-path shared, and contradicts the rule that plugins
   see only `@tessera/*`.
 - **Renderer-only theming from `matchMedia`.** Simplest, but the preference then
-  has no main-process owner: native menus wouldn't follow the setting and the
+  has no main-process owner: native dialogs wouldn't follow the setting and the
   window couldn't be coloured before paint. The renderer still sees
   `prefers-color-scheme` because `nativeTheme.themeSource` drives it.
 - **Themes as executable code (a MUI `createTheme` call in the plugin).** Most
@@ -634,7 +632,8 @@ Findings that shaped the code:
 
 The theme manager is built and tested without any change to the renderer. What
 changes today: Electron's `nativeTheme` follows the application's mode, so
-native menus and dialogs switch with it, and View ▸ Theme works.
+native dialogs switch with it; the in-window React menu follows the selected
+window theme and provides View ▸ Theme.
 
 | Piece                                                                                         | Where                                                                                          |
 | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -757,7 +756,7 @@ theme has it and uses the theme's own when it doesn't; the window variant keeps 
 window's own mode. Each theme gets a pair of commands (`shell.theme.use.<id>`,
 `shell.theme.window.use.<id>`) and a pair of menu items, added and removed as themes
 come and go, and a plugin's `&` in a label is shown as an ampersand, not a mnemonic.
-**Verified in the real app:** the native menu read from the main process lists
+**Verified in the real app:** the menu populated from the main process lists
 _Theme ▸ [Follow System, Light, Dark, Toggle | Tessera, Sunrise, Midnight | This Window ▸
 Tessera, Sunrise, Midnight, Use the Application Theme]_. Clicking Sunrise applied that
 theme (warm dark background, orange accents; screenshot checked); clicking
@@ -849,7 +848,7 @@ native one, as decision 16 prefers.
   there is still no request that changes the theme: a refusal comes back as a message in
   the dialog, which stays open to try again. Cancel and Escape change nothing.
 
-**Verified in the real app,** opened from the native menu item: the dialog listed the
+**Verified in the real app,** opened from the React menu item: the dialog listed the
 three themes with their dots; choosing Sunrise and Light previewed cream and orange while
 the application stayed dark (screenshot checked); Apply made the whole application Sunrise
 light and closed the dialog; choosing the dark-only Midnight showed Dark with System and

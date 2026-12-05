@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react'
 import { EMPTY_LAYOUT, LAYOUT_GET } from '../../shared/layout/types'
 import App from '../../shell/renderer/App'
 import { BarItemsProvider } from '../../shell/renderer/layout/BarItemsProvider'
+import { MenuBarProvider } from '../../shell/renderer/menus/MenuBarProvider'
 import { ShellStateProvider } from '../../shell/renderer/state/ShellState'
 import { ViewsProvider } from '../../shell/renderer/views/ViewsProvider'
 
@@ -17,7 +18,11 @@ describe('renderer', () => {
       <ShellStateProvider bridge={bridge}>
         <ViewsProvider source={{ listViews: async () => [] }} loader={{ load: async () => () => null }}>
           <BarItemsProvider source={{ listItems: async () => [] }}>
-            <App />
+            <MenuBarProvider
+              source={{ get: async () => ({ menus: [], enabledCommands: {} }), onDidChange: () => () => {} }}
+            >
+              <App />
+            </MenuBarProvider>
           </BarItemsProvider>
         </ViewsProvider>
       </ShellStateProvider>

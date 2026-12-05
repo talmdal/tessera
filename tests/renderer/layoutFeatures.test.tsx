@@ -5,6 +5,7 @@ import type { BorderItemDescriptor, LayoutState } from '@tessera/types'
 import { BAR_ITEMS_CHANGED, LAYOUT_CHANGED, LAYOUT_REVEALED } from '../../shared/layout/types'
 import { CONTEXT_KEYS_CHANGED } from '../../shared/shellEvents'
 import App from '../../shell/renderer/App'
+import { MenuBarProvider, createIpcMenuBarSource } from '../../shell/renderer/menus/MenuBarProvider'
 import { ShellStateProvider } from '../../shell/renderer/state/ShellState'
 import { ViewsProvider } from '../../shell/renderer/views/ViewsProvider'
 import { fakeBridge, layoutOf, renderFrame, view } from '../helpers/layoutFrame'
@@ -205,7 +206,9 @@ describe('bar items', () => {
       render(
         <ShellStateProvider bridge={bridge as any}>
           <ViewsProvider source={{ listViews: async () => [] }} loader={{ load: async () => () => null }}>
-            <App />
+            <MenuBarProvider source={createIpcMenuBarSource(bridge as any)}>
+              <App />
+            </MenuBarProvider>
           </ViewsProvider>
         </ShellStateProvider>
       )
