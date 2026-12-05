@@ -1,8 +1,9 @@
 import { Typography } from '@tessera/ui'
 import { LayoutController } from './layout/LayoutController'
+import { MenuBar } from './menus/MenuBar'
 
 export default function App() {
-  return <LayoutController welcome={<Welcome />} />
+  return <LayoutController welcome={<Welcome />} menuBar={<MenuBar />} />
 }
 
 /** Shown when no plugin contributes to the main slot. */

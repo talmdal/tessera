@@ -131,7 +131,7 @@ core/     Main-process application core: plugin manager, plugin context,
           manager. Depends only on tessera-types/,
           shared/ and its own ports.
 shell/
-  main/       Composition root and adapters: Electron menu, IPC binding,
+  main/       Composition root and adapters: menu IPC, IPC binding,
               layout wiring (commands, keys, menus, persistence),
               file-system plugin source, tessera-plugin:// protocol.
   preload/    The typed bridge exposed to the renderer as window.api.

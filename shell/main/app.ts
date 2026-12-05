@@ -1,5 +1,5 @@
 // shell/main/app.ts — composition root: wires core to Electron and file-system adapters.
-import { app, BrowserWindow, dialog, nativeTheme, screen, shell as electronShell } from 'electron'
+import { app, BrowserWindow, dialog, Menu, nativeTheme, screen, shell as electronShell } from 'electron'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import type { AppState } from '@tessera/types'
@@ -28,7 +28,7 @@ import { LayoutHost, registerLayout } from './layout/registerLayout'
 import { installQuitHandling } from './lifecycle/quit'
 import { osShutdownSources } from './lifecycle/systemShutdown'
 import { registerCoreMenus } from './menus/coreMenus'
-import { applyApplicationMenu } from './menus/electronMenu'
+import { registerMenuBarIpc } from './menus/menuBarIpc'
 import { FsPluginSource } from './plugins/FsPluginSource'
 import { createJsonOptionsStore } from './options/JsonOptionsStore'
 import { registerOptions } from './options/registerOptions'
@@ -166,6 +166,7 @@ async function bootstrap() {
   bindRouterToElectron(runtime.ipc)
   forwardEventsToWindows(runtime.events, () => BrowserWindow.getAllWindows(), log)
   registerShellEvents(shell, runtime)
+  registerMenuBarIpc(shell, event => runtime.events.publish(event), log)
   handlePluginProtocol(rendererRootFor)
   registerCoreMenus(shell)
   registerLogging(shell, runtime)
@@ -199,7 +200,6 @@ async function bootstrap() {
   layout.refresh() // a plugin's renderer is only known once it has activated
   // Builds that kept the theme in app-state: brought over once, now that app-state is awake.
   await importLegacyThemeSelection(appState, options, shellOptions, log)
-  applyApplicationMenu(runtime.extensions, runtime.commands, log)
 }
 
 let windowsCreated = 0
@@ -267,6 +267,7 @@ async function createWindow() {
 
 app.whenReady().then(async () => {
   await bootstrap()
+  Menu.setApplicationMenu(null)
   const win = await createWindow()
   // Quitting runs the ShuttingDown listeners, deactivates every plugin, then quits.
   // Inside ready, because powerMonitor can't be used before it.

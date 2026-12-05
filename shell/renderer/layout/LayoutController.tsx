@@ -22,7 +22,7 @@ function trackOf(bar: BorderState, size: number) {
  * controller in the main process decides what is in it and in what state; this
  * mirrors that and sends the user's gestures back.
  */
-export function LayoutController({ welcome }: { welcome: ReactNode }) {
+export function LayoutController({ welcome, menuBar }: { welcome: ReactNode; menuBar?: ReactNode }) {
   const { bars } = useLayout()
   const { setSlot } = useLayoutActions()
   const root = useRef<HTMLDivElement>(null)
@@ -91,13 +91,14 @@ export function LayoutController({ welcome }: { welcome: ReactNode }) {
       sx={{
         display: 'grid',
         height: '100vh',
-        gridTemplateAreas: '"top top top" "left main right" "bottom bottom bottom"'
+        gridTemplateAreas: '"menu menu menu" "top top top" "left main right" "bottom bottom bottom"'
       }}
       style={{
         gridTemplateColumns: `${track('left')} minmax(0, 1fr) ${track('right')}`,
-        gridTemplateRows: `${track('top')} minmax(0, 1fr) ${track('bottom')}`
+        gridTemplateRows: `auto ${track('top')} minmax(0, 1fr) ${track('bottom')}`
       }}
     >
+      {menuBar}
       {BAR_SIDES.map(side => (
         <Bar key={side} side={side} size={sizeOf(side)} onDrag={onDrag} onResize={onResize} />
       ))}

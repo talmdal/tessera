@@ -1,7 +1,14 @@
 // shared/menus/types.ts
 
+import { channelFor } from '@tessera/types'
+import { SHELL_CONTRIBUTOR_ID } from '../plugins/manifest'
+
+const shell = (event: string) => channelFor(SHELL_CONTRIBUTOR_ID, event)
+
 /** Extension point that menu contributions are registered under. */
 export const MENUS_EXTENSION_POINT = 'shell.menus'
+export const MENU_BAR_LIST = shell('menuBar.list')
+export const MENU_BAR_CHANGED = shell('menuBar.changed')
 
 /** Top-level menus owned by the shell. Their positions on the menu bar are fixed. */
 export const FILE_MENU = 'shell.file'
@@ -88,4 +95,10 @@ export interface MenuModel {
   menus: SubmenuNode[]
   /** Problems found in contributions. Offending contributions are skipped. */
   diagnostics: string[]
+}
+
+/** Menu model plus command state, safe to send to the renderer. */
+export interface MenuBarSnapshot {
+  menus: SubmenuNode[]
+  enabledCommands: Record<string, boolean>
 }

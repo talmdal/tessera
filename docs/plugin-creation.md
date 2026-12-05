@@ -60,7 +60,7 @@ shell or each other; they connect in two ways:
  context.commands.register   context.extensions.contribute   context.ipc.register
           │                    'shell.menus' / 'shell.views'         │
           ▼                             │                            ▼
-   menu item clicks ◄── native menu bar │              window.api.invoke('<id>:<event>')
+   menu item clicks ◄── themed React menu │           window.api.invoke('<id>:<event>')
                                         ▼                            ▲
                          <Slot> in the window ── loads ──► your renderer remote
                                                          (Module Federation)
@@ -1688,8 +1688,8 @@ if the listener should be removed when your plugin deactivates.
 4. For each plugin in that order, **load** `privileged.entry` and **call
    `activate(context)`**. A plugin whose required service is unavailable,
    because its provider failed, is skipped at this point.
-5. After all plugins have activated, the shell builds the menu bar, opens the
-   window, and then fires `onStarted` (see
+5. After all plugins have activated, the shell opens the window with the
+   contributed menu bar ready, and then fires `onStarted` (see
    [Application lifecycle](#application-lifecycle)).
 6. The renderer fetches the view list and lazy-loads views as slots render.
 

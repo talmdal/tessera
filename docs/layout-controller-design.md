@@ -143,7 +143,7 @@ rest of the note can assume them.
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│  File  View  Accounts  Tools  Help              (native menu) │
+│  File  View  Accounts  Tools  Help           (themed React menu)│
 ├──────────────────────────────────────────────────────────────┤
 │  shell.top   [ items strip ]                                 │
 │              [ ▣ Search  ▣ Filters          ][ collapse ▲ ]  │  tab strip
@@ -612,8 +612,8 @@ Set by the controller whenever the layout changes, so plugin commands and
 | `shell.layout.main.activeView`   | Id of the active main view, or unset                      | The focused window                                              |
 
 `<side>` is `top`, `bottom`, `left` or `right`. Context keys are
-application-wide, and so is the native menu's enabled state, so the per-window
-keys follow the focused window and are rewritten on `browser-window-focus`.
+application-wide, and so is menu command enablement, so the per-window keys
+follow the focused window and are rewritten on `browser-window-focus`.
 This lets a plugin write `when: "shell.layout.main.activeView == 'accounts.register'"`
 to show a bar item only while a page is open. Privileged code that wants to
 follow the layout uses `context.contextKeys.onDidChange`; nothing else is
