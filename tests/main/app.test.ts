@@ -11,6 +11,32 @@ vi.mock('electron', () => {
   const modulesDir = path.join(tmpUserData, 'modules')
   fs.mkdirSync(modulesDir)
 
+  const tesseraDir = path.join(modulesDir, 'theme-tessera')
+  fs.mkdirSync(tesseraDir)
+  fs.writeFileSync(
+    path.join(tesseraDir, 'manifest.json'),
+    JSON.stringify({
+      id: 'theme-tessera',
+      name: 'Tessera Theme',
+      version: '0.0.1',
+      privileged: { entry: 'privileged/index.js' }
+    })
+  )
+  fs.mkdirSync(path.join(tesseraDir, 'privileged'))
+  fs.writeFileSync(
+    path.join(tesseraDir, 'privileged/index.js'),
+    `
+      exports.activate = (context) => {
+        context.extensions.contribute('theme-tessera', 'shell.themes', 'theme-tessera.tessera', {
+          id: 'theme-tessera.tessera',
+          label: 'Tessera',
+          light: { primary: '#1976d2', background: { default: '#fafafa', paper: '#ffffff' } },
+          dark: { primary: '#90caf9', background: { default: '#121212', paper: '#1e1e1e' } }
+        })
+      }
+    `
+  )
+
   const pluginDir = path.join(modulesDir, 'test-plugin')
   fs.mkdirSync(pluginDir)
 
@@ -91,6 +117,9 @@ vi.mock('electron', () => {
     },
 
     nativeTheme: { themeSource: 'system', shouldUseDarkColors: false, on: vi.fn(), removeListener: vi.fn() },
+    nativeImage: {
+      createFromPath: vi.fn((iconPath: string) => ({ isEmpty: () => false, iconPath }))
+    },
 
     dialog: {
       showMessageBox: vi.fn(),
@@ -115,6 +144,7 @@ vi.mock('electron', () => {
           id: 7,
           loadURL: vi.fn(),
           setBackgroundColor: vi.fn(),
+          setIcon: vi.fn(),
           show: vi.fn(),
           maximize: vi.fn(),
           once: vi.fn(),
@@ -128,6 +158,8 @@ vi.mock('electron', () => {
     ),
 
     app: {
+      setName: vi.fn(),
+      setDesktopName: vi.fn(),
       commandLine: { appendSwitch: vi.fn(), hasSwitch: vi.fn(() => false) },
       getVersion: () => '1.2.3',
       whenReady: () => Promise.resolve(), // resolves immediately
@@ -146,6 +178,7 @@ vi.mock('electron', () => {
 // -----------------------------
 import '../../shell/main/app'
 import * as electron from 'electron'
+import { LINUX_DESKTOP_FILENAME } from '../../shared/applicationIdentity'
 
 // -----------------------------
 // 3. Tests
@@ -249,8 +282,8 @@ describe('main process (dynamic plugin system)', () => {
     expect(response).toMatchObject({
       ok: true,
       data: {
-        state: { windowId: 7, theme: 'tessera.default', mode: 'light', global: { mode: 'system' } },
-        themes: [{ id: 'tessera.default' }]
+        state: { windowId: 7, theme: 'theme-tessera.tessera', mode: 'light', global: { mode: 'system' } },
+        themes: [{ id: 'theme-tessera.tessera' }]
       }
     })
   })
@@ -276,7 +309,7 @@ describe('main process (dynamic plugin system)', () => {
       channel: 'shell:options.commit',
       data: {
         session: openEvent.data.session,
-        changes: { shell: { appearance: { theme: 'tessera.default', mode: 'dark' } } }
+        changes: { shell: { appearance: { theme: 'theme-tessera.tessera', mode: 'dark' } } }
       }
     })
 
@@ -296,8 +329,8 @@ describe('main process (dynamic plugin system)', () => {
     const snapshot = (electron.ipcMain as any).__sendSync('shell:theme.initial')
 
     expect(snapshot).toMatchObject({
-      state: { windowId: 7, theme: 'tessera.default', mode: expect.stringMatching(/^(light|dark)$/) },
-      themes: [{ id: 'tessera.default' }]
+      state: { windowId: 7, theme: 'theme-tessera.tessera', mode: expect.stringMatching(/^(light|dark)$/) },
+      themes: [{ id: 'theme-tessera.tessera' }]
     })
   })
 
@@ -305,6 +338,9 @@ describe('main process (dynamic plugin system)', () => {
     await vi.waitFor(() => expect(electron.Menu.setApplicationMenu).toHaveBeenCalled())
     const options = vi.mocked(electron.BrowserWindow).mock.calls[0][0] as any
     const win = vi.mocked(electron.BrowserWindow).mock.results[0].value as any
+    if (process.platform === 'linux') {
+      expect(electron.app.setDesktopName).toHaveBeenCalledWith(LINUX_DESKTOP_FILENAME)
+    }
 
     const iconPath =
       process.platform === 'linux'
@@ -312,8 +348,14 @@ describe('main process (dynamic plugin system)', () => {
         : process.platform === 'win32'
           ? path.join('branding', 'windows', 'tessera.ico')
           : undefined
-    if (iconPath) expect(options.icon.endsWith(iconPath)).toBe(true)
-    else expect(options).not.toHaveProperty('icon')
+    if (iconPath) {
+      expect(options.icon.iconPath.endsWith(iconPath)).toBe(true)
+      expect(win.setIcon).toHaveBeenCalledWith(
+        expect.objectContaining({ iconPath: expect.stringMatching(/branding[/\\\\]/) })
+      )
+    } else {
+      expect(options).not.toHaveProperty('icon')
+    }
 
     expect(options.show).toBe(false)
     expect(win.setBackgroundColor).toHaveBeenCalledWith(expect.stringMatching(/^#[0-9a-f]{6}$/i))

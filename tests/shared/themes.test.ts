@@ -34,16 +34,16 @@ describe('isThemeColor', () => {
 })
 
 describe('resolveThemes', () => {
-  it("lists the shell's own theme first, even with nothing contributed", () => {
-    expect(resolve()).toEqual({ themes: [DEFAULT_THEME], diagnostics: [] })
+  it('lists no themes when there are no contributions', () => {
+    expect(resolve()).toEqual({ themes: [], diagnostics: [] })
   })
 
   it('accepts a theme with both variants, or with one', () => {
     const { themes, diagnostics } = resolve(sunrise(), midnight())
 
     expect(diagnostics).toEqual([])
-    expect(themes.map(t => t.id)).toEqual([DEFAULT_THEME_ID, 'p.sunrise', 'p.midnight'])
-    expect(themes[2]).toEqual(midnight())
+    expect(themes.map(t => t.id)).toEqual(['p.sunrise', 'p.midnight'])
+    expect(themes[1]).toEqual(midnight())
   })
 
   it('copies a theme, so later changes by the plugin do not reach the registry', () => {
@@ -51,7 +51,7 @@ describe('resolveThemes', () => {
     const { themes } = resolve(source)
     source.light!.primary = '#000000'
 
-    expect(themes[1].light!.primary).toBe('#ff8800')
+    expect(themes[0].light!.primary).toBe('#ff8800')
   })
 
   it.each<[string, unknown, string]>([
@@ -78,18 +78,18 @@ describe('resolveThemes', () => {
   ])('skips a theme with %s', (_name, impl, message) => {
     const { themes, diagnostics } = resolve(impl)
 
-    expect(themes).toEqual([DEFAULT_THEME])
+    expect(themes).toEqual([])
     expect(diagnostics).toHaveLength(1)
     expect(diagnostics[0]).toContain(message)
   })
 
-  it("does not let a plugin replace the shell's theme", () => {
+  it('accepts a plugin-provided Tessera theme', () => {
     const { themes, diagnostics } = resolveThemes([
-      { contributor: 'tessera', impl: { id: DEFAULT_THEME_ID, label: 'Mine', dark: {} } }
+      { contributor: 'theme-tessera', impl: { ...DEFAULT_THEME, id: DEFAULT_THEME_ID } }
     ])
 
     expect(themes).toEqual([DEFAULT_THEME])
-    expect(diagnostics[0]).toContain('reserved')
+    expect(diagnostics).toEqual([])
   })
 
   it('keeps the first of two themes with the same id', () => {
@@ -102,7 +102,7 @@ describe('resolveThemes', () => {
   it('judges each contribution on its own', () => {
     const { themes, diagnostics } = resolve({ id: 'p.bad' }, sunrise())
 
-    expect(themes.map(t => t.id)).toEqual([DEFAULT_THEME_ID, 'p.sunrise'])
+    expect(themes.map(t => t.id)).toEqual(['p.sunrise'])
     expect(diagnostics).toHaveLength(1)
   })
 })

@@ -13,8 +13,8 @@ import * as electron from 'electron'
 import { LOG_WRITE } from '../../shared/logging/types'
 
 const snapshot = {
-  state: { windowId: 1, global: { theme: 'tessera.default', mode: 'system' }, theme: 'tessera.default', mode: 'dark' },
-  themes: [{ id: 'tessera.default', label: 'Tessera' }]
+  state: { windowId: 1, global: { theme: 'theme-tessera.tessera', mode: 'system' }, theme: 'theme-tessera.tessera', mode: 'dark' },
+  themes: [{ id: 'theme-tessera.tessera', label: 'Tessera' }]
 }
 
 /** Loads the preload afresh, as a new page would. */

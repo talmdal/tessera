@@ -184,7 +184,7 @@ export interface ThemeTokens {
 }
 
 export interface ThemeDescriptor {
-  /** Unique, prefixed by the contributing plugin's id (`tessera.default` for the shell's own). */
+  /** Unique, prefixed by the contributing plugin's id (`theme-tessera.tessera` for the bundled Tessera theme). */
   id: string
   label: string
   /** At least one variant. A theme with both can follow the system; one with a single variant cannot. */
@@ -222,13 +222,14 @@ Rules:
 - **Contributing** (`shell.themes`) goes through the extension registry,
   like views and bar items, and is validated the same way. A theme is skipped
   with a `[theme]` warning for: a missing `id`, `label` or variant; an id not
-  prefixed by the plugin; an id of the shell's own theme; an unknown field or
+  prefixed by the plugin; an unknown field or
   token (strict, so typos are caught); or a colour that isn't hex or
   `rgb()`/`rgba()`/`hsl()`/`hsla()`. Colour _names_ such as `red` are
   rejected so every colour can be parsed and adjusted by the UI library. The
   first of two themes with the same id wins.
 - **Fallbacks.** If the selected theme is no longer registered (its plugin
-  was removed or failed), the manager falls back to `tessera.default` with
+  was removed or failed), the manager falls back to the first registered theme,
+  normally `theme-tessera.tessera`, with
   a `[theme]` warning, and keeps the stored selection so the theme returns
   if the plugin does.
 - **Tokens, not code.** The token set is deliberately small (palette,
@@ -237,7 +238,8 @@ Rules:
 - **Contrast** is not enforced by the framework in the first version (open
   question).
 
-The shell's own theme is `tessera.default`, with light and dark variants.
+The bundled `theme-tessera` plugin contributes `theme-tessera.tessera`, with
+light and dark variants.
 
 ## Theme manager
 
@@ -338,8 +340,8 @@ layout (`PRIMARY_WINDOW_KEY` for the first window), so it survives a restart.
 
 | Stored `theme`                              | Meaning                                             |
 | ------------------------------------------- | --------------------------------------------------- |
-| absent                                      | `{ theme: 'tessera.default', mode: 'system' }`      |
-| `'light'`, `'dark'` (the old hook's values) | `{ theme: 'tessera.default', mode }`                |
+| absent                                      | `{ theme: 'theme-tessera.tessera', mode: 'system' }` |
+| `'light'`, `'dark'` (the old hook's values) | `{ theme: 'theme-tessera.tessera', mode }`          |
 | a `ThemeSelection` object                   | itself                                              |
 | anything else                               | ignored with a `[theme]` warning, treated as absent |
 
@@ -387,7 +389,7 @@ A `ShellThemeProvider` wraps the tree in [main.tsx](../shell/renderer/main.tsx):
   `useThemeActions()` to shell components (the former is re-exported from
   `@tessera/ui` for plugins).
 - `createShellTheme(descriptor, mode)` builds the MUI theme: base palette
-  from `tessera.default`, overridden by the selected theme's tokens for that
+  from the bundled Tessera theme, overridden by the selected theme's tokens for that
   mode, with the shell's typography (OS font stack), compact density and
   component defaults. Themes are memoised per `(id, mode)`.
 - MUI's own mode persistence is disabled; the manager is the only owner.
@@ -505,8 +507,8 @@ from MUI directly: `createTheme`, `ThemeProvider` and `CssBaseline` (in
 
 ## Testing
 
-- **`ThemeService`** (unit, platform-free, fake `ThemePort`): default
-  `tessera.default` + `system`; registering and disposing themes; selection
+- **`ThemeService`** (unit, platform-free, fake `ThemePort`): bundled
+  `theme-tessera.tessera` + `system`; registering and disposing themes; selection
   validation (unknown theme, `system` on a single-variant theme); `system`
   follows OS changes; a pinned mode doesn't; a window override beats the global
   setting and is isolated per window; a window pinned to a dark-only theme
@@ -574,7 +576,7 @@ Each phase leaves the app working and the tests green.
    migration, commands, context keys, per-window IPC and events), the **Theme**
    submenu. Delete the dead `useThemeState`.
 2. **MUI foundation and no flash (done).** `createShellTheme`, `ShellThemeProvider`,
-   `CssBaseline`, `tessera.default` light and dark; hidden
+   `CssBaseline`, `theme-tessera.tessera` light and dark; hidden
    window, `backgroundColor`, synchronous initial state, ready handshake.
 3. **`@tessera/ui` and icons (done).** The curated component exports, `Icon`,
    `createSvgIcon`, `useThemeState`; the standard-set registry over
@@ -666,7 +668,7 @@ Findings and departures from the first design:
   (`shell.theme.select`, `shell.theme.setForWindow`), reachable from the
   command registry until a picker exists.
 - **The saved `theme` key keeps its meaning.** Absent is `system`; the old
-  hook's `'light'`/`'dark'` become explicit modes of `tessera.default`;
+  hook's `'light'`/`'dark'` become explicit modes of `theme-tessera.tessera`;
   anything unreadable is warned about and ignored. A window's override is saved
   under `shell.theme.<windowKey>`.
 - **The app wiring is covered** in [tests/main/app.test.ts](../tests/main/app.test.ts):
@@ -879,7 +881,7 @@ imports (phase 0), the guide's "Styling and theming" section and the boundary te
   `tessera-ui/package.json`. A build test reads the ranges out of a built plugin and
   checks they equal both declarations, so neither can drift. (This closes the todo
   "Keep the shared React range in sync".)
-- **`theme-sunrise` and `theme-midnight` are separate bundled plugins.** Each
+- **`theme-tessera`, `theme-sunrise`, and `theme-midnight` are separate bundled plugins.** Each
   is available regardless of DevMode and contributes one theme, so either can
   be disabled independently. Sunrise has light and dark variants; Midnight is
   dark-only. Tests run each plugin's `activate` through the shell's validators.
@@ -989,7 +991,7 @@ Still open, none blocking phase 1:
 2. **Plugin icon limits.** Settled for now (monochrome SVG, 100 KB, placeholder on
    failure; see [Phase 3 results](#phase-3-results)). Revisit if multi-colour icons are wanted.
 3. **Contributed themes and uninstalled plugins.** Assumed: fall back to
-   `tessera.default` but keep the stored selection, so it returns with the
+   `theme-tessera.tessera` but keep the stored selection, so it returns with the
    plugin. Or reset the selection?
 4. **`@mui/x-*` community packages.** Which, if any, are exposed through
    `@tessera/ui` at launch (for example the community data grid), or does that

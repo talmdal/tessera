@@ -1,0 +1,6 @@
+{
+  "id": "theme-tessera",
+  "name": "Tessera Theme",
+  "version": "0.1.0",
+  "privileged": { "entry": "privileged/index.js" }
+}

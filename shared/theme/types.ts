@@ -1,4 +1,4 @@
-// shared/theme/types.ts — ids, channel names and the shell's own theme.
+// shared/theme/types.ts — ids and channel names for theme contributions.
 import { channelFor } from '@tessera/types'
 import type { ThemeDescriptor } from '@tessera/types'
 import { SHELL_CONTRIBUTOR_ID } from '../plugins/manifest'
@@ -8,8 +8,38 @@ const shell = (event: string) => channelFor(SHELL_CONTRIBUTOR_ID, event)
 /** Extension point plugins contribute themes to. */
 export const THEMES_EXTENSION_POINT = 'shell.themes'
 
-/** The shell's own theme, which every fallback lands on. */
-export const DEFAULT_THEME_ID = 'tessera.default'
+/** The bundled Tessera theme, contributed by the theme-tessera plugin. */
+export const DEFAULT_THEME_ID = 'theme-tessera.tessera'
+/** Legacy theme id used before Tessera became a plugin. */
+export const LEGACY_DEFAULT_THEME_ID = 'tessera.default'
+
+/** @deprecated Compatibility fallback; Tessera is contributed by theme-tessera. */
+export const DEFAULT_THEME: ThemeDescriptor = {
+  id: DEFAULT_THEME_ID,
+  label: 'Tessera',
+  light: {
+    primary: '#1976d2',
+    secondary: '#9c27b0',
+    error: '#d32f2f',
+    warning: '#ed6c02',
+    info: '#0288d1',
+    success: '#2e7d32',
+    background: { default: '#fafafa', paper: '#ffffff' },
+    text: { primary: 'rgba(0, 0, 0, 0.87)', secondary: 'rgba(0, 0, 0, 0.6)' },
+    divider: 'rgba(0, 0, 0, 0.12)'
+  },
+  dark: {
+    primary: '#90caf9',
+    secondary: '#ce93d8',
+    error: '#f44336',
+    warning: '#ffa726',
+    info: '#29b6f6',
+    success: '#66bb6a',
+    background: { default: '#121212', paper: '#1e1e1e' },
+    text: { primary: 'rgba(255, 255, 255, 0.87)', secondary: 'rgba(255, 255, 255, 0.6)' },
+    divider: 'rgba(255, 255, 255, 0.12)'
+  }
+}
 
 /** The `app.state` key of the application-wide selection. It already held `'light'` or `'dark'`. */
 export const THEME_STATE_KEY = 'theme'
@@ -40,34 +70,6 @@ export const themeKey = {
   /** True while the focused window has its own theme override. */
   overridden: 'shell.theme.overridden'
 } as const
-
-/** The shell's theme. The hex backgrounds matter: they also colour a window before its page has painted. */
-export const DEFAULT_THEME: ThemeDescriptor = {
-  id: DEFAULT_THEME_ID,
-  label: 'Tessera',
-  light: {
-    primary: '#1976d2',
-    secondary: '#9c27b0',
-    error: '#d32f2f',
-    warning: '#ed6c02',
-    info: '#0288d1',
-    success: '#2e7d32',
-    background: { default: '#fafafa', paper: '#ffffff' },
-    text: { primary: 'rgba(0, 0, 0, 0.87)', secondary: 'rgba(0, 0, 0, 0.6)' },
-    divider: 'rgba(0, 0, 0, 0.12)'
-  },
-  dark: {
-    primary: '#90caf9',
-    secondary: '#ce93d8',
-    error: '#f44336',
-    warning: '#ffa726',
-    info: '#29b6f6',
-    success: '#66bb6a',
-    background: { default: '#121212', paper: '#1e1e1e' },
-    text: { primary: 'rgba(255, 255, 255, 0.87)', secondary: 'rgba(255, 255, 255, 0.6)' },
-    divider: 'rgba(255, 255, 255, 0.12)'
-  }
-}
 
 /**
  * Synchronous request (preload → main) for the sending window's `ThemeSnapshot`,

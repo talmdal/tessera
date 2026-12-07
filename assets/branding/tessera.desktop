@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Tessera
+Comment=Personal finance management
+Exec=tessera %U
+TryExec=tessera
+Icon=tessera
+Terminal=false
+Categories=Office;Finance;
+StartupWMClass=io.github.talmdal.tessera

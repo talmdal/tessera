@@ -6,7 +6,7 @@ import { registerInitialTheme } from '../../shell/main/theme/initialTheme'
 import { createLogger } from '../helpers/runtime'
 
 const snapshot: ThemeSnapshot = {
-  state: { windowId: 1, global: { theme: 'tessera.default', mode: 'system' }, theme: 'tessera.default', mode: 'dark' },
+  state: { windowId: 1, global: { theme: 'theme-tessera.tessera', mode: 'system' }, theme: 'theme-tessera.tessera', mode: 'dark' },
   themes: []
 }
 

@@ -1541,9 +1541,11 @@ mistake is skipped with a `[theme]` warning. The theme then appears on the optio
 **Appearance** page (Tools ▸ Options…), which shows the user a preview of it in each mode
 before they apply it, and in **View ▸ Theme for This Window**; plugins can't change the
 theme themselves.
-The bundled [theme-sunrise](../plugins/theme-sunrise/src/privileged/index.ts) and
+The bundled [theme-tessera](../plugins/theme-tessera/src/privileged/index.ts),
+[theme-sunrise](../plugins/theme-sunrise/src/privileged/index.ts), and
 [theme-midnight](../plugins/theme-midnight/src/privileged/index.ts) plugins each contribute one;
-they are normal plugins and can be disabled independently.
+they are normal plugins and can be disabled independently. A future manifest policy
+will mark Tessera as protected so it cannot be deactivated or overridden.
 
 A theme that is hard to read still works, but the log says so: `Theme "budget.sunrise"
 may be hard to read: text.primary on background.paper is 3.1:1 in light mode (WCAG AA asks

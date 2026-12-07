@@ -22,6 +22,7 @@
   },
   "include": [
     "dev.mts",
+    "setup-wsl.mts",
     "build-plugins.mts",
     "seed-book.mts",
     "bench-backup.mts",
@@ -29,6 +30,7 @@
     "seed/**/*.ts",
     "bench/**/*.ts",
     "anonymize/**/*.ts",
+    "wsl/**/*.ts",
     "../plugins/storage.loki/src/lokijs.d.ts"
   ]
 }
