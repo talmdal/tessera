@@ -18,9 +18,14 @@ import type { OptionsService } from '../../../core/options/OptionsService'
 import { ThemeService } from '../../../core/theme/ThemeService'
 import { SHELL_OPTIONS_DEFAULTS, ShellOptionsValue } from '../../../shared/options/types'
 import { DEFAULT_SELECTION, THEME_MODES, parseStoredSelection } from '../../../shared/theme/selection'
-import { THEME_STATE_KEY, themeOverrideKey } from '../../../shared/theme/types'
+import {
+  LEGACY_DEFAULT_THEME_ID,
+  THEME_STATE_KEY,
+  themeOverrideKey
+} from '../../../shared/theme/types'
 
 const RENAMED_THEME_IDS: Record<string, string> = {
+  [LEGACY_DEFAULT_THEME_ID]: 'theme-tessera.tessera',
   'test-layout.sunrise': 'theme-sunrise.sunrise',
   'test-layout.midnight': 'theme-midnight.midnight'
 }

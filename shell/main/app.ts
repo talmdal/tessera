@@ -1,5 +1,5 @@
 // shell/main/app.ts — composition root: wires core to Electron and file-system adapters.
-import { app, BrowserWindow, dialog, Menu, nativeTheme, screen, shell as electronShell } from 'electron'
+import { app, BrowserWindow, dialog, Menu, nativeImage, nativeTheme, screen, shell as electronShell } from 'electron'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import type { AppState } from '@tessera/types'
@@ -46,6 +46,7 @@ import { registerViewsIpc } from './views/viewsIpc'
 import { createWindowReveal, registerWindowReady } from './window/windowReveal'
 import { createWindowStateGroup, createWindowStateStore, restoreWindowState } from './window/windowState'
 import { windowBackground } from '../../shared/theme/tokens'
+import { LINUX_DESKTOP_FILENAME } from '../../shared/applicationIdentity'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -64,6 +65,10 @@ function getWindowIcon(): string | undefined {
 }
 
 const windowIcon = getWindowIcon()
+const windowNativeIcon = windowIcon ? nativeImage.createFromPath(windowIcon) : undefined
+const usableWindowIcon = windowNativeIcon && !windowNativeIcon.isEmpty() ? windowNativeIcon : undefined
+app.setName('Tessera')
+if (process.platform === 'linux') app.setDesktopName(LINUX_DESKTOP_FILENAME)
 const logDirectory = path.join(app.getPath('userData'), 'logs')
 configureLogManager(logDirectory)
 
@@ -225,7 +230,7 @@ async function createWindow() {
   const win = new BrowserWindow({
     ...DEFAULT_WINDOW_SIZE,
     ...state,
-    ...(windowIcon ? { icon: windowIcon } : {}),
+    ...(usableWindowIcon ? { icon: usableWindowIcon } : {}),
     // Hidden until its theme is applied and its first frame is ready, so there is no flash of an unthemed window.
     show: false,
     webPreferences: {
@@ -233,6 +238,7 @@ async function createWindow() {
       preload: path.join(__dirname, 'preload.js')
     }
   })
+  if (usableWindowIcon) win.setIcon(usableWindowIcon)
 
   trackedWindows.track(win, current => windowStates.save(key, current), {
     log,

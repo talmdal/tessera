@@ -2,6 +2,31 @@
 import type { ThemeDescriptor, ThemeMode, ThemeState, ThemeTokens } from '@tessera/types'
 import { DEFAULT_THEME, DEFAULT_THEME_ID } from './types'
 
+const BASE_THEME = {
+  light: {
+    primary: '#1976d2',
+    secondary: '#9c27b0',
+    error: '#d32f2f',
+    warning: '#ed6c02',
+    info: '#0288d1',
+    success: '#2e7d32',
+    background: { default: '#fafafa', paper: '#ffffff' },
+    text: { primary: 'rgba(0, 0, 0, 0.87)', secondary: 'rgba(0, 0, 0, 0.6)' },
+    divider: 'rgba(0, 0, 0, 0.12)'
+  },
+  dark: {
+    primary: '#90caf9',
+    secondary: '#ce93d8',
+    error: '#f44336',
+    warning: '#ffa726',
+    info: '#29b6f6',
+    success: '#66bb6a',
+    background: { default: '#121212', paper: '#1e1e1e' },
+    text: { primary: 'rgba(255, 255, 255, 0.87)', secondary: 'rgba(255, 255, 255, 0.6)' },
+    divider: 'rgba(255, 255, 255, 0.12)'
+  }
+} as const
+
 /** Every token, with a value. */
 export interface ResolvedThemeTokens {
   primary: string
@@ -21,7 +46,7 @@ export interface ResolvedThemeTokens {
  * primary colour. A mode the theme has no variant for shows the shell's.
  */
 export function tokensFor(theme: ThemeDescriptor, mode: ThemeMode): ResolvedThemeTokens {
-  const base = DEFAULT_THEME[mode] as ResolvedThemeTokens
+  const base = BASE_THEME[mode] as ResolvedThemeTokens
   const own: ThemeTokens = theme[mode] ?? {}
   return {
     primary: own.primary ?? base.primary,
@@ -41,7 +66,12 @@ export function tokensFor(theme: ThemeDescriptor, mode: ThemeMode): ResolvedThem
 
 /** The registered theme a state shows, or the shell's own if it is not (yet) in `themes`. */
 export function themeOf(state: Pick<ThemeState, 'theme'>, themes: readonly ThemeDescriptor[]): ThemeDescriptor {
-  return themes.find(t => t.id === state.theme) ?? themes.find(t => t.id === DEFAULT_THEME_ID) ?? DEFAULT_THEME
+  return (
+    themes.find(t => t.id === state.theme) ??
+    themes.find(t => t.id === DEFAULT_THEME_ID) ??
+    themes[0] ??
+    DEFAULT_THEME
+  )
 }
 
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
@@ -55,5 +85,5 @@ export function windowBackground(
   themes: readonly ThemeDescriptor[]
 ): string {
   const wanted = tokensFor(themeOf(state, themes), state.mode).background.default
-  return HEX.test(wanted) ? wanted : (DEFAULT_THEME[state.mode]!.background!.default as string)
+  return HEX.test(wanted) ? wanted : BASE_THEME[state.mode].background.default
 }

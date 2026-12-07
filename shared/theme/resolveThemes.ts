@@ -1,6 +1,5 @@
 // shared/theme/resolveThemes.ts
 import type { ThemeDescriptor, ThemeTokens } from '@tessera/types'
-import { DEFAULT_THEME, DEFAULT_THEME_ID } from './types'
 
 export interface ContributedTheme {
   contributor: string
@@ -49,7 +48,6 @@ function validate(raw: unknown, contributor: string): string | undefined {
 
   if (!id.startsWith(`${contributor}.`) || id.length === contributor.length + 1)
     return `Theme "${id}" must have an id prefixed by "${contributor}."`
-  if (id === DEFAULT_THEME_ID) return `Theme "${id}" is reserved for the shell`
   if (typeof t.label !== 'string' || t.label.length === 0) return `Theme "${id}" is missing a label`
   if (t.light === undefined && t.dark === undefined) return `Theme "${id}" needs a light or a dark variant`
 
@@ -66,7 +64,7 @@ function validate(raw: unknown, contributor: string): string | undefined {
 }
 
 /**
- * Validates `shell.themes` contributions, ahead of the shell's own theme.
+ * Validates `shell.themes` contributions.
  * Invalid ones are skipped and described in `diagnostics`; the first of two
  * with the same id wins.
  */
@@ -75,8 +73,8 @@ export function resolveThemes(contributions: readonly ContributedTheme[]): {
   diagnostics: string[]
 } {
   const diagnostics: string[] = []
-  const themes: ThemeDescriptor[] = [DEFAULT_THEME]
-  const seen = new Set<string>([DEFAULT_THEME_ID])
+  const themes: ThemeDescriptor[] = []
+  const seen = new Set<string>()
 
   for (const { contributor, impl } of contributions) {
     const problem = validate(impl, contributor)

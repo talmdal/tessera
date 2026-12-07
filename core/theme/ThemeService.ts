@@ -57,7 +57,7 @@ export class ThemeService {
   private writes: Promise<void> = Promise.resolve()
 
   private global: ThemeSelection = { ...DEFAULT_SELECTION }
-  private catalogue: ThemeDescriptor[] = resolveThemes([]).themes
+  private catalogue: ThemeDescriptor[] = []
   private catalogueJson = JSON.stringify(this.catalogue)
   private diagnosed = ''
   private readonly missing = new Set<string>()
@@ -230,8 +230,10 @@ export class ThemeService {
   /** What platform chrome is told: `system` only while the global theme can follow it. */
   private platformSource() {
     const { theme, mode } = this.resolveGlobal()
-    const descriptor = this.catalogue.find(t => t.id === theme)!
-    return this.global.mode === 'system' && followsSystem(descriptor) ? ('system' as const) : mode
+    const descriptor = this.catalogue.find(t => t.id === theme)
+    return this.global.mode === 'system' && (!descriptor || followsSystem(descriptor))
+      ? ('system' as const)
+      : mode
   }
 
   private stateOf(windowId: number, entry: WindowEntry): ThemeState {
@@ -269,8 +271,8 @@ export class ThemeService {
     }
 
     // A theme that is hard to read is reported, not refused: the user may want exactly that, and a plugin can
-    // be fixed. The shell's own theme is held to the same figures by a test.
-    for (const theme of themes.slice(1)) {
+    // be fixed. The bundled Tessera theme is held to the same figures by a test.
+    for (const theme of themes) {
       const key = JSON.stringify(theme)
       if (this.warnedContrast.has(key)) continue
       this.warnedContrast.add(key)

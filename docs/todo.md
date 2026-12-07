@@ -21,11 +21,18 @@ off, or delete them, as they land.
       from `package.json`'s `dependencies.react` (a test checks the built ranges).
 - [ ] **Built-in plugins: watch mode.** Rebuild and reload on source changes
       during `npm run dev`.
-- [ ] **Built-in plugins: packaging.** Copy `modules/` into the packaged app
-      as `resources/modules` (the path the loader already expects).
+- [ ] **Packaging.** Copy `modules/` into the packaged app as
+      `resources/modules`.
+- [ ] **Linux packaging.** Install `assets/branding/tessera.desktop` and the
+      generated Linux icon into the system applications and hicolor icon
+      directories, and set the Linux app ID to match the desktop file. The
+      WSL development setup only registers a per-user entry.
 - [ ] **Built-in plugins: policy.** Decide whether users can disable (or
       deliberately override) a built-in plugin. Today the bundled copy always
-      wins on a duplicate id.
+      wins on a duplicate id. Add a manifest policy flag for protected built-ins
+      (for example `protected: true`) that cannot be deactivated or overridden;
+      use it for the bundled Tessera theme plugin because the shell assumes it
+      is always packaged.
 - [ ] **Built-in plugin dependencies.** The build bundles a plugin's npm
       dependencies into its file. Decide how shared libraries are handled so
       plugins don't each carry a copy.
@@ -478,7 +485,7 @@ Design: [theming-design.md](theming-design.md). Nothing here is built yet.
 - [ ] **Look at reduced motion and forced colours in the real app** (Windows "show
       animations" off, and a high-contrast theme). Tested only through the theme and CSS.
 - [x] **MUI foundation and no flash:** `ShellThemeProvider`, `CssBaseline`,
-      `tessera.default` light and dark, hidden window until the theme is
+      the bundled `theme-tessera` plugin, hidden window until the theme is
       applied. Results in [theming-design.md](theming-design.md#phase-2-results).
 - [ ] **Check the first frame for real.** Phase 2 was verified in the running
       app over the DevTools protocol, but nothing asserts that no frame is ever

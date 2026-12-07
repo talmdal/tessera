@@ -27,7 +27,7 @@ export interface ThemeTokens {
  * variant cannot.
  */
 export interface ThemeDescriptor {
-  /** Unique, prefixed by the contributing plugin's id (`tessera.default` for the shell's own). */
+  /** Unique, prefixed by the contributing plugin's id (`theme-tessera.tessera` for the bundled Tessera theme). */
   id: string
   label: string
   light?: ThemeTokens

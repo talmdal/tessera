@@ -2,6 +2,7 @@
   "name": "tessera",
   "version": "0.1.0",
   "private": true,
+  "desktopName": "io.github.talmdal.tessera.desktop",
   "main": "dist/app.js",
   "engines": {
     "node": ">=24"
@@ -13,6 +14,7 @@
     "dev:renderer": "vite dev --config shell/renderer/vite.config.ts",
     "dev:electron": "electron .",
     "build:branding": "ts-node-esm --transpile-only scripts/generate-icons.mts",
+    "wsl:setup": "npm run build:branding && ts-node-esm --transpile-only scripts/setup-wsl.mts",
     "seed:book": "ts-node-esm --transpile-only scripts/seed-book.mts",
     "bench:backup": "ts-node-esm --transpile-only scripts/bench-backup.mts",
     "archive:book": "ts-node-esm --transpile-only scripts/archive-book.mts",

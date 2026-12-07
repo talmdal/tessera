@@ -70,7 +70,14 @@ export function resolveSelection(
   systemPrefersDark: boolean
 ): { theme: string; mode: ThemeMode; fellBack: boolean } {
   const found = themes.find(t => t.id === selection.theme)
-  const theme = found ?? themes.find(t => t.id === DEFAULT_THEME_ID)!
+  const theme = found ?? themes[0]
+  if (!theme) {
+    return {
+      theme: selection.theme,
+      mode: systemPrefersDark ? 'dark' : 'light',
+      fellBack: true
+    }
+  }
   const modes = modesOf(theme)
 
   const wanted: ThemeMode = selection.mode === 'system' ? (systemPrefersDark ? 'dark' : 'light') : selection.mode

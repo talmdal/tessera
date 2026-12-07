@@ -491,9 +491,9 @@ describe('ThemeService: themes changing', () => {
     sunriseReg.dispose()
 
     expect(lists).toEqual([
-      ['tessera.default', 'p.sunrise'],
-      ['tessera.default', 'p.sunrise', 'p.midnight'],
-      ['tessera.default', 'p.midnight']
+      ['theme-tessera.tessera', 'p.sunrise'],
+      ['theme-tessera.tessera', 'p.sunrise', 'p.midnight'],
+      ['theme-tessera.tessera', 'p.midnight']
     ])
   })
 

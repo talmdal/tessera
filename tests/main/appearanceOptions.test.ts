@@ -16,7 +16,7 @@ import {
   registerShellOptions
 } from '../../shell/main/theme/appearanceOptions'
 import { createLogger } from '../helpers/runtime'
-import { fakeThemePort, midnight } from '../helpers/theme'
+import { fakeThemePort, midnight, tessera } from '../helpers/theme'
 
 const SHELL = DEFAULT_THEME_ID
 
@@ -44,6 +44,12 @@ function setup(stored: Record<string, unknown> = {}, appStateData: Record<string
   const appState = () => state
 
   const runtime = createPluginRuntime(undefined, log, options)
+  runtime.extensions.contribute(
+    'theme-tessera',
+    THEMES_EXTENSION_POINT,
+    DEFAULT_THEME_ID,
+    tessera()
+  )
   const theme = new ThemeService(runtime.extensions, fakeThemePort().port, {
     persistence: createThemeOptionsPersistence(handle, options, appState),
     log

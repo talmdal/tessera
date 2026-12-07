@@ -221,6 +221,7 @@ informational messages remain in the log.
 | `npm run dev`                      | Generate branding assets, build main, preload and bundled plugins, start the renderer dev server, launch Electron |
 | `npm run build:plugins`            | Build `plugins/<id>/` into `modules/<id>/`                                                                        |
 | `npm run build:branding`           | Generate the Linux, macOS, Windows and web branding assets                                                        |
+| `npm run wsl:setup`                | Register a per-user WSLg desktop entry and icon for the development build                                         |
 | `npm run seed:book`                | Build the “Household” test book (four years, five accounts, reconciled) and the bank files that go with it        |
 | `npm run bench:backup`             | Benchmark backup and restore, including shutdown timing                                                           |
 | `npm run archive:book`             | Archive a Tessera book                                                                                            |
@@ -231,6 +232,11 @@ informational messages remain in the log.
 | `npm run dev:main` / `dev:preload` | Rebuild one bundle in watch mode                                                                                  |
 | `npm run dev:renderer`             | Renderer dev server only                                                                                          |
 | `npm run dev:electron`             | Launch Electron against the current build                                                                         |
+
+On WSLg, run `npm run wsl:setup` once to register Tessera in the user-level
+Linux application and icon directories. This creates a WSLg launcher for the
+development build; restart Tessera after setup so the window manager can match
+its app ID to the desktop entry.
 
 Type-check with `npx tsc --noEmit -p <core|shared|shell|plugins|scripts|tests>`.
 Always pass `--noEmit`: the tsconfigs don't set an output directory yet, so a
@@ -263,8 +269,8 @@ packages/             Published plugin contracts and shared libraries:
 plugins/              Source of bundled (built-in) plugins, one folder each:
                       accounts, app.state, book, development-tools, exchange,
                       exchange.csv, exchange.ofx, exchange.qif, recurring,
-                      storage.loki, storage.sqlite, test-layout, theme-midnight
-                      and theme-sunrise
+                      storage.loki, storage.sqlite, test-layout, theme-midnight,
+                      theme-sunrise and theme-tessera
 modules/              Built plugin output; manifests discovered at startup
 assets/               Source branding assets
 dist/                 Generated application bundles (gitignored)
