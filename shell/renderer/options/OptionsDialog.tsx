@@ -28,7 +28,14 @@ import {
   Typography
 } from '@tessera/ui'
 import { createRendererLogger } from '@tessera/types'
+import { PLUGINS_APPLY_SELECTION, PLUGINS_LIST, PLUGINS_OPTIONS_NAMESPACE } from '../../../shared/plugins/management'
+import type {
+  ApplyPluginSelectionRequest,
+  ApplyPluginSelectionResponse,
+  ManagedPlugin
+} from '../../../shared/plugins/management'
 import {
+  OPTIONS_CATEGORIES,
   OPTIONS_CLOSED,
   OPTIONS_COMMIT,
   OPTIONS_GET,
@@ -132,6 +139,13 @@ function firstPage(node: OptionsPageNode): OptionsPageNode | undefined {
     if (found) return found
   }
   return undefined
+}
+
+function pluginIds(value: Json): string[] {
+  if (!Array.isArray(value) || !value.every((id): id is string => typeof id === 'string')) {
+    throw new Error('The plugin selection is invalid')
+  }
+  return value
 }
 
 export function OptionsFrame({
@@ -243,6 +257,7 @@ export function OptionsFrame({
 
   /** The session's draft set, one entry per namespace, made as pages are first visited. */
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
+  const [pluginDetails, setPluginDetails] = useState<ManagedPlugin[]>([])
   /** Validation messages per namespace: the main process's answer to the last Apply. */
   const [problems, setProblems] = useState<Record<string, string[]>>({})
   /** Pages that told us their editors hold something unusable (onValidityChange). UX only. */
@@ -253,16 +268,41 @@ export function OptionsFrame({
   /** How the last Apply went, when it partly failed: which namespaces were saved and which were not. */
   const [outcome, setOutcome] = useState<{ saved: string[]; failed: string[] }>()
   const [failure, setFailure] = useState<string>()
+  const [pluginConfirmation, setPluginConfirmation] = useState<{
+    deactivations: string[]
+    closeAfterApply: boolean
+  }>()
 
   const selected = rows.find(row => row.node.id === selectedId)?.node ?? initial
   const select = (node: OptionsPageNode) => setSelectedId((firstPage(node) ?? node).id)
 
   // Seed the selected page's namespace draft from the stored value, once per session.
-  const namespace = selected?.module ? selected.pluginId : undefined
+  const namespace = selected?.module
+    ? selected.id === OPTIONS_CATEGORIES.plugins
+      ? PLUGINS_OPTIONS_NAMESPACE
+      : selected.pluginId
+    : undefined
   useEffect(() => {
     if (!namespace || drafts[namespace]) return
     setDrafts(current => ({ ...current, [namespace]: { state: 'loading' } }))
-    bridge.invoke<OptionsValues | null>(OPTIONS_GET, { session, namespace } satisfies OptionsGet).then(
+    const values =
+      namespace === PLUGINS_OPTIONS_NAMESPACE
+        ? bridge.invoke<ManagedPlugin[]>(PLUGINS_LIST).then(plugins => {
+            setPluginDetails(plugins)
+            return {
+              value: plugins.filter(plugin => plugin.enabled).map(plugin => plugin.id),
+              defaults: plugins
+                .filter(
+                  plugin =>
+                    plugin.nonDisableable ||
+                    (plugin.serviceLocks?.length ?? 0) > 0 ||
+                    (plugin.enabledByDefault && (plugin.serviceConflicts?.length ?? 0) === 0)
+                )
+                .map(plugin => plugin.id)
+            } satisfies OptionsValues
+          })
+        : bridge.invoke<OptionsValues | null>(OPTIONS_GET, { session, namespace } satisfies OptionsGet)
+    values.then(
       values =>
         setDrafts(current => ({
           ...current,
@@ -308,11 +348,44 @@ export function OptionsFrame({
   }
 
   /** Saves every dirty namespace. True when everything that was dirty is now stored. */
-  const apply = async (): Promise<boolean> => {
+  const apply = async (expectedDeactivations?: string[], closeAfterApply = false): Promise<boolean> => {
     if (dirty.length === 0) return true
     setBusy(true)
     try {
-      const changes = Object.fromEntries(dirty.map(([ns, entry]) => [ns, (entry as Draft & { state: 'ready' }).draft]))
+      const pluginChange = dirty.find(([ns]) => ns === PLUGINS_OPTIONS_NAMESPACE)
+      if (pluginChange) {
+        const [namespace, entry] = pluginChange
+        const request: ApplyPluginSelectionRequest = {
+          enabled: pluginIds((entry as Draft & { state: 'ready' }).draft),
+          ...(expectedDeactivations !== undefined && { expectedDeactivations })
+        }
+        const result = await bridge.invoke<ApplyPluginSelectionResponse>(PLUGINS_APPLY_SELECTION, request)
+        if (result.status === 'confirmation-required') {
+          setPluginConfirmation({ deactivations: result.deactivations, closeAfterApply })
+          return false
+        }
+        setPluginDetails(result.plugins)
+        setDrafts(current => {
+          const currentEntry = current[namespace]
+          return ready(currentEntry)
+            ? {
+                ...current,
+                [namespace]: { ...currentEntry, baseline: cloneValue(currentEntry.draft) }
+              }
+            : current
+        })
+        setPluginConfirmation(undefined)
+      }
+
+      const changes = Object.fromEntries(
+        dirty
+          .filter(([ns]) => ns !== PLUGINS_OPTIONS_NAMESPACE)
+          .map(([ns, entry]) => [ns, (entry as Draft & { state: 'ready' }).draft])
+      )
+      if (Object.keys(changes).length === 0) {
+        setOutcome(undefined)
+        return true
+      }
       const results = await bridge.invoke<Record<string, string[]>>(OPTIONS_COMMIT, {
         session,
         changes
@@ -334,7 +407,13 @@ export function OptionsFrame({
       const failing = Object.keys(failed)
       if (failing.length > 0) {
         // Say plainly what was saved and what was not, and keep the user where the problem is.
-        setOutcome({ saved: Object.keys(changes).filter(ns => (results[ns] ?? []).length === 0), failed: failing })
+        setOutcome({
+          saved: [
+            ...Object.keys(changes).filter(ns => (results[ns] ?? []).length === 0),
+            ...(pluginChange ? [PLUGINS_OPTIONS_NAMESPACE] : [])
+          ],
+          failed: failing
+        })
         const page = rows.find(row => row.node.module && row.node.pluginId === failing[0])
         if (page) {
           setSelectedId(page.node.id)
@@ -355,7 +434,13 @@ export function OptionsFrame({
   }
 
   const ok = async () => {
-    if (await apply()) onClose()
+    if (await apply(undefined, true)) onClose()
+  }
+
+  const confirmPluginApply = async () => {
+    if (!pluginConfirmation) return
+    const { deactivations, closeAfterApply } = pluginConfirmation
+    if ((await apply(deactivations, closeAfterApply)) && closeAfterApply) onClose()
   }
 
   const cancel = () => {
@@ -378,7 +463,18 @@ export function OptionsFrame({
   /** The page titles of some namespaces, for talking about them: "Backups, Ledger". */
   const titlesOf = (namespaces: readonly string[]) => {
     const set = new Set(namespaces)
-    return [...new Set(rows.filter(row => row.node.module && set.has(row.node.pluginId)).map(row => row.node.title))]
+    return [
+      ...new Set(
+        rows
+          .filter(
+            row =>
+              row.node.module &&
+              (set.has(row.node.pluginId) ||
+                (row.node.id === OPTIONS_CATEGORIES.plugins && set.has(PLUGINS_OPTIONS_NAMESPACE)))
+          )
+          .map(row => row.node.title)
+      )
+    ]
   }
   /** Pages holding something their own editors call unusable: why Apply and OK are off. */
   const needingAttention = Object.entries(invalidPages)
@@ -436,7 +532,9 @@ export function OptionsFrame({
                   <List dense disablePadding aria-label="Option pages" sx={{ overflowY: 'auto' }}>
                     {visibleRows.map(({ node, depth }, index) => {
                       const failing = node.module !== undefined && (problems[node.pluginId] ?? []).length > 0
-                      const dirty = node.module !== undefined && dirtyNamespaces.has(node.pluginId)
+                      const pageNamespace =
+                        node.id === OPTIONS_CATEGORIES.plugins ? PLUGINS_OPTIONS_NAMESPACE : node.pluginId
+                      const dirty = node.module !== undefined && dirtyNamespaces.has(pageNamespace)
                       return (
                         <ListItemButton
                           key={node.id}
@@ -569,6 +667,46 @@ export function OptionsFrame({
             </Button>
             <Button color="error" onClick={onClose}>
               Discard
+            </Button>
+          </DialogActions>
+        </Dialog>
+      )}
+      {pluginConfirmation && (
+        <Dialog
+          open
+          onClose={() => setPluginConfirmation(undefined)}
+          maxWidth="xs"
+          aria-labelledby="plugin-apply-title"
+        >
+          <DialogTitle id="plugin-apply-title">Apply plugin changes?</DialogTitle>
+          <DialogContent>
+            {pluginConfirmation.deactivations.length > 0 ? (
+              <>
+                <Typography>
+                  Applying these changes will deactivate the following plugins. Plugins that remain enabled may start
+                  again if their required services are available:
+                </Typography>
+                <Box component="ul" sx={{ my: 1, pl: 3 }}>
+                  {pluginConfirmation.deactivations.map(id => (
+                    <Typography component="li" key={id}>
+                      {pluginDetails.find(plugin => plugin.id === id)?.name ?? id}
+                    </Typography>
+                  ))}
+                </Box>
+              </>
+            ) : (
+              <Typography>
+                The active plugin state changed while Options was open. No plugins currently need to be deactivated;
+                confirm to apply your selection.
+              </Typography>
+            )}
+          </DialogContent>
+          <DialogActions>
+            <Button disabled={busy} onClick={() => setPluginConfirmation(undefined)}>
+              Cancel
+            </Button>
+            <Button color="error" disabled={busy} onClick={() => void confirmPluginApply()}>
+              Apply changes
             </Button>
           </DialogActions>
         </Dialog>

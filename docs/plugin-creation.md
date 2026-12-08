@@ -188,8 +188,9 @@ At startup the shell scans every folder in the plugins directory for a
 - Folders without a `manifest.json` are ignored.
 - Every path in the manifest is relative to the plugin folder and must stay
   inside it.
-- Plugins are discovered and activated **once, at startup**. Restart Tessera
-  after installing or changing a plugin.
+- Plugins are discovered at startup. Restart Tessera after installing a
+  plugin or changing its files; enabling or disabling an installed plugin in
+  Options takes effect immediately.
 
 ---
 
@@ -370,12 +371,29 @@ Contribute it from `activate` with `module: './SummaryView'`, as in
 | `renderer.expose`   | built-in plugins that have views | Build time only: `{ "./ViewName": "src/renderer/ViewName.tsx" }`. The build removes it from the built manifest.                                   |
 | `services.provides` | if you provide services          | Service ids you provide from `activate`. See [Providing and using services](#providing-and-using-services).                                       |
 | `services.requires` | if you use services              | Service ids you need. You're activated after their providers, or skipped if one is missing.                                                       |
-| `devModeOnly`       | no                               | If `true`, the plugin activates only when dev mode is enabled. Defaults to `false`.                                                               |
+| `enabledByDefault`  | no                               | Defaults to `true`. If `false`, the plugin stays disabled until the user enables it in Options ▸ Plugins.                                         |
+| `nonDisableable`    | bundled plugins only             | If `true`, Tessera prevents the user from disabling this plugin. The field is ignored for user-installed plugins.                                 |
 
-Dev mode is off by default. Set `"devMode": true` in
-`<userData>/tessera-bootstrap.json` to keep it enabled, or pass
-`--dev-mode` for one run (for example, `npm run dev -- --dev-mode`). A plugin
-marked `devModeOnly` is skipped with an informational log when dev mode is off.
+Tools ▸ Options… ▸ Plugins lists enabled and disabled plugins. A plugin with
+`enabledByDefault: false` starts in Available, but can be enabled there like
+any other plugin. Changes remain pending until Apply or OK; Cancel discards
+them. Applying a selection saves it to `<userData>/tessera-bootstrap.json`
+and updates the running plugin manager without restarting the app. If
+disabling a plugin will deactivate active dependents, the dialog asks for
+confirmation and lists the affected plugins. Those dependents remain enabled
+and may start again when their required services become available. An enabled
+plugin that fails to activate remains visible as not running.
+
+`nonDisableable` is trusted only for plugins discovered from Tessera's bundled
+plugin directory. It does not let a user-installed plugin protect itself.
+Tessera currently marks `app-state`, `book`, and `theme-tessera` as
+non-disableable.
+
+Each service id has one provider at a time. When multiple installed plugins
+declare the same service, the Plugins page shows the current provider as
+locked and prevents enabling a competing provider there. The inactive
+alternatives remain blocked until a dedicated provider-switch flow exists;
+the generic page does not migrate data between implementations.
 
 A manifest that fails validation is skipped with a warning; other plugins
 still load. Two plugins with the same `id`: the first one wins.
@@ -719,8 +737,8 @@ Tools
 ```
 
 The final item shown is not part of this example's contribution: the
-`development-tools` plugin adds **Toggle Developer Tools** only when dev mode
-is enabled; otherwise that item is absent.
+`development-tools` plugin adds **Toggle Developer Tools** when it is enabled
+in Tools ▸ Options… ▸ Plugins.
 
 ### Details
 
@@ -868,12 +886,12 @@ exports.activate = context => {
   including class instances and callbacks. Unlike IPC, nothing is copied.
 - Declare every id you provide in `services.provides`. If you declare a
   service but never provide it, a warning is logged and the plugins that
-  require it are skipped. (The context does not currently reject an
-  undeclared `provide`, but activation ordering only knows about declared ids.)
-- `provide` returns a `Disposable`. Push it onto `context.subscriptions` so the
-  service is removed when your plugin deactivates.
+  require it are skipped. The context rejects undeclared services.
+- Services provided through the plugin context are removed automatically when
+  the plugin deactivates. `provide` still returns a `Disposable` if you need to
+  manage the registration earlier.
 - Each id has **one** provider. If two plugins declare the same id, the one
-  discovered first wins and the other is skipped.
+  discovered first wins and the other is skipped with an informational log.
 
 ### Using a service
 
@@ -1543,9 +1561,9 @@ before they apply it, and in **View ▸ Theme for This Window**; plugins can't c
 theme themselves.
 The bundled [theme-tessera](../plugins/theme-tessera/src/privileged/index.ts),
 [theme-sunrise](../plugins/theme-sunrise/src/privileged/index.ts), and
-[theme-midnight](../plugins/theme-midnight/src/privileged/index.ts) plugins each contribute one;
-they are normal plugins and can be disabled independently. A future manifest policy
-will mark Tessera as protected so it cannot be deactivated or overridden.
+[theme-midnight](../plugins/theme-midnight/src/privileged/index.ts) plugins each contribute one.
+The Tessera theme is protected by its bundled manifest; the other two can be
+disabled independently.
 
 A theme that is hard to read still works, but the log says so: `Theme "budget.sunrise"
 may be hard to read: text.primary on background.paper is 3.1:1 in light mode (WCAG AA asks
@@ -1696,10 +1714,10 @@ if the listener should be removed when your plugin deactivates.
 6. The renderer fetches the view list and lazy-loads views as slots render.
 
 The context **tracks** what you register through `context.commands.register`,
-and everything you push onto `context.subscriptions`. The IPC router, the
-extension registry, the service registry and the lifecycle are shared, so their
-registrations are **not** tracked automatically. Each call returns a
-`Disposable`, and you push it yourself:
+services provided through `context.services`, and everything you push onto
+`context.subscriptions`. The IPC router, extension registry and lifecycle are
+shared, so their registrations are **not** tracked automatically. Each call
+returns a `Disposable`, and you push it yourself:
 
 ```js
 context.subscriptions.push(
@@ -1709,7 +1727,6 @@ context.subscriptions.push(
     id: 'notes.menu',
     label: '&Notes'
   }),
-  context.services.provide('notes', 'notes.store', store),
   context.lifecycle.onShuttingDown(flush)
 )
 ```
@@ -1721,9 +1738,10 @@ When your plugin is deactivated (or `activate` throws):
 2. The shell calls your `deactivate()`, if any.
 3. Everything tracked is disposed, in reverse order, and every context key in
    your namespace is cleared. Menu items bound to your commands become
-   disabled, and any service you pushed disappears.
+   disabled, and provided services are removed.
 
-Registrations you did not push stay in place until the app exits.
+Other registrations that return a `Disposable` should still be pushed onto
+`context.subscriptions`; otherwise they stay in place until the app exits.
 
 For resources you create yourself (timers, watchers, connections), push a
 disposable so they're released too:
@@ -1759,11 +1777,11 @@ the development-tools plugin is active) for renderer output.
 | Quit is slow, then proceeds                                | `[lifecycle] Shutdown listeners exceeded … ms`                                                                      | An `onShuttingDown` listener took longer than the 10 s limit                                                                                           |
 | `onStarted` listener never runs                            | none                                                                                                                | It was registered after the app had shut down, or `activate` threw before reaching it                                                                  |
 | Plugin does nothing                                        | `[plugins] Failed to activate "<id>"`                                                                               | `activate` threw, e.g. you registered an id without your prefix                                                                                        |
-| Dev-only plugin is unavailable                             | `[plugins] "<id>" is dev-mode-only; dev mode is disabled`                                                           | Enable dev mode with `devMode: true` in the bootstrap file or `--dev-mode`                                                                             |
+| Plugin was not activated at startup                        | `[plugins] "<id>" is disabled by the bootstrap configuration`                                                       | Enable it in Tools ▸ Options… ▸ Plugins. Plugins with `enabledByDefault: false` require this opt-in                                                    |
 | Plugin does nothing                                        | `Privileged entry does not export an activate function`                                                             | Wrong export, or ESM syntax in a `.js` file treated as CommonJS                                                                                        |
 | Plugin does nothing                                        | `Skipping "<id>": requires service "…", which no plugin provides`                                                   | The provider isn't installed, or the id in `services.requires` has a typo                                                                              |
 | Plugin does nothing                                        | `Skipping "<id>": requires service "…", but its provider "…" was skipped` / `required service "…" is not available` | The provider was skipped or failed to activate; look for its own message just before                                                                   |
-| Plugin does nothing                                        | `Skipping "<id>": service "…" is also provided by "…"`                                                              | Two plugins declare the same service id; only the first is used                                                                                        |
+| Plugin does nothing                                        | `Skipping "<id>": service "…" is also provided by "…"`                                                              | Informational log: two plugins declare the same service id; only the first is used                                                                     |
 | Plugin does nothing                                        | `Skipping "<id>": has a circular service dependency`                                                                | Plugins require each other's services, directly or indirectly                                                                                          |
 | `Service "…" is already provided by "…"`                   | `[plugins] Failed to activate`                                                                                      | Two plugins provide the same id, or a plugin provided it twice                                                                                         |
 | `declares service "…" but did not provide it`              | `[plugins]` warning                                                                                                 | `activate` never called `context.services.provide` for a declared id, or passed the arguments in the wrong order (it is `provide(provider, id, impl)`) |

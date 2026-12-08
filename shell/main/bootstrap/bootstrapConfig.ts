@@ -10,10 +10,10 @@ import type { PluginSelection } from '../../../core/plugins/PluginManager'
 export const BOOTSTRAP_FILE = 'tessera-bootstrap.json'
 
 export interface BootstrapConfig {
-  /** Enables plugins marked `devModeOnly`. */
-  devMode: boolean
   /** Plugin ids left out of activation entirely. */
   disabledPlugins: string[]
+  /** Explicit opt-ins for plugins whose manifests set `enabledByDefault` to false. */
+  enabledPlugins: string[]
   /**
    * Plugin ids activated first, in this order. The first provider of a contested service wins, so this is
    * how one of several installed plugins providing the same service (`storage.engine`) is chosen.
@@ -22,8 +22,8 @@ export interface BootstrapConfig {
 }
 
 export const defaultBootstrapConfig = (): BootstrapConfig => ({
-  devMode: false,
   disabledPlugins: [],
+  enabledPlugins: [],
   preferredPlugins: []
 })
 
@@ -72,13 +72,10 @@ export function loadBootstrapConfig(userDataDir: string, log: Logger): Bootstrap
     return defaultBootstrapConfig()
   }
 
-  const { devMode, disabledPlugins, preferredPlugins } = parsed as Record<string, unknown>
-  if (devMode !== undefined && typeof devMode !== 'boolean') {
-    log.warn('[bootstrap] Ignoring "devMode": it must be a boolean')
-  }
+  const { disabledPlugins, enabledPlugins, preferredPlugins } = parsed as Record<string, unknown>
   return {
-    devMode: typeof devMode === 'boolean' ? devMode : false,
     disabledPlugins: pluginIds(disabledPlugins, 'disabledPlugins', log),
+    enabledPlugins: pluginIds(enabledPlugins, 'enabledPlugins', log),
     preferredPlugins: pluginIds(preferredPlugins, 'preferredPlugins', log)
   }
 }
@@ -93,12 +90,11 @@ export function saveBootstrapConfig(userDataDir: string, config: BootstrapConfig
 }
 
 /**
- * The part of the configuration the plugin manager acts on. The command-line flag enables dev mode for this
- * launch without changing the persistent bootstrap setting.
+ * The part of the configuration the plugin manager acts on.
  */
-export const toPluginSelection = (config: BootstrapConfig, commandLineDevMode = false): PluginSelection => ({
+export const toPluginSelection = (config: BootstrapConfig): PluginSelection => ({
   disabled: config.disabledPlugins,
-  devMode: config.devMode || commandLineDevMode,
+  enabled: config.enabledPlugins,
   preferred: config.preferredPlugins,
   defaultPreferred: DEFAULT_PREFERRED_PLUGINS
 })

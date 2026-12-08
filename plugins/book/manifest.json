@@ -2,6 +2,7 @@
   "id": "book",
   "name": "Book",
   "version": "0.1.0",
+  "nonDisableable": true,
   "privileged": { "entry": "privileged/index.js" },
   "renderer": {
     "entry": "renderer/remoteEntry.js",

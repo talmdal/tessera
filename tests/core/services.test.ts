@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import { PluginContext, createPluginContext } from '../../core/plugins/PluginContext'
+import type { PluginContext } from '@tessera/types'
+import { createPluginContext } from '../../core/plugins/PluginContext'
 import { PluginManager } from '../../core/plugins/PluginManager'
 import { ServiceRegistryImpl } from '../../core/services/ServiceRegistry'
 import { parseManifest } from '../../shared/plugins/manifest'
@@ -59,10 +60,10 @@ describe('plugin context services', () => {
     expect(runtime.services.providerOf('vault.store')).toBe('sqlite')
   })
 
-  it('removes a service when its registration is pushed to subscriptions and the plugin deactivates', () => {
+  it('removes a provided service when the plugin deactivates', () => {
     const runtime = createRuntime()
     const scope = createPluginContext('sqlite', runtime, { provides: ['vault.store'] })
-    scope.context.subscriptions.push(scope.context.services.provide('sqlite', 'vault.store', {}))
+    scope.context.services.provide('sqlite', 'vault.store', {})
 
     scope.dispose()
 

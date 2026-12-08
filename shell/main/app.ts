@@ -18,7 +18,7 @@ import { SHELL_CONTRIBUTOR_ID } from '../../shared/plugins/manifest'
 import { registerCommandsIpc } from './commands/commandsIpc'
 import { forwardEventsToWindows } from './events/forwardEvents'
 import { registerShellEvents } from './events/shellEvents'
-import { loadBootstrapConfig, toPluginSelection } from './bootstrap/bootstrapConfig'
+import { loadBootstrapConfig, saveBootstrapConfig, toPluginSelection } from './bootstrap/bootstrapConfig'
 import { createElectronFiles } from './dialogs/electronFiles'
 import { createElectronPrompts } from './dialogs/electronPrompts'
 import { registerDialogs } from './dialogs/registerDialogs'
@@ -30,6 +30,7 @@ import { osShutdownSources } from './lifecycle/systemShutdown'
 import { registerCoreMenus } from './menus/coreMenus'
 import { registerMenuBarIpc } from './menus/menuBarIpc'
 import { FsPluginSource } from './plugins/FsPluginSource'
+import { registerPluginManagement } from './plugins/registerPluginManagement'
 import { createJsonOptionsStore } from './options/JsonOptionsStore'
 import { registerOptions } from './options/registerOptions'
 import { createElectronThemePort } from './theme/electronTheme'
@@ -99,15 +100,17 @@ const pluginSource = new FsPluginSource(
   ],
   log
 )
-// Tier-0 configuration, read before plugins activate: dev-mode gating, exclusions, and activation order. It
+// Tier-0 configuration, read before plugins activate: plugin selection and activation order. It
 // can't live in app-state, which needs storage.
-const bootstrapConfig = loadBootstrapConfig(app.getPath('userData'), log)
-const pluginManager = new PluginManager(
-  pluginSource,
-  runtime,
-  log,
-  toPluginSelection(bootstrapConfig, app.commandLine.hasSwitch('dev-mode'))
-)
+const userDataDir = app.getPath('userData')
+let bootstrapConfig = loadBootstrapConfig(userDataDir, log)
+const pluginManager = new PluginManager(pluginSource, runtime, log, toPluginSelection(bootstrapConfig))
+
+function persistPluginSelection(disabledPlugins: string[], enabledPlugins: string[]) {
+  const updated = { ...bootstrapConfig, disabledPlugins, enabledPlugins }
+  saveBootstrapConfig(userDataDir, updated)
+  bootstrapConfig = updated
+}
 
 /** Folder holding an active plugin's renderer remote entry, served over PLUGIN_SCHEME. */
 function rendererRootFor(pluginId: string) {
@@ -188,6 +191,7 @@ async function bootstrap() {
     targetWindow: () => (BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0])?.id,
     log
   })
+  registerPluginManagement(shell, pluginManager, persistPluginSelection, log)
   // Provided before the plugins activate, so a plugin can require them
   registerDialogs(shell, runtime, dialogs, {
     prompts: createElectronPrompts({ dialog, BrowserWindow }, dialogs),

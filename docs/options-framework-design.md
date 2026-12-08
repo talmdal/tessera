@@ -121,7 +121,8 @@ options](#plugins-are-not-options).
 - Per-book scope. Application scope only; the API reserves a `scope`
   argument for later.
 - Secrets. Passwords and keys never go in options.
-- Managing plugins. Enablement stays tier-0 bootstrap configuration.
+- Managing plugins as regular option namespaces. Enablement stays in the tier-0
+  bootstrap configuration, even though the shell hosts its management page here.
 - Replacing `app.state`. Opaque, silently-written state stays there.
 - Localisation, import/export, syncing between machines. See [Later](#later).
 
@@ -135,7 +136,7 @@ These answer the open questions of the first draft.
 | 2   | **No live apply.** An edit changes nothing until Apply or OK                                                                    | Simpler model, no preview hook, no revert-on-cancel machinery. A page may still _show_ a preview of its own, as the theme page does                                                               |
 | 3   | **Namespace ownership is enforced**, not conventional                                                                           | `context.options` is namespace-bound in the main process; the options IPC validates its sender and requires a dialog session. See [Namespace ownership and trust](#namespace-ownership-and-trust) |
 | 4   | **One draft set per dialog session.** Every edit, on every page and in every namespace, stays pending until Cancel, Apply or OK | Moving between pages never commits or discards. No per-page draft branches                                                                                                                        |
-| 5   | **Plugin enablement is not an option**                                                                                          | `tessera-bootstrap.json` and `bootstrapConfig.ts` stay exactly as they are; the options store is a separate tier-0 file. A plugin manager UI is out of scope for this note                        |
+| 5   | **Plugin selection is bootstrap configuration, not an options namespace**                                                       | The shell's Plugins page stages its selection in the options dialog, then applies it to the bootstrap file and running manager only on Apply or OK; the options store remains separate            |
 | 6   | Localisation: later                                                                                                             | Titles, keywords and messages are English strings for now                                                                                                                                         |
 | 7   | Import and export: later                                                                                                        | The store is one readable file, so a manual copy already works                                                                                                                                    |
 
@@ -172,12 +173,12 @@ for a value that is a few bytes of JSON already on disk.
 Tier 0 holds two files, with different owners and different writers. They
 are siblings, not layers:
 
-| Tier                      | File / store                                | Owner            | Holds                                                                                   |
-| ------------------------- | ------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------- |
-| **0 · Bootstrap**         | `<userData>/tessera-bootstrap.json`         | shell, unchanged | `devMode`, `disabledPlugins`, `preferredPlugins` — dev-only gating and plugin selection |
-| **0 · Options**           | `<userData>/tessera-options.json`           | shell, new       | Every user-visible option, one namespace per plugin, plus the shell's own               |
-| **1 · Application state** | the `app` database through `storage.engine` | `app-state`      | Window bounds, recent books, per-window theme overrides, caches                         |
-| **2 · Financial data**    | a user-chosen file                          | book             | Accounts, transactions…                                                                 |
+| Tier                      | File / store                                | Owner       | Holds                                                                      |
+| ------------------------- | ------------------------------------------- | ----------- | -------------------------------------------------------------------------- |
+| **0 · Bootstrap**         | `<userData>/tessera-bootstrap.json`         | shell       | `disabledPlugins`, `enabledPlugins`, `preferredPlugins` — plugin selection |
+| **0 · Options**           | `<userData>/tessera-options.json`           | shell, new  | Every user-visible option, one namespace per plugin, plus the shell's own  |
+| **1 · Application state** | the `app` database through `storage.engine` | `app-state` | Window bounds, recent books, per-window theme overrides, caches            |
+| **2 · Financial data**    | a user-chosen file                          | book        | Accounts, transactions…                                                    |
 
 Keeping them apart follows decision 5: the bootstrap file answers _what runs_
 and is read by the plugin manager before anything else; the options file
@@ -534,24 +535,25 @@ theme.
 ## Plugins are not options
 
 Decision 5. Which plugins are enabled, and which are preferred, stay in
-`tessera-bootstrap.json`, read by `loadBootstrapConfig` exactly as today.
-They are not an options namespace, and this note changes nothing about them.
+`tessera-bootstrap.json`, read by `loadBootstrapConfig` before plugins
+activate. They are not an options namespace.
 
 The reasoning: plugin selection configures _the framework itself_ rather
 than a plugin's behaviour. It is read by the plugin manager before any
-namespace could be registered, it is the one setting whose effect is always
-deferred to the next start, and it has no owning plugin to register defaults
-or a `validate` for. Routing it through a registry that plugins populate
-would invert the layering — the plugin manager's input would depend on the
-plugins having loaded.
+namespace could be registered, and it has no owning plugin to register
+defaults or a `validate` for. Routing it through a registry that plugins
+populate would invert the layering — the plugin manager's input would depend
+on the plugins having loaded.
 
-A plugin manager UI is still worth building: a list of what is installed,
-with name, version, origin, and why a plugin was skipped. It needs plugin
-metadata in the renderer, enable/disable writing to the bootstrap file, and a
-restart prompt — none of which is this framework. It deserves its own design
-note, and it may well _appear_ as a node in the options dialog's tree when
-it exists, as a shell page with its own commit path rather than an options
-namespace.
+The shell's Plugins page appears in this dialog and stages its selection with
+the other drafts. Apply or OK updates the bootstrap file and running plugin
+manager; Cancel leaves both untouched. Plugin selection still uses a dedicated
+management channel rather than the options store because the manager reads it
+before plugins activate. Applying a change that deactivates active dependents
+requires confirmation. Services have a single active provider: when multiple
+plugins declare the same service, the generic Plugins page locks the current
+provider and blocks its alternatives. Switching providers needs a dedicated
+flow because the generic page cannot migrate data between implementations.
 
 ## Key flows
 
@@ -600,7 +602,8 @@ namespace.
 
 Deliberately deferred, in rough order of likely value:
 
-- **A plugin manager** with its own design note (see above).
+- **Richer plugin management**, such as installation, removal, and detailed
+  activation diagnostics.
 - **Localisation** of page titles, keywords and validation messages
   (decision 6), alongside whatever the rest of the application adopts.
 - **Import and export** of the options file, with a way for plugins to opt
@@ -610,9 +613,9 @@ Deliberately deferred, in rough order of likely value:
   plugins with simple needs — a generated page, uniform look, searchable
   field labels.
 - **`scope: 'book'`**, per-book options stored in the book.
-- **`requiresRestart`** on a descriptor, with a restart prompt. There is no
-  consumer today — plugin selection, the obvious one, is not an option — so
-  it waits for the first real one, likely a locale setting.
+- **`requiresRestart`** on an option descriptor, with a restart prompt. The
+  plugin manager applies selection changes live and is not an option
+  namespace, so this waits for a real consumer, likely a locale setting.
 - **The options dialog in its own `BrowserWindow`**, if plugin trust becomes
   a hard requirement.
 

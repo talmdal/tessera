@@ -78,7 +78,7 @@ export function createPluginContext(
       if (options.provides !== undefined && !options.provides.includes(id)) {
         throw new Error(`Plugin "${pluginId}" cannot provide undeclared service "${id}".`)
       }
-      return runtime.services.provide(provider, id, impl)
+      return track(runtime.services.provide(provider, id, impl))
     },
     has: id => runtime.services.has(id),
     get: id => runtime.services.get(id),

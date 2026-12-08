@@ -13,16 +13,16 @@ const id = 'development-tools'
 const location = path.resolve(__dirname, `../../plugins/${id}`)
 const manifest = JSON.parse(readFileSync(path.join(location, 'manifest.json'), 'utf8'))
 
-function setup(devMode = false) {
+function setup() {
   const runtime = createPluginRuntime()
   const log = createLogger()
   const source = new MemoryPluginSource([{ location, manifest, module: { activate } }])
-  const manager = new PluginManager(source, runtime, log, { devMode })
+  const manager = new PluginManager(source, runtime, log)
   return { runtime, manager }
 }
 
 describe('development-tools plugin', () => {
-  it('is absent when dev mode is off', async () => {
+  it('is disabled by default', async () => {
     const { runtime, manager } = setup()
 
     expect(await manager.activateAll()).toEqual([])
@@ -35,8 +35,10 @@ describe('development-tools plugin', () => {
     vi.mocked(BrowserWindow.getFocusedWindow).mockReturnValue({
       webContents: { toggleDevTools }
     } as unknown as BrowserWindow)
-    const { runtime, manager } = setup(true)
+    const { runtime, manager } = setup()
 
+    await manager.activateAll()
+    await manager.setEnabled(id, true)
     const active = await manager.activateAll()
     const item = runtime.extensions
       .getContributions(MENUS_EXTENSION_POINT)
