@@ -1,7 +1,7 @@
 // tests/helpers/runtime.ts
 import { createPluginRuntime } from '../../core/plugins/PluginContext'
-import type { PluginRuntime } from '@tessera/types'
-import { Logger, PluginDescriptor, PluginSource } from '../../core/ports'
+import type { Logger, PluginRuntime } from '@tessera/types'
+import type { PluginDescriptor, PluginSource } from '../../core/ports'
 
 export function createRuntime(): PluginRuntime {
   return createPluginRuntime()
@@ -17,10 +17,16 @@ export function manifest(id: string, extra: Record<string, unknown> = {}) {
 
 /** In-memory PluginSource: maps plugin location to the module its entry exports. */
 export class MemoryPluginSource implements PluginSource {
-  constructor(private readonly plugins: { location: string; manifest: unknown; module: unknown }[]) {}
+  constructor(
+    private readonly plugins: { location: string; manifest: unknown; module: unknown; origin?: 'bundled' | 'user' }[]
+  ) {}
 
   async discover(): Promise<PluginDescriptor[]> {
-    return this.plugins.map(({ location, manifest }) => ({ location, manifest }))
+    return this.plugins.map(({ location, manifest, origin }) => ({
+      location,
+      manifest: manifest as PluginDescriptor['manifest'],
+      ...(origin !== undefined && { origin })
+    }))
   }
 
   async load(descriptor: PluginDescriptor) {

@@ -34,6 +34,7 @@ export interface PluginContext {
    * the manifest's services.provides, and what you need in services.requires so
    * you activate after the provider.
    */
+  /** Provided services are scoped to this plugin and removed automatically when it deactivates. */
   readonly services: ServiceRegistry
   /**
    * Application lifecycle. `onStarted` runs once every plugin has activated

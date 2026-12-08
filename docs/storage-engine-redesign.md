@@ -357,20 +357,21 @@ one above it:
 
 | Tier                                   | Owner                          | Lives in                                                                                                                                                    | Read                        | Holds                                                                                                                                                            |
 | -------------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0 · Bootstrap**                      | shell                          | `<userData>/tessera-bootstrap.json`, plain JSON, read synchronously ([shell/main/bootstrap/bootstrapConfig.ts](../shell/main/bootstrap/bootstrapConfig.ts)) | before any plugin activates | `devMode`, `disabledPlugins`, `preferredPlugins` — dev-only gating and plugin selection                                                                          |
+| **0 · Bootstrap**                      | shell                          | `<userData>/tessera-bootstrap.json`, plain JSON, read synchronously ([shell/main/bootstrap/bootstrapConfig.ts](../shell/main/bootstrap/bootstrapConfig.ts)) | before any plugin activates | `disabledPlugins`, `enabledPlugins`, `preferredPlugins` — plugin selection                                                                                       |
 | **1 · Application state and settings** | `app-state` (later `settings`) | the `app` database through `storage.engine`                                                                                                                 | after activation            | theme, window bounds, recent files, last vault, user settings                                                                                                    |
 | **2 · Financial data**                 | vault                          | a user-chosen file                                                                                                                                          | when the user opens it      | accounts, transactions…; the backend is chosen **per file** by `vault.backends` descriptors and `sniff` ([vault-design.md](vault-design.md)), never by a setting |
 
-Tier 0 is deliberately tiny and boring: a boolean and two arrays of plugin
-ids. `devMode` defaults to false and can be enabled for one run with
-`--dev-mode`. A missing file means defaults. An unreadable file, invalid JSON,
+Tier 0 is deliberately tiny and boring: arrays of plugin ids. A missing file
+means defaults. An unreadable file, invalid JSON,
 or a non-object root is logged and ignored, so it can never stop startup;
 invalid individual fields are warned about and defaulted independently.
 `preferredPlugins` moves those
 plugins to the front of the activation order, and since the first provider
 of a contested service wins, that is how the active storage backend is
 chosen (`["storage-loki"]` to use LokiJS); `disabledPlugins` leaves plugins out
-entirely.
+entirely. The Plugins page stages changes in the Options dialog; Apply or OK
+updates the bootstrap file and applies the selection to the running
+application, while Cancel leaves the saved selection unchanged.
 
 **SQLite is the default engine.** When the bootstrap file says nothing, the
 shell's own default preference applies: `DEFAULT_PREFERRED_PLUGINS`
@@ -418,7 +419,7 @@ The framework allows one provider per service id and orders activation by
    `storage-sqlite` and `storage-loki` are bundled and provide the **same
    id**. Two installed at once: the preferred one wins (SQLite by default,
    see _Configuration tiers_), otherwise the first discovered, and the other
-   is skipped with a warning, which is the framework's existing rule.
+   is skipped with an informational log, which is the framework's existing rule.
    `app-state` keeps `requires: ["storage.engine"]` and is untouched by the
    swap. `preferredPlugins` in the tier-0 bootstrap file chooses. This is
    "pluggable" in the Eclipse sense: the id names the interface, the plugin
@@ -603,7 +604,7 @@ vault.
    plus file-level tests in `tests/plugins/storage.sqlite/`, and
    `tests/plugins/pipeline.smoke.test.ts` builds both backends through the
    real plugin pipeline and shows one `storage.engine` provider winning and
-   the other skipped with a warning, per the one-provider rule. Native
+   the other skipped informationally, per the one-provider rule. Native
    pushdown of filters and `$group` (and FTS5 for `$text`) is deliberately
    deferred: at the planned scale the cache-plus-kit path costs
    milliseconds, pushdown risks semantic drift against the suite, and the

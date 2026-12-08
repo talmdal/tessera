@@ -2,6 +2,6 @@
   "id": "development-tools",
   "name": "Development Tools",
   "version": "0.1.0",
-  "devModeOnly": true,
+  "enabledByDefault": false,
   "privileged": { "entry": "privileged/index.js" }
 }

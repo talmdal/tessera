@@ -66,24 +66,30 @@ describe('plugin selection from the bootstrap configuration', () => {
     expect(activated).toEqual(['loki', 'state', 'other'])
   })
 
-  it('loads dev-mode-only plugins only when devMode is enabled', async () => {
+  it('leaves default-disabled plugins out until the user enables them', async () => {
     const activate = vi.fn()
     const source = new MemoryPluginSource([
       {
         location: '/dev-tool',
-        manifest: manifest('dev-tool', { devModeOnly: true }),
+        manifest: manifest('dev-tool', { enabledByDefault: false }),
         module: { activate }
       }
     ])
     const log = createLogger()
+    const manager = new PluginManager(source, createRuntime(), log)
 
-    await new PluginManager(source, createRuntime(), log).activateAll()
+    await manager.activateAll()
     expect(activate).not.toHaveBeenCalled()
-    expect(log.info).toHaveBeenCalledWith('[plugins] "dev-tool" is dev-mode-only; dev mode is disabled')
+    expect(manager.managedPlugins).toMatchObject([
+      { id: 'dev-tool', enabledByDefault: false, enabled: false, active: false }
+    ])
     expect(log.warn).not.toHaveBeenCalled()
 
-    await new PluginManager(source, createRuntime(), log, { devMode: true }).activateAll()
+    await manager.setEnabled('dev-tool', true)
     expect(activate).toHaveBeenCalledOnce()
+    expect(manager.managedPlugins).toMatchObject([
+      { id: 'dev-tool', enabledByDefault: false, enabled: true, active: true }
+    ])
   })
 
   it("ranks the application's default preferences after the user's, so a default wins only when the user says nothing", async () => {

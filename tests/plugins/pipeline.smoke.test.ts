@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createPluginRuntime } from '../../core/plugins/PluginContext'
 import { PluginManager } from '../../core/plugins/PluginManager'
+import { ProblemLog, recordingLogger } from '../../core/problems/ProblemLog'
 import { buildPlugins } from '../../scripts/build-plugins.mts'
 import { defaultBootstrapConfig, toPluginSelection } from '../../shell/main/bootstrap/bootstrapConfig'
 import { FsPluginSource } from '../../shell/main/plugins/FsPluginSource'
@@ -44,7 +45,9 @@ describe('storage plugins through the real build and plugin pipeline', () => {
   ) {
     const { out } = await built
     const userData = createTempModulesDir()
-    const log = createLogger()
+    const innerLog = createLogger()
+    const problems = new ProblemLog()
+    const log = recordingLogger(innerLog, problems)
     const runtime = createPluginRuntime(userData, log)
     const manager = new PluginManager(
       new FsPluginSource([{ dir: out, origin: 'bundled' }], log),
@@ -59,7 +62,7 @@ describe('storage plugins through the real build and plugin pipeline', () => {
       provider: runtime.services.providerOf('storage.engine')
     })
     await manager.deactivateAll()
-    return { log, userData }
+    return { log: innerLog, problems, userData }
   }
 
   it('builds all three, with the kit bundled and no reference to core or shared', async () => {
@@ -89,12 +92,21 @@ describe('storage plugins through the real build and plugin pipeline', () => {
   })
 
   it("uses SQLite by default: the shell's selection with no bootstrap file", async () => {
-    const { log, userData } = await run(toPluginSelection(defaultBootstrapConfig()), async ({ appState, provider }) => {
-      expect(provider).toBe('storage-sqlite')
-      await appState.set('k', { v: 3 })
-      expect(await appState.get('k')).toEqual({ v: 3 })
-    })
-    expect(log.info).toHaveBeenCalledWith(expect.stringContaining('"storage-loki"'))
+    const { log, problems, userData } = await run(
+      toPluginSelection(defaultBootstrapConfig()),
+      async ({ appState, provider }) => {
+        expect(provider).toBe('storage-sqlite')
+        await appState.set('k', { v: 3 })
+        expect(await appState.get('k')).toEqual({ v: 3 })
+      }
+    )
+    expect(log.info).toHaveBeenCalledWith(
+      '[plugins] Skipping "storage-loki": service "storage.engine" is also provided by "storage-sqlite"'
+    )
+    expect(log.warn).not.toHaveBeenCalledWith(expect.stringContaining('"storage-loki"'))
+    expect(problems.list()).not.toContainEqual(
+      expect.objectContaining({ message: expect.stringContaining('"storage-loki"') })
+    )
     expect(fs.readdirSync(path.join(userData, 'storage'))).toContain('app.sqlite')
   })
 

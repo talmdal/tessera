@@ -13,8 +13,10 @@ export interface PluginManifest {
     /** Build time only (scripts/build-plugins.mts): module name to source file. Dropped from the built manifest. */
     expose?: Record<string, string>
   }
-  /** When true, only activates while application dev mode is enabled. */
-  devModeOnly?: boolean
+  /** Defaults to enabled. Set false to require the user to enable this plugin from Options. */
+  enabledByDefault?: boolean
+  /** When true, Tessera protects this plugin from being disabled only when it is bundled with the application. */
+  nonDisableable?: boolean
   services?: {
     /** Services this plugin provides from `activate`. Each id has exactly one provider. */
     provides?: string[]
@@ -56,8 +58,10 @@ export function parseManifest(raw: unknown): PluginManifest {
   if (!hasEntry(m.privileged)) throw new Error(`Manifest "${m.id}" is missing privileged.entry`)
   if (m.renderer !== undefined && !hasEntry(m.renderer))
     throw new Error(`Manifest "${m.id}" has an invalid renderer.entry`)
-  if (m.devModeOnly !== undefined && typeof m.devModeOnly !== 'boolean')
-    throw new Error(`Manifest "${m.id}" devModeOnly must be a boolean`)
+  if (m.enabledByDefault !== undefined && typeof m.enabledByDefault !== 'boolean')
+    throw new Error(`Manifest "${m.id}" enabledByDefault must be a boolean`)
+  if (m.nonDisableable !== undefined && typeof m.nonDisableable !== 'boolean')
+    throw new Error(`Manifest "${m.id}" nonDisableable must be a boolean`)
 
   if (m.services !== undefined) {
     if (!isObject(m.services)) throw new Error(`Manifest "${m.id}" has an invalid services section`)

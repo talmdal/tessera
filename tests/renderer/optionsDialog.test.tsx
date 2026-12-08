@@ -12,12 +12,15 @@ import { DEFAULT_THEME, DEFAULT_THEME_ID, THEME_GET } from '../../shared/theme/t
 import { registerShellOptions } from '../../shell/main/theme/appearanceOptions'
 import { OptionsService } from '../../core/options/OptionsService'
 import { createMemoryOptionsStore } from '../../core/options/memoryOptionsStore'
+import { PluginManager } from '../../core/plugins/PluginManager'
 import { createPluginContext, createPluginRuntime } from '../../core/plugins/PluginContext'
+import { PLUGINS_APPLY_SELECTION } from '../../shared/plugins/management'
 import { registerOptions } from '../../shell/main/options/registerOptions'
+import { registerPluginManagement } from '../../shell/main/plugins/registerPluginManagement'
 import { OptionsDialog } from '../../shell/renderer/options/OptionsDialog'
 import type { ViewLoader } from '../../shell/renderer/views/ports'
 import { ShellThemeProvider } from '../../shell/renderer/theme/ShellThemeProvider'
-import { createLogger } from '../helpers/runtime'
+import { createLogger, manifest, MemoryPluginSource } from '../helpers/runtime'
 
 type Backup = { autoBackup: boolean; backup: { count: number } }
 
@@ -89,6 +92,39 @@ function setup() {
     targetWindow: () => 1,
     log
   })
+  const plugins = new PluginManager(
+    new MemoryPluginSource([
+      {
+        location: '/plugins/storage',
+        manifest: manifest('storage', { services: { provides: ['storage.engine'] } }),
+        module: {
+          activate: (context: ReturnType<typeof createPluginContext>['context']) => {
+            context.services.provide('storage', 'storage.engine', {})
+          }
+        }
+      },
+      {
+        location: '/plugins/book',
+        manifest: manifest('book', { services: { requires: ['storage.engine'] } }),
+        module: { activate: vi.fn() }
+      },
+      {
+        location: '/plugins/development-tools',
+        manifest: manifest('development-tools', { name: 'Development Tools', enabledByDefault: false }),
+        module: { activate: vi.fn() }
+      },
+      {
+        location: '/plugins/theme-tessera',
+        origin: 'bundled',
+        manifest: manifest('theme-tessera', { nonDisableable: true }),
+        module: { activate: vi.fn() }
+      }
+    ]),
+    runtime,
+    log
+  )
+  registerPluginManagement(shell, plugins, vi.fn(), log)
+  const pluginActivation = plugins.activateAll()
 
   // The book plugin: options with validation, and a page that edits them.
   const book = createPluginContext('book', runtime).context
@@ -156,6 +192,7 @@ function setup() {
   /** Tools ▸ Options…, for real: the command mints the session and the event opens the dialog. */
   const openIt = async () => {
     await act(async () => {
+      await pluginActivation
       await runtime.commands.execute(OPTIONS_COMMANDS.open)
     })
     await screen.findByRole('dialog', { name: 'Options' })
@@ -170,7 +207,7 @@ function setup() {
     contributePage(id, { id: `${id}.options`, title, module })
   }
 
-  return { runtime, options, handle, bridge, loader, log, openIt, contributePage, addPlugin }
+  return { runtime, options, handle, plugins, bridge, loader, log, openIt, contributePage, addPlugin }
 }
 
 const dialog = () => screen.getByRole('dialog', { name: 'Options' })
@@ -420,6 +457,80 @@ describe('the options dialog: the shell’s built-in Appearance page', () => {
   })
 })
 
+describe('the options dialog: staged plugin selection', () => {
+  const selectPlugin = async (id: string, name: string) => {
+    await userEvent.click(page('Plugins'))
+    await userEvent.click(await within(dialog()).findByRole('button', { name: new RegExp(name) }))
+    await userEvent.click(button(id === 'storage' ? 'Disable' : 'Enable'))
+  }
+
+  it('does not enable a plugin until Apply is clicked', async () => {
+    const { plugins, openIt, bridge } = setup()
+    await openIt()
+    await selectPlugin('development-tools', 'Development Tools')
+
+    expect(plugins.managedPlugins.find(plugin => plugin.id === 'development-tools')).toMatchObject({
+      enabled: false,
+      active: false
+    })
+    expect(page('Plugins •')).toBeInTheDocument()
+
+    await userEvent.click(button('Apply'))
+
+    await waitFor(() =>
+      expect(plugins.managedPlugins.find(plugin => plugin.id === 'development-tools')).toMatchObject({
+        enabled: true,
+        active: true
+      })
+    )
+    expect((bridge as any).invoke.mock.calls.some((call: unknown[]) => call[0] === PLUGINS_APPLY_SELECTION)).toBe(true)
+    expect(dialog()).toBeInTheDocument()
+  })
+
+  it('applies plugin changes on OK and discards them on Cancel', async () => {
+    const first = setup()
+    await first.openIt()
+    await selectPlugin('development-tools', 'Development Tools')
+    await userEvent.click(button('OK'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(first.plugins.managedPlugins.find(plugin => plugin.id === 'development-tools')?.enabled).toBe(true)
+
+    const second = setup()
+    await second.openIt()
+    await selectPlugin('development-tools', 'Development Tools')
+    await userEvent.click(button('Cancel'))
+    const discard = screen.getByRole('dialog', { name: 'Discard your changes?' })
+    await userEvent.click(within(discard).getByRole('button', { name: 'Discard' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(second.plugins.managedPlugins.find(plugin => plugin.id === 'development-tools')?.enabled).toBe(false)
+  })
+
+  it('asks before applying a change that deactivates dependent plugins', async () => {
+    const { plugins, openIt } = setup()
+    await openIt()
+    await selectPlugin('storage', 'storage')
+
+    expect(plugins.managedPlugins.find(plugin => plugin.id === 'storage')?.active).toBe(true)
+    await userEvent.click(button('Apply'))
+
+    const confirmation = await screen.findByRole('dialog', { name: 'Apply plugin changes?' })
+    expect(within(confirmation).getByText('book')).toBeInTheDocument()
+    expect(plugins.managedPlugins.find(plugin => plugin.id === 'book')?.active).toBe(true)
+    await userEvent.click(within(confirmation).getByRole('button', { name: 'Apply changes' }))
+
+    await waitFor(() => {
+      expect(plugins.managedPlugins.find(plugin => plugin.id === 'storage')).toMatchObject({
+        enabled: false,
+        active: false
+      })
+      expect(plugins.managedPlugins.find(plugin => plugin.id === 'book')).toMatchObject({
+        enabled: true,
+        active: false
+      })
+    })
+  })
+})
+
 describe('the options dialog: Restore Defaults asks first', () => {
   it('keeps the settings when the user thinks better of it', async () => {
     const { options, openIt } = setup()
@@ -512,7 +623,7 @@ describe('the options dialog: search', () => {
     expect(within(dialog()).getByText(/Nothing matches/)).toBeInTheDocument()
 
     await userEvent.clear(search())
-    expect(treeTitles()).toEqual(['General', 'Backups', 'Appearance'])
+    expect(treeTitles()).toEqual(['General', 'Backups', 'Appearance', 'Plugins'])
   })
 
   it('keeps a pending edit through a search and back', async () => {
@@ -595,9 +706,9 @@ describe('the options dialog: keyboard navigation', () => {
     await waitFor(() => checkbox())
 
     fireEvent.keyDown(search(), { key: 'End' })
-    await waitFor(() => expect(within(dialog()).getByRole('heading', { level: 3 })).toHaveTextContent('Appearance'))
+    await waitFor(() => expect(within(dialog()).getByRole('heading', { level: 3 })).toHaveTextContent('Plugins'))
     fireEvent.keyDown(search(), { key: 'ArrowDown' }) // already last: stays
-    expect(within(dialog()).getByRole('heading', { level: 3 })).toHaveTextContent('Appearance')
+    expect(within(dialog()).getByRole('heading', { level: 3 })).toHaveTextContent('Plugins')
 
     fireEvent.keyDown(search(), { key: 'Home' })
     await waitFor(() => expect(item('General')).toHaveAttribute('aria-current', 'page'))

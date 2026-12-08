@@ -66,7 +66,8 @@ export interface OptionsClosed {
 /** The categories the shell contributes, so plugins always have somewhere to nest. */
 export const OPTIONS_CATEGORIES = {
   general: 'shell.options.general',
-  appearance: 'shell.options.appearance'
+  appearance: 'shell.options.appearance',
+  plugins: 'shell.options.plugins'
 } as const
 
 /**

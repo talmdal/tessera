@@ -123,7 +123,8 @@ describe('the page tree the dialog asks for', () => {
 
     expect((await ask(OPTIONS_PAGES)).map(page => page.id)).toEqual([
       OPTIONS_CATEGORIES.general,
-      OPTIONS_CATEGORIES.appearance
+      OPTIONS_CATEGORIES.appearance,
+      OPTIONS_CATEGORIES.plugins
     ])
   })
 
@@ -151,11 +152,11 @@ describe('the page tree the dialog asks for', () => {
 
   it('is resolved per request, so a plugin that activates later still appears', async () => {
     const { ask, contribute } = setup()
-    expect(await ask(OPTIONS_PAGES)).toHaveLength(2)
+    expect(await ask(OPTIONS_PAGES)).toHaveLength(3)
 
     contribute('book', { id: 'book.options', title: 'Book' })
 
-    expect(await ask(OPTIONS_PAGES)).toHaveLength(3)
+    expect(await ask(OPTIONS_PAGES)).toHaveLength(4)
   })
 
   it('skips an invalid contribution with a warning, and still answers', async () => {

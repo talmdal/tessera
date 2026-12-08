@@ -175,10 +175,9 @@ npm run dev
 bundles and the bundled plugins, starts the Vite renderer dev server on port
 5173, launches Electron, and stops the dev server when Electron exits.
 The `development-tools` plugin contributes **Toggle Developer Tools**. Like
-`test-layout`, it is skipped by default; load both for a development run with
-`npm run dev -- --dev-mode`.
-The Sunrise and Midnight themes are separate plugins and are available without
-dev mode; either can be disabled independently in the bootstrap configuration.
+`test-layout`, it is disabled by default; enable either from Tools ▸ Options…
+▸ Plugins. The Sunrise and Midnight themes are separate plugins and can be
+disabled independently in Tools ▸ Options… ▸ Plugins.
 
 > **Running from VS Code's integrated terminal?** It may set
 > `ELECTRON_RUN_AS_NODE=1`, which makes Electron run as plain Node. You'll
