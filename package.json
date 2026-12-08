@@ -45,6 +45,7 @@
     "@eslint/js": "^10.0.1",
     "@fiahfy/icns": "^0.0.7",
     "@module-federation/vite": "^1.14.2",
+    "@tessera/ui": "file:tessera-ui",
     "@testing-library/jest-dom": "^6.4.0",
     "@testing-library/react": "^14.0.0",
     "@testing-library/user-event": "^14.5.0",
@@ -68,7 +69,6 @@
   },
   "allowScripts": {
     "electron@30.5.1": true,
-    "esbuild@0.21.5": true,
     "@paymoapp/electron-shutdown-handler@1.2.0": true,
     "esbuild@0.28.2": true
   }
