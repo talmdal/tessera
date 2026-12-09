@@ -46,6 +46,7 @@ import { handlePluginProtocol, pluginUrl, registerPluginSchemePrivileges } from 
 import { registerViewsIpc } from './views/viewsIpc'
 import { createWindowReveal, registerWindowReady } from './window/windowReveal'
 import { createWindowStateGroup, createWindowStateStore, restoreWindowState } from './window/windowState'
+import { loadRendererPage } from './window/loadRendererPage'
 import { windowBackground } from '../../shared/theme/tokens'
 import { LINUX_DESKTOP_FILENAME } from '../../shared/applicationIdentity'
 
@@ -90,7 +91,7 @@ const runtime = createPluginRuntime(app.getPath('userData'), log, options)
 // Bundled plugins are built from plugins/ into modules/ (see scripts/build-plugins.mts).
 // They are listed first, so a user plugin can't replace a bundled one.
 const bundledPluginsDir = app.isPackaged
-  ? path.join(process.resourcesPath, 'modules')
+  ? path.join(app.getAppPath(), 'modules')
   : path.resolve(__dirname, '../modules')
 
 const pluginSource = new FsPluginSource(
@@ -271,7 +272,7 @@ async function createWindow() {
   })
   win.on('closed', () => dialogs.windowClosed(id))
 
-  win.loadURL('http://localhost:5173')
+  loadRendererPage(win, app.isPackaged, __dirname)
   return win
 }
 

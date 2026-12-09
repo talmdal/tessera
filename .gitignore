@@ -39,7 +39,6 @@ build/Release
 
 # Dependency directories
 node_modules/
-package-lock.json
 jspm_packages/
 
 # Snowpack dependency directory (https://snowpack.dev/)
@@ -82,6 +81,7 @@ out
 # Nuxt.js build / generate output
 .nuxt
 dist
+artifacts/
 .output
 
 # Gatsby files
@@ -149,7 +149,6 @@ __mf__temp
 
 # Turbo Repo
 .turbo
-package-lock.json
 
 /todo.md
 
