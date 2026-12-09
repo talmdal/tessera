@@ -6,6 +6,7 @@ const pathName = import.meta.dirname
 
 export default defineConfig({
   root: pathName,
+  base: './',
   plugins: [react()],
 
   server: {

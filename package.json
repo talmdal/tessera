@@ -1,6 +1,8 @@
 {
   "name": "tessera",
   "version": "0.1.0",
+  "description": "Extensible personal finance desktop application",
+  "author": "Tessera",
   "private": true,
   "desktopName": "io.github.talmdal.tessera.desktop",
   "main": "dist/app.js",
@@ -9,6 +11,7 @@
   },
   "scripts": {
     "build:plugins": "ts-node-esm --transpile-only scripts/build-plugins.mts",
+    "build:windows": "npm run build:branding && vite build --config shell/main/vite.config.ts && vite build --config shell/preload/vite.config.ts && vite build --config shell/renderer/vite.config.ts && npm run build:plugins && electron-builder --win msi",
     "dev:main": "vite build --watch --config shell/main/vite.config.ts",
     "dev:preload": "vite build --watch --config shell/preload/vite.config.ts",
     "dev:renderer": "vite dev --config shell/renderer/vite.config.ts",
@@ -34,7 +37,6 @@
     "@mui/icons-material": "^9.5.0",
     "@mui/material": "^9.5.0",
     "@paymoapp/electron-shutdown-handler": "^1.2.0",
-    "electron": "^45.0.0",
     "lokijs": "^1.5.12",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
@@ -54,6 +56,8 @@
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.7.0",
     "@vitest/ui": "^5.0.5",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "globals": "^17.14.0",
@@ -68,8 +72,28 @@
     "vitest": "^5.0.5"
   },
   "allowScripts": {
-    "electron@30.5.1": true,
+    "electron@45.6.1": true,
     "@paymoapp/electron-shutdown-handler@1.2.0": true,
     "esbuild@0.28.2": true
+  },
+  "build": {
+    "appId": "io.github.talmdal.tessera",
+    "productName": "Tessera",
+    "directories": {
+      "output": "artifacts"
+    },
+    "files": [
+      "dist/**/*",
+      "modules/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "dist/branding/windows/tessera.ico",
+      "target": "msi"
+    },
+    "msi": {
+      "oneClick": false,
+      "perMachine": false
+    }
   }
 }

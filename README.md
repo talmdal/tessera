@@ -179,6 +179,13 @@ The `development-tools` plugin contributes **Toggle Developer Tools**. Like
 ▸ Plugins. The Sunrise and Midnight themes are separate plugins and can be
 disabled independently in Tools ▸ Options… ▸ Plugins.
 
+### Windows installer
+
+On Windows, run `npm run build:windows` to build the application and create an
+MSI installer in `artifacts/`. The build includes the packaged renderer and
+built-in plugins. The installer is unsigned; Windows may show a security
+warning when it is first downloaded.
+
 > **Running from VS Code's integrated terminal?** It may set
 > `ELECTRON_RUN_AS_NODE=1`, which makes Electron run as plain Node. You'll
 > see `does not provide an export named 'BrowserWindow'`. Unset it first:

@@ -143,6 +143,7 @@ vi.mock('electron', () => {
         return {
           id: 7,
           loadURL: vi.fn(),
+          loadFile: vi.fn(),
           setBackgroundColor: vi.fn(),
           setIcon: vi.fn(),
           show: vi.fn(),
@@ -162,6 +163,7 @@ vi.mock('electron', () => {
       setDesktopName: vi.fn(),
       commandLine: { appendSwitch: vi.fn(), hasSwitch: vi.fn(() => false) },
       getVersion: () => '1.2.3',
+      isPackaged: false,
       whenReady: () => Promise.resolve(), // resolves immediately
       on: vi.fn(),
       quit: vi.fn(),
@@ -358,6 +360,8 @@ describe('main process (dynamic plugin system)', () => {
     }
 
     expect(options.show).toBe(false)
+    expect(win.loadURL).toHaveBeenCalledWith('http://localhost:5173')
+    expect(win.loadFile).not.toHaveBeenCalled()
     expect(win.setBackgroundColor).toHaveBeenCalledWith(expect.stringMatching(/^#[0-9a-f]{6}$/i))
     expect(win.show).not.toHaveBeenCalled()
 
