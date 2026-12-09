@@ -18,7 +18,7 @@ import {
 import { layoutMenus } from '../../shell/main/layout/layoutMenus'
 import { registerTheme } from '../../shell/main/theme/registerTheme'
 import { createLogger } from '../helpers/runtime'
-import { fakeThemePort, memoryThemePersistence, midnight, sunrise } from '../helpers/theme'
+import { fakeThemePort, memoryThemePersistence, midnight, sunrise, tessera } from '../helpers/theme'
 
 const SHELL = DEFAULT_THEME_ID
 
@@ -26,6 +26,7 @@ function setup(saved: { global?: unknown; overrides?: Record<string, unknown> } 
   const log = createLogger()
   const runtime = createPluginRuntime(undefined, log)
   const shell = createPluginContext(SHELL_CONTRIBUTOR_ID, runtime).context
+  runtime.extensions.contribute('theme-tessera', THEMES_EXTENSION_POINT, SHELL, tessera())
   const platform = fakeThemePort(systemDark)
   const { store, persistence } = memoryThemePersistence(saved)
   const theme = new ThemeService(runtime.extensions, platform.port, { persistence, log })
@@ -432,7 +433,7 @@ describe('registerTheme: windows and persistence', () => {
     expect(state).toMatchObject({ theme: 'p.midnight', override: { theme: 'p.midnight' } })
   })
 
-  it('loads before any theme-contributing plugin has activated, resolving again when its theme arrives', async () => {
+  it('falls back to Tessera until the selected theme-contributing plugin activates', async () => {
     const { host, theme, contribute, log } = setup({ global: { theme: 'p.midnight', mode: 'dark' } })
 
     await host.load()

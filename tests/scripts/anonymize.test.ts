@@ -394,7 +394,7 @@ describe('anonymising a file', () => {
     expect(patternMatches('IBAN GB82WEST12345698765432').map(p => p.name)).toEqual(['an IBAN'])
     // Reserved example domains identify nobody; a real-looking address is still caught
     expect(patternMatches('householder@example.invalid someone@example.com')).toEqual([])
-    expect(patternMatches('householder@gmail.com').map(p => p.name)).toEqual(['an email address'])
+    expect(patternMatches('householder@acme-widgets.ca').map(p => p.name)).toEqual(['an email address'])
   })
 
   it('flags identifying shapes whether or not the input held them', () => {
@@ -555,7 +555,7 @@ describe('anonymising a CSV export', () => {
 
   it('checks a committed CSV fixture for identifying shapes and that it still reads as rows', () => {
     expect(checkCsvFile(Buffer.from('Date,Payee,Amount\n2026-10-01,Grocer,-4.50\n')).ok).toBe(true)
-    expect(checkCsvFile(Buffer.from('Date,Payee,Amount\n2026-10-01,jane@gmail.com,-4.50\n')).problems[0]).toMatch(
+    expect(checkCsvFile(Buffer.from('Date,Payee,Amount\n2026-10-01,jane@acme-widgets.ca,-4.50\n')).problems[0]).toMatch(
       /email/
     )
   })

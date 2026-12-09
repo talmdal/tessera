@@ -1,5 +1,4 @@
 import type { PluginContext, ThemeDescriptor } from '@tessera/types'
-import { THEMES_EXTENSION_POINT } from '../../../../shared/theme/types'
 
 export const TESSERA_THEME: ThemeDescriptor = {
   id: 'theme-tessera.tessera',
@@ -30,6 +29,6 @@ export const TESSERA_THEME: ThemeDescriptor = {
 
 export function activate(context: PluginContext) {
   context.subscriptions.push(
-    context.extensions.contribute(context.pluginId, THEMES_EXTENSION_POINT, TESSERA_THEME.id, TESSERA_THEME)
+    context.extensions.contribute(context.pluginId, 'shell.themes', TESSERA_THEME.id, TESSERA_THEME)
   )
 }
