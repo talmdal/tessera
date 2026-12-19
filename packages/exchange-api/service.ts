@@ -105,9 +105,17 @@ export interface ExportRequest {
   range?: { from?: string; to?: string }
   formatId: string
   path: string
-  /** Default false: voided transactions are excluded, as they are from every balance. */
+  /**
+   * Default false: voided transactions are excluded, as they are from every balance. When included, each is
+   * written at 0 and marked void as its format can (CSV `Status` `Void`, QIF's `**VOID**` payee), so it is seen
+   * but counts for nothing in whatever reads the file.
+   */
   includeVoided?: boolean
-  /** Default false. */
+  /**
+   * Default false. However the rows are filtered, the balances written are the book's: each row's running
+   * balance as the register shows it, the closing balance at the end of the range, and (QIF's opening record)
+   * the balance before its start.
+   */
   clearedOnly?: boolean
   /** Default true for QIF (the receiving program needs them), false for CSV. */
   includeCategories?: boolean

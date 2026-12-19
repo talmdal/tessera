@@ -56,6 +56,12 @@ export interface ExchangeStatement {
   period?: { from?: string; to?: string }
   /** Minor units, signed like a Tessera balance. */
   balances?: {
+    /**
+     * The balance before the first day the statement covers. Only an export sets it — from the book, so it is
+     * right however the rows were filtered — and a format with an opening record (QIF's) writes it.
+     */
+    opening?: { amount: number; asOf: string }
+    /** The balance at the end of the period the statement covers. */
     ledger?: { amount: number; asOf: string }
     available?: { amount: number; asOf: string }
   }
@@ -97,6 +103,16 @@ export interface ExchangeTransaction {
   splits?: ExchangeSplit[]
   /** What the file said the clearing state was. */
   cleared?: ExchangeCleared
+  /**
+   * Voided in the book. An export sets it, with `amount` 0 so the row counts for nothing wherever it goes, and the
+   * writer marks it as its format can: CSV's `Status` column, QIF's `**VOID**` payee.
+   */
+  voided?: boolean
+  /**
+   * The account's running balance after this row, as the register shows it. Only an export sets it: a reader
+   * that met a balance column reports the closing figure in `balances.ledger` instead.
+   */
+  balance?: number
   /** The format's own type word (OFX TRNTYPE, a CSV column). Shown in the review; used for nothing else. */
   kind?: string
   /** Where in the file this came from, for a warning the user can act on. */

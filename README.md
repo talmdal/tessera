@@ -179,6 +179,29 @@ The `development-tools` plugin contributes **Toggle Developer Tools**. Like
 ▸ Plugins. The Sunrise and Midnight themes are separate plugins and can be
 disabled independently in Tools ▸ Options… ▸ Plugins.
 
+### Linux file dialogs
+
+On Linux, including WSLg, install an XDG desktop portal so the Open, Save and
+folder dialogs work:
+
+```bash
+sudo apt install xdg-desktop-portal xdg-desktop-portal-gtk
+```
+
+Start a new session afterwards so the portal service is running. Tessera asks
+Electron to use the portal's file chooser (`--xdg-portal-required-version=3`,
+set in [shell/main/app.ts](shell/main/app.ts)). Without a portal, Electron
+falls back to its own GTK chooser, which reports a double-clicked file as a
+cancel, so the file never opens. Portals older than version 4 also ignore the
+dialog's starting folder. Check the installed version with:
+
+```bash
+gdbus call --session --dest org.freedesktop.portal.Desktop \
+  --object-path /org/freedesktop/portal/desktop \
+  --method org.freedesktop.DBus.Properties.Get \
+  org.freedesktop.portal.FileChooser version
+```
+
 ### Windows installer
 
 On Windows, run `npm run build:windows` to build the application and create an
@@ -225,6 +248,7 @@ informational messages remain in the log.
 | Script                             | What it does                                                                                                      |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `npm run dev`                      | Generate branding assets, build main, preload and bundled plugins, start the renderer dev server, launch Electron |
+| `npm run build`                    | Build branding, main, preload, renderer and bundled plugins into `dist/` and `modules/`                           |
 | `npm run build:plugins`            | Build `plugins/<id>/` into `modules/<id>/`                                                                        |
 | `npm run build:branding`           | Generate the Linux, macOS, Windows and web branding assets                                                        |
 | `npm run wsl:setup`                | Register a per-user WSLg desktop entry and icon for the development build                                         |
@@ -235,6 +259,8 @@ informational messages remain in the log.
 | `npm test`                         | Run the test suite once (Vitest)                                                                                  |
 | `npm run test:watch`               | Run tests in watch mode                                                                                           |
 | `npm run test:ui`                  | Vitest UI                                                                                                         |
+| `npm run test:e2e`                 | Drive the built app with Playwright, in visible windows (run `npm run build` first)                               |
+| `npm run test:e2e:headless`        | The same on a virtual display through `xvfb-run`, as CI does                                                      |
 | `npm run dev:main` / `dev:preload` | Rebuild one bundle in watch mode                                                                                  |
 | `npm run dev:renderer`             | Renderer dev server only                                                                                          |
 | `npm run dev:electron`             | Launch Electron against the current build                                                                         |
@@ -243,6 +269,15 @@ On WSLg, run `npm run wsl:setup` once to register Tessera in the user-level
 Linux application and icon directories. This creates a WSLg launcher for the
 development build; restart Tessera after setup so the window manager can match
 its app ID to the desktop entry.
+
+End-to-end tests live in [e2e/](e2e/). Each test launches the built app
+(`dist/app.js`) with `TESSERA_BUILT_RENDERER=1`, so it loads the built renderer
+instead of the Vite dev server, and with a throwaway `--user-data-dir`, so your
+own options and layouts are never touched. Native file dialogs can't be driven
+by Playwright; stub `dialog` in the main process with `app.evaluate()` instead.
+On WSL, `test:e2e:headless` needs `sudo apt install xvfb`. It unsets
+`WAYLAND_DISPLAY` so Electron draws to the virtual display instead of WSLg.
+The [e2e workflow](.github/workflows/e2e.yml) runs them on every pull request.
 
 Type-check with `npx tsc --noEmit -p <core|shared|shell|plugins|scripts|tests>`.
 Always pass `--noEmit`: the tsconfigs don't set an output directory yet, so a

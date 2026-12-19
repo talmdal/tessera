@@ -28,6 +28,7 @@ import type { RecentBooks } from './RecentBooks'
 import type { SchemaRegistry } from './SchemaRegistry'
 import { scopedDatabase } from './scopedDatabase'
 import { SubBooks } from './SubBooks'
+import { acquireBookFileLock } from './fileLock'
 
 /** What `exclusive` hands its work: the session's file operations, run inside its queue rather than queued again. */
 export interface SessionInside {
@@ -50,6 +51,8 @@ export interface BookSessionDeps {
   schema: SchemaRegistry
   disk: BookDisk
   log: Pick<Logger, 'info' | 'warn' | 'error'>
+  /** Overridden by tests; production uses an inter-process lock beside the book file. */
+  acquireFileLock?: (file: string) => Promise<() => Promise<void>>
   /** The name of the OS trash in messages. */
   trashName?: string
   now?: () => Date
@@ -122,6 +125,7 @@ export class BookSessionImpl implements BookSession {
   private readonly navigatorChanges: Emitter<boolean>
   private readonly deletions: Emitter<string>
   private readonly subBooks: SubBooks
+  private activeLock: { file: string; release: () => Promise<void> } | undefined
 
   readonly onDidChange: Event<BookChange>
   readonly onDidChangeTree: Event<BookTree>
@@ -182,6 +186,27 @@ export class BookSessionImpl implements BookSession {
     return this.deps.now ?? (() => new Date())
   }
 
+  private async acquireLock(file: string): Promise<() => Promise<void>> {
+    try {
+      return await (this.deps.acquireFileLock ?? acquireBookFileLock)(file)
+    } catch (err) {
+      if (typeof err === 'object' && err !== null && 'code' in err && err.code === 'ELOCKED')
+        throw new BookError(
+          'FILE_LOCKED',
+          `“${bookName(file)}” is already open in another Tessera window. Close it there before opening this file.`
+        )
+      throw err
+    }
+  }
+
+  private async releaseLock(file: string, release: () => Promise<void>) {
+    try {
+      await release()
+    } catch (err) {
+      this.deps.log.error(`[book] Could not release the lock for ${file}`, err)
+    }
+  }
+
   /** Where New Book and Open Book dialogs start, according to the user's file options. */
   private async defaultFolder(): Promise<string> {
     const { dialogLocation, dialogFolder } = this.deps.fileOptions()
@@ -226,24 +251,35 @@ export class BookSessionImpl implements BookSession {
       }
       target = withBookExtension(path.resolve(target))
 
-      await this.closeOpen({ forget: false })
-      // The save dialog asked before replacing; the old file goes to the trash, where it can be restored
-      if (await this.deps.disk.exists(target)) await this.trashWithSideFiles(target)
-
-      const db = await this.deps.engine.open({ path: target }, { schema: this.deps.schema.collections() })
-      const id = this.deps.engine.newId()
+      const inheritedLock = this.info?.path === target ? this.activeLock : undefined
+      const release = inheritedLock?.release ?? (await this.acquireLock(target))
+      let attached = false
       try {
-        await db.meta.set(BOOK_META.format, BOOK_FORMAT_VERSION)
-        await db.meta.set(BOOK_META.id, id)
-        await db.meta.set(BOOK_META.createdAt, this.now().toISOString())
-        await db.meta.set(BOOK_META.createdWith, `book ${BOOK_API_VERSION}`)
-        const contributions = this.deps.schema.contributions()
-        await runMigrations(db, planMigrations(contributions, {}, bookName(target)), this.deps.schema)
-      } catch (err) {
-        await db.close().catch(() => {})
-        throw err
+        await this.closeOpen({ forget: false, releaseLock: !inheritedLock })
+        if (inheritedLock) this.activeLock = undefined
+        // The save dialog asked before replacing; the old file goes to the trash, where it can be restored
+        if (await this.deps.disk.exists(target)) await this.trashWithSideFiles(target)
+
+        const db = await this.deps.engine.open({ path: target }, { schema: this.deps.schema.collections() })
+        const id = this.deps.engine.newId()
+        try {
+          await db.meta.set(BOOK_META.format, BOOK_FORMAT_VERSION)
+          await db.meta.set(BOOK_META.id, id)
+          await db.meta.set(BOOK_META.createdAt, this.now().toISOString())
+          await db.meta.set(BOOK_META.createdWith, `book ${BOOK_API_VERSION}`)
+          const contributions = this.deps.schema.contributions()
+          await runMigrations(db, planMigrations(contributions, {}, bookName(target)), this.deps.schema)
+        } catch (err) {
+          await db.close().catch(() => {})
+          throw err
+        }
+        const book = await this.attach(db, target, id, true, false)
+        this.activeLock = { file: target, release }
+        attached = true
+        return book
+      } finally {
+        if (!attached) await this.releaseLock(target, release)
       }
-      return this.attach(db, target, id, true, false)
     })
   }
 
@@ -282,61 +318,73 @@ export class BookSessionImpl implements BookSession {
     target = path.resolve(target)
     if (this.info?.path === target) return this.current
 
-    // Everything is checked before the open book closes, so a bad pick leaves the user where they were
-    const { versions, readOnly, archive } = await this.probe(target)
-    const contributions = this.deps.schema.contributions()
-    const plan = planMigrations(contributions, versions, bookName(target))
+    const release = await this.acquireLock(target)
+    let attached = false
+    try {
+      // Everything is checked before the open book closes, so a bad pick leaves the user where they were
+      const { versions, readOnly, archive } = await this.probe(target)
+      const contributions = this.deps.schema.contributions()
+      const plan = planMigrations(contributions, versions, bookName(target))
 
-    if (readOnly) {
-      // A file that declares itself read-only can never be migrated in place. A step from 0 is only seeding for a
-      // plugin that has no data in this file, so it is skipped: the plugin sees empty collections, which it must
-      // bear anyway. A step from 1 or later would change existing data, and that is refused.
-      if (plan.needsBackup) {
-        throw new BookError(
-          'UNSUPPORTED_FILE',
-          archive
-            ? `“${bookName(target)}” is an archive made by an older version of Tessera and can’t be brought up to date, because an archive can’t be changed. Make a writable copy to open it.`
-            : `“${bookName(target)}” is read-only and was made by an older version of Tessera, so it can’t be brought up to date. Make a writable copy to open it.`
+      if (readOnly) {
+        // A file that declares itself read-only can never be migrated in place. A step from 0 is only seeding for a
+        // plugin that has no data in this file, so it is skipped: the plugin sees empty collections, which it must
+        // bear anyway. A step from 1 or later would change existing data, and that is refused.
+        if (plan.needsBackup) {
+          throw new BookError(
+            'UNSUPPORTED_FILE',
+            archive
+              ? `“${bookName(target)}” is an archive made by an older version of Tessera and can’t be brought up to date, because an archive can’t be changed. Make a writable copy to open it.`
+              : `“${bookName(target)}” is read-only and was made by an older version of Tessera, so it can’t be brought up to date. Make a writable copy to open it.`
+          )
+        }
+        for (const step of plan.steps)
+          this.deps.log.info(
+            `[book] ${target} is read-only; “${step.contribution.id}” has no data in it and was not seeded`
+          )
+        await this.closeOpen({ forget: false })
+        const db = await this.deps.engine.open(
+          { path: target },
+          { schema: this.deps.schema.collections(), readOnly: true }
         )
+        let id: string
+        try {
+          id = await this.identify(db, target)
+        } catch (err) {
+          await db.close().catch(() => {})
+          throw err
+        }
+        const book = await this.attach(db, target, id, false, false, archive)
+        this.activeLock = { file: target, release }
+        attached = true
+        return book
       }
-      for (const step of plan.steps)
-        this.deps.log.info(
-          `[book] ${target} is read-only; “${step.contribution.id}” has no data in it and was not seeded`
-        )
+
+      let backup: string | undefined
+      if (plan.needsBackup) backup = await this.backup(target)
+
       await this.closeOpen({ forget: false })
-      const db = await this.deps.engine.open(
-        { path: target },
-        { schema: this.deps.schema.collections(), readOnly: true }
-      )
+      const db = await this.deps.engine.open({ path: target }, { schema: this.deps.schema.collections() })
       let id: string
       try {
+        await runMigrations(db, plan, this.deps.schema)
         id = await this.identify(db, target)
       } catch (err) {
         await db.close().catch(() => {})
+        if (backup && isBookError(err))
+          throw new BookError(
+            err.code,
+            `${err.message} A copy of the book from before was saved as “${path.basename(backup)}”.`
+          )
         throw err
       }
-      return this.attach(db, target, id, false, false, archive)
+      const book = await this.attach(db, target, id, false, plan.steps.length > 0)
+      this.activeLock = { file: target, release }
+      attached = true
+      return book
+    } finally {
+      if (!attached) await this.releaseLock(target, release)
     }
-
-    let backup: string | undefined
-    if (plan.needsBackup) backup = await this.backup(target)
-
-    await this.closeOpen({ forget: false })
-    const db = await this.deps.engine.open({ path: target }, { schema: this.deps.schema.collections() })
-    let id: string
-    try {
-      await runMigrations(db, plan, this.deps.schema)
-      id = await this.identify(db, target)
-    } catch (err) {
-      await db.close().catch(() => {})
-      if (backup && isBookError(err))
-        throw new BookError(
-          err.code,
-          `${err.message} A copy of the book from before was saved as “${path.basename(backup)}”.`
-        )
-      throw err
-    }
-    return this.attach(db, target, id, false, plan.steps.length > 0)
   }
 
   close(): Promise<void> {
@@ -365,12 +413,21 @@ export class BookSessionImpl implements BookSession {
       )
         return false
 
-      if (this.info?.path === target) await this.closeOpen({ forget: true })
-      if (await this.deps.disk.exists(target)) await this.trashWithSideFiles(target)
-      await this.deps.recent.remove(target)
-      this.deps.log.info(`[book] Moved ${target} to the ${trash}`)
-      this.deletions.fire(target)
-      return true
+      const inheritedLock = this.info?.path === target ? this.activeLock : undefined
+      const release = inheritedLock?.release ?? (await this.acquireLock(target))
+      try {
+        if (this.info?.path === target) {
+          await this.closeOpen({ forget: true, releaseLock: !inheritedLock })
+          if (inheritedLock) this.activeLock = undefined
+        }
+        if (await this.deps.disk.exists(target)) await this.trashWithSideFiles(target)
+        await this.deps.recent.remove(target)
+        this.deps.log.info(`[book] Moved ${target} to the ${trash}`)
+        this.deletions.fire(target)
+        return true
+      } finally {
+        await this.releaseLock(target, release)
+      }
     })
   }
 
@@ -470,8 +527,16 @@ export class BookSessionImpl implements BookSession {
     migrated: boolean,
     archive?: ArchiveMarker
   ): Promise<BookInfo> {
+    let archivedThrough: unknown
+    try {
+      archivedThrough = await db.meta.get(BOOK_META.lastArchivedThrough)
+    } catch (err) {
+      await db
+        .close()
+        .catch(closeError => this.deps.log.error(`[book] Could not close ${file} after attaching failed`, closeError))
+      throw err
+    }
     this.db = db
-    const archivedThrough = await db.meta.get(BOOK_META.lastArchivedThrough)
     this.info = {
       id,
       path: file,
@@ -491,7 +556,7 @@ export class BookSessionImpl implements BookSession {
     return book
   }
 
-  private async closeOpen({ forget }: { forget: boolean }) {
+  private async closeOpen({ forget, releaseLock = true }: { forget: boolean; releaseLock?: boolean }) {
     const db = this.db
     const book = this.info
     if (!db || !book) return
@@ -516,6 +581,11 @@ export class BookSessionImpl implements BookSession {
       await db.close()
     } catch (err) {
       this.deps.log.error(`[book] Could not close ${book.path}`, err)
+    }
+    if (releaseLock && this.activeLock) {
+      const { file, release } = this.activeLock
+      this.activeLock = undefined
+      await this.releaseLock(file, release)
     }
     if (forget)
       await this.deps.recent

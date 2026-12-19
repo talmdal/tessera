@@ -2,6 +2,7 @@
 // What the Recurring view is given: one row per series, ascending by date, with the figures the warnings are
 // built from — and how the plugin follows the account manager when an account is closed or deleted.
 import { describe, expect, it } from 'vitest'
+import { BOOK_META } from '@tessera/book-api'
 import { monthly, setupRecurring, template, TODAY } from './harness'
 
 /** Series due before, on, and after today (2026-11-13, a Friday). */
@@ -285,5 +286,35 @@ describe('the forecast', () => {
 
     await expect(service.forecast({ from: '2026-12-31', to: '2026-01-01' })).rejects.toMatchObject({ code: 'INVALID' })
     await expect(service.forecast({ from: '2020-01-01', to: '2060-01-01' })).rejects.toMatchObject({ field: 'to' })
+  })
+})
+
+describe('in a book that cannot be changed', () => {
+  it('marks the snapshot read-only, and as an archive in an archive', async () => {
+    const env = await setupRecurring()
+    await env.create({ name: 'Hydro', schedule: monthly('2026-09-01') })
+    expect((await env.service.snapshot()).readOnly).toBeUndefined()
+
+    const path = env.session.current!.path
+    for (const [archive, expected] of [
+      [false, 'book'],
+      [true, 'archive']
+    ] as const) {
+      await env.session.close()
+      const meta = env.driver.databases.get(path)!.meta
+      meta.set(BOOK_META.readOnly, true)
+      if (archive)
+        meta.set(BOOK_META.archive, {
+          of: 'x',
+          ofName: 'Home',
+          takenAt: '2026-11-20T10:14:02.771Z',
+          through: '2026-01-01',
+          app: 'book 0.1.0'
+        })
+      await env.session.open(path)
+      const snapshot = await env.service.snapshot()
+      expect(snapshot.readOnly).toBe(expected)
+      expect(snapshot.rows.map(row => row.series.name)).toEqual(['Hydro'])
+    }
   })
 })

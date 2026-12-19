@@ -22,6 +22,8 @@ export type BookErrorCode =
   | 'DAMAGED'
   /** A file the user named doesn't exist. */
   | 'FILE_NOT_FOUND'
+  /** The book is already open in another Tessera instance. */
+  | 'FILE_LOCKED'
   /** A `book.schema` contributor's data could not be brought up to date; nothing was changed, or a backup was taken. */
   | 'MIGRATION_FAILED'
   /** An archive participant said archiving can't go ahead (a reconciliation is in progress). Nothing was changed. */

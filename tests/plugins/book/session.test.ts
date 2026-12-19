@@ -160,6 +160,21 @@ describe('opening a book', () => {
     expect(changes).toEqual([])
   })
 
+  it('refuses a book held by another session and releases its lock when closed', async () => {
+    const lockedFiles = new Set<string>()
+    const first = setupSession({ lockedFiles })
+    const second = setupSession({ lockedFiles })
+    await first.created()
+
+    const err = await failure(second.session.open(file('Home.tessera')))
+    expect(err.code).toBe('FILE_LOCKED')
+    expect(second.session.current).toBeUndefined()
+    expect((await failure(second.session.delete(file('Home.tessera')))).code).toBe('FILE_LOCKED')
+
+    await first.session.close()
+    expect((await second.session.create(file('Home.tessera')))?.name).toBe('Home')
+  })
+
   it('refuses a missing file without creating one, and keeps the open book open', async () => {
     const env = await saved()
     await env.session.open(file('Home.tessera'))

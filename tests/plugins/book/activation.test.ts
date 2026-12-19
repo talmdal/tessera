@@ -28,7 +28,17 @@ import { resolveBarItems } from '../../../shared/layout/resolveBarItems'
 import { resolveMenus } from '../../../shared/menus/resolveMenus'
 import { resolveViews } from '../../../shared/views/resolveViews'
 import { activate } from '../../../plugins/book/src/privileged/index'
-import { DIR, fakeFiles, fakePrompts, file, logger, memoryAppState, memoryBackupDisk, memoryDisk } from './harness'
+import {
+  DIR,
+  fakeFiles,
+  fakePrompts,
+  file,
+  logger,
+  memoryAppState,
+  memoryBackupDisk,
+  memoryBookFileLock,
+  memoryDisk
+} from './harness'
 
 async function setup(options: { last?: string } = {}) {
   const log = logger()
@@ -55,7 +65,11 @@ async function setup(options: { last?: string } = {}) {
 
   const context = createPluginContext('book', runtime).context
   const backupDisk = memoryBackupDisk()
-  await activate(context, { disk: disk.disk, backupDisk: backupDisk.disk })
+  await activate(context, {
+    disk: disk.disk,
+    backupDisk: backupDisk.disk,
+    acquireFileLock: memoryBookFileLock()
+  })
 
   const run = (id: string, ...args: unknown[]) => runtime.commands.execute(id, ...args)
   const ask = async (channel: string, data?: unknown) => {

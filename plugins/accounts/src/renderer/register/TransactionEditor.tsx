@@ -46,8 +46,13 @@ export function TransactionEditor(props: EditorProps) {
   const [categoryText, setCategoryText] = useState(draft.category?.label ?? '')
   const refs = useRef<Partial<Record<DraftField, HTMLInputElement | null>>>({})
 
+  // Takes the keyboard when it appears, and whenever it is told to. Losing `focus` afterwards means the user went
+  // elsewhere (a click on a line), so it must not take the keyboard back from there.
+  const appeared = useRef(false)
   useEffect(() => {
-    refs.current[focus ?? 'date']?.focus()
+    const field = focus ?? (appeared.current ? undefined : 'date')
+    appeared.current = true
+    if (field) refs.current[field]?.focus()
   }, [focus, draft.id])
 
   useEffect(() => {

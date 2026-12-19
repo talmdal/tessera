@@ -12,6 +12,7 @@ import {
   type UnsupportedRecords
 } from '@tessera/exchange-api'
 import { decodeQif, field, splitQif, type QifBlock, type QifRecord } from './lines'
+import { VOID_MARK } from './writer'
 import {
   accountTypeOf,
   clearedOf,
@@ -302,7 +303,11 @@ function readTransaction(
     return undefined
   }
 
-  const payee = clean(field(record, 'P'))
+  // Quicken voids a transaction by marking its payee and zeroing its amount: the mark is not part of the payee.
+  // Only a row that counts for nothing is taken as void; a mark on one with an amount is just a strange payee.
+  const marked = field(record, 'P')
+  const voided = marked !== undefined && marked.trimStart().startsWith(VOID_MARK) && amount.minor === 0
+  const payee = clean(voided ? marked.trimStart().slice(VOID_MARK.length) : marked)
   const memo = clean(field(record, 'M'))
   const number = clean(field(record, 'N'))
   const category = field(record, 'L')
@@ -334,6 +339,7 @@ function readTransaction(
     ...(target?.transfer !== undefined && { transferAccount: target.transfer }),
     ...(splits.length > 0 && { splits }),
     ...(cleared !== undefined && { cleared }),
+    ...(voided && { voided: true }),
     source
   }
 }

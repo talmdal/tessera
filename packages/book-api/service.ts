@@ -4,7 +4,8 @@ import type { ArchiveParticipant } from './archive'
 import type { BookChange, BookInfo, BookTree, SubBook } from './model'
 
 /**
- * The `book.session` service: the open book file and its sub-book tree. One book is open at a time.
+ * The `book.session` service: the open book file and its sub-book tree. One book is open at a time, and an
+ * inter-process file lock prevents another Tessera instance from opening the same file concurrently.
  *
  * Methods that can fail because of what the user did throw an error whose `code` is a `BookErrorCode`.
  */

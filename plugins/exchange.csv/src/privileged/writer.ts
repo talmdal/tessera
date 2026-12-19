@@ -51,7 +51,7 @@ export const defuseText = (value: string | undefined) =>
 
 /** What a transaction's `Status` column says. Blank for an uncleared row, as the register shows it. */
 const statusOf = (t: ExchangeTransaction) =>
-  t.cleared === 'reconciled' ? 'Reconciled' : t.cleared === 'cleared' ? 'Cleared' : ''
+  t.voided === true ? 'Void' : t.cleared === 'reconciled' ? 'Reconciled' : t.cleared === 'cleared' ? 'Cleared' : ''
 
 /** A transfer is written in its category column as `[Account]`, the one convention every program understands. */
 const categoryOf = (t: ExchangeTransaction) => (t.transferAccount !== undefined ? `[${t.transferAccount}]` : t.category)
@@ -61,8 +61,9 @@ const categoryOf = (t: ExchangeTransaction) => (t.transferAccount !== undefined 
  * spreadsheet; it does not let several accounts share a file, which the descriptor does not claim and which is
  * refused here too, for a caller that writes without going through the export service.
  *
- * The `Balance` column is a running total per account, recomputed here rather than carried: the model holds no
- * per-row balance, and a column that was blank for every row would be worse than no column at all.
+ * The `Balance` column is the register's running balance, which an export carries on every row, so it is right
+ * however the rows were filtered. A document from anywhere else has none, and gets a running total recomputed
+ * back from its closing balance instead: a column that was blank for every row would be worse than none at all.
  */
 export function writeCsv(document: ExchangeDocument, options: Partial<CsvWriteOptions> = {}): Uint8Array {
   if (document.statements.length > 1) {
@@ -83,6 +84,7 @@ export function writeCsv(document: ExchangeDocument, options: Partial<CsvWriteOp
 
     for (const t of statement.transactions) {
       running += t.amount
+      const balance = t.balance ?? (ledger === undefined ? undefined : running)
       lines.push(
         [
           t.date,
@@ -91,7 +93,7 @@ export function writeCsv(document: ExchangeDocument, options: Partial<CsvWriteOp
           defuseText(categoryOf(t)),
           defuseText(t.memo),
           csvAmount(t.amount),
-          ledger === undefined ? '' : csvAmount(running),
+          balance === undefined ? '' : csvAmount(balance),
           statusOf(t),
           defuseText(account)
         ]

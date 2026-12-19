@@ -110,6 +110,16 @@ export function fakePrompts() {
 
 export const logger = () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() })
 
+export function memoryBookFileLock(lockedFiles = new Set<string>()) {
+  return async (file: string) => {
+    if (lockedFiles.has(file)) throw Object.assign(new Error('book is locked'), { code: 'ELOCKED' })
+    lockedFiles.add(file)
+    return async () => {
+      lockedFiles.delete(file)
+    }
+  }
+}
+
 /** A `book.schema` contributor with a recording migrator. */
 export function contributor(id: string, version: number, migrate: Migrator['migrate'] = async () => {}) {
   const contribution: SchemaContribution = {
@@ -122,7 +132,13 @@ export function contributor(id: string, version: number, migrate: Migrator['migr
 }
 
 /** A session over a memory engine, with every dependency faked and exposed. */
-export function setupSession(options: { now?: () => Date; fileOptions?: BookFilesOptions } = {}) {
+export function setupSession(
+  options: {
+    now?: () => Date
+    fileOptions?: BookFilesOptions
+    lockedFiles?: Set<string>
+  } = {}
+) {
   const driver = memoryDriver()
   const engine = new KitStorageEngine(driver)
   const disk = memoryDisk(driver)
@@ -134,6 +150,7 @@ export function setupSession(options: { now?: () => Date; fileOptions?: BookFile
   const log = logger()
   const recent = new RecentBooks(state, options.now)
   const schema = new SchemaRegistry(extensions, services, log)
+  const lockedFiles = options.lockedFiles ?? new Set<string>()
   const session = new BookSessionImpl({
     engine,
     files,
@@ -143,6 +160,7 @@ export function setupSession(options: { now?: () => Date; fileOptions?: BookFile
     schema,
     disk: disk.disk,
     log,
+    acquireFileLock: memoryBookFileLock(lockedFiles),
     trashName: 'Trash',
     ...(options.now && { now: options.now })
   })

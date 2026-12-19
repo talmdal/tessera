@@ -91,10 +91,12 @@ What exists today:
   and `KitDatabase` refuses every write with `StorageError('READ_ONLY')`
   ([`database.ts`](../packages/storage-kit/database.ts)). `BookInfo.readOnly`
   is published, the context key `book.isReadOnly` is set
-  ([`protocol.ts`](../packages/book-api/protocol.ts)), and views consume it —
-  the register turns off editing through
-  `ACCOUNTS_CONTEXT_KEYS.registerEditable`
-  ([`register.ts`](../plugins/accounts/src/privileged/register.ts)). What is
+  ([`protocol.ts`](../packages/book-api/protocol.ts)), and commands consume
+  it through `ACCOUNTS_CONTEXT_KEYS.registerEditable`
+  ([`register.ts`](../plugins/accounts/src/privileged/register.ts)). The
+  views can't read context keys, so the register and recurring snapshots
+  carry `readOnly` (`'archive'` or `'book'`), and the Register and Recurring
+  views turn off every way of changing the book when it is set. What is
   missing is a way for a book to _declare itself_ read-only: today
   `BookSessionImpl.openNow` always opens writable, and `readOnly` only ever
   comes back true when the engine could not open the file for writing.

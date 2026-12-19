@@ -60,7 +60,14 @@ export function publicSession(session: BookSessionImpl): BookSession {
   }
 }
 
-export async function activate(context: PluginContext, options: { disk?: BookDisk; backupDisk?: BackupDisk } = {}) {
+export async function activate(
+  context: PluginContext,
+  options: {
+    disk?: BookDisk
+    backupDisk?: BackupDisk
+    acquireFileLock?: (file: string) => Promise<() => Promise<void>>
+  } = {}
+) {
   const engine = context.services.get<StorageEngine>('storage.engine')
   const appState = context.services.get<AppState>('app.state')
   const files = context.services.get<ShellFiles>(SHELL_FILES_SERVICE)
@@ -96,7 +103,8 @@ export async function activate(context: PluginContext, options: { disk?: BookDis
     fileOptions: () => (settings?.get() ?? BOOK_OPTIONS_DEFAULTS).files,
     schema,
     disk,
-    log: context.logger
+    log: context.logger,
+    ...(options.acquireFileLock && { acquireFileLock: options.acquireFileLock })
   })
   // First, before anything can register a close listener: close listeners run last registered first, so the
   // backup's runs after every other plugin's, and sees whatever they write as the book closes

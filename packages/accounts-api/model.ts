@@ -238,4 +238,9 @@ export interface RegisterSnapshot {
   account: Account
   rows: RegisterRow[]
   balances: AccountBalances
+  /**
+   * Set when the open book can't be changed: `'archive'` when it is an archive, `'book'` for any other read-only
+   * book. The register offers no editing then, as for a closed account.
+   */
+  readOnly?: 'archive' | 'book'
 }

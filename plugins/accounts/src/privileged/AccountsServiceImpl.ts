@@ -536,7 +536,11 @@ export class AccountsServiceImpl implements AccountsService {
           await core.accountOf(c, accountId)
           return core.listTransactions(c, accountId, range)
         }),
-      register: () => this.read(c => core.registerOf(c, accountId)),
+      register: async () => {
+        const snapshot = await this.read(c => core.registerOf(c, accountId))
+        const book = this.deps.session.current
+        return book?.readOnly ? { ...snapshot, readOnly: book.archive ? 'archive' : 'book' } : snapshot
+      },
       get: id =>
         this.read(async c => {
           const found = typeof id === 'string' ? await c.transactions.get(id) : undefined

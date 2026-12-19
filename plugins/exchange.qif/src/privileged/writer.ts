@@ -9,6 +9,12 @@ export type QifFlavour = 'standard' | 'microsoft'
 
 export const STANDARD_LIMIT = 15
 
+/** What Quicken puts in front of a voided transaction's payee. */
+export const VOID_MARK = '**VOID**'
+
+/** The payee of the record that carries an account's starting balance, as Quicken and Money write it. */
+export const OPENING_PAYEE = 'Opening Balance'
+
 /**
  * A value as one line. A QIF record is one field per line, so a line break inside a payee or memo ended the
  * field there and the rest was read as fields of its own — `A\nT-999.00\n^` became a payee of "A", an amount
@@ -61,7 +67,10 @@ function transactionLines(t: ExchangeTransaction, flavour: QifFlavour): string[]
   if (t.cleared === 'cleared') lines.push('C*')
   if (t.cleared === 'reconciled') lines.push('CX')
   if (t.number !== undefined && oneLine(t.number) !== '') lines.push(`N${oneLine(t.number)}`)
-  if (t.payee !== undefined && t.payee !== '') lines.push(`P${cut(t.payee, flavour)}`)
+  // Quicken's mark for a voided cheque, kept in front of whatever the flavour leaves of the payee
+  const payee = t.payee !== undefined && t.payee !== '' ? cut(t.payee, flavour) : ''
+  if (t.voided === true) lines.push(`P${VOID_MARK}${payee}`)
+  else if (payee !== '') lines.push(`P${payee}`)
   if (t.memo !== undefined && t.memo !== '') lines.push(`M${cut(t.memo, flavour)}`)
   const category = categoryLine(t, flavour)
   if (category !== undefined) lines.push(`L${category}`)
@@ -76,13 +85,22 @@ function transactionLines(t: ExchangeTransaction, flavour: QifFlavour): string[]
 
 function statementLines(statement: ExchangeStatement, flavour: QifFlavour, withAccount: boolean): string[] {
   const type = qifTypeOf(statement.account.type)
+  const name = oneLine(statement.account.name ?? 'Account')
   const lines: string[] = []
   if (withAccount) {
-    lines.push('!Account', `N${oneLine(statement.account.name ?? 'Account')}`, `T${type}`)
+    lines.push('!Account', `N${name}`, `T${type}`)
     if (statement.account.number !== undefined) lines.push(`D${oneLine(statement.account.number)}`)
     lines.push('^')
   }
   lines.push(`!Type:${type}`)
+  // The starting balance, by the convention every QIF reader knows: a reconciled transfer to the account itself.
+  // The name is written whole even in the standard flavour, so it matches the `!Account` line it refers to.
+  const opening = statement.balances?.opening
+  if (opening !== undefined) {
+    const amount = qifAmount(opening.amount)
+    lines.push(`D${qifDate(opening.asOf, flavour)}`, `T${amount}`, `U${amount}`, 'CX', `P${OPENING_PAYEE}`)
+    lines.push(`L[${name}]`, '^')
+  }
   for (const t of statement.transactions) lines.push(...transactionLines(t, flavour))
   return lines
 }
