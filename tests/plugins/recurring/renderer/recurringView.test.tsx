@@ -142,6 +142,45 @@ describe('the list', () => {
   })
 })
 
+describe('in a book that cannot be changed', () => {
+  it('shows the list, says why nothing can be done, and offers nothing that would change it', async () => {
+    const b = setup({ ...BOOK, readOnly: 'archive' })
+    const table = await screen.findByRole('table')
+    expect(line('Hydro')).toBeTruthy()
+    expect(document.querySelector('[data-note="readOnly"]')).toHaveTextContent(
+      'This book is an archive, so its recurring transactions can’t be entered or changed.'
+    )
+    expect(document.querySelector('[data-note="overdue"]')).toBeNull()
+
+    const bar = screen.getByRole('toolbar', { name: 'Recurring actions' })
+    for (const name of [/^New/, /Enter in Register/, /^Edit/, /^Skip/, /^Delete/, /Holidays/])
+      expect(within(bar).getByRole('button', { name })).toBeDisabled()
+    for (const box of within(table).getAllByRole('checkbox')) expect(box).toBeDisabled()
+
+    // Double-click, keys, the row menu and Accounts › Enter Due Transactions… all do nothing
+    await userEvent.dblClick(line('Rent'))
+    table.closest<HTMLElement>('[tabindex="0"]')!.focus()
+    await userEvent.keyboard('{Enter}{Insert}{Delete}{F2} ')
+    await userEvent.pointer({ keys: '[MouseRight]', target: line('Rent') })
+    expect(screen.queryByRole('menuitem')).toBeNull()
+    act(() => {
+      b.emit(RECURRING_EVENTS.enterDue, {})
+    })
+    expect(b.executed()).toEqual([])
+    // Moving round the list still works: Rent was selected by the clicks, so Down goes to Insurance
+    table.closest<HTMLElement>('[tabindex="0"]')!.focus()
+    await userEvent.keyboard('{ArrowDown}')
+    await waitFor(() => expect(document.querySelector('[data-recurring-detail="s3"]')).not.toBeNull())
+  })
+
+  it('says a read-only book that is not an archive is open read-only, and offers no first one', async () => {
+    setup({ ...snapshot([]), readOnly: 'book' })
+    await screen.findByText('Nothing repeats yet')
+    expect(document.querySelector('[data-note="readOnly"]')).toHaveTextContent(/This book is open read-only/)
+    expect(screen.queryByRole('button', { name: 'New Recurring Transaction' })).toBeNull()
+  })
+})
+
 describe('choosing what to enter', () => {
   it('enters the row under the pointer when nothing is ticked', async () => {
     const b = setup()

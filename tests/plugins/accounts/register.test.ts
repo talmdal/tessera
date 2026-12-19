@@ -19,7 +19,16 @@ import {
 import { createPluginContext, createPluginRuntime } from '../../../core/plugins/PluginContext'
 import { activate as activateAccounts } from '../../../plugins/accounts/src/privileged/index'
 import { activate as activateBook } from '../../../plugins/book/src/privileged/index'
-import { fakeFiles, fakePrompts, file, logger, memoryAppState, memoryBackupDisk, memoryDisk } from '../book/harness'
+import {
+  fakeFiles,
+  fakePrompts,
+  file,
+  logger,
+  memoryAppState,
+  memoryBackupDisk,
+  memoryBookFileLock,
+  memoryDisk
+} from '../book/harness'
 import { chequing } from './harness'
 
 async function setup() {
@@ -42,7 +51,8 @@ async function setup() {
   runtime.events.subscribe(event => events.push(event))
   await activateBook(createPluginContext('book', runtime).context, {
     disk: disk.disk,
-    backupDisk: memoryBackupDisk().disk
+    backupDisk: memoryBackupDisk().disk,
+    acquireFileLock: memoryBookFileLock()
   })
   await activateAccounts(createPluginContext('accounts', runtime).context)
 

@@ -147,7 +147,15 @@ function AccountRegister({
 }) {
   const { account, rows, balances } = snapshot
   const columns = columnsFor(account)
-  const editable = !account.closed
+  // A read-only book (an archive, say) can't be changed any more than a closed account can
+  const readOnly = snapshot.readOnly
+  const editable = !account.closed && !readOnly
+  const lockedNotice =
+    readOnly === 'archive'
+      ? 'This book is an archive, so its transactions can’t be changed.'
+      : readOnly
+        ? 'This book is open read-only, so its transactions can’t be changed.'
+        : 'This account is closed, so its transactions can’t be changed. Reopen it to change them.'
   // With "show the balance above the minimum" on, the running balance is shown above the minimum too
   const available = showsAvailable(account)
   const accounts: Account[] = useMemo(() => chart?.accounts.map(s => s.account) ?? [], [chart])
@@ -402,7 +410,7 @@ function AccountRegister({
 
   const startEditing = (row: RegisterRow) => {
     if (!editable) {
-      setNotice(`“${account.name}” is closed. Reopen it to change its transactions.`)
+      setNotice(readOnly ? lockedNotice : `“${account.name}” is closed. Reopen it to change its transactions.`)
       return
     }
     const draft = draftFrom(row, account, choices)
@@ -714,7 +722,7 @@ function AccountRegister({
 
       {!editable && (
         <Alert severity="info" sx={{ mx: 2, my: 1 }}>
-          This account is closed, so its transactions can’t be changed. Reopen it to change them.
+          {lockedNotice}
         </Alert>
       )}
       {paused && !reconciling && (

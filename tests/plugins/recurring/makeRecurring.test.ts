@@ -25,7 +25,16 @@ import { createPluginContext, createPluginRuntime } from '../../../core/plugins/
 import { activate as activateAccounts } from '../../../plugins/accounts/src/privileged/index'
 import { activate as activateBook } from '../../../plugins/book/src/privileged/index'
 import { activate as activateRecurring } from '../../../plugins/recurring/src/privileged/index'
-import { fakeFiles, fakePrompts, file, logger, memoryAppState, memoryBackupDisk, memoryDisk } from '../book/harness'
+import {
+  fakeFiles,
+  fakePrompts,
+  file,
+  logger,
+  memoryAppState,
+  memoryBackupDisk,
+  memoryBookFileLock,
+  memoryDisk
+} from '../book/harness'
 import { chequing } from './harness'
 
 /**
@@ -53,7 +62,8 @@ async function setup() {
 
   await activateBook(createPluginContext('book', runtime).context, {
     disk: disk.disk,
-    backupDisk: memoryBackupDisk().disk
+    backupDisk: memoryBackupDisk().disk,
+    acquireFileLock: memoryBookFileLock()
   })
   await activateAccounts(createPluginContext('accounts', runtime).context)
   await activateRecurring(createPluginContext('recurring', runtime).context, { today: () => TODAY })

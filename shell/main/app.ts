@@ -46,7 +46,7 @@ import { handlePluginProtocol, pluginUrl, registerPluginSchemePrivileges } from 
 import { registerViewsIpc } from './views/viewsIpc'
 import { createWindowReveal, registerWindowReady } from './window/windowReveal'
 import { createWindowStateGroup, createWindowStateStore, restoreWindowState } from './window/windowState'
-import { loadRendererPage } from './window/loadRendererPage'
+import { loadRendererPage, shouldLoadBuiltRenderer } from './window/loadRendererPage'
 import { windowBackground } from '../../shared/theme/tokens'
 import { LINUX_DESKTOP_FILENAME } from '../../shared/applicationIdentity'
 
@@ -135,7 +135,12 @@ registerPluginSchemePrivileges()
 // On Linux under Wayland (Ubuntu's default, and WSLg), Electron otherwise runs through XWayland, and the frame
 // the compositor gives that window cannot be resized by dragging its edges. Asking for the native platform
 // gives a frame that can; on an X11 session the hint changes nothing.
-if (process.platform === 'linux') app.commandLine.appendSwitch('ozone-platform-hint', 'auto')
+if (process.platform === 'linux') {
+  app.commandLine.appendSwitch('ozone-platform-hint', 'auto')
+  // Avoid Chromium's GTK chooser, where double-click currently reports cancellation. Portal v3 works; v4 retains
+  // support for defaultPath, while older portals may ignore it.
+  app.commandLine.appendSwitch('xdg-portal-required-version', '3')
+}
 
 // Layouts are kept by the app-state plugin. Its service is looked up on each use, since it only exists once
 // that plugin has activated; the shell is not a manifest plugin, so it reads the registry directly.
@@ -196,7 +201,7 @@ async function bootstrap() {
   // Provided before the plugins activate, so a plugin can require them
   registerDialogs(shell, runtime, dialogs, {
     prompts: createElectronPrompts({ dialog, BrowserWindow }, dialogs),
-    files: createElectronFiles({ dialog, BrowserWindow, shell: electronShell, app })
+    files: createElectronFiles({ dialog, BrowserWindow, shell: electronShell, app }, log)
   })
   // Registered before the plugins activate, so it runs before the storage plugin closes the store.
   runtime.lifecycle.onShuttingDown(() => trackedWindows.flush())
@@ -272,7 +277,7 @@ async function createWindow() {
   })
   win.on('closed', () => dialogs.windowClosed(id))
 
-  loadRendererPage(win, app.isPackaged, __dirname)
+  loadRendererPage(win, shouldLoadBuiltRenderer(app.isPackaged), __dirname)
   return win
 }
 

@@ -202,7 +202,9 @@ export class RecurringServiceImpl implements RecurringService {
       this.calendar(),
       this.payeeHints(wanted)
     ])
-    return buildSnapshot(wanted, accounts, categories, this.today(), calendar, hints)
+    const snapshot = buildSnapshot(wanted, accounts, categories, this.today(), calendar, hints)
+    const book = this.deps.session.current
+    return book?.readOnly ? { ...snapshot, readOnly: book.archive ? 'archive' : 'book' } : snapshot
   }
 
   /**

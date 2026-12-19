@@ -184,6 +184,11 @@ export interface RecurringSnapshot {
   summary: RecurringSummary
   /** The local date the states were computed against. */
   today: string
+  /**
+   * Set when the open book can't be changed: `'archive'` when it is an archive, `'book'` for any other read-only
+   * book. Nothing can be entered, skipped, edited or deleted then.
+   */
+  readOnly?: 'archive' | 'book'
 }
 
 /** One occurrence of one series in a window, for a forecast. */

@@ -136,6 +136,9 @@ function List({
   onShowEnded(value: boolean): void
 }) {
   const { rows, summary } = snapshot
+  // A read-only book (an archive, say): the list is still shown, but nothing in it can be acted on
+  const writable = snapshot.readOnly === undefined
+  const actionable = (row: RecurringRow) => writable && enterable(row)
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set())
   const [selected, setSelected] = useState<string>()
   const [menu, setMenu] = useState<{ top: number; left: number }>()
@@ -197,9 +200,9 @@ function List({
   useEffect(
     () =>
       window.api.on(RECURRING_EVENTS.enterDue, () => {
-        void enter(dueNow(rows))
+        if (writable) void enter(dueNow(rows))
       }),
-    [rows]
+    [rows, writable]
   )
 
   const toggle = (id: string) =>
@@ -210,7 +213,7 @@ function List({
       return next
     })
 
-  const enterableIds = rows.filter(enterable).map(row => row.series.id)
+  const enterableIds = rows.filter(actionable).map(row => row.series.id)
   const allTicked = enterableIds.length > 0 && enterableIds.every(id => ticked.has(id))
   const toggleAll = () => setTicked(allTicked ? new Set() : new Set(enterableIds))
 
@@ -218,6 +221,8 @@ function List({
     if (event.target !== tableRef.current || !current) return
     const index = ids.indexOf(current.series.id)
     const handled = (() => {
+      // Only moving round the list works in a read-only book
+      if (!writable && !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return false
       switch (event.key) {
         case 'ArrowDown':
           if (index < ids.length - 1) setSelected(ids[index + 1])
@@ -260,14 +265,15 @@ function List({
   const onContextMenu = (event: MouseEvent, row: RecurringRow) => {
     event.preventDefault()
     setSelected(row.series.id)
-    setMenu({ top: event.clientY, left: event.clientX })
+    // Every item in it changes the book
+    if (writable) setMenu({ top: event.clientY, left: event.clientX })
   }
 
   const acting = ticked.size > 0 ? ticked.size : current ? 1 : 0
   const canEnter =
     ticked.size > 0
-      ? rows.some(r => ticked.has(r.series.id) && enterable(r))
-      : current !== undefined && enterable(current)
+      ? rows.some(r => ticked.has(r.series.id) && actionable(r))
+      : current !== undefined && actionable(current)
   const oldest = rows.find(row => row.state === 'overdue')
 
   return (
@@ -292,7 +298,7 @@ function List({
         aria-label="Recurring actions"
         sx={{ px: 2, gap: 0.5, minHeight: 40, flexWrap: 'wrap', borderBottom: 1, borderColor: 'divider' }}
       >
-        <Button size="small" startIcon={<Icon name="Add" />} onClick={() => void run(C.new)}>
+        <Button size="small" startIcon={<Icon name="Add" />} disabled={!writable} onClick={() => void run(C.new)}>
           New
         </Button>
         <Tooltip title="Write the ticked transactions into their registers (Enter)">
@@ -313,7 +319,7 @@ function List({
             <Button
               size="small"
               startIcon={<Icon name="Edit" />}
-              disabled={!current || busy}
+              disabled={!writable || !current || busy}
               onClick={() => void run(C.edit, { ids: [current!.series.id] })}
             >
               Edit
@@ -337,7 +343,7 @@ function List({
             <Button
               size="small"
               startIcon={<Icon name="Delete" />}
-              disabled={acting === 0 || busy}
+              disabled={!writable || acting === 0 || busy}
               onClick={() => void run(C.delete, { ids: target() })}
             >
               Delete
@@ -349,7 +355,7 @@ function List({
             <Button
               size="small"
               startIcon={<Icon name="CalendarToday" />}
-              disabled={busy}
+              disabled={!writable || busy}
               onClick={() => void run(C.holidays)}
             >
               Holidays…
@@ -367,7 +373,14 @@ function List({
         />
       </Toolbar>
 
-      {summary.overdueCount > 0 && (
+      {!writable && (
+        <Alert severity="info" sx={{ mx: 2, my: 1 }} data-note="readOnly">
+          {snapshot.readOnly === 'archive'
+            ? 'This book is an archive, so its recurring transactions can’t be entered or changed.'
+            : 'This book is open read-only, so its recurring transactions can’t be entered or changed.'}
+        </Alert>
+      )}
+      {writable && summary.overdueCount > 0 && (
         <Alert
           severity="warning"
           sx={{ mx: 2, my: 1 }}
@@ -405,7 +418,7 @@ function List({
       )}
 
       {rows.length === 0 ? (
-        <Empty onNew={() => void run(C.new)} />
+        <Empty onNew={writable ? () => void run(C.new) : undefined} />
       ) : (
         <TableContainer
           ref={tableRef}
@@ -454,9 +467,12 @@ function List({
                   row={row}
                   selected={current?.series.id === row.series.id}
                   ticked={ticked.has(row.series.id)}
+                  canTick={actionable(row)}
                   onSelect={() => setSelected(row.series.id)}
                   onToggle={() => toggle(row.series.id)}
-                  onOpen={() => void run(C.edit, { ids: [row.series.id] })}
+                  onOpen={() => {
+                    if (writable) void run(C.edit, { ids: [row.series.id] })
+                  }}
                   onContextMenu={event => onContextMenu(event, row)}
                 />
               ))}
@@ -465,7 +481,7 @@ function List({
         </TableContainer>
       )}
 
-      {current && <Detail row={current} />}
+      {current && <Detail row={current} writable={writable} />}
 
       <Menu
         open={menu !== undefined}
@@ -553,6 +569,7 @@ function Line({
   row,
   selected,
   ticked,
+  canTick,
   onSelect,
   onToggle,
   onOpen,
@@ -561,6 +578,8 @@ function Line({
   row: RecurringRow
   selected: boolean
   ticked: boolean
+  /** Whether it can be ticked for entering: it can be entered, and the book can be changed. */
+  canTick: boolean
   onSelect(): void
   onToggle(): void
   onOpen(): void
@@ -568,7 +587,6 @@ function Line({
 }) {
   const state = DUE_STATES[row.state]
   const quiet = row.state === 'paused' || row.state === 'ended' || row.blockedReason !== undefined
-  const canTick = enterable(row)
 
   return (
     <TableRow
@@ -645,7 +663,7 @@ function Line({
  * What the selected series does, in words, under the list. Most of the time this answers the question the user
  * opened the screen with, so the dialog never has to be opened at all.
  */
-function Detail({ row }: { row: RecurringRow }) {
+function Detail({ row, writable }: { row: RecurringRow; writable: boolean }) {
   const { series } = row
   const parts = [
     row.scheduleLabel,
@@ -668,7 +686,7 @@ function Detail({ row }: { row: RecurringRow }) {
           {row.blockedReason}
         </Typography>
       )}
-      {row.payeeHint !== undefined && <PayeeHintLine row={row} hint={row.payeeHint} />}
+      {writable && row.payeeHint !== undefined && <PayeeHintLine row={row} hint={row.payeeHint} />}
       {series.notes && (
         <Typography variant="body2" color="text.secondary" noWrap>
           {series.notes}
@@ -678,7 +696,7 @@ function Detail({ row }: { row: RecurringRow }) {
   )
 }
 
-function Empty({ onNew }: { onNew(): void }) {
+function Empty({ onNew }: { onNew?(): void }) {
   return (
     <Stack sx={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 1.5, p: 4 }}>
       <Icon name="CalendarToday" fontSize="large" />
@@ -687,9 +705,11 @@ function Empty({ onNew }: { onNew(): void }) {
         Add the payments and deposits that come round every month — rent, hydro, a pay cheque — and they will be listed
         here as they fall due. You can also right-click a transaction in a register and make it recurring.
       </Typography>
-      <Button variant="contained" startIcon={<Icon name="Add" />} onClick={onNew}>
-        New Recurring Transaction
-      </Button>
+      {onNew && (
+        <Button variant="contained" startIcon={<Icon name="Add" />} onClick={onNew}>
+          New Recurring Transaction
+        </Button>
+      )}
     </Stack>
   )
 }

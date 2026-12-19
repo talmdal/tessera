@@ -51,6 +51,16 @@ describe('shell.files', () => {
     await expect(files.showFolderDialog()).resolves.toBeUndefined()
   })
 
+  it('logs when the open-file dialog returns no selection', async () => {
+    const { platform } = setup()
+    const log = { info: vi.fn() }
+    const files = createElectronFiles(platform, log)
+    platform.dialog.showOpenDialog.mockResolvedValueOnce({ canceled: false, filePaths: [] })
+
+    await expect(files.showOpenDialog()).resolves.toBeUndefined()
+    expect(log.info).toHaveBeenCalledWith('[shell] Open-file dialog returned no selection (canceled=false, paths=0)')
+  })
+
   it('picks one folder, which the user may create from the dialog, modal to the focused window', async () => {
     const { files, platform } = setup()
     platform.dialog.showOpenDialog.mockResolvedValueOnce({

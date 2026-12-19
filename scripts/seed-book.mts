@@ -1,8 +1,8 @@
 // `npm run seed:book` — builds the “Household” test book and the bank files that go with it.
 //
 // The work is in scripts/seed/, which imports the plugins' own source through the `@tessera/*` aliases. Those
-// aliases are a bundler's, not Node's, so this launcher bundles with esbuild first and then runs the result —
-// the same arrangement scripts/build-plugins.mts uses to build a plugin.
+// aliases are a bundler's, not Node's, so this launcher bundles the source and its runtime dependencies before
+// running it from a temporary directory.
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -30,7 +30,8 @@ try {
     platform: 'node',
     target: 'node22',
     sourcemap: 'inline',
-    packages: 'external',
+    // The lock library is CommonJS and calls require(); the temporary ESM bundle needs its own require.
+    banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
     alias: aliases()
   })
 

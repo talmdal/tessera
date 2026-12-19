@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { categoryLabel, type Transaction } from '@tessera/accounts-api'
+import { BOOK_META } from '@tessera/book-api'
 import { chequing, rejection, setupAccounts } from './harness'
 
 /** An open book with Chequing (1,000.00), Savings (0) and a Visa card (owing 540.00), all CAD. */
@@ -165,6 +166,34 @@ describe('transactions', () => {
       balance: 300
     })
     expect((await t(chq.id).list({ from: '2026-10-02', to: '2026-10-05' })).map(x => x.amount)).toEqual([-100, -300])
+  })
+
+  it('mark the register read-only in a read-only book, and as an archive in an archive', async () => {
+    const env = await book()
+    const { t, chq } = env
+    expect((await t(chq.id).register()).readOnly).toBeUndefined()
+
+    const path = env.session.current!.path
+    for (const [archive, expected] of [
+      [false, 'book'],
+      [true, 'archive']
+    ] as const) {
+      await env.session.close()
+      const meta = env.driver.databases.get(path)!.meta
+      meta.set(BOOK_META.readOnly, true)
+      if (archive)
+        meta.set(BOOK_META.archive, {
+          of: 'x',
+          ofName: 'Home',
+          takenAt: '2026-11-20T10:14:02.771Z',
+          through: '2026-01-01',
+          app: 'book 0.1.0'
+        })
+      await env.session.open(path)
+      const snapshot = await t(chq.id).register()
+      expect(snapshot.readOnly).toBe(expected)
+      expect(snapshot.account.id).toBe(chq.id)
+    }
   })
 
   it('suggest the next cheque number', async () => {

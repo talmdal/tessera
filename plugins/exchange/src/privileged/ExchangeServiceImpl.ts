@@ -1413,6 +1413,16 @@ export class ExchangeServiceImpl implements ExchangeService {
     const statements = []
     for (const account of chosen) {
       const register = await this.deps.accounts.transactions(account.id).register()
+      // The balances at the edges of the period, from the register's own running balance, so they are right however
+      // the rows in between are filtered. The register is in date order; a voided row leaves the balance alone.
+      const from = request.range?.from
+      const to = request.range?.to
+      const before = from === undefined ? undefined : register.rows.findLast(row => row.transaction.date < from)
+      const opening = before?.balance ?? account.openingBalance
+      const closing =
+        to === undefined
+          ? register.balances.current
+          : (register.rows.findLast(row => row.transaction.date <= to)?.balance ?? opening)
       const rows = register.rows
         .filter(row => inRange(row.transaction, request.range))
         .filter(row => request.includeVoided === true || !row.transaction.voided)
@@ -1426,8 +1436,14 @@ export class ExchangeServiceImpl implements ExchangeService {
           ...(account.accountNumber !== undefined && { number: account.accountNumber }),
           ...(account.routingNumber !== undefined && { bankId: account.routingNumber })
         },
-        balances: { ledger: { amount: register.balances.current, asOf: this.today() } },
-        transactions: rows.map(row => exportRow(row.transaction, row.payeeName, categories, names))
+        balances: {
+          opening: { amount: opening, asOf: from ?? account.openingDate },
+          ledger: { amount: closing, asOf: to ?? this.today() }
+        },
+        transactions: rows.map(row => ({
+          ...exportRow(row.transaction, row.payeeName, categories, names),
+          balance: row.balance
+        }))
       })
     }
 
@@ -1600,7 +1616,9 @@ function exportRow(
         : ('cleared' as const)
   return {
     date: transaction.date,
-    amount: transaction.amount,
+    // A voided row is kept, so the file shows it, but counts for nothing in whatever reads it
+    amount: transaction.voided ? 0 : transaction.amount,
+    ...(transaction.voided && { voided: true }),
     ...(payeeName !== undefined && { payee: payeeName }),
     ...(transaction.memo !== undefined && { memo: transaction.memo }),
     ...(transaction.number !== undefined && { number: transaction.number }),

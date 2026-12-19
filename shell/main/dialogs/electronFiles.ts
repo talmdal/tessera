@@ -22,7 +22,12 @@ function dialogOptions(options: FileDialogOptions) {
   }
 }
 
-export function createElectronFiles(platform: FilesPlatform): ShellFiles {
+/** Where the dialogs note what they did, for diagnosing platform dialogs that return nothing. */
+export interface FilesLog {
+  info(message: string): void
+}
+
+export function createElectronFiles(platform: FilesPlatform, log?: FilesLog): ShellFiles {
   const withParent = <T>(options: FileDialogOptions, show: (...args: any[]) => Promise<T>, settings: object) => {
     const parent = parentWindow(platform, options)
     return parent ? show(parent, settings) : show(settings)
@@ -34,7 +39,12 @@ export function createElectronFiles(platform: FilesPlatform): ShellFiles {
         ...dialogOptions(options),
         properties: ['openFile']
       })
-      return canceled || filePaths.length === 0 ? undefined : filePaths[0]
+      if (canceled || filePaths.length === 0) {
+        // Some Linux file choosers report a double-clicked file as a cancel; this shows when that happens
+        log?.info(`[shell] Open-file dialog returned no selection (canceled=${canceled}, paths=${filePaths.length})`)
+        return undefined
+      }
+      return filePaths[0]
     },
 
     async showFolderDialog(options = {}) {

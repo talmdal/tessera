@@ -376,6 +376,29 @@ describe('the register', () => {
     expect(calls(ACCOUNTS_CHANNELS.deleteTransactions)).toEqual([{ accountId: 'c', confirm: [], ids: ['c2'] }])
   })
 
+  it('keeps the keyboard on a line clicked after a new entry was saved, or after Insert', async () => {
+    setup()
+    const grid = await table()
+    const container = grid.closest('[tabindex="0"]') as HTMLElement
+    const selectedRow = () => document.querySelector('tr.Mui-selected[data-row]')?.getAttribute('data-row')
+
+    // Saving a new entry leaves the keyboard in the fresh entry row
+    const entry = document.querySelector('[data-editing="new"]') as HTMLElement
+    await userEvent.type(within(entry).getByRole('textbox', { name: 'Deposit' }), '5{Enter}')
+    await userEvent.click(line('b'))
+    expect(document.activeElement).toBe(container)
+    expect(selectedRow()).toBe('b')
+    await userEvent.keyboard('{ArrowDown}')
+    expect(selectedRow()).toBe('c2')
+
+    // Insert goes to the entry row; a click comes straight back out of it
+    await userEvent.keyboard('{Insert}')
+    await userEvent.click(line('a'))
+    expect(document.activeElement).toBe(container)
+    await userEvent.keyboard('{ArrowDown}')
+    expect(selectedRow()).toBe('b')
+  })
+
   it('offers no entry row, and no editing, in a closed account', async () => {
     setup({ snapshot: snapshot({ account: account({ closed: true, closedOn: '2026-11-01' }) }) })
     await table()
@@ -383,6 +406,32 @@ describe('the register', () => {
     expect(screen.getByText(/This account is closed/)).toBeInTheDocument()
     await userEvent.dblClick(line('a'))
     expect(document.querySelector('[data-editing]')).toBeNull()
+  })
+
+  it('offers no entry row, no editing and no row actions in an archive, and says why', async () => {
+    setup({ snapshot: snapshot({ readOnly: 'archive' }) })
+    await table()
+    expect(document.querySelector('[data-editing]')).toBeNull()
+    expect(screen.getByText('This book is an archive, so its transactions can’t be changed.')).toBeInTheDocument()
+
+    await userEvent.dblClick(line('a'))
+    expect(document.querySelector('[data-editing]')).toBeNull()
+    await userEvent.keyboard('{Enter}')
+    expect(document.querySelector('[data-editing]')).toBeNull()
+
+    const bar = screen.getByRole('toolbar', { name: 'Register actions' })
+    for (const name of ['New', 'Edit', 'Mark Uncleared', 'Void', 'Delete'])
+      expect(within(bar).getByRole('button', { name })).toBeDisabled()
+
+    await userEvent.pointer({ keys: '[MouseRight]', target: line('a') })
+    expect(screen.queryByRole('menuitem', { name: /^(Edit|Void|Delete)/ })).toBeNull()
+  })
+
+  it('says a read-only book that is not an archive is open read-only', async () => {
+    setup({ snapshot: snapshot({ readOnly: 'book' }) })
+    await table()
+    expect(document.querySelector('[data-editing]')).toBeNull()
+    expect(screen.getByText('This book is open read-only, so its transactions can’t be changed.')).toBeInTheDocument()
   })
 
   it("reloads when its account's transactions change, and not for another account's", async () => {

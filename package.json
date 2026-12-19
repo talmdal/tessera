@@ -10,8 +10,9 @@
     "node": ">=24"
   },
   "scripts": {
+    "build": "npm run build:branding && vite build --config shell/main/vite.config.ts && vite build --config shell/preload/vite.config.ts && vite build --config shell/renderer/vite.config.ts && npm run build:plugins",
     "build:plugins": "ts-node-esm --transpile-only scripts/build-plugins.mts",
-    "build:windows": "npm run build:branding && vite build --config shell/main/vite.config.ts && vite build --config shell/preload/vite.config.ts && vite build --config shell/renderer/vite.config.ts && npm run build:plugins && electron-builder --win msi",
+    "build:windows": "npm run build && electron-builder --win msi",
     "dev:main": "vite build --watch --config shell/main/vite.config.ts",
     "dev:preload": "vite build --watch --config shell/preload/vite.config.ts",
     "dev:renderer": "vite dev --config shell/renderer/vite.config.ts",
@@ -28,7 +29,9 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:ui": "vitest --ui",
-    "test:watch": "vitest --watch"
+    "test:watch": "vitest --watch",
+    "test:e2e": "playwright test --config e2e/playwright.config.ts",
+    "test:e2e:headless": "xvfb-run --auto-servernum env -u WAYLAND_DISPLAY playwright test --config e2e/playwright.config.ts"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -38,6 +41,7 @@
     "@mui/material": "^9.5.0",
     "@paymoapp/electron-shutdown-handler": "^1.2.0",
     "lokijs": "^1.5.12",
+    "proper-lockfile": "^4.1.2",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "winston": "^3.19.0",
@@ -47,11 +51,13 @@
     "@eslint/js": "^10.0.1",
     "@fiahfy/icns": "^0.0.7",
     "@module-federation/vite": "^1.14.2",
+    "@playwright/test": "^1.66.0",
     "@tessera/ui": "file:tessera-ui",
     "@testing-library/jest-dom": "^6.4.0",
     "@testing-library/react": "^14.0.0",
     "@testing-library/user-event": "^14.5.0",
     "@types/node": "^26.6.5",
+    "@types/proper-lockfile": "^4.1.4",
     "@types/react": "^18.3.32",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.7.0",
