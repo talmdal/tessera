@@ -48,7 +48,6 @@ export function ThemePreview({ theme, mode }: { theme: ThemeDescriptor; mode: Th
             gap: 1,
             px: 1,
             py: 0.5,
-            bgcolor: 'background.paper',
             borderBottom: 1,
             borderColor: 'divider'
           }}
@@ -61,7 +60,7 @@ export function ThemePreview({ theme, mode }: { theme: ThemeDescriptor; mode: Th
           </Button>
         </Box>
 
-        <Box sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
+        <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
           <Tabs value={0} aria-hidden>
             <Tab icon={<Icon name="Home" fontSize="small" />} iconPosition="start" label="Accounts" tabIndex={-1} />
             <Tab icon={<Icon name="List" fontSize="small" />} iconPosition="start" label="Reports" tabIndex={-1} />

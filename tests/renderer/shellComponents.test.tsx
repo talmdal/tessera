@@ -206,14 +206,17 @@ describe('bar items', () => {
 
 describe('theming of the frame', () => {
   it.each([
-    ['dark', 'rgb(30, 30, 30)'],
-    ['light', 'rgb(255, 255, 255)']
-  ] as const)("paints a bar with the %s theme's paper colour, never a literal", async (mode, paper) => {
-    renderThemed(barOf('left'), leftViews, mode)
-    await act(async () => {})
+    ['dark', 'rgb(18, 18, 18)'],
+    ['light', 'rgb(250, 250, 250)']
+  ] as const)(
+    "paints a bar with the %s theme's page colour, like the main area, never a literal",
+    async (mode, page) => {
+      renderThemed(barOf('left'), leftViews, mode)
+      await act(async () => {})
 
-    expect(getComputedStyle(screen.getByRole('complementary', { name: 'Left bar' })).backgroundColor).toBe(paper)
-  })
+      expect(getComputedStyle(screen.getByRole('complementary', { name: 'Left bar' })).backgroundColor).toBe(page)
+    }
+  )
 
   it("draws the divider between a bar and the main area on the bar's inner edge", async () => {
     renderThemed(barOf('left'), leftViews)

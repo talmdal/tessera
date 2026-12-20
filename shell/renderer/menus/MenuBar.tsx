@@ -48,7 +48,8 @@ export function MenuBar() {
         minHeight: 34,
         px: 0.75,
         gap: 0.25,
-        bgcolor: 'background.paper',
+        // The page background, like the bars and the main area; the divider below sets it apart.
+        bgcolor: 'background.default',
         borderBottom: 1,
         borderColor: 'divider'
       }}

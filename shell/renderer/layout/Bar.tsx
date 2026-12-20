@@ -77,7 +77,9 @@ export function Bar({
         minWidth: 0,
         minHeight: 0,
         overflow: 'hidden',
-        bgcolor: 'background.paper',
+        // The page background, like the main area: the window is one surface, split by dividers. `paper` is for
+        // what is raised above it (dialogs, menus, popovers).
+        bgcolor: 'background.default',
         [INNER_EDGE[side]]: 1,
         borderColor: 'divider'
       }}

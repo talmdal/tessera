@@ -953,13 +953,12 @@ describe('the options dialog: Appearance and Fonts share the shell’s options',
     await openIt()
 
     await userEvent.click(page('Fonts'))
-    await userEvent.clear(textSize())
-    await userEvent.type(textSize(), '40')
+    // One change each, not keystrokes: typing is slow when the suite runs in parallel.
+    fireEvent.change(textSize(), { target: { value: '40' } })
     expect(within(dialog()).getByText('9–24 px')).toBeInTheDocument()
     expect(button('Apply')).toBeDisabled()
 
-    await userEvent.clear(textSize())
-    await userEvent.type(textSize(), '15')
+    fireEvent.change(textSize(), { target: { value: '15' } })
     await waitFor(() => expect(button('Apply')).toBeEnabled())
   })
 })
