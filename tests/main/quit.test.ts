@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
 import { AppLifecycleImpl } from '../../core/lifecycle/AppLifecycle'
-import { QuitEvent, installQuitHandling } from '../../shell/main/lifecycle/quit'
+import { QuitEvent, QuitHooks, installQuitHandling } from '../../shell/main/lifecycle/quit'
 import { createLogger } from '../helpers/runtime'
 
-function setup(deactivateAll: () => Promise<void> = async () => {}) {
+function setup(deactivateAll: () => Promise<void> = async () => {}, hooks: QuitHooks = {}) {
   let beforeQuitListener!: (event: QuitEvent) => void
   let systemListener!: (event?: QuitEvent) => void
   const app = {
@@ -14,11 +14,18 @@ function setup(deactivateAll: () => Promise<void> = async () => {}) {
   }
   const lifecycle = new AppLifecycleImpl()
   const log = createLogger()
-  installQuitHandling(app, lifecycle, { deactivateAll: vi.fn(deactivateAll) }, log, [
-    listener => {
-      systemListener = listener
-    }
-  ])
+  installQuitHandling(
+    app,
+    lifecycle,
+    { deactivateAll: vi.fn(deactivateAll) },
+    log,
+    [
+      listener => {
+        systemListener = listener
+      }
+    ],
+    hooks
+  )
 
   const fire = (listener: (event: QuitEvent) => void) => {
     const event = { preventDefault: vi.fn() }
@@ -102,5 +109,49 @@ describe('quit handling', () => {
 
     expect(reasons).toEqual(['system'])
     expect(app.quit).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('quit handling: before the plugins go', () => {
+  it('runs `confirmed` once no one vetoes, before any plugin deactivates', async () => {
+    const order: string[] = []
+    const { app, beforeQuit } = setup(
+      async () => {
+        order.push('deactivate')
+      },
+      { confirmed: () => order.push('confirmed') }
+    )
+
+    beforeQuit()
+    await settle()
+
+    expect(order).toEqual(['confirmed', 'deactivate'])
+    expect(app.quit).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves the windows alone when a listener vetoes', async () => {
+    const confirmed = vi.fn()
+    const { app, lifecycle, beforeQuit } = setup(undefined, { confirmed })
+    lifecycle.onShuttingDown(event => event.veto('unsaved'))
+
+    beforeQuit()
+    await settle()
+
+    expect(confirmed).not.toHaveBeenCalled()
+    expect(app.quit).not.toHaveBeenCalled()
+  })
+
+  it('shuts down all the same when `confirmed` throws, and says so', async () => {
+    const { app, log, beforeQuit } = setup(undefined, {
+      confirmed: () => {
+        throw new Error('no windows')
+      }
+    })
+
+    beforeQuit()
+    await settle()
+
+    expect(app.quit).toHaveBeenCalledTimes(1)
+    expect(log.error).toHaveBeenCalledWith(expect.stringContaining('Preparing to shut down failed'), expect.any(Error))
   })
 })

@@ -597,7 +597,13 @@ export function OptionsFrame({
                   builtIns={builtIns}
                   disabled={busy}
                   onChange={value => namespace && setDraft(namespace, value)}
-                  onValidityChange={valid => setInvalidPages(current => ({ ...current, [selected.id]: !valid }))}
+                  onValidityChange={valid =>
+                    // Unchanged, no update: a page that reports from an effect must not re-render the dialog,
+                    // which would hand it a new callback and run that effect again, without end.
+                    setInvalidPages(current =>
+                      current[selected.id] === !valid ? current : { ...current, [selected.id]: !valid }
+                    )
+                  }
                 />
               </Stack>
             ) : (

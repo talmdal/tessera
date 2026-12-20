@@ -115,7 +115,11 @@ export function FontsPage({ value, onChange, onValidityChange, disabled }: Optio
       return next
     })
   }, [])
-  useEffect(() => onValidityChange(invalid.size === 0), [invalid, onValidityChange])
+  // Reported when the page's validity changes, not whenever the dialog hands over a new callback.
+  const reportValidity = useRef(onValidityChange)
+  reportValidity.current = onValidityChange
+  const valid = invalid.size === 0
+  useEffect(() => reportValidity.current(valid), [valid])
 
   const setSettings = (next: typeof settings) => onChange({ ...value, fonts: next })
   const setRole = (role: FontRoleDescriptor, change: Parameters<typeof withRoleSetting>[2]) =>

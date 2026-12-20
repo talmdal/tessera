@@ -120,7 +120,7 @@ Answers to the first draft's questions, followed by the design decisions.
 | 10  | Compact density for the whole shell                                                                                                                           | A todo item re-evaluates it later                                                                                                                                       |
 | 11  | No bundle budget                                                                                                                                              |                                                                                                                                                                         |
 | 12  | Nothing is shown until the window is ready (no flash)                                                                                                         | Splash screen later                                                                                                                                                     |
-| 13  | The main process owns theme state, backed by Electron `nativeTheme`                                                                                           | Mirrors the layout controller; keeps native dialogs in step with the global setting, while the React menu follows each window's theme                                    |
+| 13  | The main process owns theme state, backed by Electron `nativeTheme`                                                                                           | Mirrors the layout controller; keeps native dialogs in step with the global setting, while the React menu follows each window's theme                                   |
 | 14  | One plain MUI theme is built per theme and mode, and the mode is driven by the manager, not by MUI's browser storage                                          | One owner of the preference. (`cssVariables` was dropped in phase 2: the window is hidden until themed and a change re-renders cheaply, so it bought nothing yet)       |
 | 15  | `@tessera/ui` is **curated**: an export is added when a view needs it, never `export *` from MUI                                                              | A test pins the list. The shell's own components import from `@tessera/ui` too, so there is one import style                                                            |
 | 16  | Prefer MUI equivalents to native UI (dialogs, menus) where possible                                                                                           | Native menus and dialogs follow only the global setting and can't follow a window override, so the less native UI the fewer mismatches                                  |
@@ -338,12 +338,12 @@ The global selection is stored in `app-state` under the existing `theme`
 key; a window's override is stored with that window's state, keyed like its
 layout (`PRIMARY_WINDOW_KEY` for the first window), so it survives a restart.
 
-| Stored `theme`                              | Meaning                                             |
-| ------------------------------------------- | --------------------------------------------------- |
+| Stored `theme`                              | Meaning                                              |
+| ------------------------------------------- | ---------------------------------------------------- |
 | absent                                      | `{ theme: 'theme-tessera.tessera', mode: 'system' }` |
-| `'light'`, `'dark'` (the old hook's values) | `{ theme: 'theme-tessera.tessera', mode }`          |
-| a `ThemeSelection` object                   | itself                                              |
-| anything else                               | ignored with a `[theme]` warning, treated as absent |
+| `'light'`, `'dark'` (the old hook's values) | `{ theme: 'theme-tessera.tessera', mode }`           |
+| a `ThemeSelection` object                   | itself                                               |
+| anything else                               | ignored with a `[theme]` warning, treated as absent  |
 
 It is read **before the first window is created**, and the manager runs with
 defaults, unpersisted, if `app-state` is unavailable, as the layout
@@ -396,9 +396,14 @@ A `ShellThemeProvider` wraps the tree in [main.tsx](../shell/renderer/main.tsx):
 - `CssBaseline` (`enableColorScheme`) sets the page background, text colour
   and the `color-scheme` property, so native controls and scrollbars match
   the window's mode, including under an override.
-- Shell chrome reads theme tokens (`divider`, `background.paper`,
+- Shell chrome reads theme tokens (`divider`, `background.default`,
   `action.selected`), never literals. A test rejects hex colours in
   `shell/renderer`.
+- The window is one surface: the menu bar, the bars and the main area all use
+  `background.default`, separated by dividers. `background.paper` is only for
+  what is raised above the window: dialogs, menus and popovers. (The bars and
+  menu bar used `paper` at first, which made the main area look like a
+  different surface, most of all in dark themes.)
 
 ## Icons
 

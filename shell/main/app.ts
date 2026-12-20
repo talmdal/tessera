@@ -27,6 +27,7 @@ import { bindRouterToElectron } from './ipc/bindRouter'
 import { createAppStatePersistence } from './layout/appStatePersistence'
 import { LayoutHost, registerLayout } from './layout/registerLayout'
 import { installQuitHandling } from './lifecycle/quit'
+import { CLOSING_NOTICE_DELAY_MS, openClosingNotice } from './lifecycle/closingNotice'
 import { osShutdownSources } from './lifecycle/systemShutdown'
 import { registerCoreMenus } from './menus/coreMenus'
 import { registerMenuBarIpc } from './menus/menuBarIpc'
@@ -304,7 +305,21 @@ app.whenReady().then(async () => {
   const win = await createWindow()
   // Quitting runs the ShuttingDown listeners, deactivates every plugin, then quits.
   // Inside ready, because powerMonitor can't be used before it.
-  installQuitHandling(app, runtime.lifecycle, pluginManager, log, osShutdownSources(win))
+  installQuitHandling(app, runtime.lifecycle, pluginManager, log, osShutdownSources(win), {
+    // No one vetoed, and the windows' state is saved: hide them before the plugins deactivate, so no one sees a
+    // window lose its theme (the theme is a plugin's) in the moment before it closes.
+    confirmed: () => {
+      trackedWindows.freeze()
+      const windows = BrowserWindow.getAllWindows()
+      const background = windows[0]?.getBackgroundColor()
+      for (const window of windows) window.hide()
+      // A slow shutdown (a last backup, say) shows that Tessera is still closing; the app's exit closes it.
+      setTimeout(
+        () => openClosingNotice(options => new BrowserWindow(options), background),
+        CLOSING_NOTICE_DELAY_MS
+      ).unref()
+    }
+  })
   await runtime.lifecycle.markStarted()
 })
 

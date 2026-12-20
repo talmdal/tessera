@@ -18,6 +18,14 @@ export type QuitEvent = { preventDefault(): void }
  */
 export type SystemShutdownSource = (listener: (event?: QuitEvent) => void) => void
 
+export interface QuitHooks {
+  /**
+   * The shutdown is going ahead: no listener vetoed. Runs before any plugin deactivates — the moment to hide
+   * the windows, so no one sees them lose their theme. A hook that throws is logged and the shutdown goes on.
+   */
+  confirmed?(): void
+}
+
 /**
  * Runs the shutdown sequence before the app quits. Electron's quit is
  * synchronous, so the first quit event is cancelled, the async shutdown runs,
@@ -33,8 +41,17 @@ export function installQuitHandling(
   lifecycle: AppLifecycle,
   plugins: { deactivateAll(): Promise<void> },
   log: Logger,
-  systemShutdown: readonly SystemShutdownSource[] = []
+  systemShutdown: readonly SystemShutdownSource[] = [],
+  hooks: QuitHooks = {}
 ) {
+  const confirmed = () => {
+    try {
+      hooks.confirmed?.()
+    } catch (err) {
+      log.error('[lifecycle] Preparing to shut down failed; shutting down anyway', err)
+    }
+  }
+
   let state: 'running' | 'shuttingDown' | 'done' = 'running'
 
   const onQuit = (reason: ShutdownReason, event?: QuitEvent) => {
@@ -44,7 +61,7 @@ export function installQuitHandling(
     if (state === 'shuttingDown') return
     state = 'shuttingDown'
 
-    shutdownApp(lifecycle, plugins, reason).then(
+    shutdownApp(lifecycle, plugins, reason, confirmed).then(
       completed => {
         state = completed ? 'done' : 'running'
         if (completed) app.quit()

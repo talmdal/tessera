@@ -78,6 +78,8 @@ export interface TrackedWindow {
 export interface WindowStateTracker {
   /** Saves now if anything changed since the last save. Resolves once written. */
   flush(): Promise<void>
+  /** Stops saving: what was last saved stands. */
+  freeze(): void
 }
 
 /**
@@ -118,6 +120,7 @@ export function trackWindowState(
       ? { x: initial.x, y: initial.y, width: initial.width, height: initial.height }
       : undefined
   let writes: Promise<void> = Promise.resolve()
+  let frozen = false
   let closed = false
 
   /** Whether `bounds` are the display's whole work area, give or take a frame: a maximized window's, not a restored one's. */
@@ -163,6 +166,7 @@ export function trackWindowState(
   }
 
   const flush = () => {
+    if (frozen) return writes
     clearTimeout(timer)
     timer = undefined
     const state = read()
@@ -203,7 +207,16 @@ export function trackWindowState(
     clearTimeout(timer)
   })
 
-  return { flush }
+  /**
+   * Stops saving: what was last saved stands. For shutting down, once the state is saved, as the windows are
+   * hidden — a hidden window may report itself as not maximized, and that must not be what is restored.
+   */
+  const freeze = () => {
+    frozen = true
+    clearTimeout(timer)
+  }
+
+  return { flush, freeze }
 }
 
 /** Keeps window states in the `app-state` plugin, one entry per window key. `appState` is looked up on every use. */
@@ -240,6 +253,10 @@ export function createWindowStateGroup() {
     /** Saves every tracked window that changed. Resolves once written. */
     async flush() {
       await Promise.all([...trackers].map(tracker => tracker.flush()))
+    },
+    /** Stops saving every tracked window; see `trackWindowState`'s `freeze`. */
+    freeze() {
+      for (const tracker of trackers) tracker.freeze()
     }
   }
 }

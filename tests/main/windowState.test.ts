@@ -134,6 +134,21 @@ describe('trackWindowState', () => {
     ])
   })
 
+  it('saves nothing once frozen: what was last saved stands, as the windows hide to shut down', async () => {
+    const { win, save, tracker } = setup()
+    win.bounds = { x: 30, y: 40, width: 800, height: 600 }
+    win.emit('move')
+
+    tracker.freeze() // the pending save is dropped too
+    win.maximized = false
+    win.emit('unmaximize')
+    await vi.advanceTimersByTimeAsync(5000)
+    await tracker.flush()
+    win.emit('close')
+
+    expect(save).not.toHaveBeenCalled()
+  })
+
   it('saves nothing until the window changes', async () => {
     const { save } = setup()
 
