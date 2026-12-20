@@ -64,19 +64,19 @@ export default function MatchingDialog({ input, close }: DialogProps<MatchingDia
       <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, minHeight: 420 }}>
         <Box data-matching="bank-entry" sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 1 }}>
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'baseline' }}>
-            <Typography variant="body2" color="text.secondary" sx={{ minWidth: 80 }}>
+            <Typography variant="body" color="text.secondary" sx={{ minWidth: 80 }}>
               Bank Entry:
             </Typography>
-            <Typography variant="body2" sx={{ minWidth: 96 }}>
+            <Typography variant="body" sx={{ minWidth: 96 }}>
               {showDate(entry.date)}
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ minWidth: 48 }}>
+            <Typography variant="body" color="text.secondary" sx={{ minWidth: 48 }}>
               {entry.number ?? ''}
             </Typography>
-            <Typography variant="body2" sx={{ flex: 1 }} noWrap title={entry.memo}>
+            <Typography variant="body" sx={{ flex: 1 }} noWrap title={entry.memo}>
               {entry.payee ?? entry.memo ?? 'Transaction'}
             </Typography>
-            <Typography variant="body2">
+            <Typography variant="body">
               <Amount minor={entry.amount} currency={currency} />
             </Typography>
           </Stack>
@@ -88,7 +88,7 @@ export default function MatchingDialog({ input, close }: DialogProps<MatchingDia
             control={<Radio size="small" />}
             label={
               <Box>
-                <Typography variant="body2">Keep this transaction unmatched.</Typography>
+                <Typography variant="body">Keep this transaction unmatched.</Typography>
                 <Typography variant="caption" color="text.secondary">
                   The bank transaction enters your register as a new item.
                 </Typography>
@@ -101,7 +101,7 @@ export default function MatchingDialog({ input, close }: DialogProps<MatchingDia
             control={<Radio size="small" />}
             label={
               <Box>
-                <Typography variant="body2">Match this transaction to an item in my register.</Typography>
+                <Typography variant="body">Match this transaction to an item in my register.</Typography>
                 <Typography variant="caption" color="text.secondary">
                   The bank transaction is combined with the item you select.
                 </Typography>
@@ -111,7 +111,7 @@ export default function MatchingDialog({ input, close }: DialogProps<MatchingDia
         </RadioGroup>
 
         {lines.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body" color="text.secondary">
             Nothing in the register could be this transaction.
           </Typography>
         ) : (
@@ -166,7 +166,7 @@ export default function MatchingDialog({ input, close }: DialogProps<MatchingDia
                       <TableCell>{line.number ?? ''}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>{showDate(line.date)}</TableCell>
                       <TableCell>
-                        <Typography variant="body2" noWrap component="div">
+                        <Typography variant="body" noWrap component="div">
                           {line.payee ?? '(no payee)'}
                           {current && (
                             <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
@@ -177,7 +177,7 @@ export default function MatchingDialog({ input, close }: DialogProps<MatchingDia
                       </TableCell>
                       <TableCell>
                         <Typography
-                          variant="body2"
+                          variant="body"
                           noWrap
                           component="div"
                           color={line.categoryLabel ? undefined : 'text.secondary'}
@@ -207,7 +207,7 @@ export default function MatchingDialog({ input, close }: DialogProps<MatchingDia
           </TableContainer>
         )}
 
-        <Typography variant="body2" color="text.secondary" data-matching="outcome">
+        <Typography variant="body" color="text.secondary" data-matching="outcome">
           {choice === 'unmatched' || ticked === undefined
             ? 'The bank entry stays unmatched: accepting it enters it as a new item in your register.'
             : 'Once accepted, the bank entry is taken as correct: the item you selected takes its date, amount and payee.'}

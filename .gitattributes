@@ -5,3 +5,5 @@
 tests/fixtures/exchange/* eof=crlf
 *.bat eol=crlf
 *.cmd eol=crlf
+# Third-party licence texts are kept exactly as their projects publish them, line endings included.
+plugins/*/renderer/fonts/licenses/** -text

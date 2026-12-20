@@ -59,7 +59,8 @@ import {
   TableRow,
   Toolbar,
   Tooltip,
-  Typography
+  Typography,
+  roleSx
 } from '@tessera/ui'
 import { runCommand } from '../bridge'
 import { Balance, showDate } from '../display'
@@ -108,7 +109,7 @@ export default function Register() {
   if (snapshot === null) {
     return (
       <Stack sx={{ p: 3 }} data-accounts-page="register">
-        <Typography variant="h6" component="h1">
+        <Typography variant="title" component="h1">
           Register
         </Typography>
         <Typography color="text.secondary">Choose an account in the Accounts panel to see its transactions.</Typography>
@@ -578,10 +579,10 @@ function AccountRegister({
     <Stack sx={{ height: '100%', minHeight: 0 }} data-accounts-page="register">
       <Stack direction="row" spacing={2} sx={{ px: 2, pt: 1.5, pb: 1, alignItems: 'baseline', flexWrap: 'wrap' }}>
         <Box sx={{ flex: 1, minWidth: 200 }}>
-          <Typography variant="h6" component="h1">
+          <Typography variant="title" component="h1">
             {account.name}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body" color="text.secondary">
             {[
               ACCOUNT_TYPE_LABELS[account.type],
               account.institution,
@@ -1037,8 +1038,8 @@ function Figure({
       <Typography variant="caption" color="text.secondary" component="div">
         {label}
       </Typography>
-      <Typography variant="subtitle1" component="div">
-        <Balance minor={minor} currency={currency} />
+      <Typography variant="figures" component="div">
+        <Balance minor={minor} currency={currency} strong />
       </Typography>
       {detail && (
         <Typography variant="caption" color="text.secondary" component="div">
@@ -1079,8 +1080,9 @@ function OverlayLine({
   const payee = matched?.payeeName ?? row.payee
   const category = matched?.categoryLabel ?? row.categoryLabel
   const memo = matched?.transaction.memo ?? row.memo
-  const cell = { fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } as const
-  const numeric = { ...cell, fontVariantNumeric: 'tabular-nums' } as const
+  const fit = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } as const
+  const cell = [roleSx('register', { strong: true }), fit]
+  const numeric = [roleSx('figures', { strong: true }), fit]
   return (
     <>
       <TableRow
@@ -1093,7 +1095,7 @@ function OverlayLine({
       >
         <TableCell
           align="center"
-          sx={{ ...cell, color: 'warning.main' }}
+          sx={[...cell, { color: 'warning.main' }]}
           title={
             matched
               ? `Matched to the transaction of ${showDate(matched.transaction.date)}; not yet accepted`
@@ -1107,7 +1109,7 @@ function OverlayLine({
         <TableCell sx={cell} title={memo}>
           {payee}
         </TableCell>
-        <TableCell sx={{ ...cell, color: category ? undefined : 'text.secondary' }}>
+        <TableCell sx={[...cell, { color: category ? undefined : 'text.secondary' }]}>
           {category ?? row.note ?? ''}
         </TableCell>
         <TableCell align="right" sx={numeric}>
@@ -1163,23 +1165,23 @@ function StatementLine({ row, matched, account }: { row: OverlayRow; matched: Re
   const t = matched.transaction
 
   /** A cell the bank disagrees with is worth reading; one it agrees with is just confirmation. */
-  const cell = (differs: boolean) =>
+  const look = (differs: boolean) =>
     ({
       whiteSpace: 'nowrap',
       overflow: 'hidden',
       textOverflow: 'ellipsis',
       borderTop: 'none',
-      color: differs ? 'warning.main' : 'text.disabled',
-      fontWeight: differs ? 600 : 400
+      color: differs ? 'warning.main' : 'text.disabled'
     }) as const
-  const numeric = (differs: boolean) => ({ ...cell(differs), fontVariantNumeric: 'tabular-nums' }) as const
+  const cell = (differs: boolean) => [roleSx('register', { strong: differs }), look(differs)]
+  const numeric = (differs: boolean) => [roleSx('figures', { strong: differs }), look(differs)]
 
   const sameText = (a: string | undefined, b: string | undefined) =>
     (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase()
 
   return (
     <TableRow data-statement-line={row.key} selected>
-      <TableCell align="center" sx={{ ...cell(false), fontSize: '0.7rem' }} title="What the statement said">
+      <TableCell align="center" sx={[roleSx('small'), look(false)]} title="What the statement said">
         ↳
       </TableCell>
       <TableCell sx={cell(!sameText(row.number, t.number))}>{row.number ?? ''}</TableCell>
@@ -1255,10 +1257,10 @@ function TransactionLine({
       <TableCell>{showDate(t.date)}</TableCell>
       <TableCell title={t.memo}>{row.payeeName}</TableCell>
       <TableCell sx={{ color: row.categoryLabel ? undefined : 'text.secondary' }}>{row.categoryLabel ?? ''}</TableCell>
-      <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums', ...struck }}>
+      <TableCell align="right" sx={[roleSx('figures'), struck]}>
         {t.amount < 0 ? amount : ''}
       </TableCell>
-      <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums', ...struck }}>
+      <TableCell align="right" sx={[roleSx('figures'), struck]}>
         {t.amount > 0 ? amount : ''}
       </TableCell>
       <TableCell align="right">

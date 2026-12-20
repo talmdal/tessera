@@ -67,7 +67,7 @@ export default function SourcesDialog({ input, close }: DialogProps<SourcesDialo
   return (
     <>
       <DialogContent dividers sx={{ p: 0 }}>
-        <Typography variant="body2" color="text.secondary" sx={{ px: 2, pt: 1.5, pb: 1 }}>
+        <Typography variant="body" color="text.secondary" sx={{ px: 2, pt: 1.5, pb: 1 }}>
           How many days either side a statement line may sit from a transaction in the register and still match. Leave
           it blank to use the setting in Options ({input.defaultWindow} {input.defaultWindow === 1 ? 'day' : 'days'}).
         </Typography>
@@ -95,7 +95,7 @@ export default function SourcesDialog({ input, close }: DialogProps<SourcesDialo
                   sx={{ opacity: gone ? 0.5 : 1, '& td': { textDecoration: gone ? 'line-through' : undefined } }}
                 >
                   <TableCell>
-                    <Typography variant="body2">{source.label}</Typography>
+                    <Typography variant="body">{source.label}</Typography>
                     <Typography variant="caption" color="text.secondary">
                       {source.formatLabel} · {maskNumber(source.numberKey)}
                     </Typography>

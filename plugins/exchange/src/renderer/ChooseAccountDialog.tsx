@@ -36,7 +36,7 @@ export default function ChooseAccountDialog({ input, close }: DialogProps<Choose
   return (
     <>
       <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <Typography variant="body2">
+        <Typography variant="body">
           {input.statement} in “{input.fileName}” is not linked to an account in this book yet. Choose the account its
           transactions belong to{input.canCreate ? ', or create a new one filled in from the statement' : ''}.
         </Typography>

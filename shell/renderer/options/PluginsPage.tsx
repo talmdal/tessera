@@ -132,7 +132,7 @@ function PluginList({
 }) {
   return (
     <Paper variant="outlined" sx={{ minWidth: 0 }}>
-      <Typography variant="subtitle2" sx={{ px: 1.5, pt: 1.5 }}>
+      <Typography variant="heading" sx={{ px: 1.5, pt: 1.5 }}>
         {title} ({plugins.length})
       </Typography>
       <List aria-label={title} dense sx={{ maxHeight: 300, overflowY: 'auto' }}>

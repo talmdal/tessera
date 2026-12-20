@@ -104,7 +104,7 @@ export default function RecurringView() {
   if (shown === null) {
     return (
       <Stack sx={{ p: 3 }} data-recurring-page="list">
-        <Typography variant="h6" component="h1">
+        <Typography variant="title" component="h1">
           Recurring Transactions
         </Typography>
         <Typography color="text.secondary">Open a book to see what repeats.</Typography>
@@ -280,10 +280,10 @@ function List({
     <Stack sx={{ height: '100%', minHeight: 0 }} data-recurring-page="list">
       <Stack direction="row" spacing={2} sx={{ px: 2, pt: 1.5, pb: 1, alignItems: 'baseline', flexWrap: 'wrap' }}>
         <Box sx={{ flex: 1, minWidth: 200 }}>
-          <Typography variant="h6" component="h1">
+          <Typography variant="title" component="h1">
             Recurring Transactions
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body" color="text.secondary">
             {rows.length === 0 ? 'Nothing scheduled' : rows.length === 1 ? '1 scheduled' : `${rows.length} scheduled`}
           </Typography>
         </Box>
@@ -365,11 +365,11 @@ function List({
         <Box sx={{ flex: 1 }} />
         <FormControlLabel
           control={<Checkbox size="small" checked={showPaused} onChange={e => onShowPaused(e.target.checked)} />}
-          label={<Typography variant="body2">Show paused</Typography>}
+          label={<Typography variant="body">Show paused</Typography>}
         />
         <FormControlLabel
           control={<Checkbox size="small" checked={showEnded} onChange={e => onShowEnded(e.target.checked)} />}
-          label={<Typography variant="body2">Show finished</Typography>}
+          label={<Typography variant="body">Show finished</Typography>}
         />
       </Toolbar>
 
@@ -554,8 +554,8 @@ function Figure({ label, totals, count }: { label: string; totals: Record<string
       <Typography variant="caption" color="text.secondary" component="div">
         {label}
       </Typography>
-      <Typography variant="subtitle1" component="div">
-        <Totals totals={totals} muted={count === 0} />
+      <Typography variant="figures" component="div">
+        <Totals totals={totals} muted={count === 0} strong />
       </Typography>
       <Typography variant="caption" color="text.secondary" component="div">
         {count === 1 ? '1 item' : `${count} items`}
@@ -624,7 +624,7 @@ function Line({
                 size="small"
                 color="error"
                 label={row.dueCount}
-                sx={{ height: 18, '& .MuiChip-label': { px: 0.75, fontSize: '0.7rem' } }}
+                sx={{ height: 18, '& .MuiChip-label': { px: 0.75, typography: 'small' } }}
               />
             </Tooltip>
           )}
@@ -633,7 +633,7 @@ function Line({
       <TableCell sx={{ color: quiet ? 'text.disabled' : undefined }} title={row.blockedReason ?? row.scheduleLabel}>
         {row.series.name}
         {row.series.template.estimated && (
-          <Box component="span" sx={{ color: 'text.secondary', ml: 0.5, fontSize: '0.75em' }}>
+          <Box component="span" sx={{ color: 'text.secondary', ml: 0.5, typography: 'caption' }}>
             est.
           </Box>
         )}
@@ -678,17 +678,17 @@ function Detail({ row, writable }: { row: RecurringRow; writable: boolean }) {
 
   return (
     <Box sx={{ px: 2, py: 1, borderTop: 1, borderColor: 'divider' }} data-recurring-detail={series.id}>
-      <Typography variant="body2" color="text.secondary" noWrap>
+      <Typography variant="body" color="text.secondary" noWrap>
         {parts.join(' · ')}
       </Typography>
       {row.blockedReason && (
-        <Typography variant="body2" color="error.main" noWrap data-detail="blocked">
+        <Typography variant="body" color="error.main" noWrap data-detail="blocked">
           {row.blockedReason}
         </Typography>
       )}
       {writable && row.payeeHint !== undefined && <PayeeHintLine row={row} hint={row.payeeHint} />}
       {series.notes && (
-        <Typography variant="body2" color="text.secondary" noWrap>
+        <Typography variant="body" color="text.secondary" noWrap>
           {series.notes}
         </Typography>
       )}
@@ -700,8 +700,8 @@ function Empty({ onNew }: { onNew?(): void }) {
   return (
     <Stack sx={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 1.5, p: 4 }}>
       <Icon name="CalendarToday" fontSize="large" />
-      <Typography variant="subtitle1">Nothing repeats yet</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', maxWidth: 420 }}>
+      <Typography variant="heading">Nothing repeats yet</Typography>
+      <Typography variant="body" color="text.secondary" sx={{ textAlign: 'center', maxWidth: 420 }}>
         Add the payments and deposits that come round every month — rent, hydro, a pay cheque — and they will be listed
         here as they fall due. You can also right-click a transaction in a register and make it recurring.
       </Typography>
@@ -732,7 +732,7 @@ function PayeeHintLine({ row, hint }: { row: RecurringRow; hint: PayeeHint }) {
   }
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }} data-detail="payee-hint">
-      <Typography variant="body2" color="info.main" noWrap sx={{ flex: 1, minWidth: 0 }}>
+      <Typography variant="body" color="info.main" noWrap sx={{ flex: 1, minWidth: 0 }}>
         The transaction it entered on {showDate(hint.date)} is now paid to “{hint.name}”
         {row.payeeName !== undefined ? `, not “${row.payeeName}”` : ''}.
       </Typography>
@@ -747,7 +747,7 @@ function PayeeHintLine({ row, hint }: { row: RecurringRow; hint: PayeeHint }) {
         Use “{hint.name}”
       </Button>
       {problem !== undefined && (
-        <Typography variant="body2" color="error.main" noWrap>
+        <Typography variant="body" color="error.main" noWrap>
           {problem}
         </Typography>
       )}

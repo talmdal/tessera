@@ -87,21 +87,21 @@ function WholeNumberField({
 function LastBackup({ status }: { status: BackupStatus | undefined }) {
   if (status === undefined)
     return (
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body" color="text.secondary">
         Looking…
       </Typography>
     )
   const { book, lastBackupAt, lastFile, lastResult, lastError } = status
   if (!book)
     return (
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body" color="text.secondary">
         No book has been opened yet.
       </Typography>
     )
 
   return (
     <Stack sx={{ gap: 1 }}>
-      <Typography variant="body2" data-testid="last-backup">
+      <Typography variant="body" data-testid="last-backup">
         {lastBackupAt === undefined ? (
           `“${book.name}” hasn’t been backed up yet.`
         ) : (
@@ -184,7 +184,7 @@ export default function BackupsOptionsPage({
           }
           label={
             <Stack>
-              <Typography variant="body2">Back up automatically when a book closes</Typography>
+              <Typography variant="body">Back up automatically when a book closes</Typography>
               <Typography variant="caption" color="text.secondary">
                 Off means backups are only made when you ask for one.
               </Typography>
@@ -230,11 +230,11 @@ export default function BackupsOptionsPage({
       <Divider />
 
       <Stack sx={{ gap: 1 }}>
-        <Typography variant="subtitle2">Backup folder</Typography>
-        <Typography variant="body2" sx={{ wordBreak: 'break-all' }} data-testid="backup-folder">
+        <Typography variant="heading">Backup folder</Typography>
+        <Typography variant="body" sx={{ wordBreak: 'break-all' }} data-testid="backup-folder">
           {folderShown ?? 'Tessera Backups, in your Documents folder'}
           {backups.folder === null && (
-            <Typography component="span" variant="body2" color="text.secondary">
+            <Typography component="span" variant="body" color="text.secondary">
               {' '}
               (the default)
             </Typography>
@@ -269,7 +269,7 @@ export default function BackupsOptionsPage({
       <Divider />
 
       <Stack sx={{ gap: 1 }}>
-        <Typography variant="subtitle2">Last backup</Typography>
+        <Typography variant="heading">Last backup</Typography>
         <LastBackup status={status} />
       </Stack>
     </Stack>

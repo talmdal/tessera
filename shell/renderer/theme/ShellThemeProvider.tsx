@@ -1,12 +1,15 @@
 // shell/renderer/theme/ShellThemeProvider.tsx
 import { CssBaseline, ThemeProvider, useMediaQuery } from '@mui/material'
-import { ReactNode, useContext, useMemo, useState, useSyncExternalStore } from 'react'
+import { ReactNode, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import type { TesseraBridge, ThemeSnapshot, ThemeState } from '@tessera/types'
 import { themeOf } from '../../../shared/theme/tokens'
 import { THEME_CHANGED, THEME_GET } from '../../../shared/theme/types'
 import { ThemeStateContext } from '../../../tessera-ui/internal'
 import { createRemoteState } from '../state/remoteState'
 import { createShellTheme } from './createShellTheme'
+import { usedContributedFonts } from '../../../shared/fonts/roleStyles'
+import { type FontFaceRegistry, createFontFaceRegistry } from './contributedFonts'
+import { FontsContext, FontsReadyContext } from './fontsContext'
 
 /**
  * This window's full theme state: which theme, light or dark, and whether it is overridden here. (Plugins get
@@ -32,10 +35,13 @@ export function useWindowTheme(): ThemeState {
 export function ShellThemeProvider({
   bridge,
   initial,
+  fontFaces,
   children
 }: {
   bridge: Pick<TesseraBridge, 'invoke' | 'on'>
   initial?: ThemeSnapshot
+  /** Where contributed fonts are declared; the page's own by default. Tests pass a fake. */
+  fontFaces?: FontFaceRegistry
   children: ReactNode
 }) {
   const [remote] = useState(() =>
@@ -54,9 +60,27 @@ export function ShellThemeProvider({
 
   const descriptor = snapshot && themeOf(snapshot.state, snapshot.themes)
   // Rebuilt only when what it is built from changes, so unrelated re-renders keep the same theme object.
-  const key = snapshot && JSON.stringify([descriptor, snapshot.state.mode, reducedMotion])
+  const fonts = snapshot?.fonts
+
+  // Contributed fonts are declared to the page, and the window is ready to be seen once those its roles use have
+  // loaded. Only the first time matters (the window is hidden until then); later changes just swap the faces.
+  const [faces] = useState(() => fontFaces ?? createFontFaceRegistry())
+  const [fontsReady, setFontsReady] = useState(false)
+  const facesKey = JSON.stringify([fonts?.fonts ?? [], usedContributedFonts(fonts)])
+  useEffect(() => {
+    if (!snapshot) return
+    let current = true
+    faces.sync(fonts?.fonts ?? [])
+    void faces.load(usedContributedFonts(fonts)).then(() => {
+      if (current) setFontsReady(true)
+    })
+    return () => {
+      current = false
+    }
+  }, [facesKey, snapshot === undefined])
+  const key = snapshot && JSON.stringify([descriptor, snapshot.state.mode, reducedMotion, fonts])
   const muiTheme = useMemo(
-    () => snapshot && descriptor && createShellTheme(descriptor, snapshot.state.mode, { reducedMotion }),
+    () => snapshot && descriptor && createShellTheme(descriptor, snapshot.state.mode, { reducedMotion, fonts }),
     [key]
   )
 
@@ -64,10 +88,14 @@ export function ShellThemeProvider({
 
   return (
     <ThemeStateContext.Provider value={snapshot.state}>
-      <ThemeProvider theme={muiTheme}>
-        <CssBaseline enableColorScheme />
-        {children}
-      </ThemeProvider>
+      <FontsContext.Provider value={fonts}>
+        <FontsReadyContext.Provider value={fontsReady}>
+          <ThemeProvider theme={muiTheme}>
+            <CssBaseline enableColorScheme />
+            {children}
+          </ThemeProvider>
+        </FontsReadyContext.Provider>
+      </FontsContext.Provider>
     </ThemeStateContext.Provider>
   )
 }

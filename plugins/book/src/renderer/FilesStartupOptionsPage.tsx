@@ -70,7 +70,7 @@ export default function FilesStartupOptionsPage({
         </TextField>
 
         {files.dialogLocation === 'custom' && (
-          <Typography variant="body2" sx={{ wordBreak: 'break-all' }} data-testid="file-dialog-folder">
+          <Typography variant="body" sx={{ wordBreak: 'break-all' }} data-testid="file-dialog-folder">
             {files.dialogFolder}
           </Typography>
         )}
@@ -78,7 +78,7 @@ export default function FilesStartupOptionsPage({
           {browsing ? 'Choosing…' : 'Choose a folder…'}
         </Button>
         {browseError && (
-          <Typography variant="body2" color="error" role="alert">
+          <Typography variant="body" color="error" role="alert">
             {browseError}
           </Typography>
         )}
@@ -95,7 +95,7 @@ export default function FilesStartupOptionsPage({
         }
         label={
           <Stack>
-            <Typography variant="body2">Reopen the last book when Tessera starts</Typography>
+            <Typography variant="body">Reopen the last book when Tessera starts</Typography>
             <Typography variant="caption" color="text.secondary">
               When off, Tessera opens the start view. Your recent books remain available.
             </Typography>

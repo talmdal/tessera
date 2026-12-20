@@ -62,5 +62,7 @@ export { createSvgIcon } from '@mui/material/utils'
 export { Icon } from './Icon'
 export type { IconProps } from './Icon'
 export { useThemeState } from './themeState'
+export { roleSx, strongWeight } from './typography'
+export type { RoleSxOptions } from './typography'
 
 export { TESSERA_UI_VERSION } from './version'

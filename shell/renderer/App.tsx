@@ -10,7 +10,7 @@ export default function App() {
 function Welcome() {
   return (
     <>
-      <Typography variant="h4" component="h1" gutterBottom>
+      <Typography variant="title" component="h1" gutterBottom>
         Tessera
       </Typography>
       <Typography>Renderer shell is running.</Typography>

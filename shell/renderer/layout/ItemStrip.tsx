@@ -28,7 +28,7 @@ export function ItemStrip({ side, items }: { side: Border; items: BorderItemDesc
         <Typography
           key={item.id}
           component="span"
-          variant="body2"
+          variant="body"
           data-item={item.id}
           title={item.tooltip}
           sx={{ display: 'inline-flex', gap: 0.5, alignItems: 'center' }}

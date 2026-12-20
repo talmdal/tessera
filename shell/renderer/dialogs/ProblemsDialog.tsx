@@ -63,7 +63,7 @@ export function ProblemsDialog({ close }: DialogProps<unknown, void>) {
                   titleAccess={problem.level === 'error' ? 'Error' : 'Warning'}
                 />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography variant="body2" sx={{ wordBreak: 'break-word' }}>
+                  <Typography variant="body" sx={{ wordBreak: 'break-word' }}>
                     {problem.message}
                   </Typography>
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
@@ -93,7 +93,7 @@ export function ProblemsDialog({ close }: DialogProps<unknown, void>) {
                       <Box
                         component="pre"
                         sx={{
-                          fontSize: 12,
+                          typography: 'code',
                           whiteSpace: 'pre-wrap',
                           wordBreak: 'break-word',
                           m: 0,

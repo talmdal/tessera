@@ -453,12 +453,16 @@ export function OptionsFrame({
     setConfirmingRestore(false)
     if (!namespace) return
     const entry = drafts[namespace]
-    // Just another pending edit: nothing is stored until Apply or OK.
-    if (ready(entry)) setDraft(namespace, cloneValue(entry.defaults))
+    // Just another pending edit: nothing is stored until Apply or OK. A page that edits one branch of a shared
+    // namespace restores only that branch, so Fonts never resets the theme and Appearance never the fonts.
+    if (ready(entry)) setDraft(namespace, restoredDraft(entry.draft, entry.defaults, selected?.branch))
   }
 
   const entry = namespace ? drafts[namespace] : undefined
-  const canRestore = !busy && ready(entry) && !equalValues(entry.draft, entry.defaults)
+  const canRestore =
+    !busy &&
+    ready(entry) &&
+    !equalValues(branchOf(entry.draft, selected?.branch), branchOf(entry.defaults, selected?.branch))
 
   /** The page titles of some namespaces, for talking about them: "Backups, Ledger". */
   const titlesOf = (namespaces: readonly string[]) => {
@@ -577,7 +581,7 @@ export function OptionsFrame({
                     page, and nothing of theirs was saved.
                   </Alert>
                 )}
-                <Typography variant="h6" component="h3">
+                <Typography variant="title" component="h3">
                   {selected.title}
                 </Typography>
                 {(problems[selected.pluginId] ?? []).map((message, index) => (
@@ -833,4 +837,17 @@ class PageBoundary extends Component<{ pageId: string; onError(): void; children
   render() {
     return this.state.failed ? null : this.props.children
   }
+}
+
+/** The part of a namespace's value a page edits: one branch, or the whole value. */
+function branchOf(value: Json, branch: string | undefined): Json {
+  if (branch === undefined) return value
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value[branch] ?? null) : null
+}
+
+/** The draft with the page's part put back to its defaults: one branch, or the whole value. */
+function restoredDraft(draft: Json, defaults: Json, branch: string | undefined): Json {
+  if (branch === undefined || typeof draft !== 'object' || draft === null || Array.isArray(draft))
+    return cloneValue(defaults)
+  return { ...draft, [branch]: cloneValue(branchOf(defaults, branch)) }
 }

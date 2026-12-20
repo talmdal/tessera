@@ -318,7 +318,7 @@ export function ScheduleEditor({
         {problem ? (
           <Alert severity="warning">{problem}</Alert>
         ) : (
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body" color="text.secondary">
             {describeSchedule(schedule)}
             {preview.length > 0 && `. Next: ${preview.map(o => showDate(o.date)).join(', ')}`}
           </Typography>

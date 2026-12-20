@@ -228,7 +228,7 @@ describe('theming of the frame', () => {
     renderThemed(layoutOf(), [])
     await act(async () => {})
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Tessera' })).toHaveClass('MuiTypography-h4')
+    expect(screen.getByRole('heading', { level: 1, name: 'Tessera' })).toHaveClass('MuiTypography-title')
     expect(screen.getByText('Renderer shell is running.')).toHaveClass('MuiTypography-root')
   })
 })

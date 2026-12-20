@@ -306,7 +306,7 @@ function FormatOption({
         }
         label={
           <Stack>
-            <Typography variant="body2">{field.label}</Typography>
+            <Typography variant="body">{field.label}</Typography>
             {field.detail !== undefined && (
               <Typography variant="caption" color="text.secondary">
                 {field.detail}

@@ -2,8 +2,9 @@
 import { ThemeProvider } from '@mui/material'
 import { useMemo } from 'react'
 import type { ThemeDescriptor, ThemeMode } from '@tessera/types'
-import { Box, Button, Icon, Stack, Tab, Tabs, Typography } from '@tessera/ui'
+import { Box, Button, Icon, Stack, Tab, Tabs, Typography, roleSx } from '@tessera/ui'
 import { createShellTheme } from './createShellTheme'
+import { useWindowFonts } from './fontsContext'
 
 /** The status colours a theme sets, shown as the small swatches a form or a table would use. */
 const STATUS = ['error', 'warning', 'info', 'success'] as const
@@ -13,11 +14,12 @@ const STATUS = ['error', 'warning', 'info', 'success'] as const
  * text, buttons, a highlighted and a plain panel, and the status colours. It is
  * drawn with the same components and the same MUI theme the application uses for
  * that theme, in a provider of its own, so it shows what choosing the theme would
- * give, not an approximation. It is for looking at: it cannot be clicked, focused
+ * give, not an approximation, in the user's fonts. It is for looking at: it cannot be clicked, focused
  * or read out as controls, only described.
  */
 export function ThemePreview({ theme, mode }: { theme: ThemeDescriptor; mode: ThemeMode }) {
-  const muiTheme = useMemo(() => createShellTheme(theme, mode), [theme, mode])
+  const fonts = useWindowFonts()
+  const muiTheme = useMemo(() => createShellTheme(theme, mode, { fonts }), [theme, mode, fonts])
 
   return (
     <ThemeProvider theme={muiTheme}>
@@ -51,7 +53,7 @@ export function ThemePreview({ theme, mode }: { theme: ThemeDescriptor; mode: Th
             borderColor: 'divider'
           }}
         >
-          <Typography variant="caption" sx={{ fontWeight: 600, flexGrow: 1 }}>
+          <Typography variant="caption" sx={[roleSx('caption', { strong: true }), { flexGrow: 1 }]}>
             Tessera
           </Typography>
           <Button size="small" startIcon={<Icon name="Save" fontSize="small" />} tabIndex={-1}>
@@ -67,11 +69,11 @@ export function ThemePreview({ theme, mode }: { theme: ThemeDescriptor; mode: Th
         </Box>
 
         <Stack spacing={1.25} sx={{ p: 1.5 }}>
-          <Typography variant="h6" component="p">
+          <Typography variant="title" component="p">
             Account summary
           </Typography>
-          <Typography variant="body2">Balance after the latest transactions.</Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body">Balance after the latest transactions.</Typography>
+          <Typography variant="body" color="text.secondary">
             Updated a moment ago
           </Typography>
 
@@ -107,7 +109,7 @@ export function ThemePreview({ theme, mode }: { theme: ThemeDescriptor; mode: Th
                   py: 0.25,
                   borderRadius: 1,
                   textAlign: 'center',
-                  fontSize: '0.75rem',
+                  typography: 'caption',
                   bgcolor: `${status}.main`,
                   color: `${status}.contrastText`
                 }}

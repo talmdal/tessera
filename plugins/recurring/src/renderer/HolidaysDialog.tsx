@@ -80,7 +80,7 @@ export default function HolidaysDialog({ input, close }: DialogProps<HolidaysDia
     <Box data-recurring-dialog="holidays">
       <DialogContent dividers>
         <Stack spacing={2}>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body" color="text.secondary">
             A recurring transaction set to avoid weekends avoids these days too. Each book keeps its own list.
           </Typography>
 

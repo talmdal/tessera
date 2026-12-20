@@ -44,12 +44,7 @@ function setup(stored: Record<string, unknown> = {}, appStateData: Record<string
   const appState = () => state
 
   const runtime = createPluginRuntime(undefined, log, options)
-  runtime.extensions.contribute(
-    'theme-tessera',
-    THEMES_EXTENSION_POINT,
-    DEFAULT_THEME_ID,
-    tessera()
-  )
+  runtime.extensions.contribute('theme-tessera', THEMES_EXTENSION_POINT, DEFAULT_THEME_ID, tessera())
   const theme = new ThemeService(runtime.extensions, fakeThemePort().port, {
     persistence: createThemeOptionsPersistence(handle, options, appState),
     log
@@ -72,7 +67,7 @@ describe('the shell options namespace', () => {
   it('checks the shape of a committed appearance, naming each problem', () => {
     const { options } = setup()
 
-    expect(options.commit('shell', { appearance: { theme: '', mode: 'dusk' } })).toEqual([
+    expect(options.commit('shell', { ...SHELL_OPTIONS_DEFAULTS, appearance: { theme: '', mode: 'dusk' } })).toEqual([
       'The appearance needs a theme',
       'The appearance mode must be system, light or dark'
     ])
@@ -81,7 +76,9 @@ describe('the shell options namespace', () => {
   it('accepts a theme id that is not registered: options outlive the plugin that owns a theme', () => {
     const { options } = setup()
 
-    expect(options.commit('shell', { appearance: { theme: 'p.gone', mode: 'dark' } })).toEqual([])
+    expect(
+      options.commit('shell', { ...SHELL_OPTIONS_DEFAULTS, appearance: { theme: 'p.gone', mode: 'dark' } })
+    ).toEqual([])
   })
 
   it('falls back to the defaults when the stored entry is unusable', () => {
@@ -155,7 +152,7 @@ describe('the option → theme bridge', () => {
   it('applies a committed appearance to the running application', () => {
     const { options, theme } = setup()
 
-    options.commit('shell', { appearance: { theme: SHELL, mode: 'dark' } })
+    options.commit('shell', { ...SHELL_OPTIONS_DEFAULTS, appearance: { theme: SHELL, mode: 'dark' } })
 
     expect(theme.getGlobal()).toEqual({ theme: SHELL, mode: 'dark' })
   })
@@ -165,7 +162,7 @@ describe('the option → theme bridge', () => {
     const heard = vi.fn()
     handle.onDidChange(heard)
 
-    options.commit('shell', { appearance: { theme: SHELL, mode: 'dark' } })
+    options.commit('shell', { ...SHELL_OPTIONS_DEFAULTS, appearance: { theme: SHELL, mode: 'dark' } })
     await theme.flush()
 
     // One change event (the user's commit), not an echo per round trip; the write-back stored an equal value.
@@ -177,7 +174,7 @@ describe('the option → theme bridge', () => {
   it('keeps a selection naming a theme that is not there, showing the default until its plugin arrives', () => {
     const { options, theme, contribute } = setup()
 
-    options.commit('shell', { appearance: { theme: 'p.midnight', mode: 'dark' } })
+    options.commit('shell', { ...SHELL_OPTIONS_DEFAULTS, appearance: { theme: 'p.midnight', mode: 'dark' } })
 
     expect(theme.getGlobal()).toEqual({ theme: 'p.midnight', mode: 'dark' }) // the choice is kept…
     expect(theme.resolveGlobal().theme).toBe(SHELL) // …the default is shown…

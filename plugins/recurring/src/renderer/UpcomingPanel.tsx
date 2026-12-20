@@ -90,7 +90,7 @@ export default function UpcomingPanel() {
   }
   if (snapshot === null) {
     return (
-      <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>
+      <Typography variant="body" color="text.secondary" sx={{ p: 2 }}>
         Open a book to see what is coming.
       </Typography>
     )
@@ -102,7 +102,7 @@ export default function UpcomingPanel() {
   return (
     <Stack sx={{ height: '100%', minHeight: 0 }} data-recurring-page="upcoming">
       <Stack direction="row" sx={{ px: 1.5, pt: 1, pb: 0.5, alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography variant="subtitle2" component="h2">
+        <Typography variant="heading" component="h2">
           Upcoming
         </Typography>
         <ToggleButtonGroup
@@ -126,8 +126,8 @@ export default function UpcomingPanel() {
         <Typography variant="caption" color="text.secondary" component="div">
           Net over {horizon} days
         </Typography>
-        <Typography variant="subtitle1" component="div" data-upcoming="net">
-          <Totals totals={netOf(entries ?? [])} />
+        <Typography variant="figures" component="div" data-upcoming="net">
+          <Totals totals={netOf(entries ?? [])} strong />
         </Typography>
       </Box>
 
@@ -150,7 +150,7 @@ export default function UpcomingPanel() {
         aria-label="Upcoming transactions"
       >
         {days.length === 0 && (
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body" color="text.secondary">
             Nothing falls due in the next {horizon} days.
           </Typography>
         )}
@@ -184,16 +184,16 @@ export default function UpcomingPanel() {
                   <Icon name="Repeat" fontSize="inherit" titleAccess="Transfer" />
                 )}
                 <Tooltip title={entry.estimated ? 'The amount varies; this is an estimate' : ''}>
-                  <Typography variant="body2" noWrap sx={{ flex: 1 }}>
+                  <Typography variant="body" noWrap sx={{ flex: 1 }}>
                     {entry.name}
                     {entry.estimated && (
-                      <Box component="span" sx={{ color: 'text.secondary', ml: 0.5, fontSize: '0.75em' }}>
+                      <Box component="span" sx={{ color: 'text.secondary', ml: 0.5, typography: 'caption' }}>
                         est.
                       </Box>
                     )}
                   </Typography>
                 </Tooltip>
-                <Typography variant="body2">
+                <Typography variant="body">
                   <Amount minor={entry.amount} currency={entry.currency} />
                 </Typography>
               </Stack>

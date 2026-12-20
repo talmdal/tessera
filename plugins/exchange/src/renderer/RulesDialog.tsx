@@ -250,7 +250,7 @@ export default function RulesDialog({ input, close }: DialogProps<RulesDialogInp
             {rules.length === 0 && (
               <TableRow>
                 <TableCell colSpan={7}>
-                  <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>
+                  <Typography variant="body" color="text.secondary" sx={{ p: 2 }}>
                     No rules yet. Rules turn a bank’s text — `SQ *THE DAILY GRIND 4471` — into the name you use, before
                     Tessera looks for a matching transaction.
                   </Typography>

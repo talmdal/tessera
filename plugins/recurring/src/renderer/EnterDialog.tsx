@@ -124,7 +124,7 @@ export default function EnterDialog({ input, close }: DialogProps<EnterDialogInp
     <Box component="form" onSubmit={submit} data-recurring-dialog="enter">
       <DialogContent dividers>
         <Stack spacing={2}>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body" color="text.secondary">
             {single
               ? 'Check the amount and the date before it goes into the register.'
               : `${lines.length} transactions will be written into their registers. Change any amount before they go in.`}
@@ -153,7 +153,7 @@ export default function EnterDialog({ input, close }: DialogProps<EnterDialogInp
                 return (
                   <TableRow key={line.seriesId} data-row={line.seriesId}>
                     <TableCell sx={{ verticalAlign: 'top', pt: 2 }}>
-                      <Typography variant="body2">{line.name}</Typography>
+                      <Typography variant="body">{line.name}</Typography>
                       <Typography variant="caption" color="text.secondary" component="div">
                         {[line.account.name, line.payee, line.categoryLabel].filter(Boolean).join(' · ')}
                       </Typography>

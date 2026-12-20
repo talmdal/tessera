@@ -9,7 +9,7 @@ import {
   type BookTree as Tree,
   type NewBookDialogResult
 } from '@tessera/book-api'
-import { Box, Icon, IconButton, Stack, Toolbar, Tooltip, Typography } from '@tessera/ui'
+import { Box, Icon, IconButton, Stack, Toolbar, Tooltip, Typography, roleSx } from '@tessera/ui'
 import { runCommand, useFollowed } from './bridge'
 
 /** The book itself, as a row. */
@@ -157,7 +157,7 @@ export default function BookTree() {
         </Tooltip>
       </Toolbar>
       {error && (
-        <Typography role="alert" color="error" variant="body2" sx={{ px: 1 }}>
+        <Typography role="alert" color="error" variant="body" sx={{ px: 1 }}>
           {error}
         </Typography>
       )}
@@ -213,7 +213,7 @@ export default function BookTree() {
                 <Icon name={open ? 'ExpandMore' : 'ChevronRight'} fontSize="small" />
               </Box>
               <Icon name={row.id === ROOT ? 'AccountBalance' : 'Folder'} fontSize="small" />
-              <Typography variant="body2" noWrap sx={{ fontWeight: row.id === ROOT ? 600 : undefined }}>
+              <Typography variant="body" noWrap sx={row.id === ROOT ? roleSx('body', { strong: true }) : undefined}>
                 {row.name}
               </Typography>
             </Box>

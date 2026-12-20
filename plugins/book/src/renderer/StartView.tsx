@@ -89,7 +89,7 @@ export default function StartView() {
   return (
     <Stack spacing={2} sx={{ p: 3, maxWidth: 760 }} data-book-page="start">
       <Box>
-        <Typography variant="h5" component="h1">
+        <Typography variant="title" component="h1">
           Welcome to Tessera
         </Typography>
         <Typography color="text.secondary">
@@ -118,7 +118,7 @@ export default function StartView() {
       </Stack>
 
       <Box>
-        <Typography variant="h6" component="h2" id="book-recent-heading">
+        <Typography variant="title" component="h2" id="book-recent-heading">
           Recent books
         </Typography>
         {recent.length === 0 ? (

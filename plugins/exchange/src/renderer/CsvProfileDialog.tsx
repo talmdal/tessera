@@ -96,7 +96,7 @@ export default function CsvProfileDialog({ input, close }: DialogProps<QuestionD
   return (
     <>
       <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body" color="text.secondary">
           {question.detail ?? 'Tessera needs to know what each column of this file holds.'} Check the preview below
           before pressing OK — it shows the first few rows exactly as they will be imported.
         </Typography>
@@ -149,7 +149,7 @@ export default function CsvProfileDialog({ input, close }: DialogProps<QuestionD
         </Stack>
 
         <Box>
-          <Typography variant="subtitle2" gutterBottom>
+          <Typography variant="heading" gutterBottom>
             The file
           </Typography>
           <Box sx={{ overflow: 'auto', maxHeight: 260, border: 1, borderColor: 'divider', borderRadius: 1 }}>
@@ -197,7 +197,7 @@ export default function CsvProfileDialog({ input, close }: DialogProps<QuestionD
         </Box>
 
         <Box>
-          <Typography variant="subtitle2" gutterBottom>
+          <Typography variant="heading" gutterBottom>
             How Tessera will read it
           </Typography>
           {problem !== undefined ? (
@@ -223,7 +223,7 @@ export default function CsvProfileDialog({ input, close }: DialogProps<QuestionD
                     <TableCell
                       align="right"
                       sx={{
-                        fontVariantNumeric: 'tabular-nums',
+                        typography: 'figures',
                         color: row.amount === undefined ? 'error.main' : row.amount < 0 ? 'error.main' : 'success.main'
                       }}
                     >

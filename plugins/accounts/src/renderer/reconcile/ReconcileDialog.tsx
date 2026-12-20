@@ -202,7 +202,7 @@ export default function ReconcileDialog({ input, close }: DialogProps<ReconcileD
     <form onSubmit={submit} noValidate>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 0.5 }}>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body" color="text.secondary">
             {current
               ? `You are part way through reconciling “${account.name}” with the statement of ${showDate(current.statementDate)}. Check the figures, then carry on.`
               : `Enter the figures from the “${account.name}” statement. Next, you mark the transactions it lists.`}
@@ -251,10 +251,10 @@ export default function ReconcileDialog({ input, close }: DialogProps<ReconcileD
           )}
 
           <Stack spacing={1}>
-            <Typography variant="subtitle2" component="h3">
+            <Typography variant="heading" component="h3">
               Charges and interest on the statement
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body" color="text.secondary">
               {current
                 ? 'Optional. Any you entered before are already in the register; amounts here are added as new transactions.'
                 : 'Optional. Each amount is added to the register as a transaction, already marked as on the statement.'}

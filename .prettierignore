@@ -7,3 +7,5 @@ coverage/
 modules/
 private/
 .vscode/
+# Third-party licence texts are kept exactly as their projects publish them.
+plugins/*/renderer/fonts/licenses/

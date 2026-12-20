@@ -115,11 +115,11 @@ export default function ArchiveOptionsPage({
       <Divider />
 
       <Stack sx={{ gap: 1 }}>
-        <Typography variant="subtitle2">Keep archives in</Typography>
-        <Typography variant="body2" sx={{ wordBreak: 'break-all' }} data-testid="archive-folder">
+        <Typography variant="heading">Keep archives in</Typography>
+        <Typography variant="body" sx={{ wordBreak: 'break-all' }} data-testid="archive-folder">
           {folderShown ?? 'Tessera Archives, in your Documents folder'}
           {archive.folder === null && (
-            <Typography component="span" variant="body2" color="text.secondary">
+            <Typography component="span" variant="body" color="text.secondary">
               {' '}
               (the default)
             </Typography>
@@ -175,7 +175,7 @@ export default function ArchiveOptionsPage({
       <Divider />
 
       <Stack sx={{ gap: 0.5 }}>
-        <Typography variant="subtitle2">Remove</Typography>
+        <Typography variant="heading">Remove</Typography>
         <FormControlLabel
           control={
             <Checkbox
@@ -213,8 +213,8 @@ export default function ArchiveOptionsPage({
       <Divider />
 
       <Stack sx={{ gap: 1 }}>
-        <Typography variant="subtitle2">Last archived</Typography>
-        <Typography variant="body2" data-testid="last-archived">
+        <Typography variant="heading">Last archived</Typography>
+        <Typography variant="body" data-testid="last-archived">
           {book === undefined
             ? 'Looking…'
             : !book.isOpen || book.book === undefined

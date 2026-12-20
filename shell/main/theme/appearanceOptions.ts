@@ -14,15 +14,13 @@ import type {
   ThemePersistence,
   ThemeSelection
 } from '@tessera/types'
+import type { FontService } from '../../../core/fonts/FontService'
 import type { OptionsService } from '../../../core/options/OptionsService'
 import { ThemeService } from '../../../core/theme/ThemeService'
+import { fontSettingsProblems } from '../../../shared/fonts/roles'
 import { SHELL_OPTIONS_DEFAULTS, ShellOptionsValue } from '../../../shared/options/types'
 import { DEFAULT_SELECTION, THEME_MODES, parseStoredSelection } from '../../../shared/theme/selection'
-import {
-  LEGACY_DEFAULT_THEME_ID,
-  THEME_STATE_KEY,
-  themeOverrideKey
-} from '../../../shared/theme/types'
+import { LEGACY_DEFAULT_THEME_ID, THEME_STATE_KEY, themeOverrideKey } from '../../../shared/theme/types'
 
 const RENAMED_THEME_IDS: Record<string, string> = {
   [LEGACY_DEFAULT_THEME_ID]: 'theme-tessera.tessera',
@@ -64,6 +62,7 @@ export function registerShellOptions(options: OptionsService): OptionsHandle<She
       const { theme, mode } = (value.appearance ?? {}) as Partial<ThemeSelection>
       if (typeof theme !== 'string' || theme.length === 0) problems.push('The appearance needs a theme')
       if (!THEME_MODES.includes(mode as never)) problems.push('The appearance mode must be system, light or dark')
+      problems.push(...fontSettingsProblems(value.fonts))
       return problems
     }
   })
@@ -102,6 +101,11 @@ export function createThemeOptionsPersistence(
  */
 export function bindAppearanceToTheme(handle: OptionsHandle<ShellOptionsValue>, theme: ThemeService): Disposable {
   return handle.onDidChange(value => theme.applyGlobal(value.appearance))
+}
+
+/** Applies the user's font choices to the running application when they save the Fonts page. */
+export function bindFontsToService(handle: OptionsHandle<ShellOptionsValue>, fonts: FontService): Disposable {
+  return handle.onDidChange(value => fonts.applySettings(value.fonts))
 }
 
 /**

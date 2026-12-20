@@ -171,7 +171,7 @@ export default function RestoreDialog({ input, close }: DialogProps<RestoreDialo
       <DialogContent>
         <Stack sx={{ gap: 2, pt: 0.5 }}>
           <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
-            <Typography variant="body2" sx={{ flex: 1, wordBreak: 'break-all' }} data-testid="restore-folder">
+            <Typography variant="body" sx={{ flex: 1, wordBreak: 'break-all' }} data-testid="restore-folder">
               Backups in {input.folder}
               {input.archiveFolder && ` · Archives in ${input.archiveFolder}`}
             </Typography>
@@ -194,13 +194,13 @@ export default function RestoreDialog({ input, close }: DialogProps<RestoreDialo
                 <CircularProgress size={24} aria-label="Looking for backups" />
               </Stack>
             ) : groups.length === 0 ? (
-              <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>
+              <Typography variant="body" color="text.secondary" sx={{ p: 2 }}>
                 There are no backups in this folder. Use Browse… to choose one somewhere else.
               </Typography>
             ) : (
               groups.map(group => (
                 <Box key={group.key} role="group" aria-label={group.title}>
-                  <Typography variant="subtitle2" sx={{ px: 2, pt: 1 }}>
+                  <Typography variant="heading" sx={{ px: 2, pt: 1 }}>
                     {group.title}
                   </Typography>
                   <List dense disablePadding>
@@ -219,7 +219,7 @@ export default function RestoreDialog({ input, close }: DialogProps<RestoreDialo
           </Box>
 
           {selected?.header && (
-            <Typography variant="body2" data-testid="restore-selected">
+            <Typography variant="body" data-testid="restore-selected">
               {selected.header.bookName}, taken {whenText(selected.header.takenAt)} by {selected.header.app} (
               {ENGINE[selected.header.engine] ?? selected.header.engine})
             </Typography>
@@ -239,7 +239,7 @@ export default function RestoreDialog({ input, close }: DialogProps<RestoreDialo
               sx={{ alignItems: 'flex-start' }}
               label={
                 <Stack>
-                  <Typography variant="body2">
+                  <Typography variant="body">
                     {input.open ? `Replace the open book, “${input.open.name}”` : 'Replace the open book'}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
@@ -263,7 +263,7 @@ export default function RestoreDialog({ input, close }: DialogProps<RestoreDialo
               sx={{ alignItems: 'flex-start' }}
               label={
                 <Stack>
-                  <Typography variant="body2">Restore as a new book…</Typography>
+                  <Typography variant="body">Restore as a new book…</Typography>
                   <Typography variant="caption" color="text.secondary">
                     You choose where to save it. {input.open ? `“${input.open.name}” is not changed.` : ''}
                   </Typography>

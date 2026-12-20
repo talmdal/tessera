@@ -1,7 +1,7 @@
 // How dates, amounts and dispositions look in the review.
 import { DISPOSITION_LABELS, type Disposition } from '@tessera/exchange-api'
 import { formatAmount } from '@tessera/accounts-api'
-import { Box } from '@tessera/ui'
+import { Box, roleSx } from '@tessera/ui'
 
 /** A date for display, in the user's locale, without any time zone shifting it. */
 export const showDate = (iso: string) => {
@@ -63,16 +63,26 @@ export const STATUS_WORDS = {
 } as const
 
 /** A signed amount, the Microsoft Money way: what leaves the account shows as negative, in red. */
-export function Amount({ minor, currency, muted = false }: { minor: number; currency: string; muted?: boolean }) {
+export function Amount({
+  minor,
+  currency,
+  muted = false,
+  strong = false
+}: {
+  minor: number
+  currency: string
+  muted?: boolean
+  /** A headline figure, such as a summary tile's: the strong form of the figures role. */
+  strong?: boolean
+}) {
   return (
     <Box
       component="span"
       data-negative={minor < 0 || undefined}
-      sx={{
-        fontVariantNumeric: 'tabular-nums',
-        whiteSpace: 'nowrap',
-        color: muted ? 'text.disabled' : minor < 0 ? 'error.main' : 'text.primary'
-      }}
+      sx={[
+        roleSx('figures', { strong }),
+        { whiteSpace: 'nowrap', color: muted ? 'text.disabled' : minor < 0 ? 'error.main' : 'text.primary' }
+      ]}
     >
       {formatAmount(minor, currency)}
     </Box>

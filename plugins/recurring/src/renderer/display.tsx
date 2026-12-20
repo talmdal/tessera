@@ -1,7 +1,7 @@
 // How dates, amounts and due states look in the Recurring view.
 import { formatAmount, type CurrencyTotals } from '@tessera/accounts-api'
 import type { DueState } from '@tessera/recurring-api'
-import { Box } from '@tessera/ui'
+import { Box, roleSx } from '@tessera/ui'
 
 /** A date for display, in the user's locale, without any time zone shifting it. */
 export const showDate = (iso: string) => {
@@ -38,16 +38,26 @@ export const DUE_STATES: Readonly<
  * A signed amount, the Microsoft Money way: what leaves the account shows as negative, in red. One column rather
  * than the register's two, because these rows come from accounts whose column labels differ.
  */
-export function Amount({ minor, currency, muted = false }: { minor: number; currency: string; muted?: boolean }) {
+export function Amount({
+  minor,
+  currency,
+  muted = false,
+  strong = false
+}: {
+  minor: number
+  currency: string
+  muted?: boolean
+  /** A headline figure, such as a summary tile's: the strong form of the figures role. */
+  strong?: boolean
+}) {
   return (
     <Box
       component="span"
       data-negative={minor < 0 || undefined}
-      sx={{
-        fontVariantNumeric: 'tabular-nums',
-        whiteSpace: 'nowrap',
-        color: muted ? 'text.disabled' : minor < 0 ? 'error.main' : 'text.primary'
-      }}
+      sx={[
+        roleSx('figures', { strong }),
+        { whiteSpace: 'nowrap', color: muted ? 'text.disabled' : minor < 0 ? 'error.main' : 'text.primary' }
+      ]}
     >
       {formatAmount(minor, currency)}
     </Box>
@@ -55,7 +65,15 @@ export function Amount({ minor, currency, muted = false }: { minor: number; curr
 }
 
 /** Totals in one or more currencies: a book can hold accounts in several, so they are never added together. */
-export function Totals({ totals, muted = false }: { totals: CurrencyTotals; muted?: boolean }) {
+export function Totals({
+  totals,
+  muted = false,
+  strong = false
+}: {
+  totals: CurrencyTotals
+  muted?: boolean
+  strong?: boolean
+}) {
   const entries = Object.entries(totals).sort(([a], [b]) => a.localeCompare(b))
   if (entries.length === 0)
     return (
@@ -66,7 +84,7 @@ export function Totals({ totals, muted = false }: { totals: CurrencyTotals; mute
   return (
     <Box component="span" sx={{ display: 'inline-flex', gap: 1 }}>
       {entries.map(([currency, minor]) => (
-        <Amount key={currency} minor={minor} currency={currency} muted={muted} />
+        <Amount key={currency} minor={minor} currency={currency} muted={muted} strong={strong} />
       ))}
     </Box>
   )

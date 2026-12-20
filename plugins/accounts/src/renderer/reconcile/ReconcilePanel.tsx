@@ -21,7 +21,8 @@ import {
   Divider,
   Icon,
   Stack,
-  Typography
+  Typography,
+  roleSx
 } from '@tessera/ui'
 import { useFollowed } from '../bridge'
 import { showDate } from '../display'
@@ -46,7 +47,7 @@ export default function ReconcilePanel() {
   if (!state) {
     return (
       <Stack sx={{ p: 2 }} data-accounts-page="reconcile">
-        <Typography color="text.secondary" variant="body2">
+        <Typography color="text.secondary" variant="body">
           {state === null ? 'This account isn’t being reconciled.' : 'Loading…'}
         </Typography>
       </Stack>
@@ -120,14 +121,14 @@ function Reconciling({ state }: { state: ReconcileState }) {
       aria-label={`Reconciling ${account.name}`}
     >
       <Box>
-        <Typography variant="subtitle1" component="h2">
+        <Typography variant="heading" component="h2">
           Reconciling {account.name}
         </Typography>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body" color="text.secondary">
           Statement of {showDate(reconciliation.statementDate)}
         </Typography>
       </Box>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body" color="text.secondary">
         In the register, mark each transaction the statement lists by clicking its status. When the difference is zero,
         complete.
       </Typography>
@@ -140,44 +141,41 @@ function Reconciling({ state }: { state: ReconcileState }) {
           gridTemplateColumns: '1fr auto',
           rowGap: 0.5,
           columnGap: 2,
-          '& dd': { m: 0, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }
+          '& dd': { m: 0, textAlign: 'right', typography: 'figures' }
         }}
       >
-        <Typography component="dt" variant="body2">
+        <Typography component="dt" variant="body">
           {liability ? 'Starting amount owed' : 'Starting balance'}
         </Typography>
-        <Typography component="dd" variant="body2" data-figure="starting">
+        <Typography component="dd" variant="body" data-figure="starting">
           {money(asStatement(account, summary.starting))}
         </Typography>
-        <Typography component="dt" variant="body2">
+        <Typography component="dt" variant="body">
           Marked ({summary.markedCount})
         </Typography>
-        <Typography component="dd" variant="body2" data-figure="marked">
+        <Typography component="dd" variant="body" data-figure="marked">
           {money(asStatement(account, summary.marked))}
         </Typography>
-        <Typography component="dt" variant="body2">
+        <Typography component="dt" variant="body">
           {liability ? 'Ending amount owed' : 'Ending balance'}
         </Typography>
-        <Typography component="dd" variant="body2" data-figure="ending">
+        <Typography component="dd" variant="body" data-figure="ending">
           {money(asStatement(account, ending))}
         </Typography>
       </Box>
       <Divider />
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography variant="subtitle2" component="span">
+        <Typography variant="heading" component="span">
           Difference
         </Typography>
         <Typography
-          variant="subtitle1"
+          variant="figures"
           component="span"
           data-figure="difference"
-          sx={{
-            fontVariantNumeric: 'tabular-nums',
-            color: balanced ? 'success.main' : 'error.main',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 0.5
-          }}
+          sx={[
+            roleSx('figures', { strong: true }),
+            { color: balanced ? 'success.main' : 'error.main', display: 'inline-flex', alignItems: 'center', gap: 0.5 }
+          ]}
         >
           {balanced && <Icon name="Check" fontSize="small" />}
           {money(asStatement(account, summary.difference))}

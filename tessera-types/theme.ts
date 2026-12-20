@@ -1,3 +1,5 @@
+import type { FontsSnapshot } from './fonts'
+
 /** What a window looks like: light or dark. */
 export type ThemeMode = 'light' | 'dark'
 
@@ -62,6 +64,8 @@ export interface ThemeSnapshot {
    * show. Not the window's mode, which an application-wide or window choice may override.
    */
   systemPrefersDark?: boolean
+  /** The font roles and the user's choices for them. Absent when the shell has no font service (some tests). */
+  fonts?: FontsSnapshot
 }
 
 /** Where theme choices are kept: the global one, and each window's override by stable window key. */

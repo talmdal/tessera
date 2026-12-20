@@ -33,7 +33,8 @@ import {
   Stack,
   Toolbar,
   Tooltip,
-  Typography
+  Typography,
+  roleSx
 } from '@tessera/ui'
 import { runCommand, useFollowed } from './bridge'
 import { Balance, Totals, TYPE_ICONS } from './display'
@@ -162,7 +163,7 @@ function ContributedRow({ item, onRun }: { item: ResolvedNavigatorItem; onRun(co
     >
       <Box component="span" aria-hidden sx={{ display: 'inline-flex', width: 20 }} />
       {item.icon && !item.icon.startsWith('./') && <Icon name={item.icon} fontSize="small" />}
-      <Typography variant="body2" noWrap sx={{ flex: 1 }}>
+      <Typography variant="body" noWrap sx={{ flex: 1 }}>
         {item.label}
       </Typography>
       {item.badge !== undefined && (
@@ -171,7 +172,7 @@ function ContributedRow({ item, onRun }: { item: ResolvedNavigatorItem; onRun(co
           label={item.badge}
           color={tone}
           variant={tone ? 'filled' : 'outlined'}
-          sx={{ height: 18, '& .MuiChip-label': { px: 0.75, fontSize: '0.7rem' } }}
+          sx={{ height: 18, '& .MuiChip-label': { px: 0.75, typography: 'small' } }}
         />
       )}
     </Box>
@@ -402,7 +403,7 @@ export default function Navigator() {
         </Tooltip>
       </Toolbar>
       {error && (
-        <Typography role="alert" color="error" variant="body2" sx={{ px: 1 }}>
+        <Typography role="alert" color="error" variant="body" sx={{ px: 1 }}>
           {error}
         </Typography>
       )}
@@ -468,16 +469,20 @@ export default function Navigator() {
                   <Icon name={open ? 'ExpandMore' : 'ChevronRight'} fontSize="small" />
                 </Box>
                 <Icon name={r.icon} fontSize="small" />
-                <Typography variant="body2" noWrap sx={{ flex: 1, fontWeight: r.kind === 'book' ? 600 : undefined }}>
+                <Typography
+                  variant="body"
+                  noWrap
+                  sx={[{ flex: 1 }, r.kind === 'book' && roleSx('body', { strong: true })]}
+                >
                   {r.name}
                 </Typography>
-                <Typography variant="body2" component="span">
+                <Typography variant="body" component="span">
                   {r.balance ? (
                     <>
                       {r.balance.available && (
                         <Box
                           component="span"
-                          sx={{ color: 'text.secondary', fontSize: '0.75em', mr: 0.5 }}
+                          sx={{ color: 'text.secondary', typography: 'caption', mr: 0.5 }}
                           aria-label="available"
                         >
                           avail.

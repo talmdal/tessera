@@ -1,6 +1,7 @@
 // shared/options/types.ts — ids, channel names and the shell's own option categories.
 import { channelFor } from '@tessera/types'
-import type { ThemeSelection } from '@tessera/types'
+import type { FontSettings, ThemeSelection } from '@tessera/types'
+import { DEFAULT_FONT_SETTINGS } from '../fonts/roles'
 import { SHELL_CONTRIBUTOR_ID } from '../plugins/manifest'
 import { DEFAULT_SELECTION } from '../theme/selection'
 
@@ -67,6 +68,7 @@ export interface OptionsClosed {
 export const OPTIONS_CATEGORIES = {
   general: 'shell.options.general',
   appearance: 'shell.options.appearance',
+  fonts: 'shell.options.appearance.fonts',
   plugins: 'shell.options.plugins'
 } as const
 
@@ -86,16 +88,24 @@ export interface OptionsPageNode {
   remoteEntry?: string
   /** Searched along with the title. */
   keywords: string[]
+  /** The top-level key of the namespace this page edits, if it shares the namespace with other pages. */
+  branch?: string
   children: OptionsPageNode[]
 }
 
 /**
  * The shell's own options: one namespace per plugin, and the shell is one plugin, so each shell concern is a
  * branch of this one value. `appearance` is the application-wide theme selection, edited by the Appearance page
- * and applied by the theme manager when the user saves.
+ * and applied by the theme manager when the user saves. `fonts` is the user's font choices, edited by the
+ * Appearance ▸ Fonts page. It is a sibling of `appearance`, not inside it, because the theme's writers replace
+ * `appearance` whole.
  */
 export interface ShellOptionsValue {
   appearance: ThemeSelection
+  fonts: FontSettings
 }
 
-export const SHELL_OPTIONS_DEFAULTS: ShellOptionsValue = { appearance: { ...DEFAULT_SELECTION } }
+export const SHELL_OPTIONS_DEFAULTS: ShellOptionsValue = {
+  appearance: { ...DEFAULT_SELECTION },
+  fonts: structuredClone(DEFAULT_FONT_SETTINGS)
+}
