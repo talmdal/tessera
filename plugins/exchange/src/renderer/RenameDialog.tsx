@@ -103,8 +103,8 @@ export default function RenameDialog({ input, close }: DialogProps<RenameDialogI
             The statement line
           </Typography>
           <Stack direction="row" spacing={2} sx={{ alignItems: 'baseline' }}>
-            <Typography variant="body2">{showDate(input.date)}</Typography>
-            <Typography variant="body2" sx={{ flex: 1, wordBreak: 'break-word' }}>
+            <Typography variant="body">{showDate(input.date)}</Typography>
+            <Typography variant="body" sx={{ flex: 1, wordBreak: 'break-word' }}>
               {input.original}
             </Typography>
             <Amount minor={input.amount} currency={input.currency} />
@@ -172,7 +172,7 @@ export default function RenameDialog({ input, close }: DialogProps<RenameDialogI
             }
             label={
               <Stack>
-                <Typography variant="body2">Always rename this payee</Typography>
+                <Typography variant="body">Always rename this payee</Typography>
                 <Typography variant="caption" color="text.secondary">
                   Writes a rule, so next month’s statement renames it without asking.
                 </Typography>
@@ -191,7 +191,7 @@ export default function RenameDialog({ input, close }: DialogProps<RenameDialogI
             icon={false}
             sx={{ mt: 0.5, ...(disposition.colour !== undefined && { color: disposition.colour }) }}
           >
-            <Typography variant="body2" data-preview-note>
+            <Typography variant="body" data-preview-note>
               {preview.note}
             </Typography>
             {preview.matches !== undefined && (

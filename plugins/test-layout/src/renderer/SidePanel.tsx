@@ -21,10 +21,7 @@ export function SidePanel({ side }: { side: Border }) {
   }
 
   return (
-    <div
-      style={{ padding: 10, fontSize: 13, display: 'flex', flexDirection: 'column', gap: 8 }}
-      data-sample-panel={side}
-    >
+    <div style={{ padding: 10, display: 'flex', flexDirection: 'column', gap: 8 }} data-sample-panel={side}>
       <div>
         This is the <strong>{side}</strong> bar.
       </div>

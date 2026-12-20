@@ -264,7 +264,7 @@ export default function SeriesDialog({ input, close, setBusy }: DialogProps<Seri
             </Alert>
           )}
 
-          <Typography variant="overline" color="text.secondary">
+          <Typography variant="label" color="text.secondary">
             What it is
           </Typography>
           <Stack direction="row" spacing={2}>
@@ -324,7 +324,7 @@ export default function SeriesDialog({ input, close, setBusy }: DialogProps<Seri
               control={
                 <Checkbox size="small" checked={form.estimated} onChange={e => set({ estimated: e.target.checked })} />
               }
-              label={<Typography variant="body2">The amount varies</Typography>}
+              label={<Typography variant="body">The amount varies</Typography>}
             />
           </Stack>
 
@@ -373,7 +373,7 @@ export default function SeriesDialog({ input, close, setBusy }: DialogProps<Seri
                   onChange={e => set({ autoNumber: e.target.checked })}
                 />
               }
-              label={<Typography variant="body2">Use the next cheque number</Typography>}
+              label={<Typography variant="body">Use the next cheque number</Typography>}
             />
           </Stack>
 
@@ -389,7 +389,7 @@ export default function SeriesDialog({ input, close, setBusy }: DialogProps<Seri
           />
 
           <Divider />
-          <Typography variant="overline" color="text.secondary">
+          <Typography variant="label" color="text.secondary">
             When it repeats
           </Typography>
           <ScheduleEditor

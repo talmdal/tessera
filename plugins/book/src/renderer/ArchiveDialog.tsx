@@ -153,7 +153,7 @@ export default function ArchiveDialog({ input, close, setBusy }: DialogProps<Arc
           />
 
           <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
-            <Typography variant="body2" sx={{ flex: 1, wordBreak: 'break-all' }} data-testid="archive-file">
+            <Typography variant="body" sx={{ flex: 1, wordBreak: 'break-all' }} data-testid="archive-file">
               “{suggestedName(input.book.name, before)}” in {folder}
             </Typography>
             <Button
@@ -185,12 +185,12 @@ export default function ArchiveDialog({ input, close, setBusy }: DialogProps<Arc
             plan.blocker === undefined && (
               <Stack sx={{ gap: 1 }} data-testid="archive-plan">
                 {plan.documents === 0 ? (
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography variant="body" color="text.secondary">
                     There is nothing to archive before {dateText(before)}: everything is either recent or not yet
                     reconciled.
                   </Typography>
                 ) : (
-                  <Typography variant="body2">
+                  <Typography variant="body">
                     {plan.parts
                       .filter(part => part.documents > 0)
                       .map(part => part.describe)

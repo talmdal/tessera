@@ -1,0 +1,6 @@
+{
+  "id": "fonts-tessera",
+  "name": "Tessera Fonts",
+  "version": "0.1.0",
+  "privileged": { "entry": "privileged/index.js" }
+}

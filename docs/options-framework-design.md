@@ -317,6 +317,7 @@ interface OptionsPageDescriptor {
   module?: string // omit for a category-only node
   keywords?: string[] // matched by the dialog's search, with title
   order?: number // sorts among siblings; default 0
+  branch?: string // the top-level key of the namespace this page edits; needs a module
 }
 ```
 
@@ -327,7 +328,10 @@ interface OptionsPageDescriptor {
   unknown parent or a parent cycle is skipped and logged (`[options] …`),
   and the rest of the tree still builds.
 - A page edits the namespace of the plugin that contributed it. All pages
-  from one plugin share one draft (decision 4).
+  from one plugin share one draft (decision 4). A page that edits only one
+  top-level key of it names that key as its `branch`, so Restore Defaults
+  resets that key and not its sibling pages' (the shell's Appearance and
+  Fonts pages do this).
 
 ### Writing a page (renderer side)
 
@@ -450,7 +454,7 @@ remote-loading and error-boundary machinery.
   the draft set carrying on; **OK** applies then closes; **Cancel** discards
   the whole draft set and closes, asking first if anything is dirty (via
   `shell.prompts`); **Restore Defaults** sets the current page's namespace
-  draft back to its defaults, which is itself just another pending edit.
+  draft, or only the page's `branch` of it, back to its defaults, which is itself just another pending edit.
 - **Commit:** `options:commit` runs each namespace's `validate` in the main
   process. Namespaces commit independently, so one plugin's validation
   failure blocks only its own: the others are saved, the failing pages show

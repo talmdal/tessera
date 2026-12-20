@@ -55,6 +55,8 @@ describe('@tessera/ui', () => {
       'Tooltip',
       'Typography',
       'createSvgIcon',
+      'roleSx',
+      'strongWeight',
       'useTheme',
       'useThemeState'
     ])

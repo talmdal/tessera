@@ -11,6 +11,16 @@ const ids = (pages: { id: string; children: any[] }[]): string[] =>
   pages.flatMap(node => [node.id, ...ids(node.children)])
 
 describe('resolving option pages: validation', () => {
+  it('carries the branch of a page that edits one key of a shared namespace', () => {
+    const { pages, diagnostics } = resolveOptionPages(
+      [page('book', { id: 'book.fonts', title: 'Fonts', module: './Fonts', branch: 'fonts' })],
+      remoteEntryFor
+    )
+
+    expect(diagnostics).toEqual([])
+    expect(pages[0]).toMatchObject({ id: 'book.fonts', pluginId: 'book', branch: 'fonts' })
+  })
+
   it('takes a well-formed page, with the contributor as the namespace it edits', () => {
     const { pages, diagnostics } = resolveOptionPages(
       [page('book', { id: 'book.options', title: 'Book', module: './BookOptions', keywords: ['backup'], order: 5 })],
@@ -55,6 +65,8 @@ describe('resolving option pages: validation', () => {
     ],
     ['an invalid order', 'book', { id: 'book.o', title: 'X', order: Number.NaN }, /invalid order/],
     ['invalid keywords', 'book', { id: 'book.o', title: 'X', keywords: [1] }, /invalid keywords/],
+    ['a branch that is not a key', 'book', { id: 'book.o', title: 'X', module: './B', branch: 3 }, /invalid branch/],
+    ['a branch on a page with no module', 'book', { id: 'book.o', title: 'X', branch: 'b' }, /invalid branch/],
     ['an invalid parent', 'book', { id: 'book.o', title: 'X', parent: 7 }, /invalid parent/],
     ['its own parent', 'book', { id: 'book.o', title: 'X', parent: 'book.o' }, /its own parent/]
   ])('skips a page that is %s, and says why', (_label, contributor, impl, expected) => {

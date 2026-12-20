@@ -1,11 +1,20 @@
 // shell/renderer/theme/createShellTheme.ts
 import { createTheme } from '@mui/material'
-import type { Theme } from '@mui/material'
-import type { ThemeDescriptor, ThemeMode } from '@tessera/types'
+import type { Theme, TypographyVariantsOptions } from '@mui/material/styles'
+import type { FontsSnapshot, ThemeDescriptor, ThemeMode } from '@tessera/types'
+import { roleStyles } from '../../../shared/fonts/roleStyles'
+import type { RoleStyle } from '../../../shared/fonts/roleStyles'
 import { tokensFor } from '../../../shared/theme/tokens'
 
 /** The operating system's own UI font. */
-export const FONT_STACK = 'system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
+export { FONT_STACK, MONO_STACK } from '../../../shared/fonts/roleStyles'
+
+/**
+ * The element each of the shell's roles renders as, when a `Typography` is given only a variant. `heading` is `h6`,
+ * as MUI's `subtitle1`/`subtitle2` were, so moving to roles left every page's outline as it was. Give a heading
+ * its level with `component` where the outline matters.
+ */
+const ROLE_ELEMENTS: Record<string, string> = { title: 'h2', heading: 'h6', body: 'p' }
 
 export interface ShellThemeOptions {
   /**
@@ -13,6 +22,42 @@ export interface ShellThemeOptions {
    * the theme, so everything built on it (tabs, buttons, the splitter) follows.
    */
   reducedMotion?: boolean
+  /**
+   * The font roles and the user's choices for them. Without it, the shell's roles with their defaults: what a
+   * theme preview or a test gets when there is no snapshot.
+   */
+  fonts?: FontsSnapshot
+}
+
+/**
+ * The typography: one variant per font role, and MUI's own variants as aliases of a role, so code and components
+ * that ask for `body2` or `h6` get the role it stands for. Views should name the role. `fontSize` is the base, so
+ * what MUI sizes in `rem` itself (icons, chips) scales with the text.
+ */
+function typographyFor(fonts: FontsSnapshot | undefined) {
+  const { baseSize, roles } = roleStyles(fonts)
+  const alias = (role: string): RoleStyle => roles[role]
+  const typography: TypographyVariantsOptions = {
+    fontFamily: roles.body.fontFamily,
+    fontSize: baseSize,
+    ...roles,
+    h1: alias('title'),
+    h2: alias('title'),
+    h3: alias('title'),
+    h4: alias('title'),
+    h5: alias('title'),
+    h6: alias('title'),
+    subtitle1: alias('heading'),
+    subtitle2: alias('heading'),
+    body1: alias('body'),
+    body2: alias('body'),
+    caption: alias('caption'),
+    // MUI's overline keeps its capitals and letter spacing.
+    overline: alias('caption'),
+    // Buttons keep the case they were written in: "Reset sample", not "RESET SAMPLE".
+    button: { ...alias('control'), textTransform: 'none' as const }
+  }
+  return { typography, roles }
 }
 
 /**
@@ -23,9 +68,12 @@ export interface ShellThemeOptions {
 export function createShellTheme(
   descriptor: ThemeDescriptor,
   mode: ThemeMode,
-  { reducedMotion = false }: ShellThemeOptions = {}
+  { reducedMotion = false, fonts }: ShellThemeOptions = {}
 ): Theme {
   const tokens = tokensFor(descriptor, mode)
+  const { typography, roles } = typographyFor(fonts)
+  // Every role renders as a `span` unless it has an element of its own; MUI's variants keep theirs.
+  const variantMapping = Object.fromEntries(Object.keys(roles).map(role => [role, ROLE_ELEMENTS[role] ?? 'span']))
 
   return createTheme({
     palette: {
@@ -40,13 +88,17 @@ export function createShellTheme(
       text: tokens.text,
       divider: tokens.divider
     },
-    // Buttons keep the case they were written in: "Reset sample", not "RESET SAMPLE".
-    typography: { fontFamily: FONT_STACK, fontSize: 13, button: { textTransform: 'none' } },
+    typography,
     shape: { borderRadius: 4 },
     ...(reducedMotion && { transitions: { create: () => 'none' } }),
     // Compact: a desktop data-entry application, not a marketing site. See "Re-evaluate density" in docs/todo.md.
     components: {
       ...(reducedMotion && { MuiButtonBase: { defaultProps: { disableRipple: true } } }),
+      // Font roles: what each component's text is for. Anything else follows its MUI variant's alias.
+      MuiTypography: { defaultProps: { variantMapping } },
+      MuiMenuItem: { styleOverrides: { root: roles.menu } },
+      // Data tables: column headers are labels, and every row is register text, with tabular figures.
+      MuiTableCell: { styleOverrides: { head: roles.label, body: roles.register } },
       MuiButton: { defaultProps: { size: 'small' } },
       MuiIconButton: { defaultProps: { size: 'small' } },
       MuiTextField: { defaultProps: { size: 'small', margin: 'dense' } },

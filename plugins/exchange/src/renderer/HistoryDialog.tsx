@@ -6,7 +6,17 @@
 import { useState } from 'react'
 import type { DialogProps } from '@tessera/types'
 import type { HistoryDialogInput, HistoryDialogResult, HistoryEntry } from '@tessera/exchange-api'
-import { Button, Chip, DialogActions, DialogContent, List, ListItemButton, Stack, Typography } from '@tessera/ui'
+import {
+  Button,
+  Chip,
+  DialogActions,
+  DialogContent,
+  List,
+  ListItemButton,
+  Stack,
+  Typography,
+  roleSx
+} from '@tessera/ui'
 import { showTimestamp } from './display'
 
 export default function HistoryDialog({ input, close }: DialogProps<HistoryDialogInput, HistoryDialogResult>) {
@@ -26,7 +36,7 @@ export default function HistoryDialog({ input, close }: DialogProps<HistoryDialo
               sx={{ display: 'block', borderBottom: 1, borderColor: 'divider' }}
             >
               <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
-                <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                <Typography variant="body" sx={roleSx('body', { strong: true })}>
                   {entry.batch.fileName}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">

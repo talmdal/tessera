@@ -26,11 +26,11 @@ export default function QuestionDialog({ input, close }: DialogProps<QuestionDia
     return (
       <>
         <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          <Typography variant="subtitle1" component="h2">
+          <Typography variant="heading" component="h2">
             {question.title}
           </Typography>
           {question.detail && (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body" color="text.secondary">
               {question.detail}
             </Typography>
           )}
@@ -42,7 +42,7 @@ export default function QuestionDialog({ input, close }: DialogProps<QuestionDia
                 control={<Radio size="small" />}
                 label={
                   <Stack>
-                    <Typography variant="body2">{option.label}</Typography>
+                    <Typography variant="body">{option.label}</Typography>
                     {option.detail && (
                       <Typography variant="caption" color="text.secondary">
                         {option.detail}
@@ -74,11 +74,11 @@ export default function QuestionDialog({ input, close }: DialogProps<QuestionDia
     return (
       <>
         <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          <Typography variant="subtitle1" component="h2">
+          <Typography variant="heading" component="h2">
             {question.title}
           </Typography>
           {question.detail && (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body" color="text.secondary">
               {question.detail}
             </Typography>
           )}
@@ -114,10 +114,10 @@ export default function QuestionDialog({ input, close }: DialogProps<QuestionDia
   return (
     <>
       <DialogContent dividers>
-        <Typography variant="subtitle1" component="h2">
+        <Typography variant="heading" component="h2">
           {question.title}
         </Typography>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body" color="text.secondary">
           This question cannot be answered here yet.
         </Typography>
       </DialogContent>

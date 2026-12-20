@@ -4,9 +4,10 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 /**
- * Serves plugin renderer bundles to the renderer as
+ * Serves plugin renderer bundles and files to the renderer as
  * `tessera-plugin://<pluginId>/<path>`, rooted at the folder containing the
- * plugin's renderer entry. Nothing outside that folder is reachable.
+ * plugin's renderer entry, or its static `renderer/` folder (see pluginFilesRoot).
+ * Nothing outside that folder is reachable.
  */
 export const PLUGIN_SCHEME = 'tessera-plugin'
 
@@ -18,7 +19,8 @@ const CONTENT_TYPES: Record<string, string> = {
   '.map': 'application/json',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
-  '.wasm': 'application/wasm'
+  '.wasm': 'application/wasm',
+  '.woff2': 'font/woff2'
 }
 
 export function pluginUrl(pluginId: string, relativePath: string) {

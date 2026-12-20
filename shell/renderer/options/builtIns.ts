@@ -2,6 +2,7 @@
 import type { ComponentType } from 'react'
 import type { OptionsPageProps } from '@tessera/types'
 import { AppearancePage } from './AppearancePage'
+import { FontsPage } from './FontsPage'
 import { PluginsPage } from './PluginsPage'
 
 export type OptionsPageComponent = ComponentType<OptionsPageProps<never>>
@@ -12,5 +13,6 @@ export type OptionsPageComponent = ComponentType<OptionsPageProps<never>>
  */
 export const BUILT_IN_OPTION_PAGES: Readonly<Record<string, OptionsPageComponent>> = {
   './AppearancePage': AppearancePage as OptionsPageComponent,
+  './FontsPage': FontsPage as OptionsPageComponent,
   './PluginsPage': PluginsPage as OptionsPageComponent
 }

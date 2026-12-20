@@ -38,12 +38,27 @@ const optionsMenus: MenuContribution[] = [
 ]
 
 /**
- * The shell's own nodes: General is a category for plugins to nest under; Appearance and Plugins are shell pages
- * built into the renderer. The Plugins page manages bootstrap selection outside the options draft.
+ * The shell's own nodes: General is a category for plugins to nest under; Appearance (with Fonts below it) and
+ * Plugins are shell pages built into the renderer. Appearance and Fonts share the shell's namespace, each editing
+ * its own branch of it. The Plugins page manages bootstrap selection outside the options draft.
  */
 const categories: OptionsPageDescriptor[] = [
   { id: OPTIONS_CATEGORIES.general, title: 'General', order: 0 },
-  { id: OPTIONS_CATEGORIES.appearance, title: 'Appearance', order: 10, module: './AppearancePage' },
+  {
+    id: OPTIONS_CATEGORIES.appearance,
+    title: 'Appearance',
+    order: 10,
+    module: './AppearancePage',
+    branch: 'appearance'
+  },
+  {
+    id: OPTIONS_CATEGORIES.fonts,
+    title: 'Fonts',
+    parent: OPTIONS_CATEGORIES.appearance,
+    module: './FontsPage',
+    branch: 'fonts',
+    keywords: ['font', 'text', 'size', 'typography', 'scale', 'weight']
+  },
   { id: OPTIONS_CATEGORIES.plugins, title: 'Plugins', order: 20, module: './PluginsPage' }
 ]
 

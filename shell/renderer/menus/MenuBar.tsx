@@ -75,8 +75,7 @@ export function MenuBar() {
               py: 0.35,
               color: 'text.primary',
               textTransform: 'none',
-              fontSize: '0.8125rem',
-              fontWeight: 400,
+              typography: 'menu',
               '&:hover': { bgcolor: 'action.hover' }
             }}
           >

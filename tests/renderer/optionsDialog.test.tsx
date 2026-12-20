@@ -589,6 +589,15 @@ describe('the options dialog: search', () => {
     expect(treeTitles()).toEqual(['Ledger'])
   })
 
+  it('finds the Fonts page by its keywords', async () => {
+    const { openIt } = setup()
+    await openIt()
+
+    await userEvent.type(search(), 'typography')
+
+    expect(treeTitles()).toEqual(['Appearance', 'Fonts'])
+  })
+
   it('shows everything under a matching category', async () => {
     const { runtime, openIt, contributePage } = setup()
     createPluginContext('ledger', runtime).context.options.register({ defaults: { tidy: false } })
@@ -623,7 +632,7 @@ describe('the options dialog: search', () => {
     expect(within(dialog()).getByText(/Nothing matches/)).toBeInTheDocument()
 
     await userEvent.clear(search())
-    expect(treeTitles()).toEqual(['General', 'Backups', 'Appearance', 'Plugins'])
+    expect(treeTitles()).toEqual(['General', 'Backups', 'Appearance', 'Fonts', 'Plugins'])
   })
 
   it('keeps a pending edit through a search and back', async () => {
@@ -890,5 +899,67 @@ describe('the options dialog: asking for it again while it is open', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(handle.get().autoBackup).toBe(false) // the session was still good
+  })
+})
+
+describe('the options dialog: Appearance and Fonts share the shell’s options', () => {
+  const textSize = () => within(dialog()).getByRole('spinbutton', { name: 'Text size' }) as HTMLInputElement
+  const restore = async () => {
+    await userEvent.click(button('Restore Defaults'))
+    await userEvent.click(
+      within(screen.getByRole('dialog', { name: 'Restore the defaults?' })).getByRole('button', { name: 'Restore' })
+    )
+  }
+  const stored = (options: OptionsService) => options.get<ShellOptionsValue>('shell')!
+  const customised = (options: OptionsService) =>
+    options.commit('shell', {
+      appearance: { theme: DEFAULT_THEME_ID, mode: 'dark' },
+      fonts: { baseSize: 16, followSystemTextSize: false, roles: { code: { weight: 500 } } }
+    })
+
+  it('Fonts restores only the fonts, leaving the theme as it was', async () => {
+    const { options, openIt } = setup()
+    customised(options)
+    await openIt()
+
+    await userEvent.click(page('Fonts'))
+    await waitFor(() => expect(textSize().value).toBe('16'))
+    await restore()
+    expect(textSize().value).toBe('13')
+    expect(button('Restore Defaults')).toBeDisabled() // the fonts are the defaults now, though the theme is not
+
+    await userEvent.click(button('Apply'))
+    await waitFor(() => expect(stored(options).fonts).toEqual({ baseSize: 13, followSystemTextSize: true, roles: {} }))
+    expect(stored(options).appearance).toEqual({ theme: DEFAULT_THEME_ID, mode: 'dark' })
+  })
+
+  it('Appearance restores only the theme, leaving the fonts as they were', async () => {
+    const { options, openIt } = setup()
+    customised(options)
+    await openIt()
+
+    await userEvent.click(page('Appearance'))
+    await waitFor(() => expect(button('Restore Defaults')).toBeEnabled())
+    await restore()
+
+    await userEvent.click(button('Apply'))
+    await waitFor(() => expect(stored(options).appearance.mode).toBe('system'))
+    expect(stored(options).fonts.baseSize).toBe(16)
+    expect(stored(options).fonts.roles).toEqual({ code: { weight: 500 } })
+  })
+
+  it('a text size out of bounds gates Apply and OK until it is put right', async () => {
+    const { openIt } = setup()
+    await openIt()
+
+    await userEvent.click(page('Fonts'))
+    await userEvent.clear(textSize())
+    await userEvent.type(textSize(), '40')
+    expect(within(dialog()).getByText('9–24 px')).toBeInTheDocument()
+    expect(button('Apply')).toBeDisabled()
+
+    await userEvent.clear(textSize())
+    await userEvent.type(textSize(), '15')
+    await waitFor(() => expect(button('Apply')).toBeEnabled())
   })
 })

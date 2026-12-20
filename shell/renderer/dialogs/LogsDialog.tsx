@@ -55,7 +55,7 @@ export function LogsDialog({ close }: DialogProps<unknown, void>) {
               m: 0,
               maxHeight: '55vh',
               overflow: 'auto',
-              fontSize: 12,
+              typography: 'code',
               whiteSpace: 'pre-wrap',
               overflowWrap: 'anywhere'
             }}

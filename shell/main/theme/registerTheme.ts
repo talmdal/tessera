@@ -9,6 +9,7 @@ import type {
   ThemeSnapshot,
   ThemeState
 } from '@tessera/types'
+import type { FontService } from '../../../core/fonts/FontService'
 import { ThemeService } from '../../../core/theme/ThemeService'
 import { PRIMARY_WINDOW_KEY } from '../../../shared/layout/types'
 import { MENUS_EXTENSION_POINT } from '../../../shared/menus/types'
@@ -41,6 +42,9 @@ export interface ThemeHost {
  * context keys, and finishes saving on shutdown. `shell` is the shell's own
  * plugin context, which owns the handlers.
  *
+ * With `fonts`, every snapshot also carries the font roles and the user's choices for them, and a change to
+ * those is published to every window, the same way a change of theme list is.
+ *
  * There is deliberately no request that changes the theme: the renderer has
  * nothing to change it with yet, and until IPC senders are validated any view
  * could send it. Changes go through the commands, which any privileged code
@@ -49,7 +53,8 @@ export interface ThemeHost {
 export function registerTheme(
   shell: PluginContext,
   runtime: PluginRuntime,
-  theme: ThemeService
+  theme: ThemeService,
+  fonts?: FontService
 ): ThemeHost {
   let focused: number | undefined
 
@@ -73,7 +78,8 @@ export function registerTheme(
   const snapshot = (state: ThemeState): ThemeSnapshot => ({
     state,
     themes: theme.list(),
-    systemPrefersDark: theme.systemPrefersDark
+    systemPrefersDark: theme.systemPrefersDark,
+    ...(fonts && { fonts: fonts.snapshot() })
   })
 
   shell.ipc.register(THEME_GET, (msg: IpcMessage) => snapshot(theme.getState(windowOf(msg))))
@@ -129,6 +135,11 @@ export function registerTheme(
       syncKeys()
     }),
     theme.onDidChangeThemes(syncPicker),
+    // Fonts are application-wide, so every window gets a fresh snapshot.
+    fonts?.onDidChange(() => {
+      for (const windowId of theme.windowIds())
+        runtime.events.publish(THEME_CHANGED, snapshot(theme.getState(windowId)))
+    }) ?? { dispose: () => {} },
     {
       dispose: () => {
         for (const disposables of picker.values()) for (const d of disposables) d.dispose()

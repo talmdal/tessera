@@ -76,6 +76,12 @@ export interface OptionsPageDescriptor {
   keywords?: string[]
   /** Sorts among siblings; default 0. */
   order?: number
+  /**
+   * The top-level key of the namespace's value this page edits, when pages share a namespace: the shell's
+   * Appearance page edits `appearance` and its Fonts page `fonts`. Restore Defaults then resets only that branch.
+   * Omitted, the page owns the whole namespace.
+   */
+  branch?: string
 }
 
 /** What the options dialog passes to a page. Pages never touch the options IPC: the dialog owns the draft. */

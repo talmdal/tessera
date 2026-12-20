@@ -181,6 +181,7 @@ vi.mock('electron', () => {
 import '../../shell/main/app'
 import * as electron from 'electron'
 import { LINUX_DESKTOP_FILENAME } from '../../shared/applicationIdentity'
+import { SHELL_OPTIONS_DEFAULTS } from '../../shared/options/types'
 
 // -----------------------------
 // 3. Tests
@@ -311,7 +312,7 @@ describe('main process (dynamic plugin system)', () => {
       channel: 'shell:options.commit',
       data: {
         session: openEvent.data.session,
-        changes: { shell: { appearance: { theme: 'theme-tessera.tessera', mode: 'dark' } } }
+        changes: { shell: { ...SHELL_OPTIONS_DEFAULTS, appearance: { theme: 'theme-tessera.tessera', mode: 'dark' } } }
       }
     })
 

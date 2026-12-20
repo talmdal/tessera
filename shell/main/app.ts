@@ -12,6 +12,7 @@ import { registerProblems } from './problems/registerProblems'
 import { PluginManager } from '../../core/plugins/PluginManager'
 import { LayoutService } from '../../core/layout/LayoutService'
 import { OptionsService } from '../../core/options/OptionsService'
+import { FontService } from '../../core/fonts/FontService'
 import { ThemeService } from '../../core/theme/ThemeService'
 import { PRIMARY_WINDOW_KEY } from '../../shared/layout/types'
 import { SHELL_CONTRIBUTOR_ID } from '../../shared/plugins/manifest'
@@ -33,9 +34,13 @@ import { FsPluginSource } from './plugins/FsPluginSource'
 import { registerPluginManagement } from './plugins/registerPluginManagement'
 import { createJsonOptionsStore } from './options/JsonOptionsStore'
 import { registerOptions } from './options/registerOptions'
+import { registerFontRoles } from './fonts/registerFontRoles'
+import { readSystemTextScale } from './fonts/systemTextScale'
+import { pluginFilesRoot } from './plugins/pluginFilesRoot'
 import { createElectronThemePort } from './theme/electronTheme'
 import {
   bindAppearanceToTheme,
+  bindFontsToService,
   createThemeOptionsPersistence,
   importLegacyThemeSelection,
   registerShellOptions
@@ -113,11 +118,10 @@ function persistPluginSelection(disabledPlugins: string[], enabledPlugins: strin
   bootstrapConfig = updated
 }
 
-/** Folder holding an active plugin's renderer remote entry, served over PLUGIN_SCHEME. */
+/** Folder an active plugin's files are served from over PLUGIN_SCHEME: its renderer code, or its static files. */
 function rendererRootFor(pluginId: string) {
   const plugin = pluginManager.get(pluginId)
-  if (!plugin?.manifest.renderer) return undefined
-  return path.dirname(path.resolve(plugin.location, plugin.manifest.renderer.entry))
+  return plugin && pluginFilesRoot(plugin.location, plugin.manifest)
 }
 
 function remoteEntryFor(pluginId: string) {
@@ -164,6 +168,16 @@ const theme = new ThemeService(runtime.extensions, createElectronThemePort(nativ
 })
 // Saving the Appearance page is what changes the running theme (there is no command for it).
 bindAppearanceToTheme(shellOptions, theme)
+// The font roles and fonts plugins contribute, and the user's choices for them (the `fonts` option, also tier 0).
+const fonts = new FontService(runtime.extensions, { settings: shellOptions.get().fonts, fileUrl: pluginUrl, log })
+/** Reads the system text size into the fonts; at most every two seconds, since it runs as windows gain focus. */
+let textScaleReadAt = 0
+async function followSystemTextScale() {
+  if (Date.now() - textScaleReadAt < 2000) return
+  textScaleReadAt = Date.now()
+  fonts.setTextScale(await readSystemTextScale())
+}
+bindFontsToService(shellOptions, fonts)
 let themeHost: ThemeHost
 const reveal = createWindowReveal(log)
 
@@ -188,7 +202,8 @@ async function bootstrap() {
   registerViewsIpc(shell, remoteEntryFor, iconUrlFor, log)
   registerCommandsIpc(shell, log)
   layoutHost = registerLayout(shell, runtime, layout, iconUrlFor)
-  themeHost = registerTheme(shell, runtime, theme)
+  shell.subscriptions.push(...registerFontRoles(shell))
+  themeHost = registerTheme(shell, runtime, theme, fonts)
   registerInitialTheme(windowId => themeHost.snapshotFor(windowId), log)
   registerWindowReady(shell, reveal, dialogs)
   registerOptions(shell, runtime, {
@@ -210,6 +225,8 @@ async function bootstrap() {
   // The theme is a tier-0 option, so it is known before any plugin runs. A selection naming a plugin's theme
   // resolves to the default until that plugin registers it, then the theme manager re-resolves on its own.
   await themeHost.load()
+  // Before the first window, so it opens at the right size.
+  await followSystemTextScale()
   await pluginManager.activateAll()
   runtime.lifecycle.onShutDown(flushLogManager)
   layout.refresh() // a plugin's renderer is only known once it has activated
@@ -294,6 +311,8 @@ app.whenReady().then(async () => {
 app.on('browser-window-focus', (_event, win) => {
   layoutHost?.focus(win.id)
   themeHost?.focus(win.id)
+  // The text size is changed in the system's settings, so coming back to Tessera is when it may differ.
+  void followSystemTextScale()
 })
 
 app.on('window-all-closed', () => {

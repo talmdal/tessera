@@ -62,7 +62,8 @@ export function resolveOptionPages(
         keywords: page.keywords ? [...page.keywords] : [],
         children: [],
         ...(page.module !== undefined && { module: page.module }),
-        ...(remoteEntry !== undefined && { remoteEntry })
+        ...(remoteEntry !== undefined && { remoteEntry }),
+        ...(page.branch !== undefined && { branch: page.branch })
       },
       parent: page.parent,
       order: page.order ?? 0,
@@ -133,5 +134,8 @@ function validate(raw: unknown, contributor: string): string | undefined {
   }
   if (page.keywords !== undefined && (!Array.isArray(page.keywords) || !page.keywords.every(isString))) {
     return `Option page "${page.id}" has invalid keywords`
+  }
+  if (page.branch !== undefined && (!isString(page.branch) || page.module === undefined)) {
+    return `Option page "${page.id}" has an invalid branch: a key of its namespace, on a page with a module`
   }
 }

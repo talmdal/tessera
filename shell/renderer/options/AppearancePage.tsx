@@ -147,7 +147,7 @@ export function AppearancePage({ value, onChange, disabled }: OptionsPageProps<S
       </Stack>
 
       <Stack spacing={1.5} sx={{ minWidth: 0 }}>
-        <Typography variant="subtitle2" component="h4">
+        <Typography variant="heading" component="h4">
           Preview{' '}
           <Typography component="span" variant="caption" color="text.secondary">
             · {theme.label}, {previewMode} mode

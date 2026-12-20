@@ -223,7 +223,7 @@ export function ReconcileList({ state, withConfirmation, onProblem, entry }: Pro
       return (
         <TableCell
           align="right"
-          sx={{ fontVariantNumeric: 'tabular-nums', cursor: 'text' }}
+          sx={{ typography: 'figures', cursor: 'text' }}
           title="Click to correct the amount"
           onClick={event => {
             event.stopPropagation()
@@ -320,11 +320,11 @@ export function ReconcileList({ state, withConfirmation, onProblem, entry }: Pro
         )}
       </TableCell>
       <TableCell colSpan={7}>
-        <Typography variant="subtitle2" component="span">
+        <Typography variant="heading" component="span">
           {label}
         </Typography>
         {detail && (
-          <Typography variant="body2" component="span" color="text.secondary" sx={{ ml: 1 }}>
+          <Typography variant="body" component="span" color="text.secondary" sx={{ ml: 1 }}>
             {detail}
           </Typography>
         )}
@@ -395,7 +395,7 @@ export function ReconcileList({ state, withConfirmation, onProblem, entry }: Pro
         </TableBody>
       </Table>
       <Box sx={{ p: 2 }}>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body" color="text.secondary">
           Space marks the selected transaction; Enter corrects its amount. Something on the statement that isn’t here,
           such as a fee? Enter it in the last row, then mark it.
         </Typography>

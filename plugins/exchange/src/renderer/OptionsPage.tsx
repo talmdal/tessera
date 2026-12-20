@@ -35,7 +35,7 @@ function Switch({
       }
       label={
         <Stack>
-          <Typography variant="body2">{label}</Typography>
+          <Typography variant="body">{label}</Typography>
           <Typography variant="caption" color="text.secondary">
             {detail}
           </Typography>
@@ -63,7 +63,7 @@ export default function OptionsPage({
   return (
     <Stack sx={{ gap: 2.5, maxWidth: 560 }} data-options-page="exchange.importExport">
       <Stack sx={{ gap: 1 }}>
-        <Typography variant="subtitle2">Matching</Typography>
+        <Typography variant="heading">Matching</Typography>
         <WholeNumberField
           label="Days either side for a match"
           value={value.import.dateWindow}
@@ -92,7 +92,7 @@ export default function OptionsPage({
       <Divider />
 
       <Stack sx={{ gap: 1 }}>
-        <Typography variant="subtitle2">Payees and categories</Typography>
+        <Typography variant="heading">Payees and categories</Typography>
         <Switch
           label="Apply payee rules"
           detail="Turns the bank's text into the name you use — before matching, so a renamed payee finds the transaction you already have."
@@ -121,7 +121,7 @@ export default function OptionsPage({
       <Divider />
 
       <Stack sx={{ gap: 1 }}>
-        <Typography variant="subtitle2">Files</Typography>
+        <Typography variant="heading">Files</Typography>
         <TextField
           size="small"
           select
@@ -166,7 +166,7 @@ export default function OptionsPage({
       <Divider />
 
       <Stack sx={{ gap: 1 }}>
-        <Typography variant="subtitle2">History</Typography>
+        <Typography variant="heading">History</Typography>
         <WholeNumberField
           label="Imports to keep in the history"
           value={value.history.keep}

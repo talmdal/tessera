@@ -65,12 +65,12 @@ export default function StatementsView() {
 
   return (
     <Stack sx={{ height: '100%', minHeight: 0, p: 3, gap: 1.5 }} data-exchange-page="statements">
-      <Typography variant="h5" component="h1" color="primary">
+      <Typography variant="title" component="h1" color="primary">
         {toRead.length === 0
           ? 'No statements to read'
           : `You have ${toRead.length} statement${toRead.length === 1 ? '' : 's'} to read`}
       </Typography>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body" color="text.secondary">
         Click an underlined account to review its downloaded transactions in the register: each one can be accepted as
         Tessera matched it, or matched by hand with Change…
       </Typography>
@@ -124,11 +124,11 @@ export default function StatementsView() {
                           {line.accountName}
                         </Box>
                       ) : (
-                        <Typography variant="body2" component="span">
+                        <Typography variant="body" component="span">
                           {line.accountName}
                         </Typography>
                       )}
-                      <Typography variant="body2" component="span" color="text.secondary">
+                      <Typography variant="body" component="span" color="text.secondary">
                         ({line.items})
                       </Typography>
                     </Stack>
@@ -161,7 +161,7 @@ export default function StatementsView() {
 
 function BalanceText({ minor, currency }: { minor: number; currency: string }) {
   return (
-    <Box component="span" sx={{ fontVariantNumeric: 'tabular-nums', color: minor < 0 ? 'error.main' : 'text.primary' }}>
+    <Box component="span" sx={{ typography: 'figures', color: minor < 0 ? 'error.main' : 'text.primary' }}>
       {formatAmount(minor, currency)}
     </Box>
   )

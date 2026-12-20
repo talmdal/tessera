@@ -3,12 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EMPTY_LAYOUT, LAYOUT_CHANGED, LAYOUT_GET } from '../../shared/layout/types'
 import { CONTEXT_KEYS_SNAPSHOT, LIFECYCLE_GET, WINDOW_READY } from '../../shared/shellEvents'
 import { ShellStateProvider } from '../../shell/renderer/state/ShellState'
+import { FontsReadyContext } from '../../shell/renderer/theme/fontsContext'
 import { WindowReady } from '../../shell/renderer/WindowReady'
 import { createFakeRemote } from '../helpers/fakeBridge'
 
 const layout = (windowId: number) => ({ ...EMPTY_LAYOUT, windowId })
 
-function setup() {
+function setup(fontsReady = true) {
   const remote = createFakeRemote({
     [LAYOUT_GET]: 'deferred',
     [LIFECYCLE_GET]: () => 'started',
@@ -18,10 +19,21 @@ function setup() {
   const ready = () => remote.bridge.invoke.mock.calls.filter((call: unknown[]) => call[0] === WINDOW_READY).length
   const view = render(
     <ShellStateProvider bridge={remote.bridge}>
-      <WindowReady bridge={remote.bridge} />
+      <FontsReadyContext.Provider value={fontsReady}>
+        <WindowReady bridge={remote.bridge} />
+      </FontsReadyContext.Provider>
     </ShellStateProvider>
   )
-  return { ...remote, ready, view }
+  /** The window's fonts finish loading. */
+  const fontsLoaded = () =>
+    view.rerender(
+      <ShellStateProvider bridge={remote.bridge}>
+        <FontsReadyContext.Provider value>
+          <WindowReady bridge={remote.bridge} />
+        </FontsReadyContext.Provider>
+      </ShellStateProvider>
+    )
+  return { ...remote, ready, view, fontsLoaded }
 }
 
 /** Lets the two animation frames the component waits for pass. */
@@ -44,6 +56,21 @@ describe('WindowReady', () => {
     await paint()
 
     expect(ready()).toBe(0)
+  })
+
+  it('waits for the fonts its roles use, then says it is ready once', async () => {
+    const { resolve, ready, fontsLoaded } = setup(false)
+
+    await act(async () => {
+      resolve(LAYOUT_GET, layout(7))
+    })
+    await paint()
+    expect(ready()).toBe(0)
+
+    fontsLoaded()
+    await waitFor(() => expect(ready()).toBe(1))
+    await paint()
+    expect(ready()).toBe(1)
   })
 
   it('says the window is ready once the layout has arrived and a frame has been painted', async () => {

@@ -37,6 +37,19 @@ describe('plugin protocol', () => {
     expect(css.headers.get('content-type')).toBe('text/css')
   })
 
+  it('serves fonts as font/woff2, with the CORS header a cross-origin font needs', async () => {
+    const pluginDir = createTempModulesDir()
+    fs.mkdirSync(path.join(pluginDir, 'renderer', 'fonts'), { recursive: true })
+    fs.writeFileSync(path.join(pluginDir, 'renderer', 'fonts', 'Face[wght].woff2'), 'wOF2')
+
+    const font = await servePluginFile('tessera-plugin://fonts/fonts/Face%5Bwght%5D.woff2', () =>
+      path.join(pluginDir, 'renderer')
+    )
+    expect(font.status).toBe(200)
+    expect(font.headers.get('content-type')).toBe('font/woff2')
+    expect(font.headers.get('access-control-allow-origin')).toBe('*')
+  })
+
   it('returns 404 for unknown plugins and missing files', async () => {
     const serve = setup()
 

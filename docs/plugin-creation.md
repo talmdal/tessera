@@ -1209,7 +1209,9 @@ export default function BackupOptionsPage({ value, onChange, disabled }: Options
   other pages and back; the draft keeps. Cancel asks before discarding.
 - Every page of your plugin edits **one shared draft**: your whole namespace. A page usually edits one branch of
   it.
-- **Restore Defaults** sets the draft to your defaults; it is saved like any other edit.
+- **Restore Defaults** sets the draft to your defaults; it is saved like any other edit. A page that edits one
+  top-level key of your options can say so with `branch: '<key>'` in its descriptor, and Restore Defaults then
+  resets only that key, leaving what your other pages edit alone.
 - `onValidityChange(false)` disables Apply and OK while your editors hold something unusable — a convenience;
   your `validate` in the main process is authoritative, and its messages are shown on your page when a save is
   refused.
