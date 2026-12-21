@@ -2,5 +2,6 @@
   "id": "fonts-tessera",
   "name": "Tessera Fonts",
   "version": "0.1.0",
-  "privileged": { "entry": "privileged/index.js" }
+  "privileged": { "entry": "privileged/index.js" },
+  "licenses": [{ "id": "OFL-1.1", "file": "renderer/fonts/licenses/Inter-OFL.txt" }]
 }

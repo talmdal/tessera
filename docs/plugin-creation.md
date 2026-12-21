@@ -11,6 +11,7 @@ extension points.
 - [Plugin layout and installation](#plugin-layout-and-installation)
 - [Built-in plugins](#built-in-plugins)
 - [The manifest](#the-manifest)
+  - [Licences](#licences)
 - [The privileged entry](#the-privileged-entry)
 - [Naming rules](#naming-rules)
 - [Commands](#commands)
@@ -373,6 +374,11 @@ Contribute it from `activate` with `module: './SummaryView'`, as in
 | `services.requires` | if you use services              | Service ids you need. You're activated after their providers, or skipped if one is missing.                                                       |
 | `enabledByDefault`  | no                               | Defaults to `true`. If `false`, the plugin stays disabled until the user enables it in Options ▸ Plugins.                                         |
 | `nonDisableable`    | bundled plugins only             | If `true`, Tessera prevents the user from disabling this plugin. The field is ignored for user-installed plugins.                                 |
+| `license`           | no                               | The SPDX id of your plugin's own licence (`MIT`). See [Licences](#licences).                                                                      |
+| `copyright`         | no                               | Your plugin's copyright line.                                                                                                                     |
+| `licenseFile`       | no                               | Your own licence's text: a path inside your plugin's folder (`LICENSE`).                                                                          |
+| `licenses`          | if you ship a licence's text     | `[{ "id": "OFL-1.1", "file": "fonts/OFL.txt" }]`: the texts you ship, by SPDX id, as paths inside your plugin's folder.                           |
+| `notices`           | if you bundle others' work       | `[{ "name": "chart.js", "license": "MIT", "version": "4.4.0", "copyright": "…", "url": "…" }]`: libraries, icon sets and the like you bundle.     |
 
 Tools ▸ Options… ▸ Plugins lists enabled and disabled plugins. A plugin with
 `enabledByDefault: false` starts in Available, but can be enabled there like
@@ -397,6 +403,27 @@ the generic page does not migrate data between implementations.
 
 A manifest that fails validation is skipped with a warning; other plugins
 still load. Two plugins with the same `id`: the first one wins.
+
+### Licences
+
+Help ▸ Licences… shows Tessera's own licence on its first tab. It then has a
+tab for each licence that covers what Tessera ships, named by its id. Each
+tab shows the licence's text once and a table of what is under it: plugins,
+fonts and libraries, each with its copyright line. The list reads your
+manifest, so your plugin is listed whether or not it is enabled.
+
+- Your plugin appears under its `license`, or on the _None_ tab. If no one
+  declares that licence's text, your `licenseFile` supplies it.
+- Each of your `notices` appears under its licence, marked as from your
+  plugin. A font you contribute to `shell.fonts` appears under the licence
+  its descriptor names.
+- A licence's text is shown once. The first declaration of an id supplies
+  it, with its copyright lines taken off (each item shows its own). The shell
+  declares `MIT`, `ISC` and `BSD-3-Clause`; declare the text of any other
+  licence you use in `licenses`.
+- The build copies each `licenses` file, and your `licenseFile`, into your
+  built plugin. A declared
+  file that is missing fails the build. A text over 256 KB is not shown.
 
 ---
 

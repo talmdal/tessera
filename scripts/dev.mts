@@ -52,6 +52,26 @@ function buildBrandingAssets() {
   })
 }
 
+/** dist/licenses, for Help ▸ Licences… (scripts/collect-licenses.mts). */
+function collectLicenses() {
+  return new Promise<void>((resolve, reject) => {
+    const p = spawn(
+      'node',
+      [
+        path.resolve('node_modules/ts-node/dist/bin.js'),
+        '--transpile-only',
+        path.resolve('scripts/collect-licenses.mts')
+      ],
+      { stdio: 'inherit' }
+    )
+
+    p.on('exit', code => {
+      if (code === 0) resolve()
+      else reject(new Error('Collecting licences failed'))
+    })
+  })
+}
+
 function startRendererDevServer() {
   return spawn(
     'node',
@@ -89,6 +109,9 @@ async function main() {
 
   console.log('[DEV] Building bundled plugins...')
   await buildBundledPlugins()
+
+  console.log('[DEV] Collecting licences...')
+  await collectLicenses()
 
   console.log('[DEV] Starting renderer dev server...')
   const renderer = startRendererDevServer()

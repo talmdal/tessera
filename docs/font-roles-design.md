@@ -1,11 +1,11 @@
 # Design note: font roles
 
-|             |                                                                                                                                                                                                                                                                                                                                                              |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Status**  | Phases 1 (model, extension points, theme), 2 (views migrated), 3 (bundled fonts, system text size) and 4 (the Fonts page) done; see [Phase 1](#phase-1-results), [Phase 2](#phase-2-results), [Phase 3](#phase-3-results) and [Phase 4 results](#phase-4-results). Phase 5 (licences) remains. All open questions are answered (see [Decisions](#decisions)) |
-| **Date**    | 2026-12-19                                                                                                                                                                                                                                                                                                                                                   |
-| **Scope**   | What a piece of text is for (its _font role_), the font, size and weight each role uses, how views ask for a role instead of a font, the `shell.fontRoles` and `shell.fonts` extension points, the **Appearance ▸ Fonts** options page, and the fonts bundled with Tessera                                                                                   |
-| **Related** | [theming-design.md](theming-design.md) (decision 9, "the OS font stack", which this replaces), [options-framework-design.md](options-framework-design.md) ([Appearance](options-framework-design.md#appearance-the-theme-becomes-an-option)), [todo.md](todo.md)                                                                                             |
+|             |                                                                                                                                                                                                                                                                                                                                                                            |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status**  | Phases 1 (model, extension points, theme), 2 (views migrated), 3 (bundled fonts, system text size) 4 (the Fonts page) and 5 (licences) done; see [Phase 1](#phase-1-results), [Phase 2](#phase-2-results), [Phase 3](#phase-3-results), [Phase 4](#phase-4-results) and [Phase 5 results](#phase-5-results). All open questions are answered (see [Decisions](#decisions)) |
+| **Date**    | 2026-12-19                                                                                                                                                                                                                                                                                                                                                                 |
+| **Scope**   | What a piece of text is for (its _font role_), the font, size and weight each role uses, how views ask for a role instead of a font, the `shell.fontRoles` and `shell.fonts` extension points, the **Appearance ▸ Fonts** options page, and the fonts bundled with Tessera                                                                                                 |
+| **Related** | [theming-design.md](theming-design.md) (decision 9, "the OS font stack", which this replaces), [options-framework-design.md](options-framework-design.md) ([Appearance](options-framework-design.md#appearance-the-theme-becomes-an-option)), [todo.md](todo.md)                                                                                                           |
 
 - [Summary](#summary)
 - [Context](#context)
@@ -28,6 +28,7 @@
 - [Phase 2 results](#phase-2-results)
 - [Phase 3 results](#phase-3-results)
 - [Phase 4 results](#phase-4-results)
+- [Phase 5 results](#phase-5-results)
 
 ## Summary
 
@@ -654,26 +655,47 @@ Also left alone:
    [Phase 4 results](#phase-4-results).
 5. **Licences (separate change).** The licence UI, the declaration
    mechanism and the allow-list test; see [Licences](#licences). Required
-   before a release that ships the fonts.
+   before a release that ships the fonts. Done; see
+   [Phase 5 results](#phase-5-results).
 
 ## Licences
 
-Licences are a separate change, done last, because they need a place in the UI
-to be shown. This design fixes only the parts the fonts depend on:
+Licences were done last, in phase 5, because they needed a place in the UI
+to be shown: Help ▸ Licences….
 
-- **One mechanism.** Plugins declare the licences of what they ship (a manifest
-  field or an extension point; the licence change decides). The shell
-  declares Tessera's own third-party licences the same way, as one more
-  contributor. Fonts don't carry a licence file of their own. A font names
-  the SPDX id of a licence its plugin declares, so `fonts-tessera` declares
+- **One mechanism: manifest fields.** Plugins declare their licences in
+  their manifest:
+  - `license`, `copyright` and `licenseFile`: their own licence.
+  - `licenses`: the texts they ship, by SPDX id.
+  - `notices`: other people's work they bundle.
+
+  A manifest is read without running the plugin, so a plugin that is
+  installed but disabled is still listed. An extension point couldn't do
+  that. The shell declares Tessera's own licence and its npm packages' in
+  the same shape, in `dist/licenses/shell.json`, written at build time from
+  the lock file. Fonts don't carry a licence file of their own: a font names
+  the SPDX id of a licence its plugin declares. So `fonts-tessera` declares
   `OFL-1.1` once, and all five fonts refer to it.
-- **Each licence is shown once.** The licence list (for example Help ▸ About ▸
-  Licences) groups by licence. A font, plugin or library whose licence is
-  already in the list adds its name, and its copyright line, under that
-  licence instead of repeating the text.
+
+- **Tessera's licence is defined, not referenced.** Tessera is under its own
+  `LICENSE`, shown whole with its copyright on the first tab. It isn't listed
+  as one more item under MIT. The MIT text the libraries refer to is a
+  library's copy.
+- **Each licence is shown once,** on a tab named by its id. The tab shows the
+  licence's text, then a table of every font, plugin and library under it,
+  each with its copyright line. A plugin with no licence is on the _None_
+  tab.
 - **Any declared licence is accepted.** A contribution without one is
   rejected (see [`shell.fonts`](#shellfonts)).
-- **Packaging** copies each declared licence file into the packaged app.
+- **Packaging** copies each declared licence file into the packaged app: the
+  plugin build copies a plugin's, and `npm run build:licenses` writes the
+  shell's into `dist/licenses`, which electron-builder packages.
+- **Copyright lines.** Copies of one licence differ in their copyright lines.
+  The list shows the text with them taken off the top, and each item shows
+  its own. A licence whose terms name their holder (BSD-3-Clause's third
+  clause) shows the first package's name in the shared text. Each package's
+  own file still ships with it where npm installs it, but not for code the
+  renderer build bundles.
 
 ### An allow-list test
 
@@ -697,9 +719,13 @@ that, using an allow-list rather than trying to judge compatibility itself:
 - **Limits.** The test trusts each declaration. It can't detect a wrong one,
   and it isn't legal advice. What it guarantees is that every new licence is
   a deliberate decision, recorded in a reviewed file.
-- **Tessera's own licence.** The root `package.json` has no `"license"`
-  field. The licence change adds `"license": "MIT"`, and the test reads
-  Tessera's licence from there.
+- **Tessera's own licence.** The root `package.json` now has
+  `"license": "MIT"`, and the test reads Tessera's licence from there.
+- **Where.** The list is
+  [license-allow-list.json](../license-allow-list.json). The test is
+  [tests/licenses/allowList.test.ts](../tests/licenses/allowList.test.ts).
+  "Runtime npm dependencies" means every package the lock file installs for
+  production, plus Electron, which npm counts as development-only.
 
 ### OFL fonts: ship upstream files unchanged
 
@@ -707,7 +733,7 @@ Some OFL fonts have Reserved Font Names: if the font is modified, it must be
 renamed. Subsetting a font, or converting it to `woff2` ourselves, may count
 as modifying it. Adobe's Source fonts are a likely case. So `fonts-tessera`
 ships the `woff2` files each project publishes, unchanged and not subsetted,
-and phase 3 confirms that each of the five fonts has them.
+and phase 3 confirmed that each of the five fonts has them.
 
 Phase 3 confirmed it. Adobe reserves the name "Source" for both Source fonts.
 All five projects publish `woff2` files, and the plugin ships them
@@ -717,8 +743,9 @@ byte-for-byte (checksums in
 The OFL also asks every copy of the font to carry its copyright notice and the
 licence. So each project's licence file already sits beside the fonts in
 `plugins/fonts-tessera/renderer/fonts/licenses/`. Those files are excluded
-from Prettier so they stay exactly as published. Showing them in the UI is
-still the licence change.
+from Prettier so they stay exactly as published. The plugin's manifest
+declares `OFL-1.1` once, with Inter's file as its text. Each font's copyright
+line comes from its descriptor.
 
 ## Phase 1 results
 
@@ -882,3 +909,55 @@ that Fonts and Appearance each restore only their own branch, that an
 out-of-bounds text size gates Apply, and that a keyword search finds the
 page. [tests/shared/optionPages.test.ts](../tests/shared/optionPages.test.ts)
 validates `branch`.
+
+## Phase 5 results
+
+| Piece                                                      | Where                                                                                                                                                       |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The declaration types and the manifest fields              | [licenses.ts](../tessera-types/licenses.ts), [manifest.ts](../shared/plugins/manifest.ts), [declarations.ts](../shared/licenses/declarations.ts)            |
+| The shell's declarations, written at build time            | [collect.ts](../scripts/licenses/collect.ts), [collect-licenses.mts](../scripts/collect-licenses.mts) (`npm run build:licenses`, part of `build` and `dev`) |
+| A plugin's declared texts copied into its build            | [build-plugins.mts](../scripts/build-plugins.mts)                                                                                                           |
+| Grouping by licence                                        | [list.ts](../shared/licenses/list.ts)                                                                                                                       |
+| Help ▸ Licences…: menu, command, IPC, reading texts safely | [registerLicenses.ts](../shell/main/licenses/registerLicenses.ts)                                                                                           |
+| The dialog                                                 | [LicensesDialog.tsx](../shell/renderer/dialogs/LicensesDialog.tsx)                                                                                          |
+| The allow-list and its test                                | [license-allow-list.json](../license-allow-list.json), [allowList.test.ts](../tests/licenses/allowList.test.ts)                                             |
+
+**What ships today.** 128 distinct npm packages, Electron included: 120 MIT,
+5 ISC and 3 BSD-3-Clause. The lock file has 131 entries, because some
+packages are installed in more than one place. Then there are the five
+OFL-1.1 fonts. Everything is on the allow-list, and there are no exceptions.
+
+**Decisions made in this phase.**
+
+- **Manifest fields, not an extension point**, so disabled plugins are
+  listed too. See [Licences](#licences).
+- **A bundled plugin is part of Tessera.** It isn't listed as an item of its
+  own, but its texts, notices and fonts are. A plugin the user installs is
+  listed under its `license`, or under _No licence declared_.
+- **The list is Help ▸ Licences…**, in a group of its own just above About
+  Tessera, which stays last on the menu. It isn't inside About, which is
+  still a native message box.
+- **Tabs, not one long list:** the Tessera tab, then one per licence id,
+  then _None_. Each licence tab has a table with columns Name, Version, Kind
+  and Copyright.
+- **A text is read only from inside its plugin's folder, and only up to
+  256 KB.** A text that can't be read is left out and logged; the items are
+  still listed.
+- The npm list is a **superset** of what is bundled. Every production
+  package in the lock file is listed, even if a build tree-shakes it away
+  (`@babel/*`, through `@emotion/react`).
+
+**Not covered.** Chromium's own notices: electron-builder ships
+`LICENSES.chromium.html` beside the app, and the list doesn't repeat it.
+Plugins a user installs are listed but never checked against the allow-list.
+
+**Tests.** [tests/shared/licenses.test.ts](../tests/shared/licenses.test.ts)
+covers splitting copyright lines, checking declarations and manifests, and
+grouping. [tests/scripts/licenses.test.ts](../tests/scripts/licenses.test.ts)
+covers collecting the shell's packages. [tests/main/licenses.test.ts](../tests/main/licenses.test.ts)
+covers reading texts (containment, size, missing), the shell's declarations,
+and the menu, command and list.
+[tests/renderer/licensesDialog.test.tsx](../tests/renderer/licensesDialog.test.tsx)
+covers the dialog. The plugin build tests copy a declared text, and fail on a
+missing one. [e2e/licenses.spec.ts](../e2e/licenses.spec.ts) opens the list
+in the built app.

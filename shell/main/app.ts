@@ -8,6 +8,7 @@ import { createPluginContext, createPluginRuntime } from '../../core/plugins/Plu
 import { ProblemLog, recordingLogger } from '../../core/problems/ProblemLog'
 import { configureLogManager, flushLogManager, getLogger } from './logging/LogManager'
 import { registerLogging } from './logging/registerLogging'
+import { registerLicenses } from './licenses/registerLicenses'
 import { registerProblems } from './problems/registerProblems'
 import { PluginManager } from '../../core/plugins/PluginManager'
 import { LayoutService } from '../../core/layout/LayoutService'
@@ -199,6 +200,14 @@ async function bootstrap() {
   handlePluginProtocol(rendererRootFor)
   registerCoreMenus(shell)
   registerLogging(shell, runtime)
+  registerLicenses(shell, runtime, {
+    shellDir: path.join(__dirname, 'licenses'),
+    appName: 'Tessera',
+    appVersion: app.getVersion(),
+    plugins: () => pluginManager.discoveredPlugins,
+    fonts: () => fonts.snapshot(),
+    log
+  })
   registerProblems(shell, runtime, problems)
   registerViewsIpc(shell, remoteEntryFor, iconUrlFor, log)
   registerCommandsIpc(shell, log)

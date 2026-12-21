@@ -24,6 +24,8 @@
     "dev.mts",
     "setup-wsl.mts",
     "build-plugins.mts",
+    "collect-licenses.mts",
+    "licenses/**/*.ts",
     "seed-book.mts",
     "bench-backup.mts",
     "anonymize-statement.mts",

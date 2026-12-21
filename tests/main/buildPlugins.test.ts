@@ -101,6 +101,28 @@ describe('building bundled plugins', { timeout: 60_000 }, () => {
     expect(code).not.toMatch(/from\s*["']@tessera\/(accounts|book)-api["']/)
   })
 
+  it('copies the licence texts the manifest declares, and its own, into the built plugin', async () => {
+    const { result, out } = await buildModified((plugin, manifest) => {
+      fs.mkdirSync(path.join(plugin, 'licenses'))
+      fs.writeFileSync(path.join(plugin, 'licenses/chart-MIT.txt'), 'MIT License')
+      fs.writeFileSync(path.join(plugin, 'LICENSE'), 'Our own licence')
+      manifest.licenses = [{ id: 'MIT', file: 'licenses/chart-MIT.txt' }]
+      manifest.licenseFile = 'LICENSE'
+    })
+
+    expect(result).toEqual({ id: 'sample-builtin', ok: true })
+    expect(fs.readFileSync(path.join(out, 'sample-builtin/licenses/chart-MIT.txt'), 'utf8')).toBe('MIT License')
+    expect(fs.readFileSync(path.join(out, 'sample-builtin/LICENSE'), 'utf8')).toBe('Our own licence')
+  })
+
+  it('fails when a declared licence text is missing', async () => {
+    const { result } = await buildModified((_plugin, manifest) => {
+      manifest.licenses = [{ id: 'MIT', file: 'licenses/gone.txt' }]
+    })
+
+    expect(result).toMatchObject({ ok: false, error: expect.stringContaining('licenses/gone.txt does not exist') })
+  })
+
   it('copies a hand-written renderer/ folder as-is when the manifest has no renderer.expose', async () => {
     const { result, out } = await buildModified((plugin, manifest) => {
       fs.rmSync(path.join(plugin, 'src/renderer'), { recursive: true })
