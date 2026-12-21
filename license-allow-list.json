@@ -1,0 +1,5 @@
+{
+  "$comment": "The licences Tessera (MIT) may ship things under: its npm runtime packages, its bundled plugins and their fonts. Checked by tests/licenses/allowList.test.ts. Adding an id or an exception is a decision: review the licence first, and give the reason. See docs/font-roles-design.md#licences.",
+  "allowed": ["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "0BSD", "CC0-1.0", "OFL-1.1"],
+  "exceptions": []
+}

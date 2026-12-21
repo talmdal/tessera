@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "Extensible personal finance desktop application",
   "author": "Tessera",
+  "license": "MIT",
   "private": true,
   "desktopName": "io.github.talmdal.tessera.desktop",
   "main": "dist/app.js",
@@ -10,8 +11,9 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "npm run build:branding && vite build --config shell/main/vite.config.ts && vite build --config shell/preload/vite.config.ts && vite build --config shell/renderer/vite.config.ts && npm run build:plugins",
+    "build": "npm run build:branding && vite build --config shell/main/vite.config.ts && vite build --config shell/preload/vite.config.ts && vite build --config shell/renderer/vite.config.ts && npm run build:plugins && npm run build:licenses",
     "build:plugins": "ts-node-esm --transpile-only scripts/build-plugins.mts",
+    "build:licenses": "ts-node-esm --transpile-only scripts/collect-licenses.mts",
     "build:windows": "npm run build && electron-builder --win msi",
     "dev:main": "vite build --watch --config shell/main/vite.config.ts",
     "dev:preload": "vite build --watch --config shell/preload/vite.config.ts",

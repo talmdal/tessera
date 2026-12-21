@@ -1,6 +1,12 @@
 // shared/plugins/manifest.ts
+import type { LicenseDeclarations } from '@tessera/types'
+import { licenseDeclarationProblems } from '../licenses/declarations'
 
-export interface PluginManifest {
+/**
+ * A plugin's manifest. Its licence fields (`license`, `copyright`, `licenseFile`, `licenses`, `notices`) are read without running
+ * the plugin, so the licence list shows what every installed plugin ships, enabled or not.
+ */
+export interface PluginManifest extends LicenseDeclarations {
   /** Lower-case, dash-separated. Prefixes every id the plugin registers. */
   id: string
   name: string
@@ -74,6 +80,9 @@ export function parseManifest(raw: unknown): PluginManifest {
         throw new Error(`Manifest "${m.id}" services.${key} has invalid service id "${String(bad)}"`)
     }
   }
+
+  const licenseProblems = licenseDeclarationProblems(m)
+  if (licenseProblems.length > 0) throw new Error(`Manifest "${m.id}": ${licenseProblems[0]}`)
 
   return raw as PluginManifest
 }

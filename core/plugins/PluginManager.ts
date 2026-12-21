@@ -97,6 +97,15 @@ export class PluginManager {
     return [...(this.selection.enabled ?? [])]
   }
 
+  /** Every plugin found, enabled or not: its manifest, where it is and where it came from. */
+  get discoveredPlugins(): { manifest: PluginManifest; location: string; origin?: PluginOrigin }[] {
+    return [...this.discovered.values()].map(({ descriptor, manifest }) => ({
+      manifest,
+      location: descriptor.location,
+      ...(descriptor.origin !== undefined && { origin: descriptor.origin })
+    }))
+  }
+
   /** Manifest, source location and origin of an active plugin. */
   get(id: string): { manifest: PluginManifest; location: string; origin?: PluginOrigin } | undefined {
     const plugin = this.active.get(id)

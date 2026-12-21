@@ -1,5 +1,6 @@
 // shared/fonts/resolveFonts.ts — validates `shell.fontRoles` and `shell.fonts` contributions.
 import type { FontDescriptor, FontFile, FontRoleDescriptor, ResolvedFont } from '@tessera/types'
+import { isLicenseId } from '../licenses/declarations'
 import { SHELL_CONTRIBUTOR_ID } from '../plugins/manifest'
 import { FONT_LIMITS, fontChoiceProblem, isFontSize, isFontWeight, isLineHeight } from './roles'
 
@@ -83,9 +84,6 @@ function isFontPath(value: unknown): value is string {
   return value.split('/').every(segment => segment.length > 0 && segment !== '.' && segment !== '..')
 }
 
-/** An SPDX licence id, or a `LicenseRef-` of the plugin's own. Expressions (`A OR B`) are not accepted. */
-const SPDX_ID = /^[A-Za-z0-9][A-Za-z0-9.+-]*$/
-
 function fontProblem(raw: unknown, contributor: string): string | undefined {
   if (!isObject(raw)) return 'Font contribution is not an object'
   const idIssue = idProblem('Font', raw.id, contributor, false)
@@ -106,7 +104,7 @@ function fontProblem(raw: unknown, contributor: string): string | undefined {
 
   if (raw.monospace !== undefined && typeof raw.monospace !== 'boolean')
     return `${it} has a monospace flag that is not true or false`
-  if (typeof raw.license !== 'string' || !SPDX_ID.test(raw.license)) return `${it} needs a licence (an SPDX id)`
+  if (!isLicenseId(raw.license)) return `${it} needs a licence (an SPDX id)`
   if (!isText(raw.copyright)) return `${it} needs a copyright line`
 
   const field = unknownField(raw, ['id', 'family', 'files', 'monospace', 'license', 'copyright'])

@@ -169,7 +169,31 @@ async function buildPlugin(srcDir: string, outDir: string): Promise<string> {
     throw new Error(`manifest renderer.entry "${rendererEntry}" was not produced`)
   }
 
+  copyLicenseTexts(srcDir, pluginOut, manifest)
+
   return id
+}
+
+/**
+ * Copies the licence texts the manifest declares (`licenses[].file`, and its own `licenseFile`) into the built
+ * plugin, where the licence list reads them. A file already there (inside a static renderer/, say) is left as it is.
+ */
+function copyLicenseTexts(srcDir: string, pluginOut: string, manifest: { licenses?: unknown; licenseFile?: unknown }) {
+  const { licenses = [], licenseFile } = manifest
+  if (!Array.isArray(licenses)) throw new Error('manifest "licenses" must be an array')
+  const own = licenseFile === undefined ? [] : [{ id: 'licenseFile', file: licenseFile }]
+  for (const declared of [...licenses, ...own] as { id?: unknown; file?: unknown }[]) {
+    const file = declared?.file
+    if (typeof file !== 'string' || path.isAbsolute(file) || file.split(/[\\/]/).includes('..')) {
+      throw new Error(`manifest licence ${String(declared?.id)} has a file outside the plugin: ${String(file)}`)
+    }
+    const from = path.join(srcDir, file)
+    if (!fs.existsSync(from)) throw new Error(`manifest licence ${String(declared.id)}: ${file} does not exist`)
+    const to = path.join(pluginOut, file)
+    if (fs.existsSync(to)) continue
+    fs.mkdirSync(path.dirname(to), { recursive: true })
+    fs.copyFileSync(from, to)
+  }
 }
 
 async function withoutTestEnv<T>(work: () => Promise<T>): Promise<T> {
