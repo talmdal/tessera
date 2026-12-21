@@ -35,7 +35,11 @@ export const test = base.extend<{
   },
 
   window: async ({ app }, use) => {
-    await use(await app.firstWindow())
+    const window = await app.firstWindow()
+    // On a real display (DISPLAY=:0) the user's own cursor may rest over the window, and the menus react to the
+    // pointer: the window ignores the real mouse. Playwright's input goes to the page directly and still arrives.
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach(w => w.setIgnoreMouseEvents(true)))
+    await use(window)
   }
 })
 
