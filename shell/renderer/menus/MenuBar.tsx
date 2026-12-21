@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Box, Button, Divider, Menu, MenuItem, Typography } from '@tessera/ui'
 import type { MenuNode, SubmenuNode } from '../../../shared/menus/types'
 import { useLayoutActions } from '../state/ShellState'
@@ -7,7 +7,35 @@ import { useMenuBar } from './MenuBarProvider'
 interface OpenMenu {
   id: string
   anchor: HTMLElement
+  /**
+   * How it was opened. A click closes a menu a click opened; a menu hovering opened is the one the pointer just
+   * reached, and a click on its name keeps it open.
+   */
+  via: 'click' | 'hover' | 'key'
 }
+
+/**
+ * How long the pointer may be off the menu bar and its menus before the open menu closes: room for a move that
+ * cuts a corner on its way from one menu to another.
+ */
+export const MENU_LEAVE_DELAY_MS = 300
+
+/** The menu bar and every open menu or submenu: where the pointer may go while a menu is open. */
+const MENU_SURFACES = '[data-menu-bar], [data-menu-surface]'
+
+const onMenuSurface = (target: EventTarget | null) =>
+  target instanceof Element && target.closest(MENU_SURFACES) !== null
+
+/**
+ * A menu that doesn't block the window: the menu takes the pointer, the full-window layer behind it doesn't, so
+ * the menu bar stays live under an open menu. Clicking outside and leaving are handled by the menu bar instead.
+ */
+const nonBlocking = {
+  hideBackdrop: true,
+  disableEnforceFocus: true,
+  sx: { pointerEvents: 'none' }
+} as const
+const surfacePaper = { sx: { pointerEvents: 'auto' }, 'data-menu-surface': '' } as Record<string, unknown>
 
 export function MenuBar() {
   const { menus, enabledCommands } = useMenuBar()
@@ -34,7 +62,37 @@ export function MenuBar() {
     return () => document.removeEventListener('keydown', onKeyDown, true)
   }, [items, enabledCommands, execute])
 
-  const close = () => setOpen(null)
+  const close = useCallback(() => setOpen(null), [])
+
+  // While a menu is open the bar tracks the pointer: hovering another menu's name opens that one (below). It stops
+  // when a command is chosen, on a click outside the bar and its menus, or once the pointer has left them.
+  // A menu opened from the keyboard is not tracked: the mouse may rest anywhere, and Chromium sends pointer moves
+  // when the layout changes even when it hasn't moved.
+  const isOpen = open !== null
+  const tracking = open !== null && open.via !== 'key'
+  useEffect(() => {
+    if (!isOpen) return
+    let leaving: ReturnType<typeof setTimeout> | undefined
+    const onMove = (event: PointerEvent) => {
+      if (!tracking) return
+      if (onMenuSurface(event.target)) {
+        clearTimeout(leaving)
+        leaving = undefined
+      } else if (leaving === undefined) {
+        leaving = setTimeout(close, MENU_LEAVE_DELAY_MS)
+      }
+    }
+    const onDown = (event: PointerEvent) => {
+      if (!onMenuSurface(event.target)) close()
+    }
+    document.addEventListener('pointermove', onMove, true)
+    document.addEventListener('pointerdown', onDown, true)
+    return () => {
+      clearTimeout(leaving)
+      document.removeEventListener('pointermove', onMove, true)
+      document.removeEventListener('pointerdown', onDown, true)
+    }
+  }, [isOpen, tracking, close])
 
   return (
     <Box
@@ -62,12 +120,20 @@ export function MenuBar() {
             aria-expanded={open?.id === menu.id}
             aria-controls={open?.id === menu.id ? `menu-${menu.id}` : undefined}
             onClick={event =>
-              setOpen(current => (current?.id === menu.id ? null : { id: menu.id, anchor: event.currentTarget }))
+              setOpen(current =>
+                current?.id === menu.id && current.via !== 'hover'
+                  ? null
+                  : { id: menu.id, anchor: event.currentTarget, via: 'click' }
+              )
             }
+            onMouseEnter={event => {
+              const anchor = event.currentTarget
+              setOpen(current => (current && current.id !== menu.id ? { id: menu.id, anchor, via: 'hover' } : current))
+            }}
             onKeyDown={event => {
               if (event.key === 'ArrowDown') {
                 event.preventDefault()
-                setOpen({ id: menu.id, anchor: event.currentTarget })
+                setOpen({ id: menu.id, anchor: event.currentTarget, via: 'key' })
               }
             }}
             sx={{
@@ -87,19 +153,18 @@ export function MenuBar() {
             anchorEl={open?.id === menu.id ? open.anchor : null}
             open={open?.id === menu.id}
             onClose={close}
+            {...nonBlocking}
             anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
             transformOrigin={{ vertical: 'top', horizontal: 'left' }}
-            slotProps={{ list: { 'aria-label': `${displayLabel(menu.label)} menu` } }}
+            slotProps={{ paper: surfacePaper, list: { 'aria-label': `${displayLabel(menu.label)} menu` } }}
           >
-            {menu.children.map((node, index) => (
-              <MenuEntry
-                key={node.type === 'separator' ? `${menu.id}-separator-${index}` : node.id}
-                node={node}
-                enabledCommands={enabledCommands}
-                execute={execute}
-                close={close}
-              />
-            ))}
+            <MenuEntries
+              parentId={menu.id}
+              nodes={menu.children}
+              enabledCommands={enabledCommands}
+              execute={execute}
+              close={close}
+            />
           </Menu>
         </div>
       ))}
@@ -107,18 +172,35 @@ export function MenuBar() {
   )
 }
 
+interface EntryActions {
+  enabledCommands: Record<string, boolean>
+  execute(command: string): void
+  close(): void
+}
+
+/** A menu's entries. At most one of their submenus is open: moving onto another entry closes it. */
+function MenuEntries({ parentId, nodes, ...actions }: EntryActions & { parentId: string; nodes: MenuNode[] }) {
+  const [submenu, setSubmenu] = useState<string | null>(null)
+  return nodes.map((node, index) => (
+    <MenuEntry
+      key={node.type === 'separator' ? `${parentId}-separator-${index}` : node.id}
+      node={node}
+      {...actions}
+      submenuOpen={node.type === 'submenu' && submenu === node.id}
+      setSubmenuOpen={opened => setSubmenu(opened && node.type === 'submenu' ? node.id : null)}
+    />
+  ))
+}
+
 function MenuEntry({
   node,
   enabledCommands,
   execute,
-  close
-}: {
-  node: MenuNode
-  enabledCommands: Record<string, boolean>
-  execute(command: string): void
-  close(): void
-}) {
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  close,
+  submenuOpen,
+  setSubmenuOpen
+}: EntryActions & { node: MenuNode; submenuOpen: boolean; setSubmenuOpen(open: boolean): void }) {
+  const anchor = useRef<HTMLLIElement>(null)
 
   if (node.type === 'separator') return <Divider component="li" />
 
@@ -126,17 +208,18 @@ function MenuEntry({
     return (
       <>
         <MenuItem
+          ref={anchor}
           aria-haspopup="menu"
-          aria-expanded={Boolean(anchor)}
-          onMouseEnter={event => setAnchor(event.currentTarget)}
-          onClick={event => setAnchor(event.currentTarget)}
+          aria-expanded={submenuOpen}
+          onMouseEnter={() => setSubmenuOpen(true)}
+          onClick={() => setSubmenuOpen(true)}
           onKeyDown={event => {
             if (event.key === 'ArrowRight') {
               event.preventDefault()
-              setAnchor(event.currentTarget)
-            } else if (event.key === 'ArrowLeft' && anchor) {
+              setSubmenuOpen(true)
+            } else if (event.key === 'ArrowLeft' && submenuOpen) {
               event.preventDefault()
-              setAnchor(null)
+              setSubmenuOpen(false)
             }
           }}
         >
@@ -148,22 +231,21 @@ function MenuEntry({
           </Typography>
         </MenuItem>
         <Menu
-          anchorEl={anchor}
-          open={Boolean(anchor)}
-          onClose={() => setAnchor(null)}
+          anchorEl={anchor.current}
+          open={submenuOpen && anchor.current !== null}
+          onClose={() => setSubmenuOpen(false)}
+          {...nonBlocking}
           anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
           transformOrigin={{ vertical: 'top', horizontal: 'left' }}
-          slotProps={{ list: { 'aria-label': `${displayLabel(node.label)} submenu` } }}
+          slotProps={{ paper: surfacePaper, list: { 'aria-label': `${displayLabel(node.label)} submenu` } }}
         >
-          {node.children.map((child, index) => (
-            <MenuEntry
-              key={child.type === 'separator' ? `${node.id}-separator-${index}` : child.id}
-              node={child}
-              enabledCommands={enabledCommands}
-              execute={execute}
-              close={close}
-            />
-          ))}
+          <MenuEntries
+            parentId={node.id}
+            nodes={node.children}
+            enabledCommands={enabledCommands}
+            execute={execute}
+            close={close}
+          />
         </Menu>
       </>
     )
@@ -173,6 +255,8 @@ function MenuEntry({
   return (
     <MenuItem
       disabled={!enabled}
+      // Moving onto an item closes a sibling's open submenu.
+      onMouseEnter={() => setSubmenuOpen(false)}
       onClick={() => {
         close()
         execute(node.command)
